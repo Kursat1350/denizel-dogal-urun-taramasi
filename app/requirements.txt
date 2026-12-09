@@ -1,0 +1,7 @@
+# Arayuzun kendisi icin gereken paketler.
+# Pipeline'in paketleri (rdkit, chemprop, torch, meeko, plip ...) AŞAMA 0
+# tarafindan kurulur; burada tekrarlanmaz, cunku surumleri 00_setup.py
+# belirler ve iki yerde tutmak kacinilmaz olarak uyusmazlik uretir.
+gradio>=4.44
+pandas>=1.5
+numpy>=1.23

@@ -1,0 +1,595 @@
+#!/usr/bin/env python3
+"""
+app/ katmanlarinin testi. Gradio'ya DOKUNMAZ; test edilen sey is mantigi:
+
+  1) is_yoneticisi gercek bir alt surec baslatir, ciktisini borudan okur ve
+     ayristirir. run_all.py yerine sahte_run_all.py kosar — ama ayristirici,
+     borular, iplikler, kilit ve surec oldurme GERCEK koddur.
+  2) sonuclar.py diskteki ciktilari okur: eksik dosya, bozuk dosya, var olan
+     dosya; SDF blok ayirma; reseptor kirpma; 3B goruntuleyici HTML'i.
+  3) Durdurma SUREC AGACINI olduruyor mu (torun surec gercekten oluyor mu).
+
+Kullanim:
+  <python> test_arayuz.py <proje_koku>
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+GECEN, KALAN = 0, 0
+
+# Windows konsolu cp1254; arayuz metinlerinde emoji ve "—" var. Testin kendi
+# ciktisi yuzunden cokmemesi icin stdout UTF-8'e alinir (urun kodunu degil,
+# yalnizca bu testin yazdirmasini ilgilendirir).
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:  # noqa: BLE001
+    pass
+
+
+def ok(etiket: str, kosul: bool, ayrinti: str = "") -> None:
+    global GECEN, KALAN
+    if kosul:
+        GECEN += 1
+        print(f"  [OK ] {etiket}" + (f"  — {ayrinti}" if ayrinti else ""))
+    else:
+        KALAN += 1
+        print(f"  [YOK] {etiket}" + (f"  — {ayrinti}" if ayrinti else ""))
+
+
+def baslik(t: str) -> None:
+    print("\n" + "-" * 70)
+    print("  " + t)
+    print("-" * 70)
+
+
+# ---------------------------------------------------------------------------
+# Hazirlik: gecici proje koku + app/ modulleri
+# ---------------------------------------------------------------------------
+PROJE = Path(sys.argv[1]).resolve()
+SAHTE_KAYNAK = Path(__file__).resolve().parent / "sahte_run_all.py"
+if not SAHTE_KAYNAK.exists():
+    sys.exit(f"sahte_run_all.py bulunamadi: {SAHTE_KAYNAK}\n"
+             "Bu dosya testin yanindadir; tests/ klasorunu eksiksiz kopyala.")
+KOK = Path(tempfile.mkdtemp(prefix="gbm_arayuz_test_"))
+os.environ["GBM_ROOT"] = str(KOK)
+sys.path.insert(0, str(PROJE / "app"))
+sys.path.insert(0, str(PROJE / "src"))
+
+import config  # noqa: E402
+import is_yoneticisi as IY  # noqa: E402
+import sonuclar as SON  # noqa: E402
+
+assert config.PROJECT_ROOT == KOK, f"GBM_ROOT islemedi: {config.PROJECT_ROOT}"
+config.ensure_dirs()
+print(f"gecici kok: {KOK}")
+
+# run_all.py yerine taklit — ayristirici gercek metin uzerinde sinanir.
+# DIKKAT: taklit, testin YANINA degil gecici kokun icine kopyalanir. Daha once
+# SAHTE.parent (yani tests/) kullaniliyordu; bu, proje agacina run_all.py
+# yaziyor ve tests/ klasorunu kirletiyordu.
+TAKLIT_SRC = KOK / "_taklit_src"
+TAKLIT_SRC.mkdir(parents=True, exist_ok=True)
+SAHTE = TAKLIT_SRC / "sahte_run_all.py"
+shutil.copy2(SAHTE_KAYNAK, SAHTE)
+IY.SRC_DIR = TAKLIT_SRC
+SAHTE_HEDEF = TAKLIT_SRC / "run_all.py"
+shutil.copy2(SAHTE, SAHTE_HEDEF)
+
+Y = IY.IsYoneticisi()
+
+
+def bekle(kosul, saniye: float = 30.0, aralik: float = 0.1,
+          yonetici=None) -> bool:
+    """Kosul saglanana kadar bekler.
+
+    Zaman asimina ugrarsa SESSIZ kalmaz: alt surecin cikis kodunu ve son
+    gunluk satirlarini basar. Yoksa tek bir zaman asimi, kendisinden sonraki
+    on kadar denetimi de dusuruyor ve "9 denetim kaldi" diye gorunuyor —
+    sebebi degil belirtisi okunuyordu.
+    """
+    t0 = time.time()
+    while time.time() - t0 < saniye:
+        if kosul():
+            return True
+        time.sleep(aralik)
+    print(f"  !! BEKLEME ZAMAN ASIMI ({saniye:.0f} s) — makine cok mu yavas,"
+          f" yoksa alt surec hic basladi mi?")
+    if yonetici is not None:
+        try:
+            d = yonetici.durum()
+            print(f"     calisiyor={d.get('calisiyor')}  rc={d.get('rc')}  "
+                  f"asama={d.get('asama')}  plan={d.get('plan')}")
+            for s in yonetici.log_metni(15).splitlines()[-15:]:
+                print(f"     | {s}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"     (durum okunamadi: {exc})")
+    return False
+
+
+# ===========================================================================
+baslik("1) Kosu baslatma, ayristirma, bitis")
+# ===========================================================================
+basladi, mesaj = Y.baslat([1, 2, 4, 5], smoke=False)
+ok("kosu basladi", basladi, mesaj)
+
+ikinci, mesaj2 = Y.baslat([1])
+ok("ayni anda ikinci kosu REDDEDILDI", not ikinci, mesaj2[:60])
+
+bitti = bekle(lambda: not Y.calisiyor(), 120, yonetici=Y)
+ok("kosu kendiliginden bitti", bitti)
+if not bitti:
+    # Bu bir denetim degil, teshis: devam eden on kadar denetimin hepsi bu
+    # yuzden duser, okuyan kisi dokuz ayri hata sanmasin.
+    print("  !! Kosu bitmedigi icin bu bolumdeki denetimler ANLAMSIZ —"
+          " asagidaki [YOK] satirlarinin tek sebebi bu olabilir.")
+d = Y.durum()
+ok("cikis kodu 0", d["rc"] == 0, f"rc={d['rc']}")
+ok("plan dogru kaydedildi", d["plan"] == [1, 2, 4, 5], str(d["plan"]))
+
+log = Y.log_metni(1000)
+ok("gunluk doldu", len(log.splitlines()) > 20, f"{len(log.splitlines())} satir")
+ok("gunluk dosyasi diske yazildi",
+   Path(d["log_yolu"]).exists() and Path(d["log_yolu"]).stat().st_size > 0,
+   Path(d["log_yolu"]).name)
+
+# --- denetim satirlari
+etiketler = {e for e, _, _ in d["denetimler"]}
+degerler = {e: v for e, v, _ in d["denetimler"]}
+ok("check() satirlari ayristirildi", len(d["denetimler"]) >= 6,
+   f"{len(d['denetimler'])} satir")
+ok("redocking RMSD denetimi yakalandi",
+   any("RMSD" in e for e in etiketler),
+   next((f"{e} = {degerler[e]}" for e in etiketler if "RMSD" in e), ""))
+ok("[OK] isareti dogru okundu",
+   any(o is True for _, _, o in d["denetimler"]))
+ok("[DIKKAT] isareti dogru okundu",
+   any(o is False for _, _, o in d["denetimler"]))
+ok("DIKKAT satiri uyari listesine girdi",
+   any("GNINA" in u for u in d["uyarilar"]),
+   next((u[:50] for u in d["uyarilar"] if "GNINA" in u), ""))
+ok("!! satiri uyari listesine girdi",
+   any("libcublas" in u for u in d["uyarilar"]))
+ok("son asamaya kadar ilerledi", d["asama"] == 5, f"asama={d['asama']}")
+# DUZELTME dogrulamasi: Windows'ta boru yerel kod sayfasini kullandigi icin
+# "—" karakteri "â€" olarak geliyordu. Iki uc da UTF-8'e sabitlendi.
+ok("Turkce/UTF-8 karakterler bozulmadan okundu",
+   "—" in log and "â€" not in log,
+   next((s for s in log.splitlines() if "TARAMASI" in s), "")[:60])
+ok("sure olculdu", d["gecen_s"] > 0, f"{d['gecen_s']:.2f} s")
+
+# ===========================================================================
+baslik("2) Ilerleme ayristirma (tqdm + docking satirlari)")
+# ===========================================================================
+# Ayristiriciyi dogrudan sinayalim: canli durumda son satir kazanir, ama
+# her iki bicimin de tanindigini gormemiz lazim.
+Y2 = IY.IsYoneticisi()
+Y2._ayristir("3B konformer (ETKDGv3+MMFF94):  50%|#####     | 713/1426 [00:30<00:30,  4.2it/s]")
+a = Y2.durum()["alt"]
+ok("tqdm cubugu ayristirildi",
+   a and a["n"] == 713 and a["toplam"] == 1426, str(a))
+ok("tqdm etiketi dogru",
+   a and a["etiket"].startswith("3B konformer"), a and a["etiket"])
+
+Y2._ayristir("    [  12/144] CMNPD12345                 -9.14 kcal/mol     87 s   ort 76 s")
+a = Y2.durum()["alt"]
+ok("docking ilerleme satiri ayristirildi",
+   a and a["n"] == 12 and a["toplam"] == 144 and a["etiket"] == "docking", str(a))
+ok("docking satirinda ligand kimligi var",
+   a and "CMNPD12345" in a["ayrinti"], a and a["ayrinti"][:40])
+
+Y2._ayristir("--- 5) Docking " + "-" * 58)
+ok("adim (step) satiri ayristirildi",
+   Y2.durum()["adim"] == "5) Docking", Y2.durum()["adim"])
+
+Y2._ayristir("# ASAMA 5: 05_rescoring.py")
+ok("asama gecisi ayristirildi", Y2.durum()["asama"] == 5)
+ok("asama degisince alt ilerleme sifirlandi", Y2.durum()["alt"] is None)
+
+Y2._ayristir("    > bos degerli denetim                          : ")
+ok("bos degerli denetim cokmedi", len(Y2.durum()["denetimler"]) >= 1)
+
+# ===========================================================================
+baslik("3) Durdurma SUREC AGACINI olduruyor mu")
+# ===========================================================================
+nabiz_dosya = KOK / "torun_nabzi.txt"
+# baslat() komutu kendisi kurdugu icin test bayraklarini (sonsuz kip + torun
+# surec) gecici bir sarmalayici run_all.py uzerinden veriyoruz. Gercek
+# run_all.py'de bu bayraklar yok; yalnizca testte var.
+sarmal = SAHTE.parent / "run_all.py"
+sarmal.write_text(
+    "import subprocess,sys\n"
+    f"sys.exit(subprocess.run([sys.executable, r'{SAHTE}', '--sonsuz',\n"
+    f"    '--torun', r'{nabiz_dosya}', *sys.argv[1:]]).returncode)\n",
+    encoding="utf-8")
+
+Y4 = IY.IsYoneticisi()
+basladi, mesaj = Y4.baslat([1])
+ok("sonsuz kosu basladi", basladi, mesaj[:50])
+ok("torun nabiz dosyasi olustu",
+   bekle(lambda: nabiz_dosya.exists(), 60, yonetici=Y4))
+ilk = nabiz_dosya.stat().st_mtime if nabiz_dosya.exists() else 0
+time.sleep(1.0)
+ikinci_zaman = nabiz_dosya.stat().st_mtime if nabiz_dosya.exists() else 0
+ok("torun calisiyordu (dosya guncelleniyor)", ikinci_zaman > ilk)
+
+oldu, mesaj = Y4.durdur()
+ok("durdur() calisti", oldu, mesaj[:60])
+ok("ana surec oldu", bekle(lambda: not Y4.calisiyor(), 60, yonetici=Y4))
+time.sleep(1.5)
+son = nabiz_dosya.stat().st_mtime
+time.sleep(1.5)
+ok("TORUN SUREC DE OLDU (nabiz durdu)",
+   abs(nabiz_dosya.stat().st_mtime - son) < 0.001,
+   "surec agaci olduruldu")
+ok("durum 'durduruldu' olarak isaretlendi", Y4.durum()["durduruldu"])
+
+# ===========================================================================
+baslik("4) Hata kodu ve devam asamasi")
+# ===========================================================================
+sarmal.write_text(
+    "import subprocess,sys\n"
+    f"sys.exit(subprocess.run([sys.executable, r'{SAHTE}', '--cok', '3',\n"
+    f"    *sys.argv[1:]]).returncode)\n",
+    encoding="utf-8")
+Y5 = IY.IsYoneticisi()
+Y5.baslat([1, 2])
+bekle(lambda: not Y5.calisiyor(), 120, yonetici=Y5)
+ok("hatali kosu rc!=0 ile bitti", Y5.durum()["rc"] == 3, f"rc={Y5.durum()['rc']}")
+ok("hata satiri uyari listesinde",
+   any("BASARISIZ" in u for u in Y5.durum()["uyarilar"]))
+
+# devam_asamasi: diskteki ozet dosyalarina bakar
+for ad in ("01_data_prep", "02_bbb_admet"):
+    (config.LOG_DIR / f"{ad}_summary.json").write_text("{}", encoding="utf-8")
+ok("devam asamasi 3 (1-2 bitmis)", IY.IsYoneticisi.devam_asamasi() == 3,
+   str(IY.IsYoneticisi.devam_asamasi()))
+biten = IY.IsYoneticisi.biten_asamalar_diskten()
+ok("biten asamalar diskten okundu", set(biten) == {1, 2}, str(sorted(biten)))
+
+# REGRESYON: aralik `range(1, 7)` sabit yaziliydi; AŞAMA 7 eklendikten sonra
+# "hepsi bitti" durumunda devam_asamasi() 7 yerine 6'yi doner ve "DEVAM ET"
+# tusu konsensusu sonsuza kadar tekrar kosardi. Gecici ozetlerle olculur,
+# sonra silinir — bu bolumden sonraki testler yine sadece 1-2 bitmis sayar.
+_gecici_ozet = []
+for _no in (3, 4, 5, 6):
+    _p = config.LOG_DIR / f"{IY.ASAMA_OZET_ADI[_no]}_summary.json"
+    _p.write_text("{}", encoding="utf-8")
+    _gecici_ozet.append(_p)
+ok("1-6 bitmisse devam asamasi 7 (sabit 6'da takilmiyor)",
+   IY.IsYoneticisi.devam_asamasi() == 7,
+   str(IY.IsYoneticisi.devam_asamasi()))
+_p7 = config.LOG_DIR / f"{IY.ASAMA_OZET_ADI[7]}_summary.json"
+_p7.write_text("{}", encoding="utf-8")
+_gecici_ozet.append(_p7)
+ok("hepsi bitmisse son asamayi doner (cokmez)",
+   IY.IsYoneticisi.devam_asamasi() == max(IY.ASAMA_ADLARI),
+   str(IY.IsYoneticisi.devam_asamasi()))
+ok("devam asamasi ASAMA_ADLARI'ndan turetiliyor",
+   IY.IsYoneticisi.devam_asamasi() in IY.ASAMA_ADLARI)
+for _p in _gecici_ozet:
+    _p.unlink()
+ok("gecici ozetler silindi, devam asamasi yine 3",
+   IY.IsYoneticisi.devam_asamasi() == 3)
+
+# ===========================================================================
+baslik("5) sonuclar.py — eksik dosya durumu")
+# ===========================================================================
+df, bilgi = SON.tablo_getir("Ilk 10 oncu aday")
+ok("eksik tablo None dondu", df is None)
+ok("eksik tablo aciklamasi uretildi", "henuz uretilmedi" in bilgi, bilgi[:50])
+df, bilgi = SON.tablo_getir("olmayan tablo")
+ok("bilinmeyen tablo adi cokmedi", df is None and "Bilinmeyen" in bilgi)
+
+pk = SON.protokol_karti()
+ok("protokol karti 'henuz yapilmadi' dedi", "Henuz yapilmadi" in pk)
+ok("protokol karti uyari iceriyor",
+   "yorumlanmamalidir" in pk or "yorumlanmamali" in pk)
+
+durumlar = SON.asama_durumu()
+# Sabit sayi yazmak yerine kaynagina baglanir: AŞAMA 7 (yayin) eklenince
+# bu kontrol "7 satir" diye kaliyordu. Asama eklemek testi kirmamali.
+ok(f"asama durumu {len(SON.ASAMA_OZET)} satir",
+   len(durumlar) == len(SON.ASAMA_OZET))
+ok("AŞAMA 7 (statik yayin) listede",
+   any(s["asama"] == 7 for s in durumlar))
+ok("bitmis asamalar 'bitti' isaretli",
+   [s["durum"] for s in durumlar if s["asama"] in (1, 2)] == ["bitti", "bitti"])
+ok("bitmemis asama 'bekliyor'",
+   next(s for s in durumlar if s["asama"] == 6)["durum"] == "bekliyor")
+
+yol, mesaj = SON.paket_yap()
+ok("bos projede paket uretilmedi", yol is None, mesaj[:50])
+ok("poz listesi bos", SON.poz_adlari() == [])
+izle = SON.goruntuleyici_html(None)
+ok("poz yoksa goruntuleyici aciklama veriyor", "AŞAMA 4" in izle)
+
+# ===========================================================================
+baslik("6) sonuclar.py — gercekci ciktilarla")
+# ===========================================================================
+import pandas as pd  # noqa: E402
+
+# --- redocking dogrulamasi (GECTI)
+(config.RESULTS_DIR / "redock_validation.json").write_text(json.dumps({
+    "rmsd_top_pose": 1.48, "rmsd_best_pose": 1.13, "best_pose_index": 3,
+    "cutoff": 2.0, "passed": True, "n_vina_modes": 9, "n_poses_converted": 9,
+    "seconds": 128.4,
+    "rmsd_method": "rdMolAlign.CalcRMS (simetri duzeltmeli, hizalamasiz)",
+}), encoding="utf-8")
+pk = SON.protokol_karti()
+ok("protokol karti GECTI yazdi", "GECTI" in pk and "1.480" in pk)
+ok("protokol karti hizalama notunu tasiyor", "hizalama" in pk.lower())
+ok("protokol karti olculen sureyi gosterdi", "128" in pk)
+
+# --- GECMEDI hali
+(config.RESULTS_DIR / "redock_validation.json").write_text(json.dumps({
+    "rmsd_top_pose": 4.2, "cutoff": 2.0, "passed": False}), encoding="utf-8")
+ok("protokol karti GECMEDI yazdi", "GECMEDI" in SON.protokol_karti())
+
+# --- atlandi hali
+(config.RESULTS_DIR / "redock_validation.json").write_text(json.dumps({
+    "skipped": True, "passed": None, "rmsd_top_pose": None,
+    "cutoff": 2.0}), encoding="utf-8")
+pk = SON.protokol_karti()
+ok("atlanmis redocking ACIKCA isaretlendi", "ATLANDI" in pk, pk.splitlines()[0])
+
+(config.RESULTS_DIR / "redock_validation.json").write_text(json.dumps({
+    "rmsd_top_pose": 1.48, "cutoff": 2.0, "passed": True, "seconds": 128.4}),
+    encoding="utf-8")
+
+# --- tablolar
+pd.DataFrame({
+    "ligand_id": ["CMNPD1", "CMNPD2", "Erlotinib_control"],
+    "consensus_rank": [1, 2, 3],
+    "vina_affinity": [-9.8, -9.1, -8.4],
+    "chemprop_pred": [7.9, 7.4, 7.45],
+    "smiles": ["CCO", "CCN", config.ERLOTINIB_SMILES],
+    "consensus_z": [1.4, 0.9, 0.5],
+}).to_csv(config.RESULTS_DIR / "top10_lead_candidates.csv", index=False)
+df, bilgi = SON.tablo_getir("Ilk 10 oncu aday")
+ok("tablo okundu", df is not None and len(df) == 3)
+ok("tercih edilen kolonlar one alindi",
+   list(df.columns)[:3] == ["consensus_rank", "ligand_id", "consensus_z"],
+   str(list(df.columns)))
+ok("tablo bilgisi satir sayisi veriyor", "3 satir" in bilgi, bilgi[:40])
+
+# kolon adi degisse de veri kaybolmasin
+pd.DataFrame({"ligand_id": ["X"], "yeni_kolon": [1]}).to_csv(
+    config.RESULTS_DIR / "docking_results.csv", index=False)
+df, _ = SON.tablo_getir("Docking sonuclari")
+ok("bilinmeyen kolon atilmadi", df is not None and "yeni_kolon" in df.columns)
+
+# Cok kolonlu tablo: gosterim kirpilir ama kirpildigi ACIKCA yazilir
+genis = pd.DataFrame({f"k{i}": [i] for i in range(40)})
+genis["ligand_id"] = "CMNPD1"
+genis.to_csv(config.RESULTS_DIR / "consensus_ranking.csv", index=False)
+df, bilgi = SON.tablo_getir("Tum konsensus siralamasi")
+ok("cok kolonlu tablo kirpildi",
+   df is not None and len(df.columns) == SON.KOLON_SINIRI,
+   f"{len(df.columns)} kolon gosteriliyor")
+ok("kirpma kullaniciya bildirildi", "kolon daha dosyada" in bilgi)
+ok("tam kolon sayisi yine de bildirildi", "41 kolon" in bilgi, bilgi[:70])
+
+# bozuk CSV cokmesin
+(config.RESULTS_DIR / "rescoring_results.csv").write_text(
+    'a,b\n"bozuk,,,\n', encoding="utf-8")
+df, bilgi = SON.tablo_getir("Yeniden skorlama (GNINA)")
+ok("bozuk CSV cokmedi", True, f"df={'var' if df is not None else 'yok'}")
+
+# --- asama ozetleri (gercek anahtar adlariyla)
+(config.LOG_DIR / "03_dl_screening_summary.json").write_text(json.dumps({
+    "model_backend": "chemprop",
+    "test_metrics": {"RMSE": 0.9251, "R2": 0.5852, "n_test": 988},
+    "split": {"type": "scaffold_balanced", "scaffold_overlap": {}},
+    "n_selected_for_docking": 143,
+}), encoding="utf-8")
+(config.LOG_DIR / "02_bbb_admet_summary.json").write_text(json.dumps({
+    "n_input": 2563, "n_passed": 1426, "pass_rate_pct": 55.64,
+    "bbb_model_card": {"n_train": 6244, "test_roc_auc": 0.8871},
+}), encoding="utf-8")
+(config.LOG_DIR / "04_docking_summary.json").write_text(json.dumps({
+    "redock_validation": {"rmsd_top_pose": 1.48, "passed": True},
+    "n_docked_ok": 141, "n_failed": 3,
+}), encoding="utf-8")
+(config.LOG_DIR / "05_rescoring_summary.json").write_text(json.dumps({
+    "gnina_used": False, "n_rescored": 0, "interaction_engine": "plip",
+}), encoding="utf-8")
+
+d3 = next(s for s in SON.asama_durumu() if s["asama"] == 3)
+ok("asama 3 ozeti dogru anahtarlardan okundu",
+   "0.9251" in d3["en onemli bulgu"] and "143" in d3["en onemli bulgu"],
+   d3["en onemli bulgu"])
+d2 = next(s for s in SON.asama_durumu() if s["asama"] == 2)
+ok("asama 2 ozeti dogru", "1426" in d2["en onemli bulgu"], d2["en onemli bulgu"])
+d5 = next(s for s in SON.asama_durumu() if s["asama"] == 5)
+ok("GNINA kullanilmadigi ACIKCA yazildi", "GNINA YOK" in d5["en onemli bulgu"],
+   d5["en onemli bulgu"])
+
+mk = SON.model_karti()
+ok("model karti 3 modeli listeledi",
+   "D-MPNN" in mk and "RandomForest" in mk and "GNINA" in mk)
+ok("model karti gercek olculeri gosterdi", "0.9251" in mk and "0.8871" in mk)
+ok("model karti 'geri besleme yok' diyor", "Geri besleme" in mk)
+
+adf = SON.asama_durumu_df()
+ok("asama durumu DataFrame'e cevrildi",
+   hasattr(adf, "columns") and len(adf) == len(SON.ASAMA_OZET))
+
+# ===========================================================================
+baslik("7) SDF blok ayirma + 3B goruntuleyici")
+# ===========================================================================
+# MDL V2000 atom satiri: x,y,z her biri %10.4f (RDKit tam boyle yazar).
+SDF_BLOK = """{ad}
+     RDKit          3D
+
+  3  2  0  0  0  0  0  0  0  0999 V2000
+{x:>10.4f}{y:>10.4f}{z:>10.4f} C   0  0  0  0  0  0  0  0  0  0  0  0
+{x2:>10.4f}{y2:>10.4f}{z2:>10.4f} N   0  0  0  0  0  0  0  0  0  0  0  0
+{x3:>10.4f}{y3:>10.4f}{z3:>10.4f} O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  1  0
+M  END
+>  <vina_affinity>  (1)
+{aff}
+
+$$$$
+"""
+
+
+def sdf_blok(ad: str, x: float, aff: float) -> str:
+    return SDF_BLOK.format(ad=ad, aff=aff,
+                           x=x, y=20.0, z=30.0,
+                           x2=x + 1.0, y2=20.5, z2=30.5,
+                           x3=x + 2.0, y3=21.0, z3=31.0)
+poz_sdf = config.DOCKING_DIR / "docking_poses_best.sdf"
+poz_sdf.parent.mkdir(parents=True, exist_ok=True)
+poz_sdf.write_text(sdf_blok("CMNPD2", 10.0, -9.1) +
+                   sdf_blok("CMNPD1", 10.5, -9.8), encoding="utf-8")
+
+# reseptor: biri ligandin yaninda, biri cok uzakta
+rec_satir = ("ATOM  {i:>5}  CA  {rn} A{ri:>4}    "
+             "{x:>8.3f}{y:>8.3f}{z:>8.3f}  1.00  0.00           C")
+rec = [
+    rec_satir.format(i=1, rn="LEU", ri=694, x=11.0, y=20.0, z=30.0),
+    rec_satir.format(i=2, rn="THR", ri=766, x=12.0, y=21.0, z=31.0),
+    rec_satir.format(i=3, rn="GLY", ri=999, x=500.0, y=500.0, z=500.0),
+    "END",
+]
+(config.DOCKING_DIR / "receptor_clean.pdb").write_text(
+    "\n".join(rec), encoding="utf-8")
+
+bloklar = SON._sdf_bloklari()
+ok("SDF iki bloga ayrildi", set(bloklar) == {"CMNPD1", "CMNPD2"},
+   str(sorted(bloklar)))
+ok("blok sonu $$$$ korundu", all(b.rstrip().endswith("$$$$")
+                                 for b in bloklar.values()))
+
+# poz sirasi: consensus_ranking varsa ona gore
+pd.DataFrame({"ligand_id": ["CMNPD1", "CMNPD2"],
+              "consensus_rank": [1, 2]}).to_csv(
+    config.RESULTS_DIR / "consensus_ranking.csv", index=False)
+ok("poz listesi konsensus sirasinda", SON.poz_adlari() == ["CMNPD1", "CMNPD2"],
+   str(SON.poz_adlari()))
+
+cep, yakin = SON._reseptor_kirp(bloklar["CMNPD1"], yaricap=16.0)
+ok("uzak atom kirpildi", len(cep.strip().splitlines()) == 2,
+   f"{len(cep.strip().splitlines())} atom kaldi")
+ok("yakin reziduler bulundu", set(yakin) == {"LEU694", "THR766"}, str(yakin))
+
+# Kolon kaymali (standart olmayan) SDF de islenebilmeli
+kaymis = bloklar["CMNPD1"].replace("\n   10.5000", "\n     10.5000")
+cep2, yakin2 = SON._reseptor_kirp(kaymis, yaricap=16.0)
+ok("kolonlari kaymis SDF de ayristirildi", len(yakin2) == 2, str(yakin2))
+
+izle = SON.goruntuleyici_html("CMNPD1")
+ok("goruntuleyici iframe uretti", izle.startswith("<iframe"))
+ok("3Dmol betigi gomuldu", "3Dmol-min.js" in izle)
+ok("iframe sandbox'li", 'sandbox="allow-scripts"' in izle)
+ok("ligand verisi iframe'e gomuldu", "RDKit" in izle)
+ok("kilit rezidu adi arayuze yazildi", "LEU694" in izle)
+ok("hidrojenler varsayilan olarak gizli", "hVar = false" in izle)
+ok("H ac/kapa dugmesi var", "H goster" in izle and "hidrojen()" in izle)
+ok("olmayan ligand icin nazik mesaj",
+   "bulunamadi" in SON.goruntuleyici_html("YOK_BOYLE_BIRI"))
+
+# HTML kacisi: ligand adi dogrudan HTML'e basilmasin
+poz_sdf.write_text(sdf_blok("<img src=x onerror=alert(1)>", 10.0, -1.0),
+                   encoding="utf-8")
+izle = SON.goruntuleyici_html("<img src=x onerror=alert(1)>")
+ok("ligand adi HTML'e kacisli gomuldu",
+   "<img src=x" not in izle and "&lt;img" in izle)
+
+# ===========================================================================
+baslik("8) Paket ve yukleme")
+# ===========================================================================
+import zipfile  # noqa: E402
+
+(config.FIG_DIR / "04_vina_affinity.png").write_bytes(b"\x89PNG\r\n\x1a\nsahte")
+
+# AŞAMA 7'nin cikardigi statik yayin — pakete GIRMIYORDU (duzeltildi).
+# Hedef secilebilir: yayin klasoru artik <hedef>/site (config.SITE_DIR).
+_site = config.SITE_DIR
+(_site / "veri").mkdir(parents=True, exist_ok=True)
+(_site / "index.html").write_text("<html>sahte yayin</html>", encoding="utf-8")
+(_site / "veri" / "tablo.json").write_text("[]", encoding="utf-8")
+
+yol, mesaj = SON.paket_yap()
+ok("paket uretildi", yol is not None, mesaj)
+if yol:
+    with zipfile.ZipFile(yol) as z:
+        uyeler = z.namelist()
+    ok("pakette results/ var", any(u.startswith("results/") for u in uyeler))
+    ok("pakette figures/ var", any(u.startswith("figures/") for u in uyeler))
+    ok("pakette logs ozetleri var", any(u.startswith("logs/") for u in uyeler))
+    ok("pakette poz SDF'i var",
+       "docking/docking_poses_best.sdf" in uyeler, str(len(uyeler)) + " uye")
+    ok("pakette statik yayin var (site/index.html)",
+       "site/index.html" in uyeler)
+    ok("statik yayinin alt klasorleri de pakette",
+       "site/veri/tablo.json" in uyeler)
+
+figs = SON.figurler()
+ok("figur listesi aciklamali", figs and "AŞAMA 4" in figs[0][1], str(figs[:1]))
+
+# kutuphane yukleme
+gecici = KOK / "gecici_kutuphane.sdf"
+gecici.write_text("sahte sdf", encoding="utf-8")
+mesaj = SON.kutuphane_kaydet(str(gecici))
+ok("kabul edilen uzanti input/ icine yazildi",
+   (config.INPUT_DIR / "gecici_kutuphane.sdf").exists(), mesaj[:60])
+kotu = KOK / "resim.png"
+kotu.write_bytes(b"x")
+mesaj = SON.kutuphane_kaydet(str(kotu))
+ok("kabul edilmeyen uzanti reddedildi", "kabul edilmedi" in mesaj, mesaj[:50])
+ok("olmayan dosya nazik hata verdi",
+   "bulunamadi" in SON.kutuphane_kaydet(str(KOK / "yok.sdf")))
+ok("bos secim nazik hata verdi", "secilmedi" in SON.kutuphane_kaydet(""))
+
+gd = SON.genel_durum()
+ok("genel durum kutuphaneyi gordu", "gecici_kutuphane.sdf" in gd)
+ok("genel durum tamamlanan asamalari sayiyor", "Tamamlanan asama" in gd)
+# REGRESYON: bolen "/ 7" diye sabit yaziliydi; asama sayisi degisince
+# kullaniciya yanlis oran gosteriyordu. Artik ASAMA_OZET'ten turetiliyor.
+ok(f"genel durumda bolen len(ASAMA_OZET)={len(SON.ASAMA_OZET)}",
+   f"/ {len(SON.ASAMA_OZET)}" in gd,
+   next((s for s in gd.splitlines() if "Tamamlanan asama" in s), "")[:80])
+# REGRESYON: AŞAMA 7 ciktisi genel durumda hic gorunmuyordu.
+ok("genel durum statik yayini bildirdi",
+   "Statik yayin" in gd and "Pages" in gd)
+
+# Iki katmanli yayin: serit yoksa kullanici bunu ARAYUZDEN gormeli, yoksa
+# sayfayi yayinlar ve butonun olmadigini sonra fark eder.
+ok("serit yokken genel durum nasil eklenecegini yaziyor",
+   "Kendi molekulunu dene seridi" in gd and "--colab-depo" in gd,
+   next((s for s in gd.splitlines() if "serid" in s), "")[:90])
+(config.LOG_DIR / "07_yayinla_summary.json").write_text(json.dumps({
+    "n_compounds": 12, "output_dir": str(config.SITE_DIR),
+    "gnina_used": False, "colab_repo": "kullanici/depo",
+    "colab_url": ("https://colab.research.google.com/github/kullanici/depo/"
+                  "blob/main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb"),
+}), encoding="utf-8")
+gd2 = SON.genel_durum()
+ok("serit varken deposu gosteriliyor",
+   "kullanici/depo" in gd2 and "acik" in gd2,
+   next((s for s in gd2.splitlines() if "serid" in s), "")[:90])
+sat7 = next(s for s in SON.asama_durumu() if s["asama"] == 7)
+ok("asama 7 satirinda Colab seridi yaziyor",
+   "kullanici/depo" in sat7["en onemli bulgu"], sat7["en onemli bulgu"][:90])
+
+# ===========================================================================
+print("\n" + "=" * 70)
+print(f"GECEN: {GECEN}   KALAN: {KALAN}")
+print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
+print("=" * 70)
+try:
+    SAHTE_HEDEF.unlink(missing_ok=True)
+except OSError:
+    pass
+shutil.rmtree(KOK, ignore_errors=True)
+sys.exit(0 if KALAN == 0 else 1)

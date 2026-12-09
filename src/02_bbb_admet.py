@@ -1,0 +1,560 @@
+#!/usr/bin/env python3
+"""
+AŞAMA 2 — ADMET Ön Elemesi (BBB ya da ilaç-benzerliği)  [DOCKING ÖNCESİ]
+========================================================================
+
+Neden burada: denizel doğal ürünler yüksek MW/TPSA eğilimindedir. Docking
+maliyetini düşürmek için eleme docking'den ÖNCE yapılır.
+
+KAPI HEDEFE GÖRE DEĞİŞİR (DÜZELTME — proje artık EGFR'ye sabit değil):
+  hedef CNS ise (egfr, ache, maob...)  -> BBB kural kapısı + ML BBB olasılığı
+  hedef CNS değilse (vegfr2, parp1...) -> ilaç-benzerliği kapısı (Lipinski+Veber)
+Beyin dışı bir hedefe BBB filtresi uygulamak molekülleri YANLIŞ gerekçeyle
+eler: TPSA<=120 sınırı bir VEGFR2 inhibitörü için kusur değildir. CNS olmayan
+hedeflerde ML BBB modeli hiç eğitilmez (gereksiz indirme + yanlış sinyal) ve
+birleşik skor CNS MPO yerine QED (RDKit ilaç-benzerliği) olur.
+
+Yapılanlar
+  1. RDKit ile fizikokimyasal tanımlayıcılar (MW, cLogP, TPSA, HBD, HBA, RotB...)
+  2. Lipinski + Veber + CNS MPO (4 parametreli yüzey versiyonu — bkz. not)
+  3. Açık kaynaklı BBB geçirgenlik sınıflandırıcısı: B3DB (ya da MoleculeNet
+     BBBP) veri setini indirir, Morgan + tanımlayıcı özellikleriyle Random
+     Forest eğitir, performansı ISKELET TABANLI bölmede raporlar, sonra CMNPD
+     moleküllerine olasılık atar. (Model Drive'a kaydedilir, tekrar eğitilmez.)
+  4. İsteğe bağlı harici katman: SwissADME / ADMETlab 3.0 CSV birleştirme
+     (--external-admet dosya.csv)
+  5. PAINS / Brenk yapısal uyarıları — FİLTRE DEĞİL, yalnızca bayrak
+     (doğal ürünlerde sık yanlış pozitif verir).
+
+CNS MPO notu: orijinal 6 parametreli skor (Wager 2010) ClogD(7.4) ve en bazik
+pKa gerektirir; bunlar açık kaynaklı RDKit ile güvenilir hesaplanamadığı için
+burada 4 parametreli (MW, cLogP, TPSA, HBD) versiyon kullanılır ve kolon adı
+'cns_mpo4' ile AÇIKÇA etiketlenir. Tam MPO için --external-admet kullan.
+
+Çıktılar (Drive):
+  results/cmnpd_admet_full.csv          (tüm moleküller + tüm tanımlayıcılar)
+  interim/bbb_filtered_cmnpd.csv        <- AŞAMA 3 girdisi
+  interim/bbb_filtered_cmnpd.sdf        (3B konformerli, ETKDGv3 + MMFF94)
+  models/bbb_rf.joblib + bbb_model_card.json
+  figures/02_bbb_properties.png, 02_bbb_funnel.png
+  logs/02_bbb_admet_summary.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C
+import config
+
+STAGE = "02_bbb_admet"
+BBB_MODEL_PATH = config.MODELS_DIR / "bbb_rf.joblib"
+BBB_CARD_PATH = config.MODELS_DIR / "bbb_model_card.json"
+
+
+# ---------------------------------------------------------------------------
+# 1. Tanımlayıcılar
+# ---------------------------------------------------------------------------
+def compute_properties(df: pd.DataFrame) -> pd.DataFrame:
+    rows: List[Dict[str, Any]] = []
+    try:
+        from tqdm.auto import tqdm
+
+        it = tqdm(df["smiles"].tolist(), desc="Tanimlayicilar (RDKit)",
+                  **C.tqdm_kwargs())
+    except Exception:
+        it = df["smiles"].tolist()
+    for smi in it:
+        d = C.descriptors(smi)
+        if d is None:
+            rows.append({})
+            continue
+        d.update(C.cns_mpo4(d))
+        d.update(C.rule_flags(d))
+        d.update(C.structural_alerts(smi))
+        rows.append(d)
+    props = pd.DataFrame(rows, index=df.index)
+    if "MW" not in props.columns:
+        raise RuntimeError(
+            "Hicbir molekul icin tanimlayici hesaplanamadi — girdi SMILES'lerini "
+            "kontrol et (interim/cmnpd_standardized.csv).")
+    return pd.concat([df.reset_index(drop=True), props.reset_index(drop=True)], axis=1)
+
+
+# ---------------------------------------------------------------------------
+# 2. Açık kaynaklı BBB sınıflandırıcısı
+# ---------------------------------------------------------------------------
+def load_bbb_dataset() -> Tuple[pd.DataFrame, str]:
+    """B3DB (tercih) veya MoleculeNet BBBP; indirip standartlaştırır."""
+    cache = config.INTERIM_DIR / "bbb_training_set.csv"
+    src_json = config.INTERIM_DIR / "bbb_source.json"
+    if cache.exists():
+        name = "onbellek"
+        if src_json.exists():
+            name = str(json.loads(src_json.read_text(encoding="utf-8")).get("source", name))
+        return pd.read_csv(cache), name
+
+    source = None
+    frame: Optional[pd.DataFrame] = None
+    for url in config.B3DB_URLS:
+        try:
+            txt = C.fetch_text(url)
+            raw = pd.read_csv(io.StringIO(txt), sep="\t", low_memory=False)
+            smi_col = C.pick_column(raw.columns, ["smiles", "canonicalsmiles"])
+            lab_col = None
+            for cand in raw.columns:
+                if "bbb" in str(cand).lower():
+                    lab_col = cand
+                    break
+            if smi_col and lab_col:
+                frame = pd.DataFrame({
+                    "raw_smiles": raw[smi_col].astype(str),
+                    "label": raw[lab_col].astype(str).str.upper().map(
+                        lambda v: 1 if "BBB+" in v or v.strip() in ("1", "1.0", "P") else 0),
+                })
+                source = f"B3DB ({url.rsplit('/', 1)[-1]})"
+                break
+        except Exception as exc:  # noqa: BLE001
+            print(f"    [uyari] B3DB indirilemedi ({type(exc).__name__}): {url}")
+
+    if frame is None:
+        try:
+            txt = C.fetch_text(config.BBBP_FALLBACK_URL)
+            raw = pd.read_csv(io.StringIO(txt))
+            frame = pd.DataFrame({
+                "raw_smiles": raw["smiles"].astype(str),
+                "label": pd.to_numeric(raw["p_np"], errors="coerce").fillna(0).astype(int),
+            })
+            source = "MoleculeNet BBBP"
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                "BBB egitim veri seti indirilemedi (B3DB ve BBBP). "
+                "Internet yoksa config.USE_ML_BBB = False yaparak yalnizca "
+                f"kural tabanli elemeyle devam edebilirsin. Hata: {exc}"
+            ) from exc
+
+    frame["smiles"] = frame["raw_smiles"].map(C.standardize_smiles)
+    frame = frame[frame["smiles"].notna()].drop_duplicates("smiles")
+    frame = frame[["smiles", "label"]].reset_index(drop=True)
+    if len(frame) < config.BBB_MIN_TRAIN_ROWS:
+        C.warn(f"BBB egitim seti cok kucuk ({len(frame)} molekul < "
+               f"{config.BBB_MIN_TRAIN_ROWS}); kaynak '{source}'. Model zayif "
+               f"olacak, model kartina not dusuluyor.")
+    frame.to_csv(cache, index=False)
+    (config.INTERIM_DIR / "bbb_source.json").write_text(
+        json.dumps({"source": source}), encoding="utf-8")
+    return frame, source or "bilinmiyor"
+
+
+def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
+    import joblib
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.metrics import (accuracy_score, balanced_accuracy_score,
+                                 matthews_corrcoef, roc_auc_score)
+
+    if BBB_MODEL_PATH.exists() and BBB_CARD_PATH.exists() and not force:
+        card = json.loads(BBB_CARD_PATH.read_text(encoding="utf-8"))
+        print("    (onbellek) egitilmis BBB modeli yuklendi")
+        C.check("BBB egitim kaynagi", card.get("source"))
+        C.check("BBB test ROC-AUC (iskelet bolme)", card.get("test_roc_auc"))
+        return joblib.load(BBB_MODEL_PATH), card
+
+    data, source = load_bbb_dataset()
+    C.check("BBB egitim veri seti", source)
+    C.check("BBB egitim molekul sayisi", len(data))
+    C.check("BBB+ / BBB- dagilimi",
+            f"{int(data['label'].sum())} / {int((1 - data['label']).sum())}")
+
+    # NOT: C.scaffold_split'teki esik hatasi duzeltildi; sizes=(0.8, 0.0, 0.2)
+    # ile artik esik max(0.0, 0.2)*n/2 = 0.1n oluyor, yani "balanced" davranis
+    # gercekten calisiyor (eskiden esik 0 ciktigi icin dengeleme yoktu).
+    tr, va, te = C.scaffold_split(data["smiles"].tolist(), sizes=(0.8, 0.0, 0.2))
+    tr = tr + va
+    if len(tr) < 50 or len(te) < 20:
+        raise RuntimeError(
+            f"BBB bolmesi kullanilamaz (train={len(tr)}, test={len(te)}). "
+            "Egitim veri seti cok kucuk veya iskelet cesitliligi yetersiz.")
+    X, bad = C.morgan_features(data["smiles"].tolist())
+    y = data["label"].to_numpy()
+    if len(set(y[te].tolist())) < 2:
+        raise RuntimeError(
+            "BBB test seti tek sinifli; ROC-AUC tanimsiz. Iskelet bolmesi "
+            "sinif dengesini bozdu — farkli bir tohum/veri seti gerekir.")
+    clf = RandomForestClassifier(
+        n_estimators=500, min_samples_leaf=2, class_weight="balanced",
+        n_jobs=-1, random_state=config.RANDOM_SEED)
+    clf.fit(X[tr], y[tr])
+    p = clf.predict_proba(X[te])[:, 1]
+    pred = (p >= 0.5).astype(int)
+    card = {
+        "source": source,
+        "n_total": int(len(data)),
+        "n_train": len(tr), "n_test": len(te),
+        "split": "scaffold (Bemis-Murcko), 80/20",
+        "features": "Morgan count FP (r=2, 2048) + 8 fizikokimyasal tanimlayici",
+        "model": "RandomForestClassifier(n_estimators=500, class_weight=balanced)",
+        "test_roc_auc": round(float(roc_auc_score(y[te], p)), 4),
+        "test_accuracy": round(float(accuracy_score(y[te], pred)), 4),
+        "test_balanced_accuracy": round(float(balanced_accuracy_score(y[te], pred)), 4),
+        "test_mcc": round(float(matthews_corrcoef(y[te], pred)), 4),
+        "n_invalid_smiles": len(bad),
+        "threshold": config.BBB_PROB_THRESHOLD,
+        "warning": (None if len(data) >= config.BBB_MIN_TRAIN_ROWS else
+                    f"egitim seti kucuk ({len(data)} molekul) - model zayif"),
+    }
+    joblib.dump(clf, BBB_MODEL_PATH)
+    BBB_CARD_PATH.write_text(json.dumps(card, indent=2), encoding="utf-8")
+    C.check("BBB test ROC-AUC (iskelet bolme)", card["test_roc_auc"],
+            ok=card["test_roc_auc"] >= 0.70)
+    C.check("BBB test dengeli dogruluk", card["test_balanced_accuracy"])
+    C.check("BBB test MCC", card["test_mcc"])
+    C.check("model kaydedildi", BBB_MODEL_PATH.name)
+    return clf, card
+
+
+def predict_bbb(clf, smiles: List[str]) -> np.ndarray:
+    X, _ = C.morgan_features(smiles)
+    return clf.predict_proba(X)[:, 1]
+
+
+# ---------------------------------------------------------------------------
+# 3. Harici ADMET katmanı (SwissADME / ADMETlab 3.0)
+# ---------------------------------------------------------------------------
+def merge_external_admet(df: pd.DataFrame, path: Path) -> pd.DataFrame:
+    ext = pd.read_csv(path)
+    smi_col = C.pick_column(ext.columns, C.SMILES_COL_CANDIDATES)
+    if smi_col is None:
+        raise ValueError(f"{path.name} icinde SMILES kolonu yok. Kolonlar: {list(ext.columns)[:20]}")
+    ext["_std"] = ext[smi_col].astype(str).map(C.standardize_smiles)
+    ext = ext[ext["_std"].notna()].drop_duplicates("_std")
+    keep = [c for c in ext.columns if c not in ("_std", smi_col)]
+    # DÜZELTME: keep boşsa eski kod keep[0] ile IndexError veriyordu
+    if not keep:
+        C.warn(f"{path.name} icinde SMILES disinda hic kolon yok; harici ADMET "
+               f"katmani atlandi.")
+        return df
+    ext = ext[["_std"] + keep].rename(columns={c: f"ext_{c}" for c in keep})
+    merged = df.merge(ext, left_on="smiles", right_on="_std", how="left").drop(columns=["_std"])
+    n_match = int(merged[f"ext_{keep[0]}"].notna().sum())
+    C.check("harici ADMET eslesen molekul", n_match, ok=n_match > 0)
+    C.check("harici ADMET kolonu", len(keep))
+    if n_match == 0:
+        C.warn("harici ADMET dosyasindan hicbir molekul eslesmedi "
+               "(kanonik SMILES uyusmuyor olabilir)")
+    return merged
+
+
+# ---------------------------------------------------------------------------
+# 4. Grafikler
+# ---------------------------------------------------------------------------
+def plot_properties(df: pd.DataFrame, passed_mask: pd.Series) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    panels = [("MW", "Molekül ağırlığı (Da)", config.BBB_RULES["mw_max"]),
+              ("cLogP", "cLogP", config.BBB_RULES["clogp_max"]),
+              ("TPSA", "TPSA (Å²)", config.BBB_RULES["tpsa_max"]),
+              ("HBD", "H-bağ vericisi", config.BBB_RULES["hbd_max"]),
+              ("RotB", "Dönebilen bağ", config.BBB_RULES["rotb_max"]),
+              ("cns_mpo4_norm", "CNS MPO (4p, normalize)", None)]
+    fig, axes = plt.subplots(2, 3, figsize=(15, 8))
+    for ax, (col, label, cut) in zip(axes.ravel(), panels):
+        if col not in df:
+            ax.axis("off")
+            continue
+        ax.hist(df[col].dropna(), bins=40, color="#9fb6cd", label="tümü")
+        ax.hist(df.loc[passed_mask, col].dropna(), bins=40, color="#1f4e79", label="filtreyi geçen")
+        if cut is not None:
+            ax.axvline(cut, color="crimson", ls="--", lw=1.2, label=f"sınır {cut:g}")
+        ax.set_xlabel(label)
+        ax.set_ylabel("molekül sayısı")
+        ax.legend(fontsize=7)
+    fig.suptitle("CMNPD denizel doğal ürünleri — BBB/ADMET özellik dağılımı", fontsize=13)
+    fig.tight_layout()
+    C.save_fig(fig, "02_bbb_properties.png")
+
+
+def plot_funnel(funnel: List[Tuple[str, int]]) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    labels = [f[0] for f in funnel]
+    values = [f[1] for f in funnel]
+    fig, ax = plt.subplots(figsize=(9, 0.6 * len(labels) + 2))
+    ax.barh(range(len(labels)), values, color="#1f4e79")
+    ax.set_yticks(range(len(labels)))
+    ax.set_yticklabels(labels, fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlabel("kalan molekül sayısı")
+    for i, v in enumerate(values):
+        ax.text(v, i, f" {v}", va="center", fontsize=9)
+    ax.set_title(f"AŞAMA 2 — ADMET eleme hunisi ({config.HEDEF.ad}, "
+                 f"{config.kapi_adi()})")
+    fig.tight_layout()
+    C.save_fig(fig, "02_bbb_funnel.png")
+
+
+# ---------------------------------------------------------------------------
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Asama 2: BBB/ADMET on elemesi")
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--external-admet", type=str, default=None,
+                    help="SwissADME / ADMETlab 3.0 CSV dosyasi (istege bagli katman)")
+    ap.add_argument("--no-ml-bbb", action="store_true", help="sadece kural tabanli eleme")
+    ap.add_argument("--retrain-bbb", action="store_true")
+    ap.add_argument("--prob-threshold", type=float, default=config.BBB_PROB_THRESHOLD)
+    ap.add_argument("--no-embed", action="store_true", help="SDF/3B konformer uretmeyi atla")
+    C.hedef_bayragi_ekle(ap)
+    args = ap.parse_args()
+
+    C.hedef_bayragini_isle(args)
+    config.ensure_dirs()
+    C.set_seeds()
+    C.get_logger(STAGE)
+    C.banner("ASAMA 2 | ADMET ON ELEMESI (DOCKING ONCESI)")
+    print(f"  Hedef : {C.hedef_satiri()}")
+    print(f"  Kapi  : {config.kapi_adi()}  |  birlesik skor: "
+          f"{config.birlesik_skor_adi()}")
+
+    # BBB_MODEL_PATH / BBB_CARD_PATH modül düzeyinde, config import anındaki
+    # MODELS_DIR'e göre hesaplanmıştı; --hedef bayrağı dizinleri değiştirdiği
+    # için yeniden bağlanmaları gerekiyor (yoksa model yanlış hedefin
+    # klasörüne yazılır).
+    global BBB_MODEL_PATH, BBB_CARD_PATH
+    BBB_MODEL_PATH = config.MODELS_DIR / "bbb_rf.joblib"
+    BBB_CARD_PATH = config.MODELS_DIR / "bbb_model_card.json"
+
+    src = config.INTERIM_DIR / "cmnpd_standardized.csv"
+    if not src.exists():
+        raise FileNotFoundError(f"{src} yok. Once 'python src/01_data_prep.py' calistir.")
+    df = pd.read_csv(src)
+    if args.smoke:
+        df = df.head(config.SMOKE["max_cmnpd"])
+    C.check("girdi molekul sayisi", len(df))
+    df["is_control"] = 0
+
+    # ---- DÜZELTME (kritik): pozitif kontrolü de ADMET tablosuna kat ----------
+    # Aşama 6'da konsensüs, bileşen Z-skorlarının AĞIRLIKLI ORTALAMASI.
+    # Erlotinib kontrolünün ADMET tablosunda satırı olmadığı için bbb_composite,
+    # bbb_prob ve cns_mpo4_norm'u NaN kalıyordu; yani kontrol 2 bileşenle,
+    # adaylar 5 bileşenle skorlanıyordu. "Erlotinib'in konsensüs sırası"
+    # (README'nin pozitif kontrol kalibrasyonu) bu yüzden kıyaslanamazdı.
+    # Kontrol artık adaylarla AYNI kod yolundan geçiyor, ama filtre çıktısına
+    # (yani Aşama 3'ün aday havuzuna) GİRMİYOR.
+    # Pozitif kontrol hedefe göre belirlenir: hedef tanımında SMILES varsa o
+    # (EGFR'de Erlotinib), yoksa PDB yapısının KO-KRİSTAL LİGANDI — o yapının
+    # doğrulanmış bağlayıcısı olduğu için en savunulabilir kontroldür.
+    kontrol_smi = config.kontrol_smiles()
+    if kontrol_smi is None:
+        try:
+            C.step("0) Hedef cozumleme (ko-kristal ligand = pozitif kontrol)")
+            C.hedef_cozumle()
+            kontrol_smi = config.kontrol_smiles()
+        except Exception as exc:  # noqa: BLE001
+            C.warn(f"hedef cozumlenemedi ({type(exc).__name__}: "
+                   f"{str(exc)[:160]})")
+    kontrol_ad = config.kontrol_adi()
+    ctrl_std = C.standardize_smiles(kontrol_smi) if kontrol_smi else None
+    if kontrol_smi and ctrl_std is None:
+        raise RuntimeError(
+            f"pozitif kontrol SMILES'i standartlastirilamadi: {kontrol_smi!r}")
+    if ctrl_std is None:
+        # Kontrol UYDURULMAZ. Yok ise yok olduğu yazılır: AŞAMA 6'daki
+        # "kontrolün sırası" kalibrasyonu bu koşumda yapılamaz.
+        C.warn("POZITIF KONTROL YOK: hedef taniminda kontrol_smiles verilmedi "
+               "ve ko-kristal liganddan turetilemedi. Asama 6 kalibrasyonu "
+               "(kontrolun siralamasi) bu kosumda YAPILAMAZ.")
+    elif (df["smiles"].astype(str) == ctrl_std).any():
+        C.warn(f"{kontrol_ad} kutuphanede de var; kontrol satiri ayrica "
+               "eklenmiyor")
+    else:
+        df = pd.concat([df, pd.DataFrame([{
+            "cmnpd_id": kontrol_ad,
+            "source_name": f"{kontrol_ad} (pozitif kontrol, kutuphane disi)",
+            "smiles": ctrl_std,
+            "scaffold": C.murcko_scaffold(ctrl_std),
+            "raw_smiles": kontrol_smi,
+            "is_control": 1,
+        }])], ignore_index=True)
+        C.check("pozitif kontrol eklendi", kontrol_ad)
+
+    C.step("1) Fizikokimyasal tanimlayicilar + CNS MPO + kurallar")
+    df = compute_properties(df)
+    df = df[df["MW"].notna()].reset_index(drop=True)
+    C.check("tanimlayici hesaplanan molekul", len(df))
+    C.check("MW medyan / 90. yuzdelik",
+            f"{df['MW'].median():.1f} / {df['MW'].quantile(0.9):.1f}")
+    C.check("TPSA medyan / 90. yuzdelik",
+            f"{df['TPSA'].median():.1f} / {df['TPSA'].quantile(0.9):.1f}")
+    C.check("cLogP medyan", f"{df['cLogP'].median():.2f}")
+    C.check("Lipinski uyumlu (<=1 ihlal)", f"{int(df['lipinski_ok'].sum())} / {len(df)}")
+    C.check("Veber uyumlu", f"{int(df['veber_ok'].sum())} / {len(df)}")
+    C.check("BBB kural kapisini gecen", f"{int(df['bbb_rule_ok'].sum())} / {len(df)}")
+    C.check("ilac-benzerligi kapisini gecen",
+            f"{int(df['ilac_benzeri_ok'].sum())} / {len(df)}")
+    C.check("UYGULANAN kapi", config.kapi_adi())
+    C.check("PAINS bayrakli (filtrelenmedi)", int((df['pains'] > 0).sum()))
+
+    # ML BBB modeli yalnızca CNS hedeflerinde eğitilir: beyin dışı bir hedef
+    # için BBB olasılığı bir eleme ölçütü DEĞİLDİR, model indirip eğitmek de
+    # boş maliyettir.
+    use_ml = config.USE_ML_BBB and not args.no_ml_bbb and config.BBB_GEREKLI
+    if config.USE_ML_BBB and not args.no_ml_bbb and not config.BBB_GEREKLI:
+        print(f"    (ML BBB modeli egitilmedi: hedef '{config.HEDEF.ad}' CNS "
+              "hedefi degil; BBB gecirgenligi bu hedef icin eleme olcutu "
+              "degil)")
+    bbb_card: Dict[str, Any] = {}
+    if use_ml:
+        C.step("2) Acik kaynakli BBB gecirgenlik modeli (B3DB/BBBP + RF)")
+        try:
+            clf, bbb_card = train_bbb_model(force=args.retrain_bbb)
+            df["bbb_prob"] = predict_bbb(clf, df["smiles"].tolist())
+            C.check("BBB olasiligi hesaplanan molekul", int(df["bbb_prob"].notna().sum()))
+            C.check(f"BBB+ tahmini (p>={args.prob_threshold})",
+                    int((df["bbb_prob"] >= args.prob_threshold).sum()))
+        except Exception as exc:  # noqa: BLE001
+            print(f"    [UYARI] ML BBB modeli kullanilamadi: {exc}")
+            print("    -> yalnizca kural tabanli eleme ile devam ediliyor")
+            use_ml = False
+    if not use_ml:
+        df["bbb_prob"] = np.nan
+
+    if args.external_admet:
+        C.step("3) Harici ADMET katmani (SwissADME / ADMETlab 3.0)")
+        df = merge_external_admet(df, Path(args.external_admet))
+
+    C.step(f"4) Birlesik skor ve eleme — {config.birlesik_skor_adi()}")
+    # Kolon adı iki kipte de `bbb_composite`: aşağı akış (Aşama 3/6) değişmesin.
+    # Ne anlama geldiği summary'ye ve rapora yazılır.
+    if config.BBB_GEREKLI:
+        if use_ml:
+            df["bbb_composite"] = (0.5 * df["cns_mpo4_norm"]
+                                   + 0.5 * df["bbb_prob"].fillna(0.0))
+        else:
+            df["bbb_composite"] = df["cns_mpo4_norm"]
+    else:
+        qed = pd.to_numeric(df.get("QED"), errors="coerce")
+        if qed is None or qed.notna().sum() == 0:
+            C.warn("QED hesaplanamadi; ilac-benzerligi skoru yerine CNS-MPO4 "
+                   "kullanilacak (hedef CNS olmadigi icin bu skor YANILTICI "
+                   "olabilir)")
+            df["bbb_composite"] = df["cns_mpo4_norm"]
+        else:
+            df["bbb_composite"] = qed.fillna(0.0)
+
+    kapi_kolon = config.kapi_kolonu()
+    is_ctrl = df["is_control"].astype(bool)
+    funnel: List[Tuple[str, int]] = [("girdi (standart kutuphane)",
+                                      int((~is_ctrl).sum()))]
+    m_rule = df[kapi_kolon].astype(bool) & ~is_ctrl
+    funnel.append((config.kapi_adi(), int(m_rule.sum())))
+    if use_ml:
+        m_ml = df["bbb_prob"] >= args.prob_threshold
+        funnel.append((f"+ ML BBB p>={args.prob_threshold}", int((m_rule & m_ml).sum())))
+        passed = m_rule & m_ml
+    else:
+        passed = m_rule
+    df["pass_mode"] = np.where(passed, "filtre", "elendi")
+    df.loc[is_ctrl, "pass_mode"] = "kontrol"      # filtreye girmez, tabloda kalir
+
+    # Güvenlik ağı: çok az molekül kalırsa birleşik skora göre tamamla (açıkça etiketli)
+    # DÜZELTME: --smoke modunda tamamlama tamamen atlaniyordu; 0 molekul gecerse
+    # Asama 3 bos CSV ile calisiyordu. Artik duman testinde de en az
+    # SMOKE['top_n'] kadar molekul garanti ediliyor.
+    min_keep = config.SMOKE["top_n"] if args.smoke else config.BBB_MIN_KEEP
+    if int(passed.sum()) < min_keep:
+        need = min_keep - int(passed.sum())
+        pool = (df.loc[~passed & ~is_ctrl]
+                  .sort_values("bbb_composite", ascending=False).head(need).index)
+        df.loc[pool, "pass_mode"] = "tamamlama"
+        passed = df["pass_mode"].isin(["filtre", "tamamlama"])
+        print(f"    [not] Filtreden sadece {int((df['pass_mode']=='filtre').sum())} molekul gecti; "
+              f"birlesik skora gore {len(pool)} molekul 'tamamlama' olarak eklendi "
+              f"(pass_mode kolonunda etiketli).")
+        funnel.append((f"+ tamamlama (min {min_keep})", int(passed.sum())))
+    if int(passed.sum()) == 0:
+        raise RuntimeError(
+            f"ADMET elemesinden ({config.kapi_adi()}) HIC molekul gecmedi ve "
+            "tamamlama da bos. config.BBB_RULES sinirlarini gevset veya "
+            "--no-ml-bbb ile dene.")
+
+    out_all = config.RESULTS_DIR / "cmnpd_admet_full.csv"
+    df.to_csv(out_all, index=False)
+
+    kept = df.loc[passed].copy().sort_values("bbb_composite", ascending=False)
+    kept_csv = config.INTERIM_DIR / "bbb_filtered_cmnpd.csv"
+    kept.to_csv(kept_csv, index=False)
+
+    n_lib = int((~is_ctrl).sum())
+    C.check("tum tanimlayicilar (kontrol dahil)", out_all.name)
+    C.check("FILTREDEN GECEN MOLEKUL SAYISI", len(kept), ok=len(kept) > 0)
+    C.check("gecis orani", f"{100.0*len(kept)/max(1, n_lib):.1f} %")
+    C.check("gecenlerde MW medyan", f"{kept['MW'].median():.1f}")
+    C.check("gecenlerde TPSA medyan", f"{kept['TPSA'].median():.1f}")
+    C.check("gecenlerde CNS MPO4 medyan", f"{kept['cns_mpo4_norm'].median():.3f}")
+    C.check(f"gecenlerde birlesik skor medyan ({config.birlesik_skor_adi()})",
+            f"{kept['bbb_composite'].median():.3f}")
+    C.check("benzersiz iskelet (gecenler)", kept["scaffold"].nunique())
+    C.check("filtre cikti dosyasi", kept_csv.name)
+
+    embed_info = {}
+    if not args.no_embed and len(kept) > 0:
+        C.step("5) Gecen adaylar icin 3B konformer (ETKDGv3 + MMFF94)")
+        # DUZELTME: molekul basina sert zaman asimi. Duman testinde daha kisa:
+        # amac boru hattini dogrulamak, zor makrosiklikleri cozmek degil.
+        zaman_asimi = (config.SMOKE.get("embed_timeout_s", config.EMBED_TIMEOUT_S)
+                       if args.smoke else config.EMBED_TIMEOUT_S)
+        print(f"    molekul basina sinir: {zaman_asimi:.0f} s "
+              f"(asan molekul atlanir ve asagida listelenir)")
+        embed_info = C.embed_dataframe(
+            kept, config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf",
+            id_col="cmnpd_id", prop_cols=("MW", "cLogP", "TPSA", "cns_mpo4_norm", "bbb_prob"),
+            timeout_s=zaman_asimi)
+        C.check("3B uretilen molekul", embed_info["embedded"], ok=embed_info["embedded"] > 0)
+        C.check("3B basarisiz", embed_info["failed"])
+        C.check("zaman asimindan atlanan", embed_info.get("timeout", 0),
+                ok=embed_info.get("timeout", 0) == 0)
+
+    C.step("6) Grafikler")
+    plot_properties(df.loc[~is_ctrl], passed.loc[~is_ctrl])
+    plot_funnel(funnel)
+
+    C.write_summary(STAGE, {
+        "n_input": n_lib,
+        "n_passed": int(len(kept)),
+        "control_in_admet_table": bool(is_ctrl.any()),
+        "control_name": kontrol_ad if ctrl_std is not None else None,
+        "pass_rate_pct": round(100.0 * len(kept) / max(1, n_lib), 2),
+        "funnel": [{"step": a, "n": b} for a, b in funnel],
+        "hedef": config.HEDEF.anahtar,
+        "kapi_modu": config.KAPI_MODU,
+        "kapi_kolonu": kapi_kolon,
+        "kapi_adi": config.kapi_adi(),
+        "birlesik_skor": config.birlesik_skor_adi(),
+        "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        "ml_bbb_used": bool(use_ml),
+        "bbb_model_card": bbb_card,
+        "prob_threshold": args.prob_threshold,
+        "cns_mpo_note": "4 parametreli yuzey versiyonu (ClogD ve pKa dahil DEGIL)",
+        "embed": embed_info,
+        "outputs": {"all": str(out_all), "filtered_csv": str(kept_csv),
+                    "filtered_sdf": str(config.INTERIM_DIR / 'bbb_filtered_cmnpd.sdf')},
+    })
+    C.banner("ASAMA 2 TAMAM — siradaki: python src/03_dl_screening.py")
+
+
+if __name__ == "__main__":
+    main()

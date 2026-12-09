@@ -1,0 +1,187 @@
+# =====================================================================
+#  TEK HUCRE: web arayuzunu baslat
+#
+#  Bunu Colab'da bos bir hucreye yapistir ve calistir. Hucre bir
+#  https://....gradio.live baglantisi basar; bundan sonra Colab'a bir daha
+#  dokunmak gerekmez — herkes o baglantiya girip TUSA BASARAK kosturur.
+#
+#  ONCE: Runtime -> Change runtime type -> T4 GPU -> Save
+#  (runtime degistirmek paketleri siler, o yuzden ONCE o yapilir)
+#
+#  NOT: hucre CALISIR DURUMDA kalmalidir — sunucu bu hucrenin icinde kosar.
+#  Hucreyi durdurursan baglanti kapanir (pipeline'in tamamlanmis isi
+#  Drive'da kalir, kaybolmaz).
+# =====================================================================
+import io
+import os
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path("/content/drive/MyDrive/GBM_Marine_Screening")
+STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
+               "02_bbb_admet.py", "03_dl_screening.py", "04_docking.py",
+               "05_rescoring.py", "06_consensus_ranking.py", "07_yayinla.py",
+               "run_all.py"]
+APP_FILES = ["arayuz.py", "is_yoneticisi.py", "sonuclar.py"]
+# Belge yonlendirmesi ADA degil, KLASORE de bakmali. Yoksa zip'e eklenen
+# tests/README.md, koktaki README.md'nin UZERINE yaziliyordu — yonlendirme
+# yalnizca dosya adina bakiyordu ve iki dosyanin adi ayni.
+ALT_KLASORLER = ("src", "app", "tests", "notebooks")
+# Zip'in ARAYUZLU surum oldugunun izi. Dosya adlarina bakmak yetmez:
+# eski bir zip'te app/ klasoru hic yoktur.
+IZ_RUN = '["--install-deps"]'
+
+
+def temel_ad(uye: str) -> str:
+    """Zip uye adindan dosya adi. Windows'ta yapilmis zip'te ayirici TERS
+    BOLU olabilir; Linux'ta Path bunu ayirici saymaz, bu yuzden elle."""
+    return uye.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+
+
+def uye_dizini(uye: str) -> str:
+    parcalar = uye.replace("\\", "/").rstrip("/").split("/")
+    return parcalar[-2] if len(parcalar) >= 2 else ""
+
+
+# --- 1) Drive ---------------------------------------------------------
+try:
+    from google.colab import drive, files  # type: ignore
+
+    COLAB = True
+except ImportError:
+    COLAB = False
+    print("(Colab disinda calisiyor — Drive baglanmayacak)")
+
+if COLAB and not Path("/content/drive/MyDrive").exists():
+    print("Drive baglaniyor — acilan pencerede izin ver.")
+    drive.mount("/content/drive")
+
+# Asama klasorleri (interim/results/...) ARTIK BURADA ACILMIYOR: hedef
+# secilebilir oldugu icin her hedefin ciktisi kendi klasorune gidiyor
+# (<hedef>/results ...). Bunlari burada bos bos acmak, EGFR'yi eski duz
+# duzene sabitliyordu. Klasorleri asamalar config.ensure_dirs() ile
+# kendileri aciyor; var olan eski kurulumlar oldugu gibi korunuyor.
+for d in ("src", "app", "tests", "input", "bin", "notebooks"):
+    (ROOT / d).mkdir(parents=True, exist_ok=True)
+
+# --- 2) GPU ----------------------------------------------------------
+try:
+    import torch
+
+    if torch.cuda.is_available():
+        print(f"GPU: {torch.cuda.get_device_name(0)}")
+    else:
+        print("\n!! GPU KAPALI — AŞAMA 1-4 calisir ama GNINA (AŞAMA 5) calismaz.")
+        print("   Runtime -> Change runtime type -> T4 GPU -> Save")
+except ImportError:
+    pass
+
+# --- 3) Zip'i al: src/ ve app/ guncelle ------------------------------
+if COLAB:
+    print("\n>>> GBM_Marine_Screening_FIXED.zip dosyasini sec:")
+    yuklenen = files.upload()
+    zipler = [a for a in yuklenen if a.lower().endswith(".zip")]
+    if not zipler:
+        sys.exit("Zip secilmedi. Hucreyi tekrar calistir.")
+
+    yazilan_src: list = []
+    yazilan_app: list = []
+    tum_uyeler: list = []
+    for ad in zipler:
+        # Diskteki ada degil, YUKLENEN BAYTLARA bakiyoruz: Colab ayni adli
+        # dosya varsa diske 'ad (1).zip' yaziyor ve eski zip acilabiliyordu.
+        with zipfile.ZipFile(io.BytesIO(yuklenen[ad])) as z:
+            for uye in z.namelist():
+                tum_uyeler.append(uye)
+                if uye.endswith(("/", "\\")):
+                    continue
+                nm = temel_ad(uye)
+                dz = uye_dizini(uye)
+                if nm.endswith(".ipynb"):
+                    hedef = ROOT / "notebooks" / nm
+                elif dz == "app" and nm in APP_FILES:
+                    hedef = ROOT / "app" / nm
+                    yazilan_app.append(nm)
+                elif dz != "tests" and nm in STAGE_FILES:
+                    hedef = ROOT / "src" / nm
+                    yazilan_src.append(nm)
+                elif dz == "tests":
+                    hedef = ROOT / "tests" / nm
+                elif (nm.endswith(".md") or nm in ("COLAB_BASLAT.py",
+                                                   "KUR_VE_CALISTIR.py",
+                                                   "ARAYUZ_BASLAT.py")) \
+                        and dz not in ALT_KLASORLER:
+                    hedef = ROOT / nm
+                else:
+                    continue
+                hedef.parent.mkdir(parents=True, exist_ok=True)
+                hedef.write_bytes(z.read(uye))
+        try:
+            os.remove(ad)
+        except OSError:
+            pass
+
+    print(f"  src/ : {len(set(yazilan_src))} / {len(STAGE_FILES)} dosya")
+    print(f"  app/ : {len(set(yazilan_app))} / {len(APP_FILES)} dosya")
+
+    eksik_src = [f for f in STAGE_FILES if f not in set(yazilan_src)]
+    eksik_app = [f for f in APP_FILES if f not in set(yazilan_app)]
+    if eksik_src or eksik_app:
+        print("\n!! Zip'ten su dosyalar ALINAMADI:")
+        if eksik_src:
+            print(f"   src/: {eksik_src}")
+        if eksik_app:
+            print(f"   app/: {eksik_app}  <-- arayuzsuz (eski) zip olabilir")
+        print("\n   Zip'in icinde bulunanlar:")
+        for uye in tum_uyeler[:50]:
+            print(f"     {uye}")
+        sys.exit("\nArayuzlu GBM_Marine_Screening_FIXED.zip ile tekrar dene.")
+
+    if IZ_RUN not in (ROOT / "src" / "run_all.py").read_text(errors="replace"):
+        sys.exit("src/run_all.py ESKI surum. Yeni zip ile tekrar dene.")
+    print("  surum dogrulandi")
+
+# --- 4) Arayuzun ihtiyaci: gradio -------------------------------------
+# Pipeline'in kendi paketleri AŞAMA 0'da kuruluyor; burada yalnizca arayuz
+# icin gerekli olan kurulur, boylece sayfa hemen acilir.
+print("\ngradio kuruluyor (ilk kurulumda ~1 dakika)…")
+kur = subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+                      "gradio>=4.44"], capture_output=True, text=True)
+if kur.returncode != 0:
+    print(kur.stdout[-2000:])
+    print(kur.stderr[-2000:])
+    sys.exit("gradio kurulamadi.")
+try:
+    import gradio  # noqa: F401
+
+    print(f"  gradio {gradio.__version__}")
+except ImportError:
+    sys.exit("gradio kuruldu ama import edilemedi. Runtime -> Restart session "
+             "yap ve bu hucreyi tekrar calistir.")
+
+# --- 5) Sunucuyu BU hucrenin icinde baslat ----------------------------
+# Alt surec olarak baslatmiyoruz: hucre bittiginde Colab alt surecleri
+# oldurebiliyor ve baglanti sessizce kopuyordu. Burada dogrudan kosuyor.
+os.environ["GBM_ROOT"] = str(ROOT)
+sys.path.insert(0, str(ROOT / "app"))
+sys.path.insert(0, str(ROOT / "src"))
+os.chdir(ROOT)
+
+import arayuz  # noqa: E402  (ROOT/app icinden)
+
+# Giris bilgileri app/arayuz.py icinde tanimli; burada kopyasi TUTULMUYOR ki
+# iki dosya birbirinden ayrilmasin.
+print("\n" + "=" * 70)
+print("  ARAYUZ BASLIYOR")
+print("  Asagida 'Running on public URL: https://....gradio.live' satirini bul.")
+print("  O baglantiyi paylasabilirsin (yaklasik 72 saat gecerli).")
+arayuz.giris_yazdir(arayuz.KULLANICI, arayuz.SIFRE)
+print()
+
+demo = arayuz.arayuz_kur()
+demo.queue(max_size=32).launch(
+    share=True, auth=arayuz.kimlik_fonksiyonu(arayuz.KULLANICI, arayuz.SIFRE),
+    auth_message=arayuz.GIRIS_NOTU, show_error=True,
+    allowed_paths=arayuz.INDIRILEBILIR_YOLLAR)

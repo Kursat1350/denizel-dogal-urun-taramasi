@@ -1,0 +1,636 @@
+"""
+config.py — denizel doğal ürün sanal taraması: tüm ayarlar tek yerde.
+
+HEDEF ARTIK SEÇİLEBİLİR. Varsayılan hâlâ EGFR/GBM'dir (projenin doğrulanmış
+hedefi), ama istenen her reseptörle koşulabilir:
+  --hedef vegfr2                 # gömülü katalog (python src/hedefler.py)
+  --hedef CHEMBL279/4ASD         # katalogda olmayan hedef
+  --hedef hedefim.json           # kendi tanımın
+  export GBM_HEDEF=vegfr2        # bayrak geçilmeyen her yerde geçerli
+
+Varsayılan hedef:
+  Hastalık      : Glioblastoma (GBM)
+  Hedef         : İnsan EGFR kinaz alanı
+  ChEMBL target : CHEMBL203
+  PDB           : 1M17 (2.6 A, ko-kristal ligand AQ4 = Erlotinib)
+  Ligand kaynağı: CMNPD (https://www.cmnpd.org/ -> Downloads)
+
+Ortam değişkeni ile kök dizin değiştirilebilir:
+  export GBM_ROOT=/content/drive/MyDrive/GBM_Marine_Screening
+  export GBM_ROOT=~/GBM_Marine_Screening        # yerel / WSL2
+GNINA'sız (GPU'suz) mod:
+  export GBM_GNINA=0
+
+DİZİN DÜZENİ: her hedefin kendi klasörü var (results/docking/logs birbirine
+karışmasın diye) — bkz. "0b. Dizinler".
+"""
+
+from __future__ import annotations
+
+import os
+import platform as _platform
+import sys as _sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hedefler  # noqa: E402  (yalnızca standart kütüphane kullanır)
+
+# ----------------------------------------------------------------------------
+# 0. Platform
+# ----------------------------------------------------------------------------
+# DÜZELTME: proje yalnızca Colab varsayıyordu. Artık yerel Linux/WSL2'de de
+# koşuyor, çünkü AŞAMA 4 (Vina, salt CPU) sıradan bir dizüstünde bir gecede
+# bitiyor ve Colab'ın ücretsiz katmanı yalnızca 2 vCPU veriyor — yani yerel
+# makine çoğu zaman DAHA HIZLI. GPU gereken tek aşama 5'tir.
+IS_WINDOWS = _sys.platform.startswith("win")
+IS_MACOS = _sys.platform == "darwin"
+IS_WSL = "microsoft" in _platform.uname().release.lower()
+# DÜZELTME: tespit yalnizca `Path("/content").is_dir()` idi. Windows'ta
+# "/content" GECERLI bir yoldur ve gecerli surucunun kokune cozulur; test
+# makinesinde C:\content vardi ve proje kendini "Colab" sandi — yayinlanan
+# raporun kunyesine yanlis platform yazildi. Artik once Colab'in kendi
+# imzalari aranir, "/content" yalnizca Windows DISINDA delil sayilir.
+def _colab_mu() -> bool:
+    if "google.colab" in _sys.modules:
+        return True
+    if os.environ.get("COLAB_RELEASE_TAG"):       # Colab'in kendi degiskeni
+        return True
+    try:                                          # modul kurulu mu
+        import importlib.util as _iu
+        if _iu.find_spec("google.colab") is not None:
+            return True
+    except Exception:                             # noqa: BLE001
+        pass
+    return not IS_WINDOWS and Path("/content/drive").is_dir()
+
+
+IS_COLAB = _colab_mu()
+
+
+def platform_adi() -> str:
+    if IS_COLAB:
+        return "Colab"
+    if IS_WSL:
+        return "WSL2"
+    if IS_WINDOWS:
+        return "Windows"
+    if IS_MACOS:
+        return "macOS"
+    return "Linux"
+
+
+# ----------------------------------------------------------------------------
+# 0b. Dizinler
+# ----------------------------------------------------------------------------
+# GBM_ROOT verilmemişse: Colab'da Drive, başka her yerde ev dizini. Eskiden
+# yerel bir koşum /content/drive/... altına yazmaya çalışıp çöküyordu.
+_VARSAYILAN_KOK = ("/content/drive/MyDrive/GBM_Marine_Screening" if IS_COLAB
+                   else str(Path.home() / "GBM_Marine_Screening"))
+PROJECT_ROOT = Path(os.environ.get("GBM_ROOT", _VARSAYILAN_KOK)).expanduser()
+
+# Hedeften BAĞIMSIZ olan iki klasör paylaşılır:
+#   input/ bileşik kütüphanesi (hangi reseptöre bakıldığıyla ilgisi yok)
+#   bin/   vina / gnina binary'leri (1.9 GB'lik GNINA hedef başına inmesin)
+INPUT_DIR = PROJECT_ROOT / "input"        # <-- bileşik dosyasını BURAYA koy
+BIN_DIR = PROJECT_ROOT / "bin"            # vina / gnina binary (kalıcı)
+
+# DİZİN DÜZENİ — hedefe göre ayrılır:
+#   PROJECT_ROOT/<hedef>/{interim,results,models,docking,figures,logs,site}
+# Neden: aynı kök içinde iki hedef koşulduğunda docking/receptor.pdbqt,
+# results/consensus_ranking.csv ve logs/*_summary.json ÇAKIŞIR. Üstelik
+# çakışma sessizdir: EGFR için hazırlanmış reseptör dosyası VEGFR2 koşumunda
+# "önbellek" sayılıp yeniden kullanılır ve sayfa yanlış hedefin sonucunu
+# doğru hedefin adıyla yayınlar. Hiçbir denetim bunu yakalayamaz.
+#
+# GERİYE DÖNÜK UYUMLULUK: 2026-12 öncesi koşumlar düz düzen kullanıyordu
+# (PROJECT_ROOT/results, .../logs). Varsayılan hedef (EGFR) seçiliyken ve kökte
+# eski klasörler duruyorken düz düzen KORUNUR — eski koşum kaybolmasın.
+# Başka bir hedefte düz düzen ASLA kullanılmaz (çakışma riski).
+_ESKI_IZLER = ("interim", "results", "docking", "logs", "models")
+_ALT_ADLAR = ("interim", "results", "models", "docking", "figures", "logs", "site")
+
+
+def _duzen_koku(anahtar: str) -> Path:
+    """Verilen hedef için alt kökü döndür (düz düzen uygunsa PROJECT_ROOT)."""
+    hedef_dizin = PROJECT_ROOT / anahtar
+    if hedef_dizin.exists():
+        return hedef_dizin
+    if anahtar == hedefler.VARSAYILAN_ANAHTAR:
+        try:
+            if any((PROJECT_ROOT / ad).is_dir() for ad in _ESKI_IZLER):
+                return PROJECT_ROOT          # eski düz düzen korunuyor
+        except OSError:
+            pass
+    return hedef_dizin
+
+
+def duz_duzen() -> bool:
+    """Düz (hedef klasörü olmayan) eski düzen mi kullanılıyor?"""
+    return HEDEF_KOK == PROJECT_ROOT
+
+
+# ----------------------------------------------------------------------------
+# 1. Tekrarlanabilirlik
+# ----------------------------------------------------------------------------
+RANDOM_SEED = 42
+VINA_SEED = 42
+GNINA_SEED = 42
+
+# ----------------------------------------------------------------------------
+# 2. Hedef (reseptör) + hedefe bağlı dizinler
+# ----------------------------------------------------------------------------
+# Hedef tanımları hedefler.py'de. Burada yapılan iş: seçilen hedefi modül
+# düzeyindeki adlara BAĞLAMAK, böylece aşama betikleri eskisi gibi
+# `config.PDB_ID` yazmaya devam edebilir.
+#
+# Bir aşama betiği --hedef bayrağıyla çağrıldığında argparse config import
+# edildikten SONRA çalışır; o yüzden hedef_sec() bağları yeniden kurar
+# (common.hedef_bayragini_isle bunu yapar).
+
+# Metal iyonları her hedefte reseptörde korunur; hedefin kendi koru_hetero
+# listesi (FAD, HEM...) buna EKLENİR. Listede olmayan hetero rezidüler atılır
+# AMA sessizce değil: adları raporlanır.
+METAL_HETERO = ["ZN", "MG", "MN", "CA", "FE", "FE2", "CO", "CU", "NI"]
+
+# Modifiye aminoasitler PROTEİNİN PARÇASIDIR: atılırsa zincirde boşluk kalır
+# ve ligand sayılırsa yanlış cep seçilir (örnek: 1H1S'de fosfo-Thr160 = TPO).
+MODIFIYE_REZIDULER = [
+    "MSE", "SEP", "TPO", "PTR", "CSO", "CME", "CSD", "KCX", "LLP", "MLY",
+    "M3L", "ALY", "HIC", "HYP", "SAC", "CSS", "OCS", "SNN", "PCA", "FME",
+    "CGU", "NEP", "AGM", "DAL", "MEN", "TYS", "SMC", "CAS",
+]
+
+HEDEF: hedefler.Hedef
+HEDEF_KOK: Path
+INTERIM_DIR: Path
+RESULTS_DIR: Path
+MODELS_DIR: Path
+DOCKING_DIR: Path
+FIG_DIR: Path
+LOG_DIR: Path
+SITE_DIR: Path
+ALL_DIRS: List[Path]
+
+
+def hedef_sec(istek: Optional[str] = None, *, sessiz: bool = True
+              ) -> hedefler.Hedef:
+    """
+    Hedefi seç ve hedefe bağlı tüm modül değişkenlerini yeniden bağla.
+
+    `istek`: katalog anahtarı ('vegfr2'), 'CHEMBL279/4ASD' kısa biçimi veya
+    bir .json dosyasının yolu. None -> GBM_HEDEF ortam değişkeni -> EGFR.
+    """
+    global HEDEF, HEDEF_KOK, INTERIM_DIR, RESULTS_DIR, MODELS_DIR
+    global DOCKING_DIR, FIG_DIR, LOG_DIR, SITE_DIR, ALL_DIRS
+    global TARGET_CHEMBL_ID, PDB_ID, LIGAND_RESNAME, RECEPTOR_CHAIN
+    global PDB_URL, LIGAND_IDEAL_SDF_URL, KEEP_HETERO_RESNAMES
+    global KONTROL_SMILES, KONTROL_ADI, ERLOTINIB_SMILES, ERLOTINIB_NAME
+    global KEY_POCKET_RESIDUES, BBB_GEREKLI, KAPI_MODU
+
+    if istek is None:
+        istek = (os.environ.get("GBM_HEDEF") or "").strip() or None
+    HEDEF = hedefler.coz(istek)
+
+    HEDEF_KOK = _duzen_koku(HEDEF.anahtar)
+    INTERIM_DIR = HEDEF_KOK / "interim"      # ara CSV/SDF dosyaları
+    RESULTS_DIR = HEDEF_KOK / "results"      # nihai tablolar
+    MODELS_DIR = HEDEF_KOK / "models"        # chemprop / BBB modelleri
+    DOCKING_DIR = HEDEF_KOK / "docking"      # receptor, pdbqt, pozlar
+    FIG_DIR = HEDEF_KOK / "figures"          # grafikler
+    LOG_DIR = HEDEF_KOK / "logs"             # log + summary json
+    SITE_DIR = HEDEF_KOK / "site"            # AŞAMA 7 statik yayın
+    ALL_DIRS = [INPUT_DIR, BIN_DIR, INTERIM_DIR, RESULTS_DIR, MODELS_DIR,
+                DOCKING_DIR, FIG_DIR, LOG_DIR]
+
+    # --- eski adlar: aşama betikleri bunları okumaya devam ediyor
+    TARGET_CHEMBL_ID = HEDEF.chembl_id
+    PDB_ID = HEDEF.pdb_id
+    LIGAND_RESNAME = HEDEF.ligand_resname      # None olabilir -> otomatik seçim
+    RECEPTOR_CHAIN = HEDEF.zincir              # None olabilir -> otomatik seçim
+    PDB_URL = HEDEF.pdb_url
+    LIGAND_IDEAL_SDF_URL = (HEDEF.ligand_ideal_sdf_url()
+                            if HEDEF.ligand_resname else None)
+    KEEP_HETERO_RESNAMES = (list(METAL_HETERO) + list(MODIFIYE_REZIDULER)
+                            + [h for h in HEDEF.koru_hetero
+                               if h not in METAL_HETERO])
+    KONTROL_SMILES = HEDEF.kontrol_smiles
+    KONTROL_ADI = HEDEF.kontrol_adi or f"{HEDEF.ad}_kontrol"
+    # Geriye dönük adlar (eski kod ve testler ERLOTINIB_* okuyordu). EGFR
+    # dışında bir hedefte bunlar o hedefin kontrolünü gösterir.
+    ERLOTINIB_SMILES = KONTROL_SMILES
+    ERLOTINIB_NAME = KONTROL_ADI
+    KEY_POCKET_RESIDUES = list(HEDEF.kilit_rezidu)
+    BBB_GEREKLI = bool(HEDEF.cns)
+    KAPI_MODU = HEDEF.kapi_modu
+
+    if not sessiz:
+        print(f"  hedef : {HEDEF.ad} ({HEDEF.chembl_id} / PDB {HEDEF.pdb_id})"
+              f"  [{HEDEF.kaynak}]")
+        print(f"  klasor: {HEDEF_KOK}")
+    return HEDEF
+
+
+hedef_sec()          # import anında: GBM_HEDEF ya da varsayılan (EGFR)
+
+
+def ensure_dirs() -> None:
+    for d in ALL_DIRS:
+        d.mkdir(parents=True, exist_ok=True)
+
+
+def hedef_dizinleri(anahtar: str) -> Dict[str, Path]:
+    """Bir hedefin çıktı klasörleri — AKTİF hedefi değiştirmeden.
+
+    Arayüz, Gradio'ya indirilebilir yolları açarken bunu kullanıyor: hedef
+    seçicide listelenen HER hedefin klasörü baştan izin listesine girmeli,
+    yoksa kullanıcı hedefi değiştirince indirme bağlantıları sessizce
+    çalışmaz (dosya diskte vardır ama Gradio sunmaz).
+    """
+    kok = _duzen_koku(anahtar)
+    return {
+        "kok": kok,
+        "interim": kok / "interim",
+        "results": kok / "results",
+        "models": kok / "models",
+        "docking": kok / "docking",
+        "figures": kok / "figures",
+        "logs": kok / "logs",
+        "site": kok / "site",
+    }
+
+
+def hedef_cozum_yolu() -> Path:
+    """common.hedef_cozumle()'nin yazdığı önbellek (ligand/zincir/kontrol)."""
+    return DOCKING_DIR / "hedef_cozum.json"
+
+
+def hedef_cozum(sessizce: bool = True) -> Dict[str, Any]:
+    """Çözümleme önbelleğini oku (yoksa boş sözlük; AĞ ERİŞİMİ YAPMAZ)."""
+    import json as _json
+
+    yol = hedef_cozum_yolu()
+    if not yol.exists():
+        return {}
+    try:
+        veri = _json.loads(yol.read_text(encoding="utf-8"))
+        return veri if isinstance(veri, dict) else {}
+    except (OSError, ValueError):
+        if not sessizce:
+            print(f"    [uyari] {yol} okunamadi")
+        return {}
+
+
+def kilit_rezidular() -> List[str]:
+    """
+    Kilit cep rezidüleri. Önce hedefin literatür listesi, yoksa ko-kristal
+    ligandın temas kabuğundan OTOMATİK çıkarılmış liste (önbellekten).
+    Kaynağı kilit_rezidu_kaynagi() söyler; rapor ikisini ayırt eder.
+    """
+    if HEDEF.kilit_rezidu:
+        return list(HEDEF.kilit_rezidu)
+    coz = hedef_cozum().get("kilit_rezidu")
+    return [str(r) for r in coz] if isinstance(coz, list) else []
+
+
+def kilit_rezidu_kaynagi() -> str:
+    if HEDEF.kilit_rezidu:
+        return HEDEF.kilit_rezidu_kaynagi or "elle verildi"
+    coz = hedef_cozum()
+    if coz.get("kilit_rezidu"):
+        return (f"otomatik: ko-kristal ligandin "
+                f"{coz.get('temas_kesme', TEMAS_KESME)} A temas kabugu")
+    return "belirlenmedi"
+
+
+def kontrol_smiles() -> Optional[str]:
+    """Pozitif kontrol SMILES'i: hedefin kendi tanımı, yoksa ko-kristal ligand."""
+    if HEDEF.kontrol_smiles:
+        return HEDEF.kontrol_smiles
+    return hedef_cozum().get("kontrol_smiles") or None
+
+
+def kontrol_adi() -> str:
+    if HEDEF.kontrol_adi:
+        return HEDEF.kontrol_adi
+    coz = hedef_cozum()
+    lig = coz.get("ligand_resname") or HEDEF.ligand_resname
+    return f"{lig}_kokristal_kontrol" if lig else f"{HEDEF.ad}_kontrol"
+
+
+def egitim_seti_yolu() -> Path:
+    """AŞAMA 1'in yazdığı / AŞAMA 3'ün okuduğu eğitim CSV'si."""
+    return INTERIM_DIR / f"chembl_{HEDEF.anahtar}_pActivity.csv"
+
+
+def chemprop_model_dizini() -> Path:
+    return MODELS_DIR / f"chemprop_{HEDEF.anahtar}"
+
+
+# Ko-kristal ligandın çevresinde kilit rezidü sayılacak mesafe
+TEMAS_KESME = 4.5
+
+# ----------------------------------------------------------------------------
+# 3. Aşama 1 — veri hazırlama
+# ----------------------------------------------------------------------------
+ACTIVITY_TYPES = ["IC50", "Ki", "Kd"]
+# chembl_webresource_client sayfa boyutu (Settings.MAX_LIMIT). Varsayılanı
+# 20'dir; CHEMBL203'ün ~28 400 kaydı için bu 1400'den fazla HTTP isteği demek.
+# ÖLÇÜM: 20 -> ~14 kayıt/s (~35 dk), 1000 -> ~73 kayıt/s (~6.5 dk).
+# ChEMBL API üst sınırı 1000.
+CHEMBL_PAGE_SIZE = 1000
+ASSAY_TYPES_KEEP = ["B"]              # sadece binding/biochemical assay
+ALLOWED_RELATIONS = ["="]             # sansürlü (>, <) veriyi atla
+PCHEMBL_MIN, PCHEMBL_MAX = 3.0, 12.0  # 1 mM .. 1 pM
+MAX_DUP_SPREAD = 1.5                  # aynı molekül için log birim saçılma sınırı
+ACTIVE_THRESHOLD = 6.0                # sınıflandırma modu için pIC50 eşiği (1 uM)
+
+# RDKit standartlaştırma
+ALLOWED_ELEMENTS = {"H", "B", "C", "N", "O", "F", "Si", "P", "S", "Cl", "Se", "Br", "I"}
+MAX_HEAVY_ATOMS = 120
+MIN_HEAVY_ATOMS = 6
+
+# 3B konformer üretimi (ETKDGv3 + MMFF94)
+N_CONFORMERS = 1
+MMFF_MAX_ITERS = 500
+EMBED_MAX_ATTEMPTS = 10     # common.embed_molecule: 1. deneme ETKDG, sonrakiler
+                            # useRandomCoords=True (zor makrosiklikler için)
+
+# DÜZELTME (KRİTİK): EMBED_MAX_ATTEMPTS=10 ile ETKDG'nin varsayılan
+# maxIterations'ı (10 × atom sayısı) çarpıldığında, tek bir zor makrosiklik için
+# en kötü durum ~15.000 gömme denemesi oluyor. Colab'da 172 molekülün 168.'si
+# 13+ dakika takıldı ve pipeline fiilen kilitlendi. İki sınır eklendi:
+#   * yumuşak: denemeler ARASINDA süre bütçesi kontrol edilir (ucuz, Python'da)
+#   * sert   : molekül ayrı bir süreçte gömülür, süre dolarsa süreç ÖLDÜRÜLÜR
+# RDKit'in C++ döngüsü Python sinyallerini görmediği için tek güvenilir sert
+# sınır süreç öldürmektir. Zaman aşımına düşen moleküller ATLANIR ve
+# aşama özetine kimlikleriyle yazılır (sessizce kaybolmazlar).
+EMBED_ATTEMPT_BUDGET_S = 45   # denemeler arası yumuşak bütçe (saniye)
+EMBED_TIMEOUT_S = 120         # molekül başına sert sınır (saniye)
+
+# Boru (tty olmayan) çıktıda tqdm her güncellemede yeni satır üretiyor;
+# Colab günlüğü yüzlerce satırla boğuluyordu. tty yoksa bu aralık kullanılır.
+PROGRESS_INTERVAL_S = 15
+
+# input/ klasöründe bileşik kütüphanesi SAYILMAYACAK dosya adı parçaları.
+# (Dokümanlar harici ADMET tablosunun da input/ içine konmasını söylüyor;
+#  bu liste olmadan o dosya kütüphane sanılabiliyordu.)
+INPUT_EXCLUDE_PATTERNS = [
+    "admet", "swissadme", "admetlab", "bbb_", "consensus", "docking_results",
+    "rescoring", "top10", "chembl", "_summary", "prolif", "interaction",
+    # Kutuphane dosyasinin yanina konan kaynak/koken notlari. find_input_file
+    # *.txt dosyalarina da bakiyor; "cmnpd_birlesik.sdf.kaynak.txt" gibi bir
+    # not dosyasi adinda 'cmnpd' gectigi icin kutuphanenin KENDISI sanilip
+    # secilebiliyordu (icinde molekul yok -> "hic molekul okunamadi").
+    "kaynak", "readme", "okubeni", "provenance",
+]
+
+# ----------------------------------------------------------------------------
+# 4. Aşama 2 — ön eleme (docking ÖNCESİ): BBB ya da ilaç-benzerliği
+# ----------------------------------------------------------------------------
+# HEDEFE BAĞLI: BBB (kan-beyin bariyeri) kapısı yalnızca CNS hedeflerinde
+# anlamlıdır. Hedef beyin dışıysa (örnek: VEGFR2, PARP1) BBB filtresi bilimsel
+# olarak YANLIŞTIR — beyne geçmeyen bir molekül o hedef için kusurlu değildir.
+# O yüzden kapı hedefin `cns` alanına göre seçilir:
+#   cns=True  -> BBB kural kapısı + ML BBB olasılığı   (bbb_rule_ok)
+#   cns=False -> ilaç-benzerliği kapısı: Lipinski + Veber  (ilac_benzeri_ok)
+# Birleşik skor da buna göre değişir: CNS'te 0.5*CNS-MPO + 0.5*BBB olasılığı,
+# değilse QED (RDKit'in ilaç-benzerliği skoru). Kolon adı iki durumda da
+# `bbb_composite`'tir (aşağı akış kodu değişmesin) ama raporlarda hangi
+# anlamda kullanıldığı AÇIKÇA yazılır.
+
+
+def kapi_kolonu() -> str:
+    """AŞAMA 2'nin eleme kapısı olarak kullanacağı kolon."""
+    return "bbb_rule_ok" if BBB_GEREKLI else "ilac_benzeri_ok"
+
+
+def kapi_adi() -> str:
+    return ("BBB kural kapisi" if BBB_GEREKLI
+            else "ilac-benzerligi kapisi (Lipinski+Veber)")
+
+
+def birlesik_skor_adi() -> str:
+    return ("BBB birlesik skoru (0.5*CNS-MPO4 + 0.5*ML BBB)" if BBB_GEREKLI
+            else "ilac-benzerligi skoru (QED)")
+
+
+# Kural tabanlı BBB kapısı (denizel NP'ler için bilinçli olarak gevşetilmiş)
+BBB_RULES = {
+    "mw_max": 600.0,
+    "tpsa_max": 120.0,
+    "hbd_max": 5,
+    "hba_max": 12,
+    "clogp_min": -1.0,
+    "clogp_max": 6.0,
+    "rotb_max": 12,
+    "abs_charge_max": 1,
+}
+# ML BBB sınıflandırıcısı (B3DB / BBBP üzerinde pipeline içinde eğitilir)
+USE_ML_BBB = True
+BBB_PROB_THRESHOLD = 0.50
+# DÜZELTME: ikinci URL'deki dosya adı yanlıştı (HTTP 404). Depodaki gerçek
+# adlar: B3DB_classification.tsv (2.6 MB, 7805 molekül) ve
+# B3DB_classification_extended.tsv.GZ (68 MB — fetch_text sınırını aştığı için
+# kullanılmaz). Yedek olarak depodaki küçük harici doğrulama seti kullanılır.
+B3DB_URLS = [
+    "https://raw.githubusercontent.com/theochem/B3DB/main/B3DB/B3DB_classification.tsv",
+    "https://raw.githubusercontent.com/theochem/B3DB/main/B3DB/B3DB_classification_external.tsv",
+]
+BBBP_FALLBACK_URL = (
+    "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/BBBP.csv"
+)
+# Eğitim seti bundan küçükse model kartına ve ekrana UYARI yazılır
+BBB_MIN_TRAIN_ROWS = 500
+# Filtre sonrası en az bu kadar molekül kalsın; kalmazsa skora göre doldur
+BBB_MIN_KEEP = 300
+
+# ----------------------------------------------------------------------------
+# 5. Aşama 3 — Chemprop (D-MPNN)
+# ----------------------------------------------------------------------------
+TASK_TYPE = "regression"          # "regression" | "classification"
+TARGET_COLUMN = "pActivity"       # regresyon hedefi (pIC50/pKi birleşik)
+SPLIT_SIZES = (0.8, 0.1, 0.1)
+SPLIT_TYPE = "scaffold_balanced"  # RASTGELE BÖLME KULLANILMIYOR
+CHEMPROP_EPOCHS = 50
+CHEMPROP_BATCH_SIZE = 64
+CHEMPROP_HIDDEN = 300
+CHEMPROP_DEPTH = 3
+CHEMPROP_DROPOUT = 0.0
+CHEMPROP_ENSEMBLE = 1        # >1 ise Chemprop'a --ensemble-size olarak geçer
+# Chemprop kurulumu başarısızsa açıkça etiketlenen yedek model kullanılır
+ALLOW_FALLBACK_MODEL = True
+# Bölmede herhangi bir küme bu kadar molekülün altına düşerse Aşama 3 durur
+MIN_SPLIT_SIZE = 5
+
+# Docking'e aktarılacak alt küme
+TOP_FRACTION = 0.10              # en iyi %10
+TOP_N_MAX = 200                  # ama en fazla 200 bileşik
+TOP_N_MIN = 20
+
+# ----------------------------------------------------------------------------
+# 6. Aşama 4 — Docking
+# ----------------------------------------------------------------------------
+BOX_BUFFER = 5.0                 # ligand sınır kutusuna eklenecek pay (A)
+BOX_MIN_SIZE = 20.0
+BOX_MAX_SIZE = 30.0
+VINA_EXHAUSTIVENESS = 16
+VINA_NUM_MODES = 9
+VINA_CPU_PER_JOB = 1
+REDOCK_RMSD_CUTOFF = 2.0         # protokol doğrulama eşiği
+REDOCK_EXHAUSTIVENESS = 32       # redocking'de daha yüksek tutuyoruz
+
+# DÜZELTME (KRİTİK): Colab koşusunda AŞAMA 4 "docking 7/143" satırında takılmış
+# GÖRÜNDÜ. Gerçekte üç ayrı kusur üst üste binmişti:
+#   1) İlerleme satırı `len(jobs)//20` = 7 ligandda bir basılıyordu. 2 vCPU'lu
+#      Colab'da bu satırlar arası ~10 dakika TAM SESSİZLİK demek.
+#   2) Vina'nın ligand başına sınırı 7200 s (2 saat) idi. Tek patolojik ligand
+#      iki işçiden birini 2 saat tutabiliyordu -> ilerleme fiilen duruyordu.
+#   3) Tamamlanan pozlar önbelleğe ALINMIYORDU. Colab oturumu düştüğünde
+#      (ya da kullanıcı Ctrl+C yaptığında) saatlerce iş çöpe gidiyordu.
+# Üçü de aşağıdaki ayarlarla sınırlandı; ayrıntı için 04_docking.py/dock_all.
+VINA_TIMEOUT_S = 600             # ligand basina sert sinir (asan ligand atlanir)
+VINA_HEARTBEAT_S = 60            # bu kadar sessizlikten sonra "suruyor" satiri
+# Bu kadarin uzerinde donebilen bagi olan ligandlar Vina'da hem cok yavastir hem
+# de poz dogrulugu dusuktur; FILTRE DEGIL, yalnizca uyari olarak bildirilir.
+ROTB_SLOW_WARN = 10
+
+VINA_VERSION = "1.2.5"
+# DÜZELTME: varlık adı "linux_x86_64" olarak SABİT yazılıydı; yerel bir
+# makinede (macOS) yanlış binary iniyordu. Windows'ta Vina sürüm varlığı
+# yayınlanmıyor ve ayrıca common.py'deki ligand başına SERT zaman aşımı
+# `fork` gerektirdiği için Windows'ta çalışmıyor (bkz. common.py, "bu
+# platformda fork yok" uyarısı) — o yüzden Windows'ta açık hata veriyoruz
+# ve WSL2'ye yönlendiriyoruz.
+VINA_VARLIKLARI = {
+    "linux": f"vina_{VINA_VERSION}_linux_x86_64",
+    "darwin": f"vina_{VINA_VERSION}_mac_x86_64",
+}
+WINDOWS_MESAJI = (
+    "Windows'ta dogrudan kosulamaz: AutoDock Vina bu surum icin Windows "
+    "varligi yayinlamiyor ve ligand basina sert zaman asimi `fork` "
+    "gerektiriyor. WSL2 (Ubuntu) kur ve projeyi orada kos — tek satir kod "
+    "degismez. Rehber: WSL_KURULUM.md"
+)
+
+
+def vina_varligi() -> str:
+    if IS_WINDOWS:
+        raise RuntimeError(WINDOWS_MESAJI)
+    anahtar = "darwin" if IS_MACOS else "linux"
+    return VINA_VARLIKLARI[anahtar]
+
+
+def vina_url() -> str:
+    return ("https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/"
+            f"v{VINA_VERSION}/{vina_varligi()}")
+
+
+# Geriye dönük uyumluluk: eski kod `config.VINA_URL` okuyordu. Windows'ta
+# import sirasinda patlamasin diye bos birakiliyor; cagri yerleri
+# vina_url() kullanir.
+VINA_URL = "" if IS_WINDOWS else vina_url()
+
+# Binary'lerin EN AZ bu kadar olması beklenir. Yarıda kesilen bir indirmenin
+# kalıcı olarak "önbellek" sayılmasını engeller (GNINA ~1.9 GB!).
+BINARY_MIN_BYTES = {
+    "vina": 2_000_000,          # gercek: ~4.1 MB
+    "gnina": 1_500_000_000,     # gercek: ~1.91 GB (1.3.3 statik yapi)
+}
+
+# ----------------------------------------------------------------------------
+# 7. Aşama 5 — GNINA yeniden skorlama + etkileşim analizi
+# ----------------------------------------------------------------------------
+# DÜZELTME (KRİTİK — AŞAMA 5 hiç koşamamıştı): eskiden v1.3'ün `gnina`
+# varlığı indiriliyordu. O yapı CUDA 12 kütüphanelerine DİNAMİK bağlı ve
+# bağımlılıklarından biri `libnvToolsExt.so.1`. Bu kütüphane CUDA 12.9'da
+# KALDIRILDI (gnina/gnina#326) ve hiçbir `nvidia-*-cu12` tekerleğinde de
+# yok; yani Colab görüntüsünde binary hiçbir şekilde yüklenemiyordu.
+# v1.3.3 yalnızca STATİK bir yapı yayınlıyor (`gnina.cuda12.8.static`):
+# CUDA kütüphaneleri binary'nin içinde, dinamik bağlayıcı sorunu ortadan
+# kalkıyor. Varlık adı sürümden ayrı tutuluyor çünkü ikisi birlikte
+# değişmiyor (1.3 -> "gnina", 1.3.2 -> "gnina.1.3.2", 1.3.3 -> statik).
+GNINA_VERSION = "1.3.3"
+GNINA_ASSET = "gnina.cuda12.8.static"
+GNINA_URL = (f"https://github.com/gnina/gnina/releases/download/"
+             f"v{GNINA_VERSION}/{GNINA_ASSET}")
+# Statik yapı yüklenemezse sırayla denenecek yedekler (ad, sürüm, varlık).
+# Dinamik bağlı oldukları için cu12 tekerlekleri gerekebilir.
+GNINA_YEDEK_SURUMLER = [
+    ("1.3.2", "gnina.1.3.2"),          # "daha eski CUDA ile uyumluluk yapisi"
+    ("1.3.2", "gnina.1.3.2.cuda12.8"),
+]
+# GNINA'SIZ MOD. GNINA'nin calismasi icin CUDA'li bir GPU sart; eski Maxwell
+# kartlar (ornek: GTX 850M) ve CPU-only makineler bunu kosamaz. Bu mod ACIK
+# BIRAKILDIGINDA (GBM_GNINA=0 veya --gnina-yok) AŞAMA 5 hic denenmez:
+#   * 1.9 GB'lik binary indirilmez,
+#   * AŞAMA 5 atlanir ve bu bir HATA sayilmaz,
+#   * AŞAMA 6 konsensusu yalnizca mevcut bilesenlerle kurar (zaten boyle
+#     davraniyordu: eksik bilesen otomatik disarida birakilir),
+#   * yayinlanan raporda "CNN yeniden skorlama YAPILMADI" acikca yazar.
+# Bilimsel olarak bu bir eksiltmedir, gizlenmez: Vina + redocking
+# dogrulamasi (RMSD 1.480 A) ile biten bir tarama basli basina gecerlidir,
+# GNINA bir IYILESTIRMEDIR, on kosul degil.
+GNINA_ETKIN = os.environ.get("GBM_GNINA", "1").strip() not in ("0", "hayir",
+                                                               "no", "false")
+GNINA_CNN_SCORING = "rescore"    # score_only ile birlikte CNN yeniden skorlama
+GNINA_CNN_MODEL = "default"      # "crossdock_default2018_ensemble" vb.
+GNINA_USE_GPU = True
+INTERACTION_ENGINE = "plip"      # "plip" | "prolif" | "both"
+
+# ----------------------------------------------------------------------------
+# 8. Aşama 6 — Konsensüs sıralama
+# ----------------------------------------------------------------------------
+# Konsensüs skoru = bileşen Z-skorlarının AĞIRLIKLI ORTALAMASI
+# (ağırlıklı toplam DEĞİL: eksik bileşeni olan satırlar cezalandırılmasın diye
+#  mevcut bileşenlerin ağırlık toplamına bölünür).
+# (kolon adı, yön, ağırlık)  yön=+1 -> büyük iyi, yön=-1 -> küçük iyi
+CONSENSUS_COMPONENTS = [
+    ("chemprop_pred", +1, 1.0),
+    ("vina_affinity", -1, 1.0),
+    ("gnina_CNNscore", +1, 1.0),
+    ("gnina_CNNaffinity", +1, 1.0),
+    ("bbb_composite", +1, 0.5),
+]
+TOP_LEADS = 10
+# Pozitif kontrolün (Erlotinib) sıralaması, adaylarla AYNI bileşen kümesiyle
+# skorlanmadıysa anlamlı değildir. Aşama 6 bunu denetler ve uyumsuzluk varsa
+# kontrolün sırasını "kiyaslanamaz" olarak işaretler.
+CONTROL_REQUIRE_SAME_COMPONENTS = True
+
+# ----------------------------------------------------------------------------
+# 8b. Aşama 7 — yayın + "kendi molekülünü dene" bağlantısı
+# ----------------------------------------------------------------------------
+# Yayın modeli: SONUÇ statiktir (site/index.html, hesaplama yok, trafik sınırı
+# yok, sunucu yok), KOŞMAK isteyen ziyaretçi kendi Colab kotasıyla koşar.
+# Yani bu projenin sahibine hiçbir koşulda sunucu/fatura/kuyruk çıkmaz.
+#
+# Colab bağlantısı şu biçimdedir ve bir GitHub deposu gerektirir:
+#   https://colab.research.google.com/github/<depo>/blob/<dal>/<notebook>
+# Depo adı sırayla şuradan çözülür (07_yayinla.py):
+#   1) --colab-depo kullanici/depo
+#   2) GBM_COLAB_DEPO ortam değişkeni
+#   3) proje kökündeki git deposunun `origin` adresi
+# Hiçbiri yoksa şerit SAYFAYA EKLENMEZ (ölü bağlantı yayınlamaktan iyidir) ve
+# konsolda nasıl verileceği yazar.
+COLAB_DEPO = (os.environ.get("GBM_COLAB_DEPO") or "").strip() or None
+COLAB_DAL = (os.environ.get("GBM_COLAB_DAL") or "main").strip() or "main"
+COLAB_NOTEBOOK = "notebooks/KENDI_MOLEKULUNU_DENE.ipynb"
+# Ziyaretçi notebook'u içinde deponun yazılı olduğu satırın anahtarı. AŞAMA 7
+# depo adını çözdüğünde bu satırı notebook'a da yazar; iki yerde elle
+# güncellemek gerekmesin (biri güncellenip diğeri unutulursa buton açılıyor
+# ama notebook yanlış depoyu klonluyor olurdu).
+COLAB_NOTEBOOK_ANAHTAR = "DEPO = "
+COLAB_NOTEBOOK_YERTUTUCU = "KULLANICI/DEPO"
+
+# ----------------------------------------------------------------------------
+# 9. Hızlı duman testi (plumbing kontrolü — veri uydurmaz, sadece küçültür)
+# ----------------------------------------------------------------------------
+SMOKE = {
+    "max_cmnpd": 300,
+    "top_n": 6,
+    "epochs": 5,
+    "exhaustiveness": 4,
+    "embed_timeout_s": 45,     # duman testinde molekul basina sert sinir
+    "vina_timeout_s": 180,     # duman testinde docking ligand basina sert sinir
+}

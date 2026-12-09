@@ -1,0 +1,182 @@
+# Hedef seçimi — pipeline artık EGFR'ye çakılı değil
+
+Bu araç başlangıçta yalnızca **EGFR**'ye karşı koşuyordu: ChEMBL kimliği, PDB
+yapısı, ko-kristal ligand, cep rezidüleri, pozitif kontrol ve kan-beyin
+bariyeri elemesi `config.py` içinde sabitti. Artık hedef bir **parametre**.
+
+```bash
+python src/hedefler.py                      # gömülü katalog
+python src/run_all.py --hedef vegfr2        # başka bir reseptör
+python src/run_all.py --hedef CHEMBL279/4ASD   # katalogda olmayan hedef
+python src/run_all.py --hedef hedefim.json  # kendi tanımın
+export GBM_HEDEF=vegfr2                     # bayrak geçilmeyen her yerde
+```
+
+Her aşama (`00`–`07`), `run_all.py` ve web arayüzü aynı bayrağı tanır.
+Arayüzde hedef, **Çalıştır** sekmesinin en üstündeki seçiciden değişir.
+
+---
+
+## 1. Gömülü katalog
+
+Dokuz hedef. Bu satırlardaki her alan **9 Aralık 2026'da** ChEMBL REST API
+(`/target/<id>.json`) ve RCSB (`files.rcsb.org/download/<PDB>.pdb`)
+üzerinden tek tek doğrulandı — hafızadan yazılmadı.
+
+| anahtar | protein | ChEMBL | PDB | ko-kristal ligand | kapı | not |
+|---|---|---|---|---|---|---|
+| `egfr` **(varsayılan)** | EGFR kinaz alanı | CHEMBL203 | 1M17 | `AQ4` (Erlotinib) | BBB | literatür cep rezidüleri + GBM deney notu |
+| `vegfr2` | VEGFR2 (KDR) | CHEMBL279 | 4ASD | `BAX` (sorafenib) | ilaç-benzerliği | tip-II, DFG-out konformasyon |
+| `braf` | BRAF | CHEMBL5145 | 3OG7 | `032` (vemurafenib) | ilaç-benzerliği | V600E mutant yapı |
+| `abl1` | ABL1 | CHEMBL1862 | 2HYY | `STI` (imatinib) | ilaç-benzerliği | yapıda 4 ligand kopyası var |
+| `ache` | Asetilkolinesteraz | CHEMBL220 | 4EY7 | `E20` (donepezil) | BBB | NAG/FUC glikanları hetero olarak gelir |
+| `maob` | MAO-B | CHEMBL2039 | 2V5Z | `SAG` (safinamid) | BBB | **FAD kofaktörü** reseptörde kalır |
+| `cdk2` | CDK2 | CHEMBL301 | 1H1S | `4SP` | ilaç-benzerliği | fosfo-Thr160 (`TPO`) polimerin parçası |
+| `parp1` | PARP1 | CHEMBL3105 | 7KK4 | `09L` | ilaç-benzerliği | |
+| `ca2` | Karbonik anhidraz II | CHEMBL205 | 3K34 | `SUA` | ilaç-benzerliği | **Zn²⁺** reseptörde kalır; Vina metal koordinasyonunu iyi skorlamaz |
+
+`python src/hedefler.py --ayrintili` tam ad, hastalık ve notları da yazar.
+
+---
+
+## 2. Kendi hedefini tanımlama
+
+```bash
+python src/hedefler.py --sablon > hedefim.json
+# dosyayı doldur
+python src/run_all.py --hedef hedefim.json
+```
+
+Zorunlu alanlar yalnızca dört tane:
+
+```json
+{
+  "anahtar": "hedefim",
+  "ad": "HEDEFIM",
+  "chembl_id": "CHEMBL1234",
+  "pdb_id": "1ABC"
+}
+```
+
+`anahtar` bir **klasör adı** olarak kullanılır (küçük harf, rakam, `-`, `_`).
+Geri kalan alanlar isteğe bağlıdır ve verilmezse yapıdan türetilir:
+
+| alan | verilmezse ne olur |
+|---|---|
+| `ligand_resname` | yapıdaki en büyük, kristalizasyon katkısı/kofaktör/modifiye aminoasit olmayan HET grubu **otomatik** seçilir; aday listesi ve seçim gerekçesi ekrana basılır |
+| `zincir` | ligandla en çok teması olan zincir seçilir (ligandın kendi zincir harfi değil) |
+| `kontrol_smiles` | ko-kristal ligandın kendi SMILES'i `<HET>_ideal.sdf`'ten türetilir; o da yoksa **pozitif kontrol konmaz** ve bu açıkça yazılır |
+| `kilit_rezidu` | ligandın 4.5 Å temas kabuğundan **otomatik** türetilir ve raporda "otomatik" diye etiketlenir |
+| `cns` | `false` sayılır → BBB elemesi yerine ilaç-benzerliği kapısı |
+| `koru_hetero` | boş; kofaktör varsa uyarı basılır |
+
+`kilit_rezidu` verirsen `kilit_rezidu_kaynagi` da zorunludur. Kaynağı
+yazılmayan bir liste, raporda literatür listesi gibi görünmemeli.
+
+Bilinmeyen bir anahtar (örn. `CNS` yerine `cns`) **sessizce yok sayılmaz**,
+hata verir: yanlış yazılmış bir `cns` alanı BBB kapısını fark edilmeden
+devre dışı bırakırdı.
+
+---
+
+## 3. Hedefin değiştirdiği şeyler
+
+| Ne | Nasıl |
+|---|---|
+| **Eğitim verisi** | ChEMBL kimliği; tablo `<hedef>/interim/chembl_<anahtar>_pActivity.csv` |
+| **Ön eleme kapısı** | `cns: true` → BBB kural kapısı + ML BBB olasılığı + CNS-MPO bileşik skoru. `cns: false` → Lipinski+Veber kapısı + QED bileşik skoru, **ML BBB modeli hiç eğitilmez** |
+| **Reseptör** | PDB kaydı indirilir, su silinir, kofaktör/metal/modifiye aminoasit korunur |
+| **Grid kutusu** | ko-kristal ligandın ağır atom merkezinden |
+| **Redocking referansı** | ko-kristal ligandın kendisi |
+| **Pozitif kontrol** | hedefin `kontrol_smiles`'i, yoksa ko-kristal ligandın SMILES'i |
+| **İmza H-bağları** | `imza_hbond` listesi → `hbond_<REZIDU>` kolonları (EGFR'de `hbond_MET769`, `hbond_THR830`) |
+| **Rapor metinleri** | başlık, hastalık, deney önerileri (`deney_notu`) |
+| **Çıktı klasörü** | `<proje kökü>/<anahtar>/{interim,results,models,docking,figures,logs,site}` |
+
+Bileşik skorun kolon adı her iki modda da `bbb_composite` kalır (aşağı akış
+kodu değişmesin diye) ama **ne olduğu** ekrana, özet JSON'a ve rapora
+yazılır. CNS olmayan bir hedefte raporda şu satır çıkar:
+
+> Ön eleme kapısı: ilaç-benzerliği kapısı (hedef CNS DEĞİL — BBB filtresi UYGULANMADI)
+
+---
+
+## 4. Yanlış hedefe koşmayı engelleyen dört önlem
+
+Bu değişikliğin en tehlikeli hata biçimi **sessizce yanlış proteine
+koşmak**: başka bir proteinin biyoaktivite verisiyle model eğitmek, başka
+bir cebe yerleştirmek ya da önceki hedefin önbelleğini yeniden kullanmak.
+Hiçbir aşama kendiliğinden fark etmez ve sonuç doğru hedefin adıyla
+yayınlanır. Dört önlem:
+
+1. **Çalışma anında ChEMBL kimlik doğrulaması.** `01_data_prep.py`
+   indirmeden önce `/target/<id>.json` okur; gen sembolü uyuşmuyorsa
+   **aşama durur**. PDB kaydı o hedefin çapraz referansları arasında
+   değilse uyarı basılır. Sonuç `logs/01_..._summary.json` içindeki
+   `chembl_dogrulama` alanına yazılır.
+2. **Hedef başına klasör.** Hiçbir çıktı başka bir hedefin önbelleği
+   sanılamaz.
+3. **Çözümleme önbelleğinde hedef imzası.** `<hedef>/docking/hedef_cozum.json`
+   imza uyuşmazsa yeniden çözülür.
+4. **Her çıkarım ekrana ve özete yazılır:** seçilen ligand ve eleme
+   sebepleriyle birlikte aday listesi, seçilen zincir ve temas sayısı,
+   kilit rezidü sayısı ve **kaynağı**, pozitif kontrolün nereden geldiği.
+
+Ağ erişimi yoksa doğrulama yapılamaz; bu da gizlenmez — yayınlanan sayfaya
+"Hedefin ChEMBL kimliği çevrimiçi DOĞRULANAMADI" satırı girer.
+
+---
+
+## 5. Elle müdahale gereken durumlar
+
+**Ligandı birden fazla HET koduna bölünmüş yapılar.** Örnek: SARS-CoV-2
+Mpro / 6LU7'de N3 inhibitörü `02J` + `010` + `PJE` olarak üç parçaya
+bölünmüştür; otomatik seçim 13 atomlu bir parçayı seçer ve grid kutusu
+yanlış kurulur. Bu yüzden Mpro katalogda **yok**. Böyle bir yapıda ligandı
+elle ver:
+
+```bash
+python src/04_docking.py --hedef hedefim.json --kristal-ligand 02J
+```
+
+**Metal iyonu bağlayan hedefler.** Karbonik anhidraz II (`ca2`) katalogda
+var ama Vina'nın skor fonksiyonu Zn²⁺ koordinasyonunu doğru
+değerlendirmez; sülfonamid sınıfı dışındaki sıralama bu hedefte
+yorumlanırken bu akılda tutulmalı. Katalogdaki `notlar` alanı bunu söyler
+ve rapora da girer.
+
+**Apo (ligandsız) yapılar.** Uygun bir HET grubu yoksa çözümleme açık bir
+hatayla durur: grid kutusunu tanımlayacak bir ligand yoktur. Ya ko-kristal
+yapılı bir PDB kaydı seç, ya cebi elle tanımla.
+
+**Birden fazla ligand kopyası.** `2HYY`de imatinib 4 kopya hâlindedir;
+kopyalar birleştirilirse kutu proteinin tamamını kaplar. Seçim
+rezidü numarasına göre tek kopyayla yapılır (`ligand_resnum`).
+
+---
+
+## 6. Komut özeti
+
+```bash
+python src/hedefler.py                  # katalog
+python src/hedefler.py --ayrintili      # ad, hastalık, notlar
+python src/hedefler.py --goster vegfr2  # tek hedefin tüm alanları (JSON)
+python src/hedefler.py --sablon         # kendi tanımın için şablon
+
+python src/run_all.py --hedef maob
+python src/04_docking.py --hedef hedefim.json --kristal-ligand LIG --zincir B
+python app/arayuz.py --hedef cdk2
+```
+
+Hedefe özgü dosyalar:
+
+```
+<proje kökü>/
+├── input/                      <- PAYLAŞILIR (CMNPD dosyası)
+├── bin/                        <- PAYLAŞILIR (vina, gnina)
+├── egfr/
+│   ├── interim/ results/ models/ docking/ figures/ logs/ site/
+│   └── docking/hedef_cozum.json    <- ligand/zincir/kontrol çözümlemesi
+└── vegfr2/
+    └── ...
+```

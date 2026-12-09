@@ -1,0 +1,40 @@
+# --- Bileşik kütüphanesi -----------------------------------------------
+# CMNPD verisi depoya GİRMEZ: 11.6 MB ve yeniden dağıtım koşulları belirsiz.
+# Codespaces/Colab'da input/ içine elle yüklenir (bkz. DEVAM.md).
+input/
+
+# --- Hedef başına çıktı klasörleri -------------------------------------
+# Her hedef kendi klasörünü açar: interim, results, models, docking,
+# figures, logs, site. Hiçbiri depoya girmez; koşumda yeniden üretilir.
+egfr/
+vegfr2/
+braf/
+abl1/
+ache/
+maob/
+cdk2/
+parp1/
+ca2/
+
+# --- İkili dosyalar (AŞAMA 0 indirir) ----------------------------------
+bin/
+
+# --- Test koşum günlükleri ---------------------------------------------
+tests/_son_kosu/
+
+# --- Python ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# --- Paketler / geçici -------------------------------------------------
+# Zip proje kökünde tutuluyor (test_baslatici.py onu arıyor) ama
+# depoya girmez.
+*.zip
+*.sdf
+*.log
+.DS_Store
+Thumbs.db

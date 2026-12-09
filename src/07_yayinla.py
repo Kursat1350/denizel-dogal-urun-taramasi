@@ -1,0 +1,867 @@
+#!/usr/bin/env python3
+"""
+AŞAMA 7 — Statik yayın (GitHub Pages'e hazır)
+==============================================
+
+NEDEN BU AŞAMA VAR
+------------------
+Bu taramanın cevabı SONLU: belirli sayıda aday, bir kez hesaplanıyor. Onu
+canlı bir servis olarak sunmak (her ziyaretçi geldiğinde saatlerce docking
+koşturmak) ne Colab'ın kurallarına ne de herhangi bir bütçeye sığıyor.
+Doğru biçim şu: bir kez düzgün koştur, sonucu STATİK olarak yayınla.
+
+Üretilenler:
+  site/index.html   — tek dosya, sunucu gerekmez, veri içine gömülü
+  site/veri.json    — aynı veri, makine okunur (atıf/yeniden kullanım için)
+  site/figures/     — varsa aşama grafikleri
+
+site/ klasörünü bir GitHub deposuna koy, Settings -> Pages -> "Deploy from
+branch" seç; birkaç dakika içinde yayında olur. Hiçbir sunucu, kota ya da
+ödeme gerekmez; trafik sınırı yoktur çünkü hesaplama yapılmıyor.
+
+İKİ KATMANLI YAYIN
+------------------
+Ziyaretçilerin büyük kısmı SONUCA bakmaya gelir; onlar sayfayı açar açmaz
+tabloyu görür (hesaplama yok, bekleme yok). Gerçekten koşturmak isteyen
+azınlık için sayfanın en üstünde ince bir şerit vardır: "kendi molekülünü
+dene" -> Google Colab. O koşum ZİYARETÇİNİN KENDİ Colab kotasında olur;
+bu projenin sahibine sunucu, kuyruk ya da fatura çıkmaz. Şeridin bağlantısı
+bir GitHub deposu gerektirir (bkz. --colab-depo ve YAYINLA.md).
+
+DÜRÜSTLÜK KURALI
+----------------
+Rapor, koşumun GERÇEKTEN ne yaptığını yazar. GNINA (CNN yeniden skorlama)
+koşmadıysa sayfada bunu açıkça söyler ve sebebini yazar; sessizce atlanmış
+gibi görünmez. Eksik bileşen varsa konsensüsün hangi bileşenlerle kurulduğu
+listelenir.
+
+Kullanım:
+  python src/07_yayinla.py
+  python src/07_yayinla.py --cikti site --baslik "VEGFR2 denizel tarama"
+  python src/07_yayinla.py --hedef vegfr2        # baslik hedeften uretilir
+  python src/07_yayinla.py --colab-depo kullanici/depo     # Colab seridi
+  python src/07_yayinla.py --colab-yok                     # serit olmasin
+"""
+
+from __future__ import annotations
+
+import argparse
+import html as _html
+import json
+import math
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C
+import config
+
+STAGE = "07_yayinla"
+
+# (kolon, başlık, ondalık) — yalnızca tabloda VAR OLANLAR gösterilir
+KOLONLAR = [
+    ("consensus_rank", "#", 0),
+    ("ligand_id", "Ligand", None),
+    # DÜZELTME: burada "name" yazılıydı. consensus_ranking.csv'de böyle bir
+    # kolon YOK (AŞAMA 2'den gelen ad kolonunun adı `source_name`), dolayısıyla
+    # "Ad" kolonu hiç çizilmiyor ve aşağıdaki JS araması da bu anahtarda hiçbir
+    # şey bulamıyordu. Sentetik test tablosunda `name` olduğu için gözden
+    # kaçmıştı.
+    ("source_name", "Ad", None),
+    ("consensus_z", "Konsensüs Z", 3),
+    ("chemprop_pred", "Tahmini pAktivite", 2),
+    ("vina_affinity", "Vina (kcal/mol)", 2),
+    ("gnina_CNNscore", "CNNscore", 3),
+    ("gnina_CNNaffinity", "CNNaffinity", 2),
+    ("bbb_prob", "BBB olasılık", 2),
+    ("key_residue_hits", "Anahtar kalıntı teması", 0),
+    ("MW", "MA", 1),
+    ("TPSA", "TPSA", 1),
+    ("scaffold", "İskelet", None),
+    ("smiles", "SMILES", None),
+]
+
+
+def _temiz(v: Any) -> Any:
+    """JSON'a yazılabilir hale getir. json.dumps NaN/Infinity için GEÇERSİZ
+    JSON üretir (literal `NaN`), tarayıcıda JSON.parse patlar.
+
+    DÜZELTME: eski sıra `isinstance(v, (int, str, bool))` idi ve numpy
+    skalerlerini kaçırıyordu. np.float64 Python float'ının alt sınıfıdır ama
+    np.int64 int'in alt sınıfı DEĞİLDİR; o dal `str(v)` ile bitiyor, yani
+    tamsayı kolonları JSON'a METİN olarak giriyordu. Sonuç: tarayıcıda
+    `typeof deger === 'number'` yanlış çıkıp sıralama alfabetik oluyor
+    ("10" < "2") ve ilk-10 kalınlaştırması çalışmıyordu. Kolonların hepsi
+    sayısal olduğunda (iterrows tek tipli Seri döndürür) gerçekleşen bir
+    durumdu; karışık tipli tabloda pandas Python int'i verdiği için
+    sentetik testte görünmüyordu.
+    """
+    if v is None:
+        return None
+    if isinstance(v, (str, bool, np.bool_)):
+        return bool(v) if isinstance(v, np.bool_) else v
+    try:
+        if pd.isna(v):
+            return None
+    except (TypeError, ValueError):
+        pass
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
+        f = float(v)
+        return None if not math.isfinite(f) else round(f, 6)
+    return str(v)
+
+
+def _kacir(v: Any) -> str:
+    """HTML gövdesine/öznitelik değerine güvenli gömme.
+
+    DÜZELTME: künye değerleri, yöntem satırları ve `--baslik` ham olarak
+    şablona yazılıyordu. Tablo verisi JSON'a gömüldüğü için zaten güvendeydi
+    ama bunlar değildi; `&`, `<` içeren bir başlık ya da aşama özetinden gelen
+    bir metin sayfanın işaretlemesini bozabilirdi.
+    """
+    return _html.escape("" if v is None else str(v), quote=True)
+
+
+# ---------------------------------------------------------------------------
+# "Kendi molekülünü dene" şeridi (Colab)
+# ---------------------------------------------------------------------------
+# Depo adı GitHub'ın izin verdiği karakterlerle sınırlanır. Bu yalnızca
+# düzen denetimi değil GÜVENLİK denetimidir: bu değer bir URL'nin YOL kısmına
+# giriyor; boşluk, "?", "#", "//" ya da ".." içeren bir girdi bağlantıyı başka
+# bir yere çevirebilirdi.
+DEPO_KALIBI = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
+NOTEBOOK_KALIBI = re.compile(r"^[A-Za-z0-9._/-]+\.ipynb$")
+# git remote adresinden kullanici/depo çıkarma: hem https hem ssh biçimi.
+GIT_KALIBI = re.compile(
+    r"github\.com[:/]+(?P<depo>[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*?)"
+    r"(?:\.git)?/?$")
+
+
+def _git_deposu(kok: Path) -> Optional[str]:
+    """Proje kökündeki git deposunun GitHub adını döndür (yoksa None).
+
+    Depo adını elle vermek zorunda kalmamak için. git kurulu değilse, klasör
+    bir depo değilse ya da `origin` GitHub'da değilse sessizce None döner —
+    bu bir hata değil, yalnızca "otomatik çözülemedi" demektir.
+    """
+    try:
+        sonuc = subprocess.run(
+            ["git", "-C", str(kok), "config", "--get", "remote.origin.url"],
+            capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if sonuc.returncode != 0:
+        return None
+    m = GIT_KALIBI.search((sonuc.stdout or "").strip())
+    return m.group("depo") if m else None
+
+
+def colab_depo_coz(acik: Optional[str] = None,
+                   kok: Optional[Path] = None) -> Tuple[Optional[str], str]:
+    """(depo, nereden_geldigi) döndür. Sıra: CLI -> ortam -> git remote."""
+    for deger, kaynak in ((acik, "--colab-depo"),
+                          (config.COLAB_DEPO, "GBM_COLAB_DEPO")):
+        if deger:
+            temiz = str(deger).strip().removeprefix("https://github.com/")
+            temiz = temiz.strip("/").removesuffix(".git")
+            if not DEPO_KALIBI.match(temiz):
+                raise ValueError(
+                    f"{kaynak} ile verilen depo adi gecersiz: {deger!r}. "
+                    "Beklenen bicim: kullanici/depo")
+            return temiz, kaynak
+    bulunan = _git_deposu(kok or config.PROJECT_ROOT)
+    if bulunan and DEPO_KALIBI.match(bulunan):
+        return bulunan, "git remote origin"
+    return None, "cozulemedi"
+
+
+def colab_baglantisi(depo: str, dal: str, notebook: str) -> str:
+    if not DEPO_KALIBI.match(depo):
+        raise ValueError(f"gecersiz depo adi: {depo!r}")
+    if not NOTEBOOK_KALIBI.match(notebook) or ".." in notebook:
+        raise ValueError(f"gecersiz notebook yolu: {notebook!r}")
+    dal_t = dal.strip().strip("/")
+    if not re.match(r"^[A-Za-z0-9._/-]+$", dal_t) or ".." in dal_t:
+        raise ValueError(f"gecersiz dal adi: {dal!r}")
+    return (f"https://colab.research.google.com/github/{depo}/blob/"
+            f"{dal_t}/{notebook.lstrip('/')}")
+
+
+def colab_blogu(baglanti: Optional[str]) -> str:
+    """Sayfanın en üstündeki ince şerit.
+
+    Neden ince: ziyaretçilerin çoğu sonuca bakmaya geliyor; tabloyu ekranın
+    altına iten bir tanıtım bloğu onların işini zorlaştırırdı. Şerit tek
+    satır, tablo yine ilk ekranda kalıyor.
+
+    Neden Colab'in kendi rozet görseli (colab-badge.svg) KULLANILMIYOR: o
+    görsel her ziyaretçide Google'a bir istek demek — hem dış bağımlılık hem
+    de ziyaretçinin IP'sinin üçüncü tarafa gitmesi. Buton CSS ile çizildi;
+    sayfa hâlâ tek dosya ve tamamen çevrimdışı açılabiliyor.
+    """
+    if not baglanti:
+        return ""
+    return (
+        '<div class="kolab">'
+        '<span class="kolab-metin"><b>Kendi molekülünü dene.</b> '
+        'Bu tarama senin SMILES\'inle, Google Colab\'da, '
+        '<b>senin kendi ücretsiz kotanla</b> koşar — bu sayfa hiçbir '
+        'hesaplama yapmaz, sunucusu yoktur.</span>'
+        f'<a class="kolab-tus" href="{_kacir(baglanti)}" target="_blank" '
+        'rel="noopener noreferrer">Colab\'da aç &#9655;</a>'
+        '</div>')
+
+
+def colab_notebook_guncelle(depo: str,
+                            notebook: Optional[Path] = None) -> Optional[str]:
+    """Ziyaretçi notebook'undaki `DEPO = "..."` satırını depo adıyla yaz.
+
+    Buton ile notebook'un klonladığı depo AYNI olmak zorunda; biri
+    güncellenip diğeri unutulursa buton açılıyor ama notebook yanlış (ya da
+    var olmayan) bir depoyu klonluyor olurdu. Döndürülen: ne yapıldığı
+    (None = dosya yok / değişiklik gerekmedi).
+    """
+    yol = notebook or (config.PROJECT_ROOT / config.COLAB_NOTEBOOK)
+    if not yol.exists():
+        # Proje kökü ile depo kökü ayrı olabilir (GBM_ROOT Drive'da, kaynak
+        # başka yerde): notebook'u kaynak agacinin yaninda da ara.
+        yedek = Path(__file__).resolve().parent.parent / config.COLAB_NOTEBOOK
+        if not yedek.exists():
+            return None
+        yol = yedek
+    try:
+        belge = json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        C.warn(f"notebook okunamadi ({yol.name}): {exc}")
+        return None
+
+    yeni_satir = f'{config.COLAB_NOTEBOOK_ANAHTAR}"{depo}"'
+    degisti = False
+    for hucre in belge.get("cells", []):
+        kaynak = hucre.get("source")
+        if not isinstance(kaynak, list):
+            continue
+        for i, satir in enumerate(kaynak):
+            if not satir.startswith(config.COLAB_NOTEBOOK_ANAHTAR):
+                continue
+            kuyruk = "\n" if satir.endswith("\n") else ""
+            # Satirin sonundaki aciklamayi koru.
+            yorum = ""
+            if "#" in satir:
+                yorum = "  " + satir[satir.index("#"):].rstrip("\n").strip()
+            hedef = yeni_satir + yorum + kuyruk
+            if satir != hedef:
+                kaynak[i] = hedef
+                degisti = True
+    if not degisti:
+        return None
+    yol.write_text(json.dumps(belge, ensure_ascii=False, indent=1) + "\n",
+                   encoding="utf-8")
+    return f"{yol.name} -> DEPO = \"{depo}\""
+
+
+def koken_bilgisi() -> Dict[str, Any]:
+    """Her aşamanın summary json'undan koşumun gerçek künyesini topla.
+
+    DÜZELTME (KRİTİK — yayınlanan rapor koşumu YANLIŞ anlatıyordu): buradaki
+    anahtarların yarısı hiçbir özet dosyasında yoktu, bu yüzden hepsi sessizce
+    None dönüyordu:
+      * `s4["redock_rmsd"]`  -> gerçeği `s4["redock_validation"]["rmsd_top_pose"]`.
+        Sonuç: redocking 1.48 Å ile GEÇMİŞ olsa bile sayfa "Protokol
+        doğrulaması bu koşumda kayıtlı değil" yazıyordu. Bu dosyanın kendi
+        "DÜRÜSTLÜK KURALI" başlığının tam tersi.
+      * `s3["n_scored"]`     -> gerçeği `n_candidates_scored`
+      * `s4["n_docked"]`     -> gerçeği `n_docked_ok`
+      * `s1["n_final"]`      -> gerçeği `s1["chembl"]["n_molecules"]`
+    Ayrıca exhaustiveness ve Vina sürümü config'ten okunuyordu: `--smoke`
+    koşumunda gerçek değer 4'ken rapor 16 yazıyordu. Artık ikisi de AŞAMA 4'ün
+    özetinden, yani KOŞUMUN KENDİSİNDEN geliyor; özet yoksa config'e düşülür
+    ve bu durum alanın adında belli olur.
+    """
+    s0 = C.read_summary("00_setup")
+    s1 = C.read_summary("01_data_prep")
+    s3 = C.read_summary("03_dl_screening")
+    s4 = C.read_summary("04_docking")
+    s5 = C.read_summary("05_rescoring")
+    s6 = C.read_summary("06_consensus_ranking")
+
+    chembl = s1.get("chembl") or {}
+    cmnpd = s1.get("cmnpd") or {}
+    redock = s4.get("redock_validation") or {}
+    bilesenler = s6.get("components_used") or []
+    bilesen_metni = ", ".join(
+        f"{b.get('component')}({'+' if (b.get('direction') or 0) > 0 else '-'},"
+        f" w={b.get('weight')})"
+        for b in bilesenler if isinstance(b, dict)) or None
+
+    gnina_kullanildi = bool(s5.get("gnina_used"))
+    cozum = config.hedef_cozum()
+    ch = (cozum.get("chembl") or {})
+    lig = cozum.get("ligand_resname") or config.LIGAND_RESNAME
+    hedef_metni = (f"{config.HEDEF.gorunur_ad} — ChEMBL "
+                   f"{config.TARGET_CHEMBL_ID}, PDB {config.PDB_ID}"
+                   + (f", ko-kristal ligand {lig}" if lig else ""))
+    if ch.get("pref_name"):
+        hedef_metni += f" (ChEMBL adı: {ch['pref_name']})"
+    return {
+        "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "platform": s0.get("platform") or config.platform_adi(),
+        "hedef": hedef_metni,
+        "hedef_anahtari": config.HEDEF.anahtar,
+        "hedef_adi": config.HEDEF.ad,
+        "hastalik": config.HEDEF.hastalik or None,
+        "hedef_notu": config.HEDEF.notlar or None,
+        "kristal_ligand": lig,
+        "kristal_ligand_secimi": cozum.get("ligand_secim_yolu"),
+        "reseptor_zinciri": cozum.get("zincir"),
+        "chembl_dogrulandi": ch.get("durum") == "dogrulandi",
+        "chembl_pref_name": ch.get("pref_name"),
+        "kapi_modu": config.KAPI_MODU,
+        "kapi_adi": config.kapi_adi(),
+        "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        "kontrol_adi": (s6.get("control_name") or s4.get("control_name")
+                        or config.kontrol_adi()),
+        "kalinti_kaynagi": config.kilit_rezidu_kaynagi(),
+        "ligand_kaynagi": "CMNPD (denizel doğal ürünler)",
+        "egitim_verisi": chembl.get("n_molecules"),
+        "kutuphane_molekulu": cmnpd.get("n_molecules"),
+        "taranan_molekul": s3.get("n_candidates_scored"),
+        "docking_secilen": s3.get("n_selected_for_docking"),
+        "docking_yapilan": s4.get("n_docked_ok"),
+        "redock_rmsd": redock.get("rmsd_top_pose"),
+        "redock_gecti": redock.get("passed"),
+        "redock_atlandi": bool(redock.get("skipped")),
+        "redock_esik": redock.get("cutoff", config.REDOCK_RMSD_CUTOFF),
+        "vina_surum": s4.get("vina_version") or config.VINA_VERSION,
+        "vina_exhaustiveness": s4.get("exhaustiveness",
+                                      config.VINA_EXHAUSTIVENESS),
+        "gnina_kullanildi": gnina_kullanildi,
+        "gnina_atlanma_sebebi": s5.get("gnina_skipped_reason"),
+        "gnina_skorlanan": s5.get("n_rescored"),
+        "etkilesim_motoru": s5.get("interaction_engine"),
+        "etkilesim_profili": s5.get("n_profiles"),
+        "konsensus_bilesenleri": bilesenler or None,
+        "konsensus_bilesen_metni": bilesen_metni,
+        "model_motoru": (s3.get("test_metrics") or {}).get("model_backend"),
+        "anahtar_kalintilar": config.kilit_rezidular(),
+    }
+
+
+def veriyi_oku(tablo: Path) -> Dict[str, Any]:
+    df = pd.read_csv(tablo)
+    kolonlar = [(k, b, d) for k, b, d in KOLONLAR if k in df.columns]
+    kayitlar: List[Dict[str, Any]] = []
+    for _, satir in df.iterrows():
+        kayitlar.append({k: _temiz(satir[k]) for k, _, _ in kolonlar})
+    return {
+        "kolonlar": [{"anahtar": k, "baslik": b, "ondalik": d}
+                     for k, b, d in kolonlar],
+        "satirlar": kayitlar,
+        "n": len(kayitlar),
+    }
+
+
+def yontem_metni(k: Dict[str, Any]) -> List[str]:
+    """Koşumun gerçeğine göre yazılan yöntem/sınır listesi."""
+    satirlar = [
+        f"Hedef: {k['hedef']}. Ligand kaynağı: {k['ligand_kaynagi']}.",
+        "Akış: ChEMBL biyoaktivite verisiyle eğitilmiş D-MPNN (Chemprop) "
+        "ön taraması → BBB/ADMET süzgeci → AutoDock Vina "
+        f"{k['vina_surum']} (exhaustiveness {k['vina_exhaustiveness']}) ile "
+        "yerleştirme → konsensüs sıralama.",
+    ]
+    if k.get("redock_rmsd") is not None:
+        gecti = k.get("redock_gecti")
+        satirlar.append(
+            f"Protokol doğrulaması: ko-kristal ligandın yeniden "
+            f"yerleştirilmesi (redocking) RMSD = {k['redock_rmsd']} Å "
+            f"(eşik {k.get('redock_esik', config.REDOCK_RMSD_CUTOFF)} Å) → "
+            + ("GEÇTİ. Bu, yerleştirme kurgusunun bilinen pozu yeniden "
+               "üretebildiğini gösterir."
+               if gecti else
+               "GEÇMEDİ. Yerleştirme kurgusu bilinen pozu eşiğin altında "
+               "yeniden üretemedi; aşağıdaki skorlar doğrulanmamış bir "
+               "protokolden gelmektedir."))
+    elif k.get("redock_atlandi"):
+        satirlar.append(
+            "SINIR — Protokol doğrulaması (redocking) ATLANDI "
+            "(`--skip-redock`). Yerleştirme kurgusunun deneysel pozu yeniden "
+            "üretebildiği GÖSTERİLMEDİ.")
+    else:
+        satirlar.append(
+            "!! Protokol doğrulaması (redocking) bu koşumda kayıtlı değil.")
+
+    if k.get("model_motoru"):
+        satirlar.append(
+            f"Aktivite tahmini motoru: {k['model_motoru']}."
+            + (" Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random Forest yedek "
+               "modelidir (Chemprop kurulamadı)."
+               if "fallback" in str(k["model_motoru"]) else ""))
+    if k.get("konsensus_bilesen_metni"):
+        satirlar.append(
+            "Konsensüs skoru, bileşen Z-skorlarının ağırlıklı ORTALAMASI "
+            "(toplamı değil; eksik bileşeni olan satır cezalandırılmaz). "
+            f"Kullanılan bileşenler: {k['konsensus_bilesen_metni']}.")
+
+    if k["gnina_kullanildi"]:
+        satirlar.append(
+            f"GNINA CNN yeniden skorlaması uygulandı "
+            f"({k.get('gnina_skorlanan')} poz).")
+    else:
+        sebep = k.get("gnina_atlanma_sebebi") or "GPU bulunmadığı için"
+        satirlar.append(
+            "SINIR — CNN yeniden skorlama YAPILMADI ({}). Sıralama Vina "
+            "skoru, D-MPNN tahmini ve ADMET bileşenleriyle kuruldu; "
+            "derin öğrenme tabanlı poz yeniden skorlaması bu sürümde "
+            "yoktur.".format(sebep))
+
+    if k.get("etkilesim_profili"):
+        kalintilar = [str(r) for r in (k.get("anahtar_kalintilar") or [])]
+        satirlar.append(
+            f"Etkileşim analizi: {k.get('etkilesim_motoru') or 'PLIP'} ile "
+            f"{k['etkilesim_profili']} poz; anahtar cep kalıntıları "
+            f"({k.get('kalinti_kaynagi') or 'kaynak belirtilmedi'}): "
+            + (", ".join(kalintilar) if kalintilar else "liste yok") + ".")
+
+    # Hedefe bağlı sınır: BBB elemesi yalnızca CNS hedeflerinde uygulanır.
+    if k.get("bbb_uygulandi") is False:
+        satirlar.append(
+            "Ön eleme kapısı ilaç-benzerliği (Lipinski + Veber) olarak "
+            "uygulandı; bu hedef CNS hedefi olmadığı için KAN-BEYİN BARİYERİ "
+            "elemesi YAPILMADI. Hedef dokuya maruziyet bu taramada "
+            "değerlendirilmemiştir.")
+    if k.get("chembl_dogrulandi") is False:
+        satirlar.append(
+            "SINIR — Hedefin ChEMBL kimliği çevrimiçi DOĞRULANAMADI (ağ "
+            "erişimi yoktu). Eğitim verisinin bu proteine ait olduğu "
+            "varsayılmıştır, kaynağa sorulmamıştır.")
+    if k.get("kristal_ligand_secimi"):
+        satirlar.append(
+            f"Bağlanma cebi, {k.get('kristal_ligand')} ko-kristal ligandının "
+            f"konumundan tanımlandı (ligand seçimi: "
+            f"{k['kristal_ligand_secimi']}"
+            + (f"; reseptör zinciri {k.get('reseptor_zinciri')}"
+               if k.get("reseptor_zinciri") else "") + ").")
+    if k.get("hedef_notu"):
+        satirlar.append(f"Hedefe özgü sınır: {k['hedef_notu']}")
+
+    satirlar.append(
+        "SINIR — Bunlar HESAPLAMALI tahminlerdir. Hiçbir bileşik deneysel "
+        "olarak test edilmemiştir. Yerleştirme skorları bağlanma serbest "
+        "enerjisi değildir ve deneysel aktiviteyle ilişkisi zayıftır. "
+        "Önerilen sonraki adım: MD (100-200 ns) + MM/PBSA ve hedefe uygun "
+        "biyokimyasal/hücresel deneyler.")
+    satirlar.append(
+        "Bu sayfa bir ARAŞTIRMA PROTOTİPİDİR. Tıbbi tavsiye değildir; "
+        "klinik ya da tedavi kararlarında kullanılamaz.")
+    if k.get("colab_baglanti"):
+        satirlar.append(
+            "Tekrarlanabilirlik: yukarıdaki şeritteki bağlantı, aynı kodu ve "
+            "aynı protokolü kendi molekülünle Google Colab'da koşturur "
+            "(kendi ücretsiz kotanla). Bu sayfadaki sayıları üreten akışın "
+            "aynısıdır; tek fark ligand kütüphanesinin senin verdiğin "
+            "moleküller olmasıdır.")
+    return satirlar
+
+
+SAYFA = """<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__BASLIK__</title>
+<style>
+  :root {
+    --mur: #1f4e79; --kenar: #d9dee5; --zemin: #fff; --soluk: #5b6672;
+    --vurgu: #fff8e1; --kart: #f7f9fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: #1a1f24;
+         font: 15px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .sarmal { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; color: var(--mur); }
+  .alt { color: var(--soluk); margin: 0 0 28px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; color: var(--mur); }
+  .kunye { display: grid; gap: 10px 26px; background: var(--kart);
+           border: 1px solid var(--kenar); border-radius: 8px; padding: 16px 18px;
+           grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .kunye div { font-size: 13.5px; }
+  .kunye b { color: var(--soluk); font-weight: 600; display: block;
+             font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  ul.yontem { padding-left: 20px; }
+  ul.yontem li { margin-bottom: 9px; }
+  ul.yontem li.sinir { color: #7a3b00; background: var(--vurgu);
+                       padding: 8px 12px; border-radius: 6px;
+                       border-left: 3px solid #c77700; list-style: none;
+                       margin-left: -20px; }
+  .araclar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+             margin: 14px 0; }
+  input[type=search] { flex: 1 1 260px; padding: 9px 12px; font-size: 14px;
+    border: 1px solid var(--kenar); border-radius: 6px; }
+  .sayi { color: var(--soluk); font-size: 13px; }
+  .kaydir { overflow-x: auto; border: 1px solid var(--kenar);
+            border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { padding: 8px 11px; text-align: right; white-space: nowrap;
+           border-bottom: 1px solid #eceff3; }
+  th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
+  th { position: sticky; top: 0; background: #eef2f6; cursor: pointer;
+       user-select: none; font-size: 12px; text-transform: uppercase;
+       letter-spacing: .03em; color: #33414f; }
+  th:hover { background: #e2e8ef; }
+  tbody tr:hover { background: #f4f8fc; }
+  tr.ilk10 td:first-child { font-weight: 700; color: var(--mur); }
+  td.smiles { font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+              max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--kenar);
+           color: var(--soluk); font-size: 13px; }
+  footer a { color: var(--mur); }
+  .figurler { display: grid; gap: 16px;
+              grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .figurler figure { margin: 0; border: 1px solid var(--kenar);
+                     border-radius: 8px; padding: 10px; }
+  .figurler img { width: 100%; height: auto; display: block; }
+  .figurler figcaption { font-size: 12px; color: var(--soluk);
+                         margin-top: 8px; text-align: center; }
+  /* "Kendi molekulunu dene" seridi — tek satir kalmali ki tablo ilk ekranda
+     kalsin; dar ekranda alt alta duser. */
+  .kolab { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+           background: #eef4fb; border: 1px solid #c9dcf1; border-radius: 8px;
+           padding: 10px 14px; margin: 0 0 22px; font-size: 13.5px; }
+  .kolab-metin { flex: 1 1 320px; color: #27405a; }
+  .kolab-metin b { color: var(--mur); }
+  .kolab-tus { flex: 0 0 auto; background: var(--mur); color: #fff;
+               text-decoration: none; font-weight: 600; font-size: 13.5px;
+               padding: 9px 16px; border-radius: 6px; white-space: nowrap; }
+  .kolab-tus:hover { background: #163a5a; }
+  .kolab-tus:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
+  @media print { .kolab { display: none; } }
+</style>
+</head>
+<body>
+<div class="sarmal">
+  __KOLAB__
+  <h1>__BASLIK__</h1>
+  <p class="alt">__ALTBASLIK__</p>
+
+  <div class="kunye">__KUNYE__</div>
+
+  <h2>Yöntem ve sınırlar</h2>
+  <ul class="yontem">__YONTEM__</ul>
+
+  <h2>Sıralama</h2>
+  <div class="araclar">
+    <input type="search" id="ara" placeholder="Ligand, ad, iskelet veya SMILES icinde ara...">
+    <span class="sayi" id="sayi"></span>
+  </div>
+  <div class="kaydir">
+    <table id="tablo"><thead><tr>__BASLIKLAR__</tr></thead><tbody></tbody></table>
+  </div>
+
+  __FIGURLER__
+
+  <footer>
+    <p>Üretim: __TARIH__ · Veri: <a href="veri.json">veri.json</a> ·
+       Hesaplamalı tahmin, deneysel doğrulama yoktur.</p>
+    <p>Biyoaktivite verisi ChEMBL'den alınmıştır (CC BY-SA 3.0; türetilmiş
+       veriyi yeniden yayınlarken atıf ve aynı lisans koşulu geçerlidir).
+       Ligand kütüphanesi CMNPD'dendir; kendi kullanım koşullarına bakınız.</p>
+  </footer>
+</div>
+
+<script type="application/json" id="veri">__VERI__</script>
+<script>
+const VERI = JSON.parse(document.getElementById('veri').textContent);
+const govde = document.querySelector('#tablo tbody');
+const sayiEl = document.getElementById('sayi');
+let siraAnahtar = null, siraYon = 1;
+
+function bicim(deger, ondalik) {
+  if (deger === null || deger === undefined || deger === '') return '\\u2014';
+  if (ondalik === null || typeof deger !== 'number') return String(deger);
+  return deger.toFixed(ondalik);
+}
+
+function ciz(satirlar) {
+  govde.innerHTML = '';
+  const parca = document.createDocumentFragment();
+  satirlar.forEach(s => {
+    const tr = document.createElement('tr');
+    if (typeof s.consensus_rank === 'number' && s.consensus_rank <= 10)
+      tr.className = 'ilk10';
+    VERI.kolonlar.forEach(k => {
+      const td = document.createElement('td');
+      td.textContent = bicim(s[k.anahtar], k.ondalik);
+      if (k.anahtar === 'smiles') { td.className = 'smiles'; td.title = s.smiles || ''; }
+      tr.appendChild(td);
+    });
+    parca.appendChild(tr);
+  });
+  govde.appendChild(parca);
+  sayiEl.textContent = satirlar.length + ' / ' + VERI.n + ' bileşik';
+}
+
+function suzgecli() {
+  const q = document.getElementById('ara').value.trim().toLowerCase();
+  let s = !q ? VERI.satirlar.slice() : VERI.satirlar.filter(r =>
+    ['ligand_id', 'source_name', 'scaffold', 'smiles'].some(a =>
+      r[a] && String(r[a]).toLowerCase().includes(q)));
+  if (siraAnahtar) {
+    s.sort((a, b) => {
+      const x = a[siraAnahtar], y = b[siraAnahtar];
+      if (x === null || x === undefined) return 1;
+      if (y === null || y === undefined) return -1;
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * siraYon;
+      return String(x).localeCompare(String(y), 'tr') * siraYon;
+    });
+  }
+  return s;
+}
+
+document.getElementById('ara').addEventListener('input', () => ciz(suzgecli()));
+document.querySelectorAll('#tablo th').forEach(th => {
+  th.addEventListener('click', () => {
+    const a = th.dataset.anahtar;
+    siraYon = (siraAnahtar === a) ? -siraYon : 1;
+    siraAnahtar = a;
+    ciz(suzgecli());
+  });
+});
+ciz(suzgecli());
+</script>
+</body>
+</html>
+"""
+
+
+def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
+    if not fig_kaynak.is_dir():
+        return ""
+    pngler = sorted(p for p in fig_kaynak.glob("*.png"))
+    if not pngler:
+        return ""
+    hedef = cikti / "figures"
+    hedef.mkdir(parents=True, exist_ok=True)
+    parcalar = []
+    for p in pngler:
+        shutil.copy2(p, hedef / p.name)
+        ad = _kacir(p.stem.replace("_", " "))
+        parcalar.append(
+            f'<figure><img src="figures/{_kacir(p.name)}" alt="{ad}" '
+            f'loading="lazy"><figcaption>{ad}</figcaption></figure>')
+    return ("<h2>Grafikler</h2><div class=\"figurler\">"
+            + "".join(parcalar) + "</div>")
+
+
+def kunye_blogu(k: Dict[str, Any]) -> str:
+    if k.get("redock_rmsd") is not None:
+        redock = (f"{k['redock_rmsd']} Å — "
+                  f"{'GEÇTİ' if k.get('redock_gecti') else 'GEÇMEDİ'} "
+                  f"(eşik {k.get('redock_esik', config.REDOCK_RMSD_CUTOFF)} Å)")
+    elif k.get("redock_atlandi"):
+        redock = "ATLANDI"
+    else:
+        redock = None
+    alanlar = [
+        ("Hedef", k["hedef"]),
+        ("Ön eleme kapısı", k.get("kapi_adi")),
+        ("Pozitif kontrol", k.get("kontrol_adi")),
+        ("Ligand kaynağı", k["ligand_kaynagi"]),
+        ("Kütüphane", k.get("kutuphane_molekulu")),
+        ("Eğitim verisi (ChEMBL)", k.get("egitim_verisi")),
+        ("Taranan molekül", k.get("taranan_molekul")),
+        ("Yerleştirilen", k.get("docking_yapilan")),
+        ("Vina", (f"{k.get('vina_surum')} · exhaustiveness "
+                  f"{k.get('vina_exhaustiveness')}")),
+        ("Redocking RMSD", redock),
+        ("CNN yeniden skorlama",
+         "uygulandı" if k["gnina_kullanildi"] else "YAPILMADI"),
+        ("Etkileşim analizi", k.get("etkilesim_motoru")),
+        ("Koşum platformu", k.get("platform")),
+    ]
+    return "".join(f"<div><b>{_kacir(ad)}</b>{_kacir(deger)}</div>"
+                   for ad, deger in alanlar if deger not in (None, ""))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Asama 7: statik yayin uret")
+    ap.add_argument("--cikti", default=None,
+                    help="varsayilan: <proje kokü>/site")
+    ap.add_argument("--baslik", default=None,
+                    help="varsayilan: hedeften uretilir "
+                         "('<hastalik> / <hedef> denizel dogal urun taramasi')")
+    ap.add_argument("--tablo", default=None,
+                    help="varsayilan: results/consensus_ranking.csv")
+    ap.add_argument("--colab-depo", default=None, metavar="KULLANICI/DEPO",
+                    help="'kendi molekulunu dene' seridinin isaret edecegi "
+                         "GitHub deposu. Verilmezse GBM_COLAB_DEPO ortam "
+                         "degiskeni, sonra git remote origin denenir.")
+    ap.add_argument("--colab-dal", default=config.COLAB_DAL,
+                    help=f"notebook'un bulundugu dal (varsayilan: "
+                         f"{config.COLAB_DAL})")
+    ap.add_argument("--colab-notebook", default=config.COLAB_NOTEBOOK,
+                    help=f"depo icindeki notebook yolu (varsayilan: "
+                         f"{config.COLAB_NOTEBOOK})")
+    ap.add_argument("--colab-yok", action="store_true",
+                    help="serit hic eklenmesin")
+    C.hedef_bayragi_ekle(ap)
+    args = ap.parse_args()
+
+    C.hedef_bayragini_isle(args)
+    config.ensure_dirs()
+    C.get_logger(STAGE)
+    C.banner("ASAMA 7 | STATIK YAYIN URETIMI")
+    print(f"  Hedef : {C.hedef_satiri()}")
+
+    baslik = args.baslik or (
+        f"{config.HEDEF.hastalik + ' / ' if config.HEDEF.hastalik else ''}"
+        f"{config.HEDEF.ad} denizel doğal ürün sanal taraması")
+
+    tablo = Path(args.tablo) if args.tablo else \
+        config.RESULTS_DIR / "consensus_ranking.csv"
+    if not tablo.exists():
+        raise FileNotFoundError(
+            f"{tablo} yok. Once 'python src/06_consensus_ranking.py' calistir.")
+
+    cikti = Path(args.cikti) if args.cikti else config.SITE_DIR
+    cikti.mkdir(parents=True, exist_ok=True)
+
+    C.step("1) Veri ve kosum kunyesi")
+    veri = veriyi_oku(tablo)
+    kunye = koken_bilgisi()
+    C.check("bilesik", veri["n"], ok=veri["n"] > 0)
+    C.check("kolon", len(veri["kolonlar"]))
+    # Kunyenin bos cikmasi sessiz bir hataydi: ozet anahtarlari yanlis
+    # yazildiginda rapor "kayitli degil" diyordu ve kimse fark etmiyordu.
+    # Artik uretim sirasinda hangi alanlarin dolduruldugu ekrana basiliyor.
+    if kunye.get("redock_rmsd") is not None:
+        C.check("redocking RMSD (ozetten)",
+                f"{kunye['redock_rmsd']} A -> "
+                f"{'GECTI' if kunye.get('redock_gecti') else 'GECMEDI'}",
+                ok=bool(kunye.get("redock_gecti")))
+    else:
+        C.check("redocking RMSD (ozetten)",
+                "ATLANDI" if kunye.get("redock_atlandi") else "KAYITLI DEGIL",
+                ok=None if kunye.get("redock_atlandi") else False)
+    C.check("Vina (ozetten)",
+            f"{kunye.get('vina_surum')} / exh {kunye.get('vina_exhaustiveness')}")
+    bos_alan = [a for a in ("egitim_verisi", "taranan_molekul",
+                            "docking_yapilan") if kunye.get(a) is None]
+    C.check("kunye alani eksik", ", ".join(bos_alan) or "yok",
+            ok=not bos_alan)
+    if bos_alan:
+        C.warn("yukaridaki alanlar ilgili asamanin ozet dosyasindan "
+               "okunamadi; o asamalari kosmadiysan normaldir, kostuysan "
+               "logs/*_summary.json dosyalarina bak")
+    C.check("CNN yeniden skorlama",
+            "uygulandi" if kunye["gnina_kullanildi"] else
+            f"YAPILMADI ({kunye.get('gnina_atlanma_sebebi') or 'sebep kayitli degil'})",
+            ok=None)
+
+    # --- "kendi molekulunu dene" seridi -----------------------------------
+    # Sunucusuz ikinci katman: ziyaretci kendi Colab kotasinda kosar.
+    colab_baglanti = None
+    colab_depo = None
+    if args.colab_yok:
+        C.check("Colab seridi", "KAPALI (--colab-yok)", ok=None)
+    else:
+        colab_depo, nereden = colab_depo_coz(args.colab_depo)
+        if colab_depo:
+            colab_baglanti = colab_baglantisi(colab_depo, args.colab_dal,
+                                              args.colab_notebook)
+            C.check("Colab seridi", f"{colab_depo} ({nereden})", ok=True)
+            yerel_nb = config.PROJECT_ROOT / args.colab_notebook
+            kaynak_nb = (Path(__file__).resolve().parent.parent
+                         / args.colab_notebook)
+            # Butonun isaret ettigi notebook GERCEKTEN var mi? Yoksa buton
+            # GitHub'da 404 verir ve bunu ancak ziyaretci gorur.
+            C.check("ziyaretci notebook'u",
+                    args.colab_notebook if (yerel_nb.exists()
+                                            or kaynak_nb.exists())
+                    else f"BULUNAMADI ({args.colab_notebook})",
+                    ok=yerel_nb.exists() or kaynak_nb.exists())
+            if not (yerel_nb.exists() or kaynak_nb.exists()):
+                C.warn("serit yayinlanacak ama notebook bu agacta yok; "
+                       "depoya eklemeyi unutursan buton 404 verir")
+            yazildi = colab_notebook_guncelle(colab_depo)
+            if yazildi:
+                print(f"    [kolab] notebook deposu guncellendi: {yazildi}")
+        else:
+            C.check("Colab seridi", "EKLENMEDI (depo adi cozulemedi)", ok=False)
+            C.warn("serit icin depo adi gerekiyor: "
+                   "python src/07_yayinla.py --colab-depo kullanici/depo "
+                   "(ya da GBM_COLAB_DEPO=kullanici/depo). Olu bir baglanti "
+                   "yayinlamak yerine serit hic eklenmedi.")
+    kunye["colab_baglanti"] = colab_baglanti
+    kunye["colab_depo"] = colab_depo
+
+    C.step("2) veri.json")
+    paket = {"kunye": kunye, **veri}
+    # allow_nan=False: NaN sizarsa SESSIZCE gecersiz JSON uretmek yerine
+    # burada patlasin (tarayicida JSON.parse hatasi olarak gormek beterdi).
+    gomulu = json.dumps(paket, ensure_ascii=False, allow_nan=False)
+    (cikti / "veri.json").write_text(gomulu, encoding="utf-8")
+    C.check("veri.json", f"{len((cikti / 'veri.json').read_bytes())/1000:.1f} kB")
+
+    C.step("3) index.html")
+    # Yöntem satırları ve künye değerleri HTML gövdesine giriyor -> kaçırılır.
+    yontem = "".join(
+        f'<li class="sinir">{_kacir(s)}</li>' if s.startswith(("SINIR", "!!"))
+        else f"<li>{_kacir(s)}</li>"
+        for s in yontem_metni(kunye))
+    basliklar = "".join(
+        f'<th data-anahtar="{_kacir(k["anahtar"])}" '
+        f'title="{_kacir(k["anahtar"])}">{_kacir(k["baslik"])}</th>'
+        for k in veri["kolonlar"])
+    altbaslik = (f"{veri['n']} bileşik · {kunye['hedef']} · "
+                 f"{kunye['tarih']}")
+
+    sayfa = (SAYFA
+             .replace("__KOLAB__", colab_blogu(colab_baglanti))
+             .replace("__BASLIK__", _kacir(baslik))
+             .replace("__ALTBASLIK__", _kacir(altbaslik))
+             .replace("__KUNYE__", kunye_blogu(kunye))
+             .replace("__YONTEM__", yontem)
+             .replace("__BASLIKLAR__", basliklar)
+             .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
+             .replace("__TARIH__", _kacir(kunye["tarih"]))
+             # </script> gomulu JSON icinde gecerse HTML ayristiricisi
+             # script'i ERKEN kapatir ve sayfa bozulur.
+             .replace("__VERI__", gomulu.replace("</", "<\\/")))
+    (cikti / "index.html").write_text(sayfa, encoding="utf-8")
+    C.check("index.html", f"{len(sayfa)/1000:.1f} kB")
+
+    C.write_summary(STAGE, {"output_dir": str(cikti), "n_compounds": veri["n"],
+                            "gnina_used": kunye["gnina_kullanildi"],
+                            "hedef": config.HEDEF.anahtar,
+                            "baslik": baslik,
+                            "colab_repo": colab_depo,
+                            "colab_url": colab_baglanti,
+                            "provenance": kunye})
+    C.banner("ASAMA 7 TAMAM")
+    print(f"  Klasor : {cikti}")
+    print(f"  Ac     : {cikti / 'index.html'}  (cift tikla, sunucu gerekmez)")
+    if colab_baglanti:
+        print(f"  Colab  : {colab_baglanti}")
+    print("\n  GitHub Pages'e koymak icin (ayrintisi: YAYINLA.md):")
+    print("    1) Bu klasorun icerigini bir depoya koy (ornek: docs/)")
+    print("    2) Settings -> Pages -> Deploy from branch -> /docs")
+    print("    3) Birkac dakika sonra yayinda; trafik siniri yok.")
+    if not colab_baglanti and not args.colab_yok:
+        print("    4) 'Kendi molekulunu dene' seridi icin depo adini ver:")
+        print("       python src/07_yayinla.py --colab-depo kullanici/depo")
+    print("\n  Atif alabilen surum icin: zenodo.org'a ayni klasoru yukle, DOI al.")
+
+
+if __name__ == "__main__":
+    main()

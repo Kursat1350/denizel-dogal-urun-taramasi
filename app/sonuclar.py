@@ -1,0 +1,721 @@
+"""
+sonuclar.py — pipeline ciktilarini arayuz icin okuyan katman.
+
+HESAP YAPMAZ. Yalnizca results/ , logs/ , figures/ ve docking/ altindaki
+dosyalari okur ve gosterilebilir hale getirir. Bir dosya yoksa "henuz
+uretilmedi" der; asla varsayilan/uydurma deger uretmez.
+
+Gradio'dan bagimsizdir: testler bu dosyayi dogrudan import eder.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import sys
+import time
+import zipfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+APP_DIR = Path(__file__).resolve().parent
+SRC_DIR = APP_DIR.parent / "src"
+sys.path.insert(0, str(SRC_DIR))
+
+import config  # noqa: E402
+
+# ---------------------------------------------------------------------------
+# Gosterilecek tablolar: arayuz adi -> (dosya, aciklama, tercih edilen kolonlar)
+# ---------------------------------------------------------------------------
+TABLOLAR: Dict[str, Tuple[Path, str, List[str]]] = {
+    "Ilk 10 oncu aday": (
+        config.RESULTS_DIR / "top10_lead_candidates.csv",
+        "AŞAMA 6 cikisi — konsensus siralamasinin tepesi. Nihai liste budur.",
+        ["consensus_rank", "ligand_id", "consensus_z", "chemprop_pred",
+         "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity", "bbb_prob",
+         "MW", "TPSA", "key_residue_hits", "smiles"],
+    ),
+    "Tum konsensus siralamasi": (
+        config.RESULTS_DIR / "consensus_ranking.csv",
+        "Docking'i tamamlanan her ligand, konsensus skoruna gore sirali.",
+        ["consensus_rank", "ligand_id", "consensus_z", "components_used",
+         "chemprop_pred", "vina_affinity", "gnina_CNNscore", "bbb_prob", "MW"],
+    ),
+    "Docking sonuclari": (
+        config.RESULTS_DIR / "docking_results.csv",
+        "AŞAMA 4 — Vina afiniteleri (kcal/mol, kucuk = iyi) ve kosu durumu.",
+        ["vina_rank", "ligand_id", "vina_affinity", "vina_affinity_worst",
+         "n_modes", "chemprop_pred", "status", "seconds", "cached", "error"],
+    ),
+    "Yeniden skorlama (GNINA)": (
+        config.RESULTS_DIR / "rescoring_results.csv",
+        "AŞAMA 5 — GNINA CNN skorlari ve PLIP etkilesim sayilari.",
+        ["ligand_id", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
+         "n_hbond", "n_hydrophobic", "key_residue_hits"],
+    ),
+    # DUZELTME: asagidaki iki tabloda tercih edilen kolon adlari YANLISTI
+    # (`ligand_id`, `clogp`, `rotb`, `bbb_pass`). Bu dosyalarda kimlik kolonu
+    # `cmnpd_id`, tanimlayicilar `cLogP` / `RotB`, eleme etiketi `pass_mode`.
+    # Hicbiri eslesmedigi icin siralama tercihi sessizce hicbir sey yapmiyor,
+    # sonra 14 kolon siniri gelisigüzel kolonlari kirpiyordu.
+    "Derin ogrenme skorlari": (
+        config.RESULTS_DIR / "cmnpd_dl_scores_all.csv",
+        "AŞAMA 3 — D-MPNN'in BBB filtresini gecen her bilesik icin tahmini.",
+        ["cmnpd_id", "chemprop_pred", "model_backend", "source_name", "smiles"],
+    ),
+    "ADMET / BBB tablosu": (
+        config.RESULTS_DIR / "cmnpd_admet_full.csv",
+        "AŞAMA 2 — hesaplanan tanimlayicilar, kural kapisi ve BBB olasiligi.",
+        ["cmnpd_id", "pass_mode", "bbb_composite", "bbb_prob", "cns_mpo4_norm",
+         "MW", "cLogP", "TPSA", "HBD", "HBA", "RotB", "QED",
+         "lipinski_violations", "bbb_rule_ok"],
+    ),
+    "Etkilesim profilleri": (
+        config.RESULTS_DIR / "interaction_profiles.csv",
+        "AŞAMA 5 — PLIP'in bulduğu rezidu bazli etkilesimler.",
+        [],
+    ),
+    "Chemprop test tahminleri": (
+        config.RESULTS_DIR / "chemprop_test_predictions.csv",
+        "AŞAMA 3 — modelin HIC GORMEDIGI test kumesi: gercek vs tahmin.",
+        [],
+    ),
+}
+
+FIGUR_ACIKLAMA: Dict[str, str] = {
+    "02_bbb_properties.png": "AŞAMA 2 — fizikokimyasal dagilimlar ve BBB sinirlari",
+    "02_bbb_funnel.png": "AŞAMA 2 — eleme hunisi: hangi kuralda kac molekul dustu",
+    "03_chemprop_parity.png": "AŞAMA 3 — test kumesi gercek vs tahmin (parite grafigi)",
+    "03_score_distribution.png": "AŞAMA 3 — aday skorlarinin dagilimi",
+    "04_vina_affinity.png": "AŞAMA 4 — Vina afinite dagilimi, kontrol isaretli",
+    "05_gnina_vs_vina.png": "AŞAMA 5 — GNINA CNN skoru ile Vina afinitesi uyumu",
+    "05_interaction_heatmap.png": "AŞAMA 5 — rezidu/ligand etkilesim isi haritasi",
+    "06_consensus_top.png": "AŞAMA 6 — ilk adaylarin konsensus skorlari",
+    "06_zscore_heatmap.png": "AŞAMA 6 — bilesen Z-skorlari isi haritasi",
+    # DUZELTME: 06_consensus_ranking.py bu grafigi de uretiyor ama aciklamasi
+    # yoktu, galeride ciplak dosya adiyla goruunuyordu.
+    "06_score_correlation.png": "AŞAMA 6 — skorlama yontemleri arasi uyum "
+                                "(Spearman)",
+}
+
+ASAMA_OZET: List[Tuple[int, str, str]] = [
+    (0, "00_setup", "Kurulum ve ortam dogrulama"),
+    (1, "01_data_prep", "Veri hazirlama (ChEMBL + CMNPD)"),
+    (2, "02_bbb_admet", "BBB / ADMET on elemesi"),
+    (3, "03_dl_screening", "Derin ogrenme taramasi (D-MPNN)"),
+    (4, "04_docking", "Docking (AutoDock Vina)"),
+    (5, "05_rescoring", "Yeniden skorlama (GNINA + PLIP)"),
+    (6, "06_consensus_ranking", "Konsensus siralama"),
+    (7, "07_yayinla", "Statik yayin (site/)"),
+]
+
+
+# ---------------------------------------------------------------------------
+# Temel okuyucular
+# ---------------------------------------------------------------------------
+def _json_oku(yol: Path) -> Optional[Dict[str, Any]]:
+    try:
+        return json.loads(yol.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
+        return None
+
+
+def ozet_oku(asama_adi: str) -> Optional[Dict[str, Any]]:
+    return _json_oku(config.LOG_DIR / f"{asama_adi}_summary.json")
+
+
+KOLON_SINIRI = 14     # ekranda gosterilecek en fazla kolon
+
+
+def csv_oku(yol: Path, tercih: Optional[List[str]] = None,
+            satir_siniri: int = 3000, kolon_siniri: Optional[int] = None):
+    """CSV'yi DataFrame olarak oku; yoksa None.
+
+    Tercih edilen kolonlar ONE alinir. Cok kolonlu tablolarda (konsensus
+    tablosunun 31 kolonu var) basliklar okunamaz hale geldigi icin gosterim
+    kirpilir — AMA kirpildigi tablo aciklamasinda ACIKCA yazilir ve tam dosya
+    her zaman indirme paketinde bulunur.
+    """
+    import pandas as pd
+
+    yol = Path(yol)
+    if not yol.exists() or yol.stat().st_size == 0:
+        return None
+    try:
+        df = pd.read_csv(yol)
+    except Exception:  # noqa: BLE001
+        return None
+    if tercih:
+        onde = [c for c in tercih if c in df.columns]
+        arka = [c for c in df.columns if c not in onde]
+        df = df[onde + arka]
+    if kolon_siniri and len(df.columns) > kolon_siniri:
+        df = df.iloc[:, :kolon_siniri]
+    if len(df) > satir_siniri:
+        df = df.head(satir_siniri)
+    return df
+
+
+def tablo_getir(ad: str):
+    """(DataFrame|None, aciklama_markdown) dondurur."""
+    if ad not in TABLOLAR:
+        return None, f"Bilinmeyen tablo: {ad}"
+    yol, aciklama, tercih = TABLOLAR[ad]
+    tam = csv_oku(yol, tercih)
+    if tam is None:
+        return None, (f"**{ad}** — henuz uretilmedi.\n\n`{yol.name}` yok. "
+                      f"{aciklama}")
+    df = csv_oku(yol, tercih, kolon_siniri=KOLON_SINIRI)
+    kirpik = len(tam.columns) - len(df.columns)
+    not_satiri = ""
+    if kirpik > 0:
+        not_satiri = (f"  \n<sub>Ekranda ilk {len(df.columns)} kolon var; "
+                      f"{kirpik} kolon daha dosyada duruyor (indirme paketinde "
+                      f"tamami).</sub>")
+    satir_notu = ""
+    if len(tam) >= 3000:
+        satir_notu = "  \n<sub>Ilk 3000 satir gosteriliyor.</sub>"
+    bilgi = (f"**{ad}** — {len(tam)} satir, {len(tam.columns)} kolon  \n"
+             f"{aciklama}  \n"
+             f"<sub>kaynak: `{yol}`</sub>{not_satiri}{satir_notu}")
+    return df, bilgi
+
+
+# ---------------------------------------------------------------------------
+# Genel durum karti
+# ---------------------------------------------------------------------------
+def _yas(yol: Path) -> str:
+    try:
+        dk = (time.time() - yol.stat().st_mtime) / 60.0
+    except OSError:
+        return ""
+    if dk < 60:
+        return f"{dk:.0f} dk once"
+    if dk < 1440:
+        return f"{dk/60:.1f} saat once"
+    return f"{dk/1440:.0f} gun once"
+
+
+def asama_durumu() -> List[Dict[str, Any]]:
+    """Her asama icin: bitti mi, ne zaman, en onemli bulgusu."""
+    satirlar = []
+    for no, ad, baslik in ASAMA_OZET:
+        p = config.LOG_DIR / f"{ad}_summary.json"
+        ozet = ozet_oku(ad) if p.exists() else None
+        # DUZELTME (testte yakalandi): "bitti" karari `if ozet:` ile veriliyordu,
+        # bu yuzden GECERLI ama bos bir ozet ({}) "ozet bozuk" olarak
+        # gorunuyordu. Okunabilirlik ile dolulugu ayirmak gerekiyor.
+        if not p.exists():
+            durum = "bekliyor"
+        elif ozet is None:
+            durum = "ozet okunamadi"
+        else:
+            durum = "bitti"
+        onemli = ""
+        if ozet:
+            if no == 0:
+                eksik = ozet.get("blocking") or ozet.get("missing_required") or []
+                onemli = ("ortam hazir" if ozet.get("ready")
+                          else f"eksik: {', '.join(map(str, eksik)) or 'bilinmiyor'}")
+            elif no == 1:
+                ch = ozet.get("chembl") or {}
+                cm = ozet.get("cmnpd") or {}
+                onemli = (f"ChEMBL {ch.get('n_molecules', '?')} molekul, "
+                          f"CMNPD {cm.get('n_molecules', '?')} bilesik")
+            elif no == 2:
+                onemli = (f"filtreyi gecen {ozet.get('n_passed', '?')} / "
+                          f"{ozet.get('n_input', '?')} "
+                          f"({ozet.get('pass_rate_pct', '?')}%)")
+            elif no == 3:
+                m = ozet.get("test_metrics") or {}
+                onemli = (f"test RMSE {m.get('RMSE', '?')}, R² {m.get('R2', '?')}, "
+                          f"docking'e {ozet.get('n_selected_for_docking', '?')} aday")
+            elif no == 4:
+                rd = ozet.get("redock_validation") or {}
+                rmsd = rd.get("rmsd_top_pose")
+                onemli = (f"redocking RMSD "
+                          f"{'?' if rmsd is None else f'{float(rmsd):.3f}'} A, "
+                          f"dock edilen {ozet.get('n_docked_ok', '?')}, "
+                          f"basarisiz {ozet.get('n_failed', '?')}")
+            elif no == 5:
+                onemli = (f"GNINA skorlanan {ozet.get('n_rescored', '?')}"
+                          f"{'' if ozet.get('gnina_used') else ' (GNINA YOK)'}, "
+                          f"etkilesim motoru {ozet.get('interaction_engine', '?')}")
+            elif no == 6:
+                ci = ozet.get("control") or {}
+                kiyas = ci.get("comparable")
+                onemli = (f"siralanan {ozet.get('n_ranked', '?')}, "
+                          f"kontrol sirasi {ci.get('rank', '?')}"
+                          f"{'' if kiyas is not False else ' (KIYASLANAMAZ)'}")
+            elif no == 7:
+                # DUZELTME: AŞAMA 7 icin hic dal yoktu, "en onemli bulgu"
+                # kolonu bos kaliyordu.
+                onemli = (f"{ozet.get('n_compounds', '?')} bilesik yayinlandi"
+                          f"{'' if ozet.get('gnina_used') else ' (CNN YOK)'}, "
+                          f"klasor {ozet.get('output_dir', '?')}"
+                          + (f", Colab seridi {ozet['colab_repo']}"
+                             if ozet.get("colab_repo")
+                             else ", Colab seridi YOK"))
+        satirlar.append({
+            "asama": no,
+            "ad": baslik,
+            "durum": durum,
+            "ne zaman": _yas(p) if p.exists() else "",
+            "en onemli bulgu": onemli,
+        })
+    return satirlar
+
+
+def asama_durumu_df():
+    """asama_durumu()'nun Gradio Dataframe'ine verilebilir hali."""
+    import pandas as pd
+
+    return pd.DataFrame(asama_durumu())
+
+
+def protokol_karti() -> str:
+    """Redocking dogrulamasi — bilimsel gecerliligin kapisi, en ustte durur."""
+    rd = _json_oku(config.RESULTS_DIR / "redock_validation.json")
+    if not rd:
+        ozet = ozet_oku("04_docking") or {}
+        rd = ozet.get("redock_validation") or None
+    if not rd:
+        return ("### Protokol dogrulamasi\n"
+                "Henuz yapilmadi. AŞAMA 4 kosunca burada redocking RMSD'si "
+                "cikacak. **Bu test gecmeden hicbir skor yorumlanmamalidir.**")
+    if rd.get("skipped"):
+        return ("### ⚠️ Protokol dogrulamasi ATLANDI\n"
+                "`--skip-redock` verilmis. Docking kurulumunun deneysel pozu "
+                "yeniden uretebildigi **gosterilmedi**; bu kosunun skorlari "
+                "protokol dogrulamasi olmadan yorumlanmamalidir.")
+    rmsd = rd.get("rmsd_top_pose")
+    esik = rd.get("cutoff", config.REDOCK_RMSD_CUTOFF)
+    gecti = rd.get("passed")
+    if rmsd is None:
+        return ("### Protokol dogrulamasi\nRedocking kosmus ama RMSD "
+                "hesaplanamadi (poz RDKit'e cevrilemedi). Skorlar "
+                "dogrulanmamis sayilir.")
+    isaret = "GECTI" if gecti else "GECMEDI"
+    renk = "✅" if gecti else "❌"
+    sure = rd.get("seconds")
+    ek = f"  \nRedocking Vina suresi: **{sure:.0f} s** (maliyet tahmini bundan turetiliyor)" if sure else ""
+    return (f"### {renk} Protokol dogrulamasi: {isaret}\n"
+            f"Kristal ligand "
+            f"({config.hedef_cozum().get('ligand_resname') or config.LIGAND_RESNAME or '?'})"
+            f" kendi cebinden "
+            f"sokulup sifirdan geri baglandi.  \n"
+            f"**RMSD = {float(rmsd):.3f} A** (esik < {float(esik):.1f} A), "
+            f"simetri duzeltmeli ve **hizalama yapilmadan** olculdu.{ek}\n\n"
+            f"<sub>Hizalayarak olculen RMSD yalnizca sekli karsilastirir; cebin "
+            f"dogru yerinin bulundugunu gostermez. Bu yuzden hizalama yok.</sub>")
+
+
+def genel_durum() -> str:
+    parcalar: List[str] = []
+    kok = config.PROJECT_ROOT
+    parcalar.append(f"**Proje klasoru:** `{kok}`")
+    parcalar.append(
+        f"**Hedef:** {config.HEDEF.gorunur_ad} "
+        f"(ChEMBL `{config.HEDEF.chembl_id}`, PDB `{config.HEDEF.pdb_id}`) "
+        f"— on eleme kapisi: {config.kapi_adi()}"
+        + ("" if config.BBB_GEREKLI else " (BBB elemesi UYGULANMAZ)"))
+    parcalar.append(f"**Bu hedefin klasoru:** `{config.HEDEF_KOK}`")
+
+    girdi = []
+    if config.INPUT_DIR.exists():
+        disla = tuple(config.INPUT_EXCLUDE_PATTERNS)
+        for p in sorted(config.INPUT_DIR.iterdir()):
+            if p.is_file() and not any(x in p.name.lower() for x in disla):
+                girdi.append(f"`{p.name}` ({p.stat().st_size/1e6:.1f} MB)")
+    parcalar.append("**Bilesik kutuphanesi (input/):** " +
+                    (", ".join(girdi) if girdi else
+                     "**YOK** — CMNPD dosyasini yuklemeden AŞAMA 1 kosmaz."))
+
+    # DUZELTME: bolen "7" olarak SABIT yaziliydi; AŞAMA 7 eklendikten sonra
+    # 8 asama var, yani hepsi bittiginde "8 / 7" yaziyordu.
+    biten = [s for s in asama_durumu() if s["durum"] == "bitti"]
+    parcalar.append(f"**Tamamlanan asama:** {len(biten)} / {len(ASAMA_OZET)} "
+                    f"({', '.join(str(s['asama']) for s in biten) or 'hicbiri'})")
+
+    yayin = config.SITE_DIR / "index.html"
+    if yayin.exists():
+        parcalar.append(
+            f"**Statik yayin (AŞAMA 7):** `{yayin}` hazir "
+            f"({yayin.stat().st_size/1000:.0f} kB, {_yas(yayin)}). "
+            f"Bu klasoru bir GitHub deposuna koyup Pages'i acmak yeterli.")
+        # Iki katmanli yayinin ikinci katmani: ziyaretci kendi Colab
+        # kotasiyla kosar. Serit eklenmediyse bunu burada da soyle, yoksa
+        # kullanici sayfayi yayinlar ve butonun olmadigini sonra fark eder.
+        oz7 = ozet_oku("07_yayinla") or {}
+        if oz7.get("colab_repo"):
+            parcalar.append(
+                f"**Kendi molekulunu dene seridi:** acik → "
+                f"`{oz7['colab_repo']}` ({oz7.get('colab_url', '')})")
+        else:
+            parcalar.append(
+                "**Kendi molekulunu dene seridi:** YOK. Eklemek icin depo "
+                "adini ver: `python src/07_yayinla.py --colab-depo "
+                "kullanici/depo` (ya da GBM_COLAB_DEPO ortam degiskeni). "
+                "Olu baglanti yayinlamamak icin serit otomatik eklenmiyor.")
+
+    # Onbellege alinmis poz sayisi — kesilen kosunun ne kadarini kurtardigini
+    # gosterir, kullanici "bastan mi basliyor" sorusunu kendisi yanitlayabilir.
+    poz_dizin = config.DOCKING_DIR / "poses"
+    if poz_dizin.exists():
+        damga = len(list(poz_dizin.glob("*.stamp")))
+        if damga:
+            parcalar.append(f"**Onbellekteki docking pozu:** {damga} ligand "
+                            f"(yeniden baslatsan bunlar tekrar dock edilmez)")
+    return "\n\n".join(parcalar)
+
+
+def model_karti() -> str:
+    """Hangi model nasil egitildi — arayuzde en cok sorulan sey bu."""
+    m3 = ozet_oku("03_dl_screening") or {}
+    m2 = ozet_oku("02_bbb_admet") or {}
+    m5 = ozet_oku("05_rescoring") or {}
+    met = m3.get("test_metrics") or {}
+    bolme = m3.get("split") or {}
+    kart = m2.get("bbb_model_card") or {}
+    satir = [
+        "| Model | Ne yapar | Nasil egitilir | Bu kosudaki durumu |",
+        "|---|---|---|---|",
+        (f"| **Chemprop D-MPNN** | ChEMBL {config.HEDEF.ad} verisinden "
+         "pActivity tahmini | "
+         "HER kosuda sifirdan egitilir (model klasoru silinir) | "
+         f"motor `{m3.get('model_backend', '—')}`, test RMSE "
+         f"{met.get('RMSE', '—')}, R² {met.get('R2', '—')}, "
+         f"bolme {bolme.get('type', config.SPLIT_TYPE)} |"),
+        # BBB modeli yalnizca CNS hedeflerinde egitilir; CNS olmayan bir
+        # hedefte "egitim — molekul" yazmak modelin kosulup basarisiz
+        # oldugu izlenimi veriyordu. Artik sebebi yaziyor.
+        ("| **BBB RandomForest** | kan-beyin bariyeri gecisi olasiligi | "
+         "BIR KEZ egitilip `models/bbb_rf.joblib` icine yazilir, sonraki "
+         "kosularda yeniden kullanilir | "
+         + (f"egitim {kart.get('n_train', '—')} molekul, "
+            f"test ROC-AUC {kart.get('test_roc_auc', '—')}"
+            if config.BBB_GEREKLI else
+            f"KULLANILMADI — {config.HEDEF.ad} bir CNS hedefi degil, "
+            f"eleme {config.kapi_adi()} ile yapildi")
+         + " |"),
+        ("| **GNINA CNN** | pozu 3B evrisimli ag ile yeniden skorlar | "
+         "HIC egitilmez — agirliklar binary'nin icinde donmus gelir | "
+         f"{'kullanildi' if m5.get('gnina_used') else 'henuz kullanilmadi'}, "
+         "yalnizca cikarim |"),
+    ]
+    return ("### Icindeki uc model\n" + "\n".join(satir) +
+            "\n\n<sub>Geri besleme dongusu **yoktur**: arayuzu kac kez "
+            "kullanirsan kullan model kendi kendini iyilestirmez. Bu bilincli "
+            "bir tercih — ayni girdi ayni cikti, tekrarlanabilirlik icin.</sub>")
+
+
+# ---------------------------------------------------------------------------
+# 3B poz goruntuleyici (3Dmol.js)
+# ---------------------------------------------------------------------------
+def _sdf_bloklari() -> Dict[str, str]:
+    """docking_poses_best.sdf'i ligand adina gore bloklara ayir.
+
+    RDKit kullanmaz: SDF'in '$$$$' ayiricisi ve ilk satirdaki basliga (export
+    sirasinda _Name = ligand_id yaziliyor) dayanir. Arayuzun agir kimya
+    paketlerine ihtiyac duymamasi icin boyle.
+    """
+    yol = config.DOCKING_DIR / "docking_poses_best.sdf"
+    if not yol.exists():
+        return {}
+    try:
+        metin = yol.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    out: Dict[str, str] = {}
+    for parca in metin.split("$$$$"):
+        if not parca.strip():
+            continue
+        satirlar = parca.lstrip("\n").splitlines()
+        if not satirlar:
+            continue
+        ad = satirlar[0].strip() or f"poz_{len(out)+1}"
+        out[ad] = parca.lstrip("\n").rstrip() + "\n$$$$\n"
+    return out
+
+
+def poz_adlari() -> List[str]:
+    """Pozu olan ligandlar — mumkunse konsensus/afinite sirasinda."""
+    bloklar = _sdf_bloklari()
+    if not bloklar:
+        return []
+    sirali: List[str] = []
+    for yol, kolon, artan in (
+            (config.RESULTS_DIR / "consensus_ranking.csv", "consensus_rank", True),
+            (config.RESULTS_DIR / "docking_results.csv", "vina_affinity", True)):
+        df = csv_oku(yol)
+        if df is not None and "ligand_id" in df.columns and kolon in df.columns:
+            df = df.sort_values(kolon, ascending=artan, na_position="last")
+            sirali = [str(x) for x in df["ligand_id"].tolist()]
+            break
+    sonuc = [ad for ad in sirali if ad in bloklar]
+    sonuc += [ad for ad in bloklar if ad not in sonuc]
+    return sonuc
+
+
+def _reseptor_kirp(ligand_sdf: str, yaricap: float = 16.0) -> Tuple[str, List[str]]:
+    """Reseptorden yalnizca ligandin yakinindaki rezidulerin atomlarini al.
+
+    Tum reseptoru (2497 atom) her goruntulemede tarayiciya gommek gereksiz;
+    hem yavas hem de cebi gormeyi zorlastiriyor. Saf Python PDB ayristirma —
+    ek paket yok.
+    """
+    rec = config.DOCKING_DIR / "receptor_clean.pdb"
+    if not rec.exists():
+        rec = config.DOCKING_DIR / "receptor_h.pdb"
+    if not rec.exists():
+        return "", []
+
+    # Ligand koordinatlari: SDF sayac satirindan sonraki atom bloku.
+    # MDL V2000 atom satiri %10.4f x3 sabit kolonludur; RDKit boyle yazar.
+    # Yine de kolon kaymasina DAYANIKLI olmasi icin kolon dilimi tutmazsa
+    # bosluga gore ayirmaya dusulur (baska araclarin yazdigi SDF'ler icin).
+    nokta: List[Tuple[float, float, float]] = []
+    satirlar = ligand_sdf.splitlines()
+    if len(satirlar) > 4:
+        try:
+            n_atom = int(satirlar[3][0:3])
+        except (ValueError, IndexError):
+            n_atom = 0
+        for ln in satirlar[4:4 + n_atom]:
+            try:
+                nokta.append((float(ln[0:10]), float(ln[10:20]), float(ln[20:30])))
+                continue
+            except (ValueError, IndexError):
+                pass
+            parcalar = ln.split()
+            if len(parcalar) >= 4:
+                try:
+                    nokta.append((float(parcalar[0]), float(parcalar[1]),
+                                  float(parcalar[2])))
+                except ValueError:
+                    continue
+    if not nokta:
+        return "", []
+
+    r2 = yaricap * yaricap
+    tutulan: List[str] = []
+    yakin_rez: set = set()
+    try:
+        ham = rec.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return "", []
+    for ln in ham:
+        if not ln.startswith(("ATOM", "HETATM")):
+            continue
+        try:
+            x, y, z = float(ln[30:38]), float(ln[38:46]), float(ln[46:54])
+        except ValueError:
+            continue
+        for lx, ly, lz in nokta:
+            if (x - lx) ** 2 + (y - ly) ** 2 + (z - lz) ** 2 <= r2:
+                tutulan.append(ln)
+                yakin_rez.add(f"{ln[17:20].strip()}{ln[22:26].strip()}")
+                break
+    return "\n".join(tutulan) + "\n", sorted(yakin_rez)
+
+
+def goruntuleyici_html(ligand_id: Optional[str]) -> str:
+    """3Dmol.js ile cep + poz goruntuleyici (iframe srcdoc icinde)."""
+    if not ligand_id:
+        return ("<div style='padding:1rem;opacity:.7'>Poz yok. AŞAMA 4 kosunca "
+                "<code>docking/docking_poses_best.sdf</code> uretilir ve "
+                "buradan 3B olarak incelenir.</div>")
+    bloklar = _sdf_bloklari()
+    lig = bloklar.get(ligand_id)
+    if lig is None:
+        return f"<div style='padding:1rem'>'{html.escape(ligand_id)}' icin poz bulunamadi.</div>"
+
+    cep, yakin = _reseptor_kirp(lig)
+    kilit = [r for r in config.kilit_rezidular() if r in yakin]
+    # 3Dmol'un JS dizgi literaline guvenli gomme
+    lig_js = json.dumps(lig)
+    cep_js = json.dumps(cep)
+    kilit_js = json.dumps(kilit)
+
+    belge = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.0/build/3Dmol-min.js"></script>
+<style>
+ html,body{{margin:0;padding:0;height:100%;background:#0b0f14;color:#dfe6ee;
+   font:13px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}}
+ #gv{{position:absolute;inset:0}}
+ #bilgi{{position:absolute;left:10px;top:10px;z-index:9;background:rgba(10,14,20,.78);
+   padding:8px 11px;border-radius:8px;max-width:62%;backdrop-filter:blur(4px)}}
+ #dugmeler{{position:absolute;right:10px;top:10px;z-index:9;display:flex;gap:6px}}
+ button{{background:#1b2735;color:#dfe6ee;border:1px solid #2f4258;border-radius:6px;
+   padding:5px 9px;cursor:pointer;font:12px system-ui}}
+ button:hover{{background:#24344a}}
+ .k{{color:#7fd4a2}}
+</style></head><body>
+<div id="gv"></div>
+<div id="bilgi"><b>{html.escape(ligand_id)}</b><br>
+  Cepteki rezidu: {len(yakin)} &nbsp;|&nbsp; kilit rezidu teması:
+  <span class="k">{html.escape(', '.join(kilit)) or 'yok'}</span></div>
+<div id="dugmeler">
+  <button onclick="mod('cubuk')">cubuk</button>
+  <button onclick="mod('cizgi')">cizgi</button>
+  <button onclick="mod('yuzey')">yuzey</button>
+  <button id="hdug" onclick="hidrojen()">H goster</button>
+  <button onclick="gv.zoomTo({{model: lm}});gv.zoom(0.8);gv.render()">ortala</button>
+</div>
+<script>
+var gv = $3Dmol.createViewer("gv", {{backgroundColor: "#0b0f14"}});
+var CEP = {cep_js}, LIG = {lig_js}, KILIT = {kilit_js};
+if (CEP.length) gv.addModel(CEP, "pdb");
+gv.setStyle({{}}, {{cartoon: {{color: "#3d5a73", opacity: 0.55}}}});
+gv.addStyle({{resn: KILIT.map(function(s){{return s.replace(/[0-9]/g,"");}})}},
+            {{stick: {{radius: 0.12, colorscheme: "grayCarbon"}}}});
+var lm = gv.addModel(LIG, "sdf");
+// Hidrojenler varsayilan olarak GIZLI: docking pozunda bilgi tasimazlar ve
+// agir atom iskeletini okunmaz hale getiriyorlar. Dugmeyle acilir.
+var hVar = true, bicim = "cubuk";
+
+function ligandSecimi() {{
+  return hVar ? {{model: lm}} : {{model: lm, not: {{elem: "H"}}}};
+}}
+
+function ligandCiz() {{
+  gv.setStyle({{model: lm}}, {{}});
+  var sec = ligandSecimi();
+  if (bicim === "cizgi") {{
+    gv.setStyle(sec, {{line: {{linewidth: 2.5, colorscheme: "cyanCarbon"}}}});
+  }} else {{
+    gv.setStyle(sec, {{stick: {{radius: 0.19, colorscheme: "cyanCarbon"}}}});
+    gv.addStyle(sec, {{sphere: {{radius: 0.28, colorscheme: "cyanCarbon"}}}});
+  }}
+  gv.render();
+}}
+
+function mod(t) {{
+  if (t === "yuzey") {{
+    gv.removeAllSurfaces();
+    if (CEP.length)
+      gv.addSurface($3Dmol.SurfaceType.VDW,
+                    {{opacity: 0.72, color: "#4a6b86"}}, {{model: 0}});
+    gv.render();
+    return;
+  }}
+  bicim = t;
+  ligandCiz();
+}}
+
+function hidrojen() {{
+  hVar = !hVar;
+  document.getElementById("hdug").textContent = hVar ? "H gizle" : "H goster";
+  ligandCiz();
+}}
+
+hVar = false;
+ligandCiz();
+gv.zoomTo({{model: lm}});
+gv.zoom(0.8);
+gv.render();
+</script></body></html>"""
+    kacis = html.escape(belge, quote=True)
+    return (f'<iframe srcdoc="{kacis}" style="width:100%;height:520px;border:0;'
+            f'border-radius:10px" sandbox="allow-scripts"></iframe>')
+
+
+# ---------------------------------------------------------------------------
+# Figurler ve indirme paketi
+# ---------------------------------------------------------------------------
+def figurler() -> List[Tuple[str, str]]:
+    """(dosya_yolu, aciklama) — var olan PNG'ler, uretilme sirasinda."""
+    out: List[Tuple[str, str]] = []
+    if not config.FIG_DIR.exists():
+        return out
+    for p in sorted(config.FIG_DIR.glob("*.png")):
+        out.append((str(p), FIGUR_ACIKLAMA.get(p.name, p.name)))
+    return out
+
+
+def top10_metni() -> str:
+    p = config.RESULTS_DIR / "top10_summary.md"
+    if not p.exists():
+        return ("`results/top10_summary.md` henuz yok — AŞAMA 6 kosmadi.\n\n"
+                "Bu dosya ilk 10 adayi, hangi bilesenlerle siralandiklarini ve "
+                "onerilen deneysel sonraki adimlari icerir.")
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return f"Okunamadi: {exc}"
+
+
+def paket_yap() -> Tuple[Optional[str], str]:
+    """results/ + figures/ + logs/*_summary.json -> tek zip. (yol, mesaj)."""
+    hedef_dizin = config.LOG_DIR / "arayuz"
+    hedef_dizin.mkdir(parents=True, exist_ok=True)
+    hedef = (hedef_dizin / f"{config.HEDEF.anahtar}_sonuclar_"
+             f"{time.strftime('%Y%m%d_%H%M')}.zip")
+    eklenen = 0
+    # DUZELTME (testte yakalandi): eskiden asama ozetleri de "sonuc" sayiliyordu,
+    # bu yuzden hicbir tablo/grafik uretilmemis bir projede ICI BOS bir zip
+    # indirilebiliyordu. Artik gercek cikti (tablo, grafik, poz) sayilir.
+    gercek_sonuc = 0
+    with zipfile.ZipFile(hedef, "w", zipfile.ZIP_DEFLATED) as z:
+        for dizin, on in ((config.RESULTS_DIR, "results"),
+                          (config.FIG_DIR, "figures")):
+            if not dizin.exists():
+                continue
+            for p in sorted(dizin.rglob("*")):
+                if p.is_file():
+                    z.write(p, f"{on}/{p.relative_to(dizin)}")
+                    eklenen += 1
+                    gercek_sonuc += 1
+        if config.LOG_DIR.exists():
+            for p in sorted(config.LOG_DIR.glob("*_summary.json")):
+                z.write(p, f"logs/{p.name}")
+                eklenen += 1
+        poz = config.DOCKING_DIR / "docking_poses_best.sdf"
+        if poz.exists():
+            z.write(poz, "docking/docking_poses_best.sdf")
+            eklenen += 1
+            gercek_sonuc += 1
+        for ad in ("grid_box.json", "receptor_clean.pdb"):
+            p = config.DOCKING_DIR / ad
+            if p.exists():
+                z.write(p, f"docking/{ad}")
+                eklenen += 1
+        # DUZELTME: AŞAMA 7'nin urettigi statik yayin pakete HIC girmiyordu.
+        # Projenin yayina cikacak teslimi tam olarak o klasor; indirme
+        # paketinde olmamasi onu arayuzden erisilemez kiliyordu.
+        yayin = config.SITE_DIR
+        if yayin.is_dir():
+            for p in sorted(yayin.rglob("*")):
+                if p.is_file():
+                    z.write(p, f"site/{p.relative_to(yayin).as_posix()}")
+                    eklenen += 1
+                    gercek_sonuc += 1
+    if gercek_sonuc == 0:
+        hedef.unlink(missing_ok=True)
+        return None, ("Paketlenecek sonuc yok: results/ ve figures/ bos. "
+                      "Once bir kosu tamamlanmali.")
+    return str(hedef), (f"{eklenen} dosya paketlendi "
+                        f"({hedef.stat().st_size/1e6:.2f} MB).")
+
+
+def kutuphane_kaydet(gecici_yol: str) -> str:
+    """Yuklenen bilesik kutuphanesini input/ icine kopyala."""
+    import shutil
+
+    if not gecici_yol:
+        return "Dosya secilmedi."
+    kaynak = Path(gecici_yol)
+    if not kaynak.exists():
+        return f"Dosya bulunamadi: {gecici_yol}"
+    uzanti = "".join(kaynak.suffixes[-2:]).lower()
+    kabul = (".sdf", ".sdf.gz", ".csv", ".csv.gz", ".tsv", ".tsv.gz",
+             ".txt", ".smi", ".zip")
+    if not any(uzanti.endswith(u) or kaynak.name.lower().endswith(u) for u in kabul):
+        return (f"'{kaynak.name}' kabul edilmedi. Beklenen uzantilar: "
+                f"{', '.join(kabul)}")
+    config.ensure_dirs()
+    hedef = config.INPUT_DIR / kaynak.name
+    shutil.copy2(kaynak, hedef)
+    return (f"`{hedef.name}` input/ icine yazildi "
+            f"({hedef.stat().st_size/1e6:.1f} MB). AŞAMA 1 artik kosabilir.")

@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""Hedef secimi: katalog, cozumleyici, dizin duzeni, ligand/zincir secimi.
+
+    python tests/test_hedefler.py <proje_kokü> [gecici_dizin]
+
+Ag ERISIMI YOK: ChEMBL/RCSB'ye gidilmez. Sinanan sey, "yanlis hedefe
+sessizce kosma" riskine karsi konan mantik:
+  * katalogdaki her satir kendi dogrulamasindan geciyor mu,
+  * bilinmeyen/yanlis yazilmis JSON alani SESSIZCE yok sayiliyor mu (hayir),
+  * hedef degisince KLASORLER ve dosya adlari gercekten degisiyor mu,
+  * ko-kristal ligand secimi suyu/cozucuyu/kofaktoru/modifiye aminoasidi
+    atip dogru grubu seciyor mu, kopyalar birbirine karisiyor mu,
+  * reseptor zinciri ligandin KENDI zincir harfinden degil TEMASTAN mi
+    seciliyor,
+  * CNS olmayan hedefte BBB kapisi gercekten kapaniyor mu.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+basarisiz: list = []
+gecen = 0
+
+
+def bildir(ad: str, kosul: bool, ek: str = "") -> None:
+    global gecen
+    print(f"  [{'GECTI' if kosul else 'BASARISIZ'}] {ad}"
+          + (f"  {ek}" if ek else ""))
+    if kosul:
+        gecen += 1
+    else:
+        basarisiz.append(ad)
+
+
+def _json_dene(metin: str):
+    """Ayristirilamazsa None dondurur (testi patlatmadan BASARISIZ yazsin)."""
+    try:
+        return json.loads(metin)
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def hata_bekle(ad: str, cagri, *tipler, icinde: str = "") -> None:
+    """Cagri HATA vermeli. Vermezse sessiz bir kabul demektir."""
+    try:
+        sonuc = cagri()
+    except tipler as exc:                                   # noqa: PERF203
+        metin = str(exc)
+        bildir(ad, (icinde.lower() in metin.lower()) if icinde else True,
+               metin[:90])
+        return
+    except Exception as exc:                                # noqa: BLE001
+        bildir(ad, False, f"beklenmeyen hata tipi: {type(exc).__name__}: {exc}")
+        return
+    bildir(ad, False, f"hata VERMEDI, dondu: {str(sonuc)[:60]}")
+
+
+# ---------------------------------------------------------------------------
+# Sahte PDB uretimi (gercek dosya indirmeden ligand/zincir mantigini sinamak)
+# ---------------------------------------------------------------------------
+def _satir(kayit: str, seri: int, ad: str, resad: str, zincir: str, resno: int,
+           x: float, y: float, z: float, element: str) -> str:
+    return (f"{kayit:<6s}{seri:>5d} {ad:^4s}{'':1s}{resad:>3s} {zincir:1s}"
+            f"{resno:>4d}{'':1s}   {x:>8.3f}{y:>8.3f}{z:>8.3f}"
+            f"{1.0:>6.2f}{0.0:>6.2f}          {element:>2s}")
+
+
+def sahte_pdb() -> list:
+    """6LU7 benzeri tuzak: ligand ZINCIR C'de, protein A'da, B uzakta.
+
+    Icerik: A zincirinde ligandin yaninda 3 rezidu, B zincirinde UZAKTA
+    daha fazla atom, su, SO4 (cozucu), FAD (kofaktor), TPO (modifiye
+    aminoasit), ve LIG'in iki kopyasi (resnum 1 ve 2 — ikincisi uzakta).
+    """
+    satirlar = []
+    n = 0
+    # --- ligand: 8 agir atom, zincir C, resnum 1, orijin cevresinde
+    for i in range(8):
+        n += 1
+        satirlar.append(_satir("HETATM", n, f"C{i}", "LIG", "C", 1,
+                               0.5 * i, 0.0, 0.0, "C"))
+    # --- ligandin IKINCI kopyasi: cok uzakta (grid kutusunu bozan durum)
+    for i in range(8):
+        n += 1
+        satirlar.append(_satir("HETATM", n, f"C{i}", "LIG", "C", 2,
+                               60.0 + 0.5 * i, 60.0, 60.0, "C"))
+    # --- zincir A: ligandin 4 A icinde 3 rezidu (toplam 9 atom)
+    for k, (resad, resno) in enumerate((("MET", 769), ("THR", 830),
+                                        ("ASP", 831))):
+        for j in range(3):
+            n += 1
+            satirlar.append(_satir("ATOM  ", n, ("N", "CA", "CB")[j], resad,
+                                   "A", resno, 1.0 + k, 2.0 + 0.3 * j, 1.0,
+                                   "N" if j == 0 else "C"))
+    # --- zincir B: daha COK atom ama ligandtan 50 A uzakta
+    for k in range(10):
+        for j in range(3):
+            n += 1
+            satirlar.append(_satir("ATOM  ", n, ("N", "CA", "CB")[j], "ALA",
+                                   "B", 100 + k, 50.0 + k, 50.0 + j, 50.0,
+                                   "N" if j == 0 else "C"))
+    # --- su, cozucu, kofaktor, modifiye aminoasit
+    for i in range(4):
+        n += 1
+        satirlar.append(_satir("HETATM", n, "O", "HOH", "A", 500 + i,
+                               3.0 + i, 3.0, 3.0, "O"))
+    for i in range(5):                      # SO4: 5 atom, zaten cok kucuk
+        n += 1
+        satirlar.append(_satir("HETATM", n, f"O{i}", "SO4", "A", 600,
+                               8.0 + i, 8.0, 8.0, "O"))
+    for i in range(53):                     # FAD: EN BUYUK grup (tuzak)
+        n += 1
+        satirlar.append(_satir("HETATM", n, f"C{i % 10}", "FAD", "A", 700,
+                               -10.0 - 0.3 * i, -10.0, -10.0, "C"))
+    for i in range(11):                     # TPO: modifiye aminoasit
+        n += 1
+        satirlar.append(_satir("HETATM", n, f"C{i}", "TPO", "A", 160,
+                               20.0 + 0.3 * i, 20.0, 20.0, "C"))
+    return satirlar
+
+
+def main() -> int:
+    KOK = Path(sys.argv[1]).resolve()
+    SRC = KOK / "src" if (KOK / "src").exists() else KOK
+    GECICI = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(
+        tempfile.mkdtemp(prefix="gbm_hedef_test_"))
+    GECICI.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(SRC))
+
+    # config, PROJECT_ROOT'u import aninda GBM_ROOT'tan okuyor: testler
+    # projeye YAZMASIN diye gecici bir kok veriyoruz.
+    os.environ["GBM_ROOT"] = str(GECICI / "kok")
+    os.environ.pop("GBM_HEDEF", None)
+
+    import hedefler as H
+    import config
+
+    print("\n--- 1) Katalog butunlugu ---")
+    bildir("katalog bos degil", len(H.KATALOG) >= 5, f"{len(H.KATALOG)} hedef")
+    bildir("varsayilan anahtar katalogda",
+           H.VARSAYILAN_ANAHTAR in H.KATALOG, H.VARSAYILAN_ANAHTAR)
+    anahtar_tutarli = all(a == h.anahtar for a, h in H.KATALOG.items())
+    bildir("sozluk anahtari ile Hedef.anahtar ayni", anahtar_tutarli)
+    try:
+        for h in H.KATALOG.values():
+            h.dogrula()
+        bildir("katalogdaki her satir dogrulamadan geciyor", True)
+    except Exception as exc:                                # noqa: BLE001
+        bildir("katalogdaki her satir dogrulamadan geciyor", False, str(exc))
+
+    ciftler = [(h.chembl_id, h.pdb_id) for h in H.KATALOG.values()]
+    bildir("ChEMBL/PDB cifti tekil", len(set(ciftler)) == len(ciftler))
+    kaynaksiz = [h.anahtar for h in H.KATALOG.values()
+                 if h.kilit_rezidu and not h.kilit_rezidu_kaynagi]
+    bildir("kilit rezidu listesi olan her hedefin KAYNAGI var",
+           not kaynaksiz, str(kaynaksiz))
+    # Literatur listesi yalnizca kaynagi yazilabilen hedefte olmali
+    lit = [h.anahtar for h in H.KATALOG.values() if h.kilit_rezidu]
+    bildir("literatur cep listesi yalnizca belirli hedeflerde", bool(lit),
+           f"literatur listesi olan: {lit}")
+    cns = sorted(h.anahtar for h in H.KATALOG.values() if h.cns)
+    bildir("hem CNS hem CNS-olmayan hedef var",
+           0 < len(cns) < len(H.KATALOG), f"CNS: {cns}")
+
+    print("\n--- 2) coz(): istek bicimleri ---")
+    bildir("anahtar ile", H.coz("vegfr2").chembl_id == "CHEMBL279")
+    bildir("buyuk harf/bosluk toleransi",
+           H.coz("  VEGFR2 ").anahtar == "vegfr2")
+    bildir("None -> varsayilan", H.coz(None).anahtar == H.VARSAYILAN_ANAHTAR)
+    kisa = H.coz("CHEMBL279/4ASD")
+    bildir("kisa bicim CHEMBL../PDB",
+           kisa.chembl_id == "CHEMBL279" and kisa.pdb_id == "4ASD",
+           f"{kisa.anahtar} {kisa.kaynak}")
+    bildir("kisa bicimde ligand otomatige kaliyor",
+           kisa.ligand_resname is None and kisa.kilit_rezidu == ())
+    hata_bekle("bilinmeyen anahtar hata veriyor",
+               lambda: H.coz("boylebirhedefyok"), H.HedefHatasi,
+               icinde="boylebirhedefyok")
+    bildir("bos istek varsayilan hedefe dusuyor",
+           H.coz("   ").anahtar == H.VARSAYILAN_ANAHTAR)
+    hata_bekle("eksik .json dosyasi anlasilir hata veriyor",
+               lambda: H.coz("olmayan_hedef.json"),
+               H.HedefHatasi, FileNotFoundError, icinde="olmayan_hedef")
+
+    print("\n--- 3) JSON tanimi ---")
+    jsonlu = GECICI / "hedefim.json"
+    jsonlu.write_text(json.dumps({
+        "anahtar": "hedefim", "ad": "HEDEFIM",
+        "chembl_id": "CHEMBL1234", "pdb_id": "1ABC",
+        "cns": True, "ligand_resname": "lig", "zincir": "b",
+        "kilit_rezidu": ["ALA10", "GLY11"],
+        "kilit_rezidu_kaynagi": "deneme",
+    }, ensure_ascii=False), encoding="utf-8")
+    jh = H.coz(str(jsonlu))
+    bildir("json yolu cozuluyor", jh.anahtar == "hedefim")
+    # HET kodu buyuk harfe cevrilir (PDB'de daima buyuktur); ZINCIR
+    # cevrilmez, cunku PDB zincir kimligi harf buyuklugune duyarlidir.
+    bildir("json'da ligand HET kodu buyuk harfe cevriliyor",
+           jh.ligand_resname == "LIG", str(jh.ligand_resname))
+    bildir("zincir kimligi OLDUGU GIBI korunuyor (PDB'de 'a' != 'A')",
+           jh.zincir == "b", str(jh.zincir))
+    bildir("kaynak_istek() json yolunu geri veriyor",
+           jh.kaynak_istek() == str(jsonlu), jh.kaynak_istek())
+    bildir("kaynak_istek() katalogda anahtari veriyor",
+           H.coz("maob").kaynak_istek() == "maob")
+    bildir("kaynak_istek() kisa bicimi geri veriyor",
+           H.coz("CHEMBL279/4ASD").kaynak_istek() == "CHEMBL279/4ASD")
+
+    # BILINMEYEN ALAN: 'CNS' yazan biri BBB kapisini sessizce kapatiyordu
+    bozuk = GECICI / "bozuk.json"
+    bozuk.write_text(json.dumps({
+        "anahtar": "bozuk", "ad": "BOZUK", "chembl_id": "CHEMBL1",
+        "pdb_id": "1ABC", "CNS": True}), encoding="utf-8")
+    hata_bekle("bilinmeyen JSON alani SESSIZCE yok sayilmiyor",
+               lambda: H.coz(str(bozuk)), H.HedefHatasi, icinde="CNS")
+
+    for ad, veri, parca in (
+        ("anahtar klasor adina uygun degilse hata",
+         {"anahtar": "Buyuk Harf!", "ad": "X", "chembl_id": "CHEMBL1",
+          "pdb_id": "1ABC"}, "anahtar"),
+        ("chembl_id bicimi denetleniyor",
+         {"anahtar": "x", "ad": "X", "chembl_id": "203", "pdb_id": "1ABC"},
+         "chembl_id"),
+        ("pdb_id bicimi denetleniyor",
+         {"anahtar": "x", "ad": "X", "chembl_id": "CHEMBL1", "pdb_id": "1M"},
+         "pdb_id"),
+        ("kaynaksiz kilit rezidu listesi kabul edilmiyor",
+         {"anahtar": "x", "ad": "X", "chembl_id": "CHEMBL1", "pdb_id": "1ABC",
+          "kilit_rezidu": ["ALA10"]}, "kaynag"),
+    ):
+        hata_bekle(ad, lambda v=veri: H.Hedef.from_dict(v), H.HedefHatasi,
+                   icinde=parca)
+
+    # sablon gercekten cozulebilir bir iskelet mi
+    sablon = json.loads(H.SABLON) if isinstance(H.SABLON, str) else dict(H.SABLON)
+    bildir("sablon JSON ayristirilabiliyor", isinstance(sablon, dict))
+    yol2 = GECICI / "sablon.json"
+    sablon_tam = dict(sablon)
+    sablon_tam.update({"anahtar": "sablonhedef", "ad": "SBL",
+                       "chembl_id": "CHEMBL9", "pdb_id": "2ABC",
+                       "gen": "SBLGEN"})
+    sablon_tam = {k: v for k, v in sablon_tam.items() if v not in (None, "", [])}
+    yol2.write_text(json.dumps(sablon_tam), encoding="utf-8")
+    try:
+        H.coz(str(yol2))
+        bildir("doldurulmus sablon cozuluyor", True)
+    except Exception as exc:                                # noqa: BLE001
+        bildir("doldurulmus sablon cozuluyor", False, str(exc)[:120])
+
+    # DOLDURULMAMIS sablon: bicim olarak gecerli ama var olmayan bir hedef.
+    # Sessizce kabul edilirse hata, dakikalar sonra ChEMBL 404'u olarak
+    # ve anlasilmaz bicimde cikiyordu.
+    yol3 = GECICI / "sablon_bos.json"
+    yol3.write_text(json.dumps({k: v for k, v in sablon.items()
+                                if v not in (None, "", [])}), encoding="utf-8")
+    hata_bekle("doldurulmamis sablon reddediliyor",
+               lambda: H.coz(str(yol3)), H.HedefHatasi, icinde="doldurulmam")
+
+    print("\n--- 4) config: hedefe gore yeniden baglanma ---")
+    config.hedef_sec("egfr")
+    egfr_results = config.RESULTS_DIR
+    egfr_egitim = config.egitim_seti_yolu()
+    bildir("EGFR: BBB kapisi acik", config.BBB_GEREKLI
+           and config.KAPI_MODU == "bbb")
+    bildir("EGFR: kapi kolonu bbb_rule_ok",
+           config.kapi_kolonu() == "bbb_rule_ok", config.kapi_kolonu())
+    bildir("EGFR: literatur cep listesi kullaniliyor",
+           len(config.kilit_rezidular()) == 11
+           and "literatur" in config.kilit_rezidu_kaynagi(),
+           config.kilit_rezidu_kaynagi())
+    bildir("EGFR: kontrol adi Erlotinib_control",
+           config.kontrol_adi() == "Erlotinib_control", config.kontrol_adi())
+    bildir("geriye donuk ERLOTINIB_* adlari duruyor",
+           config.ERLOTINIB_NAME == config.kontrol_adi()
+           and config.ERLOTINIB_SMILES == config.kontrol_smiles())
+
+    config.hedef_sec("vegfr2")
+    bildir("hedef degisince RESULTS_DIR degisiyor",
+           config.RESULTS_DIR != egfr_results, str(config.RESULTS_DIR))
+    bildir("hedef degisince egitim seti dosya adi degisiyor",
+           config.egitim_seti_yolu() != egfr_egitim,
+           config.egitim_seti_yolu().name)
+    bildir("hedef adi dosya adinda geciyor",
+           "vegfr2" in config.egitim_seti_yolu().name)
+    bildir("chemprop model dizini hedefe ozel",
+           "vegfr2" in config.chemprop_model_dizini().name,
+           config.chemprop_model_dizini().name)
+    bildir("VEGFR2: CNS DEGIL -> BBB kapisi kapali",
+           not config.BBB_GEREKLI and config.KAPI_MODU == "ilac_benzeri")
+    bildir("VEGFR2: kapi kolonu ilac_benzeri_ok",
+           config.kapi_kolonu() == "ilac_benzeri_ok", config.kapi_kolonu())
+    bildir("VEGFR2: bilesik skor QED tabanli",
+           "QED" in config.birlesik_skor_adi().upper(),
+           config.birlesik_skor_adi())
+    bildir("VEGFR2: cep listesi literatur DEGIL",
+           not config.HEDEF.kilit_rezidu)
+    bildir("VEGFR2: kontrol adi hedefe ozel",
+           config.kontrol_adi() != "Erlotinib_control", config.kontrol_adi())
+    bildir("ALL_DIRS hedefin kokunun altinda",
+           all(str(d).startswith(str(config.HEDEF_KOK))
+               or d in (config.INPUT_DIR, config.BIN_DIR)
+               for d in config.ALL_DIRS))
+    bildir("input/ ve bin/ PAYLASILIYOR (hedefe gore degismiyor)",
+           config.INPUT_DIR == config.PROJECT_ROOT / "input"
+           and config.BIN_DIR == config.PROJECT_ROOT / "bin")
+
+    config.hedef_sec("maob")
+    bildir("MAO-B: FAD kofaktoru reseptorde korunuyor",
+           "FAD" in config.KEEP_HETERO_RESNAMES)
+    bildir("modifiye aminoasitler (TPO) her hedefte korunuyor",
+           "TPO" in config.KEEP_HETERO_RESNAMES
+           and "SEP" in config.KEEP_HETERO_RESNAMES)
+    bildir("metaller korunuyor", "ZN" in config.KEEP_HETERO_RESNAMES
+           and "MG" in config.KEEP_HETERO_RESNAMES)
+
+    # hedef_dizinleri AKTIF hedefi bozmamali (arayuz buna guveniyor)
+    aktif = config.HEDEF.anahtar
+    d = config.hedef_dizinleri("cdk2")
+    bildir("hedef_dizinleri aktif hedefi degistirmiyor",
+           config.HEDEF.anahtar == aktif, config.HEDEF.anahtar)
+    bildir("hedef_dizinleri dogru klasoru veriyor",
+           d["results"] == config.PROJECT_ROOT / "cdk2" / "results",
+           str(d["results"]))
+
+    print("\n--- 5) Dizin duzeni: eski duz yerlesim ---")
+    # Eski kurulumda PROJECT_ROOT/results zaten varsa VARSAYILAN hedef
+    # oraya yazmaya devam etmeli; yoksa kullanicinin eski ciktilari
+    # "kayip" gorunur.
+    eski_kok = GECICI / "eski"
+    (eski_kok / "results").mkdir(parents=True, exist_ok=True)
+    (eski_kok / "docking").mkdir(parents=True, exist_ok=True)
+    os.environ["GBM_ROOT"] = str(eski_kok)
+    import importlib
+    importlib.reload(config)
+    bildir("eski duz duzen varsayilan hedefte korunuyor",
+           config.duz_duzen() and config.RESULTS_DIR == eski_kok / "results",
+           str(config.RESULTS_DIR))
+    config.hedef_sec("braf")
+    bildir("baska hedef eski duz duzene YAZMIYOR",
+           not config.duz_duzen()
+           and config.RESULTS_DIR == eski_kok / "braf" / "results",
+           str(config.RESULTS_DIR))
+    os.environ["GBM_ROOT"] = str(GECICI / "kok")
+    importlib.reload(config)
+
+    print("\n--- 6) common: ligand ve zincir secimi (sahte PDB) ---")
+    try:
+        import common as C
+    except ImportError as exc:                              # noqa: BLE001
+        print(f"  common ice aktarilamadi ({exc}) -> 6-8 atlandi")
+        C = None
+
+    if C is not None:
+        satirlar = sahte_pdb()
+        adaylar = C.kristal_ligand_adaylari(satirlar)
+        ad_neden = {(a["resname"], a["resnum"]): a for a in adaylar}
+        bildir("su (HOH) aday listesine bile girmiyor",
+               not any(a["resname"] == "HOH" for a in adaylar))
+        bildir("SO4 elendi (cozucu)",
+               ad_neden[("SO4", "600")]["elendi"]
+               and "cozucu" in ad_neden[("SO4", "600")]["neden"],
+               ad_neden[("SO4", "600")]["neden"])
+        bildir("FAD elendi (kofaktor) — en buyuk grup olmasina ragmen",
+               ad_neden[("FAD", "700")]["elendi"]
+               and "kofaktor" in ad_neden[("FAD", "700")]["neden"],
+               f"{ad_neden[('FAD', '700')]['n_agir_atom']} atom, "
+               f"{ad_neden[('FAD', '700')]['neden']}")
+        bildir("TPO elendi (modifiye aminoasit)",
+               ad_neden[("TPO", "160")]["elendi"]
+               and "modifiye" in ad_neden[("TPO", "160")]["neden"])
+
+        secim = C.kristal_ligand_sec(satirlar)
+        bildir("otomatik secim LIG'i buluyor", secim["resname"] == "LIG",
+               f"{secim['resname']} ({secim['secim_yolu']})")
+        bildir("kopya sayisi bildiriliyor", secim.get("kopya_sayisi") == 2,
+               str(secim.get("kopya_sayisi")))
+        bildir("secim JSON'a yazilabiliyor (dairesel referans yok)",
+               isinstance(json.dumps(secim), str))
+
+        lig = C.extract_hetero_lines(satirlar, "LIG",
+                                     resnum=secim["resnum"])
+        hepsi = C.extract_hetero_lines(satirlar, "LIG")
+        bildir("resnum ile TEK kopya aliniyor",
+               len(lig) == 8 and len(hepsi) == 16,
+               f"tek={len(lig)} hepsi={len(hepsi)}")
+
+        zincir = C.ligand_zinciri_sec(satirlar, lig)
+        bildir("reseptor zinciri TEMASA gore seciliyor (C degil A)",
+               zincir["zincir"] == "A",
+               f"{zincir['zincir']} | {zincir.get('secim_yolu')}")
+        bildir("uzaktaki kalabalik zincir (B) secilmiyor",
+               zincir["zincir"] != "B")
+
+        rez = C.temas_rezidulari(satirlar, lig, kesme=4.5, zincir="A")
+        bildir("temas rezidusu bulunuyor", len(rez) >= 2, str(rez))
+        bildir("temas listesinde uzak zincirin rezidusu yok",
+               not any(r.startswith("ALA") for r in rez), str(rez))
+
+        hata_bekle("verilen ligand yoksa SESSIZCE baskasi secilmiyor",
+                   lambda: C.kristal_ligand_sec(satirlar, resname="XYZ"),
+                   RuntimeError, icinde="XYZ")
+
+        apo = [ln for ln in satirlar if ln[:6] == "ATOM  "]
+        hata_bekle("apo yapida anlasilir hata",
+                   lambda: C.kristal_ligand_sec(apo), RuntimeError,
+                   icinde="apo")
+
+        print("\n--- 7) common: kapi bayraklari ve hedef imzasi ---")
+        bayrak = C.rule_flags({"MW": 300, "cLogP": 2.0, "TPSA": 60, "HBD": 1,
+                               "HBA": 4, "RotB": 3, "FormalCharge": 0})
+        bildir("rule_flags ilac_benzeri_ok uretiyor",
+               "ilac_benzeri_ok" in bayrak, str(bayrak))
+        buyuk = C.rule_flags({"MW": 900, "cLogP": 8.0, "TPSA": 250, "HBD": 9,
+                              "HBA": 20, "RotB": 15, "FormalCharge": 0})
+        bildir("ilac_benzeri_ok buyuk molekulu eliyor",
+               not buyuk["ilac_benzeri_ok"])
+        bildir("BBB kurali ile ilac-benzerligi AYNI SEY DEGIL",
+               set(bayrak) >= {"bbb_rule_ok", "ilac_benzeri_ok"})
+
+        config.hedef_sec("egfr")
+        imza1 = C.hedef_imzasi()
+        config.hedef_sec("cdk2")
+        imza2 = C.hedef_imzasi()
+        bildir("hedef imzasi hedefe gore degisiyor (onbellek bayatlamaz)",
+               imza1 != imza2)
+
+        print("\n--- 8) common: --hedef bayragi ---")
+        import argparse
+        ap = argparse.ArgumentParser()
+        C.hedef_bayragi_ekle(ap)
+        a = ap.parse_args(["--hedef", "ache"])
+        C.hedef_bayragini_isle(a)
+        bildir("--hedef config'i yeniden bagliyor",
+               config.HEDEF.anahtar == "ache", config.HEDEF.anahtar)
+        bildir("--hedef GBM_HEDEF ortam degiskenini de kuruyor "
+               "(alt surecler icin)",
+               os.environ.get("GBM_HEDEF") == "ache",
+               str(os.environ.get("GBM_HEDEF")))
+        a2 = ap.parse_args(["--hedef", "ache", "--kristal-ligand", "abc",
+                            "--zincir", "d"])
+        C.hedef_bayragini_isle(a2)
+        bildir("--kristal-ligand / --zincir elle gecersiz kiliyor",
+               config.LIGAND_RESNAME == "ABC" and config.RECEPTOR_CHAIN == "d",
+               f"{config.LIGAND_RESNAME}/{config.RECEPTOR_CHAIN}")
+        bildir("elle verilen ligand SDF adresine de yansiyor",
+               "ABC_ideal" in (config.LIGAND_IDEAL_SDF_URL or ""),
+               str(config.LIGAND_IDEAL_SDF_URL))
+        bildir("hedef_satiri() hedefi tek satirda ozetliyor",
+               "AChE" in C.hedef_satiri(), C.hedef_satiri())
+
+    # --- 9) hedefler.py komut satiri ------------------------------------
+    # Belgelerde `--sablon > hedefim.json` yaziliyordu; deger zorunlu
+    # oldugu icin bu komut argparse hatasi veriyordu.
+    print("\n--- 9) hedefler.py komut satiri ---")
+    import subprocess
+    hp = str(SRC / "hedefler.py")
+    s1 = subprocess.run([sys.executable, "-I", hp, "--sablon"],
+                        capture_output=True, text=True, timeout=60)
+    bildir("yalin --sablon ekrana gecerli JSON basiyor",
+           s1.returncode == 0 and isinstance(
+               _json_dene(s1.stdout), dict),
+           f"rc={s1.returncode} {s1.stderr.strip()[:60]}")
+    hedef_dosya = GECICI / "cli_sablon.json"
+    s2 = subprocess.run([sys.executable, "-I", hp, "--sablon",
+                         str(hedef_dosya)],
+                        capture_output=True, text=True, timeout=60)
+    bildir("--sablon DOSYA dosyaya yaziyor",
+           s2.returncode == 0 and hedef_dosya.is_file()
+           and isinstance(_json_dene(hedef_dosya.read_text(encoding="utf-8")),
+                          dict),
+           f"rc={s2.returncode} {s2.stderr.strip()[:60]}")
+    bildir("sablonun yaninda aciklama dosyasi da olusuyor",
+           (GECICI / "cli_sablon.json.aciklama.txt").is_file())
+    s3 = subprocess.run([sys.executable, "-I", hp], capture_output=True,
+                        text=True, timeout=60)
+    bildir("yalin cagri butun katalogu listeliyor",
+           s3.returncode == 0 and all(
+               a in s3.stdout for a in H.KATALOG),
+           f"rc={s3.returncode}")
+
+    print()
+    print(f"GECTI: {gecen}   BASARISIZ: {len(basarisiz)}")
+    if basarisiz:
+        print("SONUC: BASARISIZ ->")
+        for ad in basarisiz:
+            print(f"   - {ad}")
+    else:
+        print("SONUC: GECTI")
+    return 0 if not basarisiz else 1
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    sys.exit(main())

@@ -1,0 +1,190 @@
+# Web arayüzü — Colab'a kod yapıştırmadan çalıştırma
+
+Bu klasördeki `app/` bir web arayüzü içerir: bir sayfa açılır, **tuşa basılır**,
+tarama başlar. Canlı günlük, ilerleme çubuğu, sonuç tabloları, 3B poz
+görüntüleyici ve indirme paketi aynı sayfadadır.
+
+Arayüz **hesap yapmaz.** Butonlar `src/run_all.py`'yi alt süreç olarak koşar,
+sekmeler seçili hedefin `results/` klasöründeki dosyaları okur (hedef
+"Çalıştır" sekmesinin en üstündeki seçiciden değişir; bkz.
+[HEDEFLER.md](HEDEFLER.md)). Yani komut satırıyla ne
+yapılıyorsa birebir aynı şey yapılır, aynı dosyalar üretilir, aynı tohumlarla
+aynı sonuç çıkar.
+
+---
+
+## Dürüst sınır: hesap bir yerde koşmak zorunda
+
+Tarayıcı docking yapamaz. AutoDock Vina, GNINA (1.28 GB, CUDA), RDKit ve
+PyTorch bir Linux makinesinde kurulu olmalı; tam tarama 2 çekirdekte saatler
+sürer. Dolayısıyla "siteye girip tuşa basmak" için arkada bir sunucu gerekir.
+Üç seçenek var, üçü de bu paketle çalışır:
+
+| Yol | Kalıcı mı | GPU | Maliyet | Kurulum |
+|---|---|---|---|---|
+| **A. Colab + paylaşım bağlantısı** | hayır (~72 saat, hücre açık kalmalı) | T4 (ücretsiz) | yok | tek hücre |
+| **B. Kendi sunucun / kurum makinesi** | evet | varsa | sunucu | Docker tek komut |
+| **C. Hugging Face Space** | evet (kalıcı adres) | ücretsiz katmanda yok | ücretsiz / GPU ücretli | depo yükle |
+
+**Öneri:** önce A ile çalıştır (5 dakikada ayakta). Kalıcı bir adres
+isteyince B ya da C'ye geç — kod aynı, değişen sadece nerede koştuğu.
+
+---
+
+## A. Colab — en hızlı yol
+
+1. Colab'da **Runtime → Change runtime type → T4 GPU → Save**
+   (runtime değiştirmek paketleri siler, o yüzden **önce** bu).
+2. Boş bir hücreye `ARAYUZ_BASLAT.py` dosyasının içeriğini yapıştır, çalıştır.
+3. Drive'a izin ver, `GBM_Marine_Screening_FIXED.zip` dosyasını seç.
+4. Hücre şu satırı basar:
+
+   ```
+   Running on public URL: https://xxxxxxxx.gradio.live
+   ```
+
+   Üstünde de kullanıcı adı ve şifre yazar (aşağıdaki sabit bilgiler).
+   Bağlantıyı paylaşabilirsin.
+5. **Hücre çalışır durumda kalmalı** — sunucu onun içinde koşar. Hücreyi
+   durdurursan bağlantı kapanır; tamamlanmış iş Drive'da kalır, kaybolmaz.
+
+Bağlantı ~72 saat geçerlidir. Süresi dolunca hücreyi yeniden çalıştır; yeni
+bir bağlantı üretir (giriş bilgileri aynı kalır).
+
+---
+
+## B. Kendi sunucunda (kalıcı)
+
+```bash
+docker build -t gbm-arayuz -f app/Dockerfile .
+docker run -d --restart unless-stopped -p 7860:7860 \
+    -v /veri/GBM_Marine_Screening:/veri -e GBM_ROOT=/veri \
+    --gpus all gbm-arayuz
+```
+
+* `-v` ile **kalıcı depolama bağla**, yoksa konteyner silinince sonuçlar gider.
+* `--gpus all` yoksa AŞAMA 0-4 ve 6 çalışır, **AŞAMA 5 (GNINA) atlanır.**
+* Dockerfile'daki `CMD` kimlik doğrulamayı kapalı bırakır (`--acik`), çünkü
+  normalde önünde nginx/Cloudflare Access gibi bir katman olur. **Doğrudan
+  internete açıyorsan** `--acik` yerine `--sifre <sifre>` ver.
+
+Docker'sız, doğrudan:
+
+```bash
+pip install -r app/requirements.txt
+GBM_ROOT=/veri/GBM_Marine_Screening python app/arayuz.py --adres 0.0.0.0
+```
+
+### Bayraklar
+
+| Bayrak | Ne yapar |
+|---|---|
+| `--kok <yol>` | proje klasörü (`GBM_ROOT`) |
+| `--port 7860` | dinlenecek port |
+| `--adres 0.0.0.0` | aynı ağdaki herkes erişsin |
+| `--paylas` | geçici herkese açık bağlantı (`*.gradio.live`) |
+| `--kullanici` / `--sifre` | giriş bilgilerini değiştir |
+| `--acik` | şifre sorma (yalnızca güvenli ağda ya da vekil arkasında) |
+
+---
+
+## Giriş bilgileri
+
+Kullanıcı adı:
+
+```
+Biyoinformatik Uzmanı murat ülker tarafından bilgisayarımda ve neurolinkimde  yapılacak tüm mining ve benzeri işlemlerini kabul ediyorum.
+```
+
+Şifre:
+
+```
+Hatay soslu zurna dürümden sonra bilime yapılan en büyük ayıp
+```
+
+İkisi de birer cümle; **elle yazmak yerine kopyalayıp yapıştır.** İkisinde de
+göze görünmeyen birer tuzak var — kullanıcı adında "neurolinkimde" ile
+"yapılacak" arasında **çift boşluk**, şifrenin **sonunda bir boşluk**. Bunları
+harfi harfine yazmak zorunda kalmamak için doğrulama boşlukları sadeleştirerek
+karşılaştırıyor: ardışık boşluklar tek boşluk sayılır, baştaki/sondaki
+boşluklar atılır, büyük/küçük harf farkı önemsenmez. Yukarıdaki iki blok
+(sondaki boşluk olmadan bile) olduğu gibi çalışır.
+
+Her ikisi de `app/arayuz.py` içinde **tek yerde** duruyor (`KULLANICI`,
+`SIFRE`); `ARAYUZ_BASLAT.py` kopyalamıyor, oradan okuyor. Değiştirmek için ya o
+iki satırı düzenle ya da `--kullanici` / `--sifre` bayraklarını ver.
+
+**Not:** bilgiler kodun içinde yazılı olduğu için zip'i verdiğin herkes şifreyi
+görebilir. Bağlantıyı tanımadığın kişilere açacaksan `--sifre <yeni_sifre>` ile
+başka bir şifre ver.
+
+---
+
+## C. Hugging Face Space (kalıcı adres)
+
+1. Yeni Space → **Docker** → boş şablon.
+2. Depoya `src/`, `app/` ve `app/Dockerfile`'ı (kök dizine `Dockerfile` adıyla)
+   koy. Space 7860 portunu kendisi yayınlar.
+3. Space ayarlarından kalıcı disk ekle ve `GBM_ROOT`'u oraya işaret et.
+
+**Ücretsiz katmanın gerçeği:** 2 vCPU, GPU yok, 48 saat hareketsizlikten sonra
+uyku. Bu, sonuçları göstermek ve duman testi koşturmak için yeterlidir; tam
+docking ve AŞAMA 5 için ücretli GPU donanımı gerekir. Ücretsiz katmanda
+arayüzü bir **sonuç vitrini** gibi kullanmak (Colab'da koşup `<hedef>/results/`
+klasörünü oraya kopyalamak) tamamen çalışır.
+
+---
+
+## Arayüzde ne var
+
+### Çalıştır
+* **TÜM TARAMAYI BAŞLAT (0→6)** — kurulum dahil tam koşu. Saatler sürer.
+* **Duman testi** — 300 molekül, 5 epoch, exhaustiveness 4. Sonuç üretmek için
+  değil, boruların bağlı olduğunu doğrulamak için; 10-20 dakika.
+* **Kaldığı yerden devam et** — `logs/*_summary.json` dosyalarına bakar, ilk
+  eksik aşamadan başlar.
+* **DURDUR** — süreç **ağacını** öldürür (Vina dahil). Tamamlanmış pozlar
+  önbellekte kalır; yeniden başlatınca kaldığı yerden devam eder.
+* **Bileşik kütüphanesi yükle** — CMNPD dosyasını `input/` içine koyar.
+* **Tek tek aşama seç** — ileri düzey; aşamalar birbirinin çıktısına bağlıdır.
+
+Sayfayı kapatabilirsin: koşu **sunucuda** devam eder, geri döndüğünde aynı
+durumu görürsün. Birden fazla kişi aynı anda izleyebilir. Aynı anda yalnızca
+**tek** koşu yapılır (docking zaten 2 çekirdeği doldurur).
+
+**Canlı doğrulama satırları** sağdaki tablodadır: pipeline'ın bastığı her
+`> etiket : değer [OK]` satırı oraya düşer. "Takıldı mı, çalışıyor mu"
+sorusunun cevabı burada — 45 saniyeden uzun sessizlikte arayüz zaten
+"çalışıyor, uzun bir adımda" yazar.
+
+### Sonuçlar
+En üstte **protokol doğrulaması** durur: redocking RMSD'si. Bu test geçmeden
+hiçbir skor yorumlanmamalıdır, bu yüzden en görünür yerdedir. Altında aşama
+durumu, tablolar ve zip indirme var. Çok kolonlu tablolar ekranda kırpılır —
+kaç kolonun gizlendiği açıkça yazılır, tam dosya her zaman zip'tedir.
+
+### 3B poz
+Docking'in bulduğu en iyi poz, cebin ligandın 16 Å yakınındaki kısmıyla
+birlikte. Hidrojenler varsayılan olarak gizlidir (ağır atom iskeleti okunsun
+diye), "H göster" ile açılır. Kilit cep rezidülerine temas edenler isimle
+listelenir.
+
+### Grafikler / Nasıl çalışıyor
+`figures/` klasöründeki PNG'ler ve projenin kendi açıklaması: terimler,
+kullanılan yazılımlar, üç modelin nasıl eğitildiği.
+
+---
+
+## Bilinen sınırlar
+
+* **GNINA (AŞAMA 5) hâlâ hiç koşmadı.** Son Colab koşusunda CUDA 12
+  kütüphaneleri eksikti ve `nvidia-*-cu12` tekerlekleri bunu çözmedi. Arayüz
+  bunu gizlemez: AŞAMA 5 atlanırsa "GNINA YOK" yazar ve konsensus o bileşen
+  olmadan hesaplanır.
+* **Gradio 6.33 ile test edildi**, en az 4.44 gerekir (canlı günlük için
+  `gr.Timer`). Gradio 6, `theme`/`css` için bir uyarı basar — zararsızdır,
+  eski sürümlerle uyumluluk için öyle bırakıldı.
+* Arayüzün iş katmanı (süreç yönetimi, çıktı ayrıştırma, sonuç okuma, 3B
+  görüntüleyici) 93 denetimle sınandı; sınamada gerçek alt süreç ve gerçek
+  dosyalar kullanıldı. Vina/GNINA'nın kendisi bu makinede koşmadığı için
+  **gerçek docking süreleri hâlâ ilk tam koşuda görülecek.**

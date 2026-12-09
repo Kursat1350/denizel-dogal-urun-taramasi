@@ -1,0 +1,145 @@
+# Yayınlama — tek link, sıfır sunucu
+
+Model şu: **sonuç statik, koşum ziyaretçinin.**
+
+```
+    ANA LİNK  (senin yayınladığın)              ZİYARETÇİNİN SEÇİMİ
+    ┌─────────────────────────────────┐
+    │ [ Kendi molekülünü dene ▸ ]     │ ◄── ince şerit, en üstte
+    ├─────────────────────────────────┤
+    │ <hedef> ... taraması            │
+    │ künye: redocking 1.48 Å GEÇTİ   │     %95 → sonuca bakar, anında alır
+    │ ┌─ sıralama tablosu ─────────┐  │          (hesaplama yok, bekleme yok)
+    │ │ 1  CMNPD12345  -9.14 ...   │  │
+    │ └────────────────────────────┘  │     %5  → şeride basar, Colab açılır,
+    └─────────────────────────────────┘          KENDİ kotasıyla koşar
+```
+
+Senin tarafında **hiçbir koşulda** sunucu, kuyruk, kota ya da fatura olmaz:
+yayınlanan şey tek bir HTML dosyası. Gerçekten koşan ziyaretçi, kendi Google
+hesabının ücretsiz Colab kotasını harcar; senin bundan haberin bile olmaz.
+
+---
+
+## 1. Gereken tek şey: bir GitHub deposu
+
+Depo **herkese açık (public)** olmalı — hem GitHub Pages'in ücretsiz
+katmanı hem de Colab bağlantısı bunu gerektirir (Colab, özel depodaki
+notebook'u ziyaretçiye açamaz).
+
+```powershell
+git init
+git add .
+git commit -m "denizel dogal urun taramasi"
+git branch -M main
+git remote add origin https://github.com/KULLANICI/DEPO.git
+git push -u origin main
+```
+
+## 2. Sonucu üret, şeridi bağla
+
+Aşama 7 hem sayfayı yazar hem şeridin bağlantısını kurar:
+
+```powershell
+python src/07_yayinla.py --colab-depo KULLANICI/DEPO
+```
+
+Depo adını her seferinde yazmak istemezsen üç yol var; Aşama 7 bu sırayla
+bakar:
+
+1. `--colab-depo KULLANICI/DEPO`
+2. `GBM_COLAB_DEPO` ortam değişkeni (arayüzden ve `run_all.py`'den geçen yol
+   budur — bir kez ayarla, her koşumda şerit çıkar)
+3. proje kökündeki git deposunun `origin` adresi (yani depoyu `git remote
+   add` ile bağladıysan **hiçbir şey vermek gerekmez**)
+
+Hiçbiri çözülemezse şerit **sayfaya eklenmez** ve konsol bunu yazar. Bu
+bilinçli: ölü bir buton yayınlamak, butonsuz bir sayfadan kötüdür.
+
+Aşama 7 aynı komutta `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` içindeki
+`DEPO = "..."` satırını da günceller — buton ile notebook'un klonladığı depo
+ayrı kalıp biri unutulmasın diye. Değişiklik olduysa konsolda yazar;
+**bu bir dosya değişikliğidir, `git status`'ta görürsün.**
+
+Şerit olmadan yayınlamak istersen: `--colab-yok`.
+
+## 3. Pages'i aç
+
+İki seçenek var; `docs/` olanı daha az uğraştırır.
+
+**A) `docs/` klasörü (önerilen)**
+
+```powershell
+python src/07_yayinla.py --cikti docs --colab-depo KULLANICI/DEPO
+git add docs
+git commit -m "sonuc sayfasi"
+git push
+```
+
+Sonra: **Settings → Pages → Source: "Deploy from a branch" → Branch: `main`,
+klasör: `/docs` → Save.**
+
+**B) `gh-pages` dalı** — `<hedef>/site/` içeriğini ayrı bir dala koy. Sonucun kaynak
+koddan ayrı dursun istiyorsan mantıklı; tek fark koşum başına bir dal
+değiştirme.
+
+Birkaç dakika sonra link hazır:
+
+```
+https://KULLANICI.github.io/DEPO/
+```
+
+Paylaşacağın **ana link budur.**
+
+## 4. Yayınlamadan önce 60 saniyelik kontrol
+
+1. `docs/index.html`'i (ya da `<hedef>/site/index.html`) **çift tıkla,
+   tarayıcıda aç.**
+   Sunucu gerekmez; açılmıyorsa yayında da açılmaz.
+2. Künyeyi oku. Redocking satırı ne diyor? `GEÇTİ` mi, `ATLANDI` mı?
+   Yayınladığın şey bu cümledir — tabloya değil ona bakılır.
+3. "CNN yeniden skorlama" satırı: `YAPILMADI` yazıyorsa sayfanın
+   sebebini de yazdığını gör. Bu eksiltmeyi gizlemek değil, yazmak doğru.
+4. Şerit en üstte duruyor mu, tıklayınca Colab açılıyor mu?
+5. Colab'da **ilk hücreyi koştur**: depo klonlanıyor mu? (`DEPO` satırı
+   yanlışsa burada anlaşılır, ziyaretçi anlamadan önce.)
+6. Arama kutusuna bir molekül adı yaz — tablo süzülüyor mu?
+
+## 5. Ziyaretçi şeride bastığında ne oluyor
+
+Colab açılır, `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` yüklenir. Notebook:
+
+* senin deponu klonlar (kodun aynısı), **Drive'a bağlanmaz**, ziyaretçinin
+  hiçbir dosyasına dokunmaz;
+* ziyaretçiden SMILES listesi ister (en az 5 molekül — konsensüs skoru bir
+  Z-skorudur, üç molekülle anlamsız olur);
+* pozitif kontrolü otomatik ekler (EGFR'de Erlotinib, diğer hedeflerde o
+  kristal yapının ko-kristal ligandı), böylece ziyaretçi kendi molekülünü
+  bilinen bir bağlayıcıyla aynı ölçekte görür;
+* aşama 1→7'yi koşar ve ziyaretçiye **kendi** `<hedef>/site/` klasörünü zip olarak
+  indirir;
+* hızlı modun modeli zayıflattığını ve skorların bağlanma serbest enerjisi
+  olmadığını açıkça yazar.
+
+Süre tahmini (ölçüm değil): hızlı modda ~15–30 dk, tam modda ~45–90 dk.
+
+## 6. Sık karşılaşılanlar
+
+| Belirti | Sebep |
+|---|---|
+| Pages linki 404 | Pages ayarındaki klasör (`/docs` vs `/root`) yayınladığın yerle uyuşmuyor; ya da henüz yayılmadı (ilk kez ~1–3 dk). |
+| Sayfa açılıyor, tablo boş | `veri.json` değil `index.html` taşınmış. Tablo HTML'in içine gömülüdür; klasörü **olduğu gibi** kopyala. |
+| Şerit yok | Depo adı çözülememiş. `python src/07_yayinla.py --colab-depo ...` ile tekrar üret. |
+| Şeride basınca Colab 404 | Depo özel, ya da notebook o dalda yok. Depo public mi, `--colab-dal` doğru mu? |
+| Colab'da "Depo klonlanamadi" | `DEPO` satırı yanlış ya da depo özel. |
+| Grafikler görünmüyor | `figures/` alt klasörü kopyalanmamış. |
+
+## 7. Atıf alabilen sürüm
+
+Sayfanın bir sürümüne atıf yapılacaksa aynı klasörü [zenodo.org]'a yükleyip
+DOI al. Pages linki değişebilir, DOI değişmez.
+
+Biyoaktivite verisi ChEMBL'dendir (CC BY-SA 3.0): türetilmiş veriyi yeniden
+yayınlarken **atıf ve aynı lisans** koşulu geçerlidir. Ligand kütüphanesi
+CMNPD'dendir; kendi kullanım koşullarına bak. Sayfanın altındaki not bunu
+zaten yazıyor — silme.

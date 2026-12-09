@@ -1,0 +1,543 @@
+"""AŞAMA 7 (statik yayin) + platform/GNINA'siz mod denetimleri.
+
+argv[1] = src dizini, argv[2] = gecici proje koku
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SRC = Path(sys.argv[1]).resolve()
+KOK = Path(sys.argv[2]).resolve()
+KOK.mkdir(parents=True, exist_ok=True)
+
+gecti = basarisiz = 0
+
+
+def ko(ad, kosul, ek=""):
+    global gecti, basarisiz
+    if kosul:
+        gecti += 1
+        print(f"  [OK]   {ad}")
+    else:
+        basarisiz += 1
+        print(f"  [HATA] {ad}  {ek}")
+
+
+os.environ["GBM_ROOT"] = str(KOK)
+sys.path.insert(0, str(SRC))
+
+# ---------------------------------------------------------------- config
+import config  # noqa: E402
+
+print("\n== config: platform ve yollar ==")
+ko("platform_adi() bir sey donduruyor", bool(config.platform_adi()),
+   config.platform_adi())
+ko("PROJECT_ROOT GBM_ROOT'u dinliyor",
+   config.PROJECT_ROOT == KOK, f"{config.PROJECT_ROOT} != {KOK}")
+ko("IS_WINDOWS dogru", config.IS_WINDOWS == sys.platform.startswith("win"))
+# REGRESYON: tespit `Path("/content").is_dir()` idi; Windows'ta bu yol
+# gecerli surucunun kokune cozuluyor ve C:\content varsa proje kendini
+# Colab saniyordu (yayin kunyesine yanlis platform yaziliyordu).
+ko("Windows'ta Colab sanilmiyor (C:\\content tuzagi)",
+   not (config.IS_WINDOWS and config.IS_COLAB),
+   f"IS_COLAB={config.IS_COLAB} platform={config.platform_adi()}")
+ko("Windows'ta platform_adi() = Windows",
+   (not config.IS_WINDOWS) or config.platform_adi() == "Windows",
+   config.platform_adi())
+
+if config.IS_WINDOWS:
+    ko("Windows'ta VINA_URL bos (import patlamiyor)", config.VINA_URL == "")
+    try:
+        config.vina_varligi()
+        ko("Windows'ta vina_varligi() hata veriyor", False, "hata vermedi")
+    except RuntimeError as e:
+        ko("Windows'ta vina_varligi() hata veriyor", True)
+        ko("hata WSL2'ye yonlendiriyor", "WSL" in str(e), str(e)[:80])
+else:
+    ko("vina varligi platforma uygun",
+       "linux" in config.vina_varligi() or "mac" in config.vina_varligi(),
+       config.vina_varligi())
+    ko("VINA_URL dolu", config.VINA_URL.startswith("https://"))
+
+print("\n== config: GNINA'siz mod ==")
+ko("GBM_GNINA yoksa varsayilan ACIK", config.GNINA_ETKIN is True)
+
+# GBM_GNINA=0 ayri bir surecte dogrulanir (modul bir kez yuklenir)
+kod = (f"import sys; sys.path.insert(0, r'{SRC}'); import config; "
+       "sys.stdout.write(str(config.GNINA_ETKIN))")
+for deger, beklenen in (("0", "False"), ("hayir", "False"),
+                        ("1", "True"), ("", "True")):
+    ort = dict(os.environ, GBM_GNINA=deger, GBM_ROOT=str(KOK))
+    r = subprocess.run([sys.executable, "-I", "-c", kod], cwd=str(SRC),
+                       capture_output=True, text=True, env=ort)
+    ko(f"GBM_GNINA={deger!r} -> GNINA_ETKIN={beklenen}",
+       r.stdout.strip() == beklenen, f"cikti={r.stdout.strip()!r} {r.stderr[:120]}")
+
+# ---------------------------------------------------------- AŞAMA 7 kosumu
+print("\n== AŞAMA 7: sentetik veriyle gercek kosum ==")
+config.ensure_dirs()
+
+# NaN, bos, cok uzun SMILES ve </script> tuzagi iceren bir tablo
+csv = config.RESULTS_DIR / "consensus_ranking.csv"
+# NOT: kolon adi `source_name` — consensus_ranking.csv'de gercekten bu var.
+# Bu test eskiden `name` yaziyordu ve 07_yayinla.py de `name` okuyordu; ikisi
+# de yanlisti, bu yuzden hata testten gecebiliyordu.
+csv.write_text(
+    "consensus_rank,ligand_id,source_name,consensus_z,chemprop_pred,vina_affinity,"
+    "gnina_CNNscore,MW,bbb_prob,scaffold,smiles,is_control\n"
+    "1,CMNPD1,Alfa,2.51,7.42,-9.81,,412.5,0.71,c1ccccc1,CCO,0\n"
+    "2,CMNPD2,\"Beta </script> & <b> tuzagi\",1.80,6.90,-9.10,,380.1,,c1ccncc1,CC(=O)O,0\n"
+    "3,CMNPD3,,,,-8.44,,,0.33,,C#N,0\n"
+    "4,Erlotinib_control,Erlotinib,1.10,8.10,-8.90,,393.4,0.62,,C#Cc1cccc(N)c1,1\n",
+    encoding="utf-8")
+
+# AŞAMA 5 kunyesi: GNINA atlandi
+(config.LOG_DIR / "05_rescoring_summary.json").write_text(json.dumps({
+    "gnina_used": False,
+    "gnina_skipped_reason": "GNINA'siz mod (GBM_GNINA=0 / --gnina-yok)",
+    "n_rescored": 0, "interaction_engine": "plip", "n_profiles": 4,
+}), encoding="utf-8")
+# REGRESYON (bu testin KENDISI hatayi kopyalamisti): burada eskiden
+# {"n_docked": 143, "redock_rmsd": 1.48} yaziliydi. 04_docking.py hicbir zaman
+# bu adlarla yazmiyor; gercek sema asagidaki gibi. Test fiktif anahtarlari
+# kullandigi icin 07_yayinla.py'nin ayni fiktif anahtarlari okumasi hata
+# olarak gorunmuyordu — gercek kosumda ise kunye bos kaliyor ve sayfa
+# "protokol dogrulamasi kayitli degil" yaziyordu.
+(config.LOG_DIR / "04_docking_summary.json").write_text(json.dumps({
+    "n_docked_ok": 143,
+    "n_failed": 2,
+    "vina_version": "AutoDock Vina v1.2.5",
+    "exhaustiveness": 4,
+    "redock_validation": {"rmsd_top_pose": 1.48, "passed": True,
+                          "cutoff": 2.0, "seconds": 61.0},
+}), encoding="utf-8")
+(config.LOG_DIR / "01_data_prep_summary.json").write_text(json.dumps({
+    "chembl": {"n_molecules": 4217}, "cmnpd": {"n_molecules": 31561},
+}), encoding="utf-8")
+(config.LOG_DIR / "03_dl_screening_summary.json").write_text(json.dumps({
+    "n_candidates_scored": 1204, "n_selected_for_docking": 120,
+    "test_metrics": {"model_backend": "rf_morgan_fallback", "R2": 0.51},
+}), encoding="utf-8")
+(config.LOG_DIR / "06_consensus_ranking_summary.json").write_text(json.dumps({
+    "components_used": [
+        {"component": "chemprop_pred", "direction": 1, "weight": 1.0},
+        {"component": "vina_affinity", "direction": -1, "weight": 1.0},
+        {"component": "bbb_composite", "direction": 1, "weight": 0.5}],
+}), encoding="utf-8")
+
+r = subprocess.run([sys.executable, "-I", str(SRC / "07_yayinla.py")],
+                   capture_output=True, text=True,
+                   env=dict(os.environ, GBM_ROOT=str(KOK), GBM_GNINA="0"),
+                   cwd=str(SRC))
+ko("07_yayinla.py rc=0", r.returncode == 0,
+   (r.stdout[-700:] + r.stderr[-700:]))
+
+# Hedef secilebilir oldugundan ciktilar KOK/<hedef>/ altinda; sabit
+# "KOK/site" yazmak bu testi yanlis yerde aratiyordu.
+site = config.SITE_DIR
+idx = site / "index.html"
+vj = site / "veri.json"
+ko("site/index.html uretildi", idx.exists())
+ko("site/veri.json uretildi", vj.exists())
+
+if vj.exists():
+    paket = json.loads(vj.read_text(encoding="utf-8"))
+    ko("veri.json gecerli JSON ve 4 satir", paket["n"] == 4, paket.get("n"))
+    ko("NaN yok -> None'a cevrildi",
+       paket["satirlar"][2]["consensus_z"] is None,
+       paket["satirlar"][2].get("consensus_z"))
+    ko("kunyede gnina_kullanildi False",
+       paket["kunye"]["gnina_kullanildi"] is False)
+    ko("kunyede atlanma sebebi yazili",
+       "GBM_GNINA=0" in (paket["kunye"]["gnina_atlanma_sebebi"] or ""))
+    kn = paket["kunye"]
+    # REGRESYON: asagidaki alti alan GERCEK ozet anahtarlarindan okunmak
+    # zorunda. Hepsi bir donem None donuyordu ve kimse fark etmiyordu.
+    ko("redocking RMSD redock_validation'dan okunuyor", kn["redock_rmsd"] == 1.48,
+       kn.get("redock_rmsd"))
+    ko("redocking 'gecti' bilgisi tasiniyor", kn["redock_gecti"] is True,
+       kn.get("redock_gecti"))
+    ko("docking sayisi n_docked_ok'tan okunuyor", kn["docking_yapilan"] == 143,
+       kn.get("docking_yapilan"))
+    ko("taranan molekul n_candidates_scored'dan", kn["taranan_molekul"] == 1204,
+       kn.get("taranan_molekul"))
+    ko("egitim verisi chembl.n_molecules'tan", kn["egitim_verisi"] == 4217,
+       kn.get("egitim_verisi"))
+    # Kosum --smoke'tu (exh 4); config 16 diyor. Rapor KOSUMU yazmali.
+    ko("exhaustiveness config'ten DEGIL kosumdan", kn["vina_exhaustiveness"] == 4,
+       f"{kn.get('vina_exhaustiveness')} (config={config.VINA_EXHAUSTIVENESS})")
+    ko("vina surumu kosumdan", "1.2.5" in str(kn.get("vina_surum")),
+       kn.get("vina_surum"))
+    ko("konsensus bilesenleri metne cevrildi",
+       "vina_affinity(-, w=1.0)" in (kn.get("konsensus_bilesen_metni") or ""),
+       kn.get("konsensus_bilesen_metni"))
+    ko("yedek model acikca etiketli",
+       kn.get("model_motoru") == "rf_morgan_fallback", kn.get("model_motoru"))
+    ko("ham JSON'da literal NaN yok",
+       "NaN" not in vj.read_text(encoding="utf-8"))
+    # Tamsayilar JSON'da SAYI olmali (metin degil): yoksa tarayicida
+    # siralama alfabetik oluyor ve ilk-10 kalinlastirmasi calismiyor.
+    ko("consensus_rank JSON'da sayi",
+       isinstance(paket["satirlar"][0]["consensus_rank"], int),
+       type(paket["satirlar"][0]["consensus_rank"]).__name__)
+    ko("source_name kolonu tabloda var",
+       any(k["anahtar"] == "source_name" for k in paket["kolonlar"]),
+       [k["anahtar"] for k in paket["kolonlar"]])
+
+if idx.exists():
+    html = idx.read_text(encoding="utf-8")
+    ko("baslik yer tutucusu kalmadi",
+       not re.search(r"__[A-Z]+__", html),
+       str(re.findall(r"__[A-Z]+__", html))[:120])
+    ko("CNN YAPILMADI acikca yaziyor", "YAPILMADI" in html)
+    ko("sinir/uyari blogu var", 'class="sinir"' in html)
+    ko("arastirma prototipi uyarisi var", "PROTOT" in html.upper())
+    ko("ChEMBL lisans atfi var", "CC BY-SA" in html)
+    ko("redocking cumlesi var", "1.48" in html)
+    ko("redocking GECTI yaziyor", "GEÇTİ" in html)
+    # REGRESYON: kunye anahtarlari yanlisken sayfa redocking yapilmis olmasina
+    # ragmen "kayitli degil" yaziyordu.
+    ko("'kayitli degil' YAZMIYOR (redocking var)",
+       "kayıtlı değil" not in html)
+    ko("kunyede Vina exhaustiveness 4 goruunuyor",
+       "exhaustiveness 4" in html)
+    ko("yedek model uyarisi sayfada", "Random Forest yedek" in html)
+    # Ad kolonundaki '&' ve '<b>' HTML'e KACIRILMIS olarak gommeli; sayfa
+    # isaretlemesi bozulmamali. (Veri JSON'a gidiyor; burada aranan sey
+    # kunye/baslik kaciriminin calistigi.)
+    ko("kunye/baslik kacirimi var (ciplak <b> enjekte edilmemis)",
+       "<b>Hedef</b>" in html)
+    # </script> tuzagi: gomulu JSON script'i erken KAPATMAMALI
+    gomulu = re.search(r'id="veri">(.*?)</script>', html, re.S)
+    ko("gomulu JSON script'i erken kapatmiyor", gomulu is not None)
+    if gomulu:
+        icerik = gomulu.group(1).replace("<\\/", "</")
+        try:
+            p2 = json.loads(icerik)
+            ko("gomulu JSON tarayicida ayristirilabilir", p2["n"] == 4)
+            ko("tuzakli ad korunmus",
+               "</script>" in p2["satirlar"][1]["source_name"],
+               p2["satirlar"][1].get("source_name"))
+        except Exception as e:  # noqa: BLE001
+            ko("gomulu JSON tarayicida ayristirilabilir", False, str(e)[:120])
+    ko("kolon basliklarinda data-anahtar var", 'data-anahtar="ligand_id"' in html)
+    ko("veri.json baglantisi var", 'href="veri.json"' in html)
+
+# =========================================================================
+# "Kendi molekulunu dene" seridi (Colab) — iki katmanli yayin
+# =========================================================================
+# Model: sonuc STATIK (sunucu yok), kosmak isteyen ziyaretci KENDI Colab
+# kotasinda kosar. Buradaki denetimler iki seyi koruyor:
+#   1) olu ya da YANLIS YERE giden bir baglanti yayinlanmasin,
+#   2) butonun isaret ettigi notebook ile butonun deposu AYNI olsun.
+print("\n== Colab seridi ==")
+import importlib.util as _iu  # noqa: E402
+
+_spec7 = _iu.spec_from_file_location("y7", SRC / "07_yayinla.py")
+y7 = _iu.module_from_spec(_spec7)
+_spec7.loader.exec_module(y7)
+
+# --- depo adi cozumleme sirasi
+d, nereden = y7.colab_depo_coz("kullanici/depo")
+ko("--colab-depo once gelir", (d, nereden) == ("kullanici/depo", "--colab-depo"),
+   f"{d} / {nereden}")
+d, _ = y7.colab_depo_coz("https://github.com/kullanici/depo.git")
+ko("tam URL verilse de kullanici/depo'ya iniyor", d == "kullanici/depo", str(d))
+d, _ = y7.colab_depo_coz("kullanici/depo/")
+ko("sondaki egik cizgi kirpiliyor", d == "kullanici/depo", str(d))
+for kotu in ("depo", "kullanici/depo?x=1", "kullanici/../gizli",
+             'kullanici/de"po', "kullanici/depo adi", "/depo"):
+    try:
+        y7.colab_depo_coz(kotu)
+        ko(f"gecersiz depo reddedildi: {kotu!r}", False, "kabul edildi")
+    except ValueError:
+        ko(f"gecersiz depo reddedildi: {kotu!r}", True)
+# Depo cozulemeyince None donmeli (git deposu olmayan gecici kok)
+d, nereden = y7.colab_depo_coz(None, kok=KOK)
+ko("git deposu olmayan kokte depo cozulemiyor", d is None, f"{d} / {nereden}")
+
+# --- baglanti bicimi
+baglanti = y7.colab_baglantisi("kullanici/depo", "main",
+                               "notebooks/KENDI_MOLEKULUNU_DENE.ipynb")
+ko("Colab URL'si beklenen bicimde",
+   baglanti == ("https://colab.research.google.com/github/kullanici/depo/"
+                "blob/main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb"), baglanti)
+for dal, nb in (("..", "notebooks/x.ipynb"), ("main", "../gizli.ipynb"),
+                ("main", "notebooks/x.py"), ("ma in", "notebooks/x.ipynb")):
+    try:
+        y7.colab_baglantisi("kullanici/depo", dal, nb)
+        ko(f"gecersiz dal/notebook reddedildi: {dal!r} {nb!r}", False,
+           "kabul edildi")
+    except ValueError:
+        ko(f"gecersiz dal/notebook reddedildi: {dal!r} {nb!r}", True)
+ko("baglanti yoksa serit BOS string", y7.colab_blogu(None) == "")
+
+# --- gercek kosum: serit sayfaya girdi mi
+def _yayinla(*bayraklar, ortam=None):
+    cevre = dict(os.environ, GBM_ROOT=str(KOK), GBM_GNINA="0")
+    cevre.pop("GBM_COLAB_DEPO", None)
+    cevre.update(ortam or {})
+    return subprocess.run(
+        [sys.executable, "-I", str(SRC / "07_yayinla.py"), *bayraklar],
+        capture_output=True, text=True, env=cevre, cwd=str(SRC))
+
+
+rk = _yayinla("--colab-depo", "kullanici/depo")
+ko("serit ile 07_yayinla rc=0", rk.returncode == 0,
+   (rk.stdout[-500:] + rk.stderr[-500:]))
+hk = idx.read_text(encoding="utf-8")
+ko("serit sayfada", 'class="kolab"' in hk)
+ko("serit dogru URL'yi tasiyor",
+   ("href=\"https://colab.research.google.com/github/kullanici/depo/blob/"
+    "main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb\"") in hk,
+   str(re.findall(r'href="https://colab[^"]*"', hk))[:160])
+# Serit BASLIGIN USTUNDE olmali ama ince kalmali: ziyaretcinin %95'i sonuca
+# bakmaya geliyor, tablo ilk ekrandan dusmesin.
+ko("serit <h1>'den ONCE geliyor",
+   hk.index('class="kolab"') < hk.index("<h1>"))
+ko("seritte 'kendi kotanla' uyarisi var", "kendi ücretsiz kotanla" in hk)
+ko("serit yeni sekmede aciliyor (noopener)",
+   'rel="noopener noreferrer"' in hk)
+ko("dis rozet gorseli YOK (ziyaretci IP'si Google'a gitmiyor)",
+   "colab-badge" not in hk and "githubusercontent" not in hk)
+ko("tekrarlanabilirlik maddesi yontem listesine eklendi",
+   "Tekrarlanabilirlik" in hk)
+oz7 = json.loads((config.LOG_DIR / "07_yayinla_summary.json").read_text(
+    encoding="utf-8"))
+ko("ozet colab_repo yaziyor", oz7.get("colab_repo") == "kullanici/depo",
+   str(oz7.get("colab_repo")))
+ko("ozet colab_url yaziyor",
+   str(oz7.get("colab_url", "")).endswith("KENDI_MOLEKULUNU_DENE.ipynb"),
+   str(oz7.get("colab_url")))
+ko("veri.json kunyesinde baglanti var",
+   json.loads(vj.read_text(encoding="utf-8"))["kunye"]["colab_baglanti"]
+   == baglanti)
+
+# --- ortam degiskeni yolu (run_all / arayuz bu yoldan gecer)
+rk2 = _yayinla(ortam={"GBM_COLAB_DEPO": "baska/depo"})
+ko("GBM_COLAB_DEPO ile de serit eklendi",
+   rk2.returncode == 0 and "baska/depo" in idx.read_text(encoding="utf-8"),
+   (rk2.stdout[-300:]))
+
+# --- depo yoksa OLU BAGLANTI yayinlanmasin
+rk3 = _yayinla()
+h3 = idx.read_text(encoding="utf-8")
+ko("depo yoksa serit EKLENMEDI", 'class="kolab"' not in h3)
+ko("depo yoksa sayfada yer tutucu kalmadi",
+   not re.search(r"__[A-Z]+__", h3), str(re.findall(r"__[A-Z]+__", h3))[:80])
+ko("depo yoksa konsol nasil verilecegini yaziyor",
+   "--colab-depo" in (rk3.stdout + rk3.stderr))
+ko("depo yoksa bu bir DENETIM hatasi olarak gorunuyor",
+   "EKLENMEDI" in (rk3.stdout + rk3.stderr))
+
+# --- --colab-yok
+rk4 = _yayinla("--colab-yok", "--colab-depo", "kullanici/depo")
+ko("--colab-yok seridi kapatiyor",
+   'class="kolab"' not in idx.read_text(encoding="utf-8"))
+
+# --- notebook'un deposu buton ile AYNI yere isaret etmeli
+nb_dizin = KOK / "notebooks"
+nb_dizin.mkdir(parents=True, exist_ok=True)
+nb = nb_dizin / "KENDI_MOLEKULUNU_DENE.ipynb"
+nb.write_text(json.dumps({
+    "cells": [{"cell_type": "code", "execution_count": None, "metadata": {},
+               "outputs": [],
+               "source": ['DEPO = "KULLANICI/DEPO"   # aciklama\n',
+                          'DAL = "main"\n', "print(DEPO)"]}],
+    "metadata": {}, "nbformat": 4, "nbformat_minor": 0,
+}, ensure_ascii=False), encoding="utf-8")
+rk5 = _yayinla("--colab-depo", "kullanici/depo")
+nb_belge = json.loads(nb.read_text(encoding="utf-8"))
+nb_satirlar = [s for h in nb_belge["cells"] for s in h["source"]]
+ko("notebook'un DEPO satiri butonla ayni depoyu gosteriyor",
+   any(s.startswith('DEPO = "kullanici/depo"') for s in nb_satirlar),
+   str(nb_satirlar[:1]))
+ko("satir sonundaki aciklama korundu",
+   any("# aciklama" in s for s in nb_satirlar), str(nb_satirlar[:1]))
+ko("diger satirlara dokunulmadi", 'DAL = "main"\n' in nb_satirlar)
+ko("notebook hala gecerli JSON ve 1 hucre", len(nb_belge["cells"]) == 1)
+ko("notebook guncellemesi konsolda bildirildi",
+   "notebook deposu guncellendi" in (rk5.stdout + rk5.stderr),
+   (rk5.stdout[-200:]))
+# Ikinci kosum ayni degerle: degisiklik yok, tekrar yazilmamali
+rk6 = _yayinla("--colab-depo", "kullanici/depo")
+ko("ayni depoyla ikinci kosum notebook'u tekrar yazmiyor",
+   "notebook deposu guncellendi" not in (rk6.stdout + rk6.stderr))
+# Notebook yoksa serit yine yayinlanir ama UYARI verir
+nb.unlink()
+import shutil as _sh  # noqa: E402
+_yedek_nb = SRC.parent / "notebooks" / "KENDI_MOLEKULUNU_DENE.ipynb"
+_gercek_var = _yedek_nb.exists()
+if _gercek_var:
+    _gecici_ad = _yedek_nb.with_suffix(".ipynb.testyedek")
+    _sh.move(str(_yedek_nb), str(_gecici_ad))
+try:
+    rk7 = _yayinla("--colab-depo", "kullanici/depo")
+    ko("notebook yoksa UYARI veriliyor",
+       "BULUNAMADI" in (rk7.stdout + rk7.stderr), (rk7.stdout[-300:]))
+    ko("notebook yoksa serit yine yayinlaniyor (404'u gormek icin)",
+       'class="kolab"' in idx.read_text(encoding="utf-8"))
+finally:
+    if _gercek_var:
+        _sh.move(str(_gecici_ad), str(_yedek_nb))
+
+# --- teslimdeki gercek notebook saglam mi
+print("\n== ziyaretci notebook'u ==")
+gercek_nb = SRC.parent / "notebooks" / "KENDI_MOLEKULUNU_DENE.ipynb"
+ko("notebook teslimde var", gercek_nb.exists(), str(gercek_nb))
+if gercek_nb.exists():
+    import ast  # noqa: E402
+    belge_nb = json.loads(gercek_nb.read_text(encoding="utf-8"))
+    kod_hucreler = [h for h in belge_nb["cells"] if h["cell_type"] == "code"]
+    ko("notebook gecerli ipynb (nbformat 4)", belge_nb.get("nbformat") == 4)
+    ko("kod hucresi var", len(kod_hucreler) >= 5, str(len(kod_hucreler)))
+    hatali = []
+    for i, h in enumerate(kod_hucreler):
+        try:
+            ast.parse("".join(h["source"]))
+        except SyntaxError as e:
+            hatali.append(f"hucre{i}:{e.lineno}:{e.msg}")
+    ko("tum kod hucreleri ayristirilabiliyor", not hatali, str(hatali)[:200])
+    tum = "".join("".join(h["source"]) for h in belge_nb["cells"])
+    ko("DEPO satiri AŞAMA 7'nin aradigi bicimde",
+       any(s.startswith(config.COLAB_NOTEBOOK_ANAHTAR)
+           for h in kod_hucreler for s in h["source"]))
+    ko("notebook kendi kotasini kullandigini yaziyor", "kotan" in tum)
+    ko("notebook hesaplamali tahmin uyarisi veriyor",
+       "hesaplamalı tahmin" in tum.lower())
+    ko("notebook Drive'a baglanmiyor",
+       "drive.mount" not in tum and "google.colab import drive" not in tum)
+    ko("notebook en az 5 molekul sarti koyuyor", "en az 5" in tum)
+    ko("notebook redocking dogrulamasini anlatiyor", "redocking" in tum.lower())
+    ko("notebook kendi sayfasini uretirken serit istemiyor",
+       "--colab-yok" in tum)
+    ko("config'teki notebook yolu teslimdeki dosyayla ayni",
+       (SRC.parent / config.COLAB_NOTEBOOK).exists(), config.COLAB_NOTEBOOK)
+
+    # Notebook Colab'da kosar, burada KOSTURULAMAZ. Kosturulamayan bir betigin
+    # en sessiz bozulma bicimi: bir asamanin bayragini yeniden adlandirmak.
+    # O yuzden notebook'un cagirdigi her bayrak, ilgili asamanin argparse
+    # tanimlarinda GERCEKTEN var mi diye bakiliyor.
+    cagrilar = re.findall(r"kos\(\s*'(\d\d_[a-z_]+\.py)'((?:[^)]|\n)*?)\)", tum)
+    ko("notebook asama cagrilari bulundu", len(cagrilar) >= 7,
+       str([c[0] for c in cagrilar]))
+    eksik_bayrak = []
+    for betik, kuyruk in cagrilar:
+        kaynak_yolu = SRC / betik
+        if not kaynak_yolu.exists():
+            eksik_bayrak.append(f"{betik}: asama dosyasi YOK")
+            continue
+        metin = kaynak_yolu.read_text(encoding="utf-8")
+        for bayrak in re.findall(r"'(--[a-z][a-z0-9-]*)'", kuyruk):
+            if f'"{bayrak}"' not in metin and f"'{bayrak}'" not in metin:
+                eksik_bayrak.append(f"{betik} {bayrak}")
+    ko("notebook'un kullandigi tum bayraklar asamalarda var",
+       not eksik_bayrak, str(eksik_bayrak))
+    # Degisken uzerinden gecen bayraklar (hizli / bes listeleri) de ayni
+    # sekilde gercek olmali.
+    for bayrak, betik in (("--smoke", "03_dl_screening.py"),
+                          ("--skip-gnina", "05_rescoring.py"),
+                          ("--input-file", "01_data_prep.py"),
+                          ("--top-n", "03_dl_screening.py"),
+                          ("--install-deps", "00_setup.py"),
+                          ("--gnina-yok", "00_setup.py")):
+        ko(f"{betik} {bayrak} bayragini taniyor",
+           f'"{bayrak}"' in (SRC / betik).read_text(encoding="utf-8"))
+        ko(f"notebook {bayrak} bayragini kullaniyor", f"'{bayrak}'" in tum)
+
+# kontrol: consensus_ranking.csv yoksa anlasilir hata
+csv.unlink()
+r2 = subprocess.run([sys.executable, "-I", str(SRC / "07_yayinla.py")],
+                    capture_output=True, text=True,
+                    env=dict(os.environ, GBM_ROOT=str(KOK)), cwd=str(SRC))
+ko("tablo yoksa rc!=0", r2.returncode != 0)
+ko("tablo yoksa 06'ya yonlendiriyor",
+   "06_consensus_ranking" in (r2.stdout + r2.stderr))
+
+# ------------------------------------------------------------ run_all
+print("\n== run_all: GNINA'siz bayrak dagitimi ==")
+sys.path.insert(0, str(SRC))
+import importlib.util  # noqa: E402
+spec = importlib.util.spec_from_file_location("ra", SRC / "run_all.py")
+ra = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ra)
+ko("AŞAMA 7 kayitli", 7 in ra.STAGES and ra.STAGES[7][0] == "07_yayinla.py")
+ko("GNINA'siz: asama 0 --gnina-yok aliyor",
+   ra.GNINA_YOK_BAYRAKLARI[0] == ["--gnina-yok"])
+ko("GNINA'siz: asama 5 ATLANMIYOR, --skip-gnina aliyor",
+   ra.GNINA_YOK_BAYRAKLARI[5] == ["--skip-gnina"])
+ko("GNINA'siz: asama 4'e bayrak eklenmiyor",
+   4 not in ra.GNINA_YOK_BAYRAKLARI)
+
+# ------------------------------------------------- common: PDB atom adi
+print("\n== common: PDB atom adi cakismasi ==")
+import common as C  # noqa: E402
+
+ko("tek harf, kisa sayac: ' C1 '", C._pdb_atom_name("C", 1) == " C1 ",
+   repr(C._pdb_atom_name("C", 1)))
+ko("iki harf, kisa sayac: 'CL1 '", C._pdb_atom_name("Cl", 1) == "CL1 ",
+   repr(C._pdb_atom_name("Cl", 1)))
+# Kapasite: tek harfli element 33 696, iki harfli 936 ad (MAX_HEAVY_ATOMS=120
+# oldugu icin ikisi de fazlasiyla yeterli).
+ko("her ad tam 4 karakter (tek harfli element)",
+   all(len(C._pdb_atom_name(e, i)) == 4
+       for e in ("C", "H", "N", "O", "S", "P", "F", "I", "B")
+       for i in (1, 9, 10, 99, 100, 120, 999, 1000, 5000, 33695)))
+ko("her ad tam 4 karakter (iki harfli element)",
+   all(len(C._pdb_atom_name(e, i)) == 4
+       for e in ("Cl", "Br", "Se", "Si")
+       for i in (1, 9, 10, 99, 100, 120, 500, 935)))
+# REGRESYON: eskiden tek harfli elementte alan 3 karaktere kirpiliyordu,
+# yani C100/C110/C120 -> ' C10'/' C11'/' C12' ve 12. karbonla CAKISIYORDU.
+# PDB'de atom adi rezidu icinde tekil olmak zorundadir.
+for element, n in (("C", 900), ("H", 900), ("Cl", 900), ("Br", 400),
+                   ("Se", 120), ("N", 121), ("O", 99), ("Si", 935)):
+    adlar = [C._pdb_atom_name(element, i) for i in range(1, n + 1)]
+    ko(f"{element}: {n} sayacin hepsi TEKIL",
+       len(set(adlar)) == n, f"{n - len(set(adlar))} cakisma")
+# Kapasite asilirsa SESSIZCE cakismak yerine anlasilir hata verilmeli.
+try:
+    C._pdb_atom_name("Cl", 5000)
+    ko("kapasite asiminda hata veriyor", False, "hata vermedi")
+except ValueError as e:
+    ko("kapasite asiminda hata veriyor", "tasti" in str(e), str(e)[:60])
+ko("C120 ile C12 artik ayri",
+   C._pdb_atom_name("C", 120) != C._pdb_atom_name("C", 12),
+   f"{C._pdb_atom_name('C', 120)!r} vs {C._pdb_atom_name('C', 12)!r}")
+
+# --------------------------------------------- common: guvenli_ad paylasimi
+print("\n== common: guvenli_ad (asama 4 ve 5 ayni semayi kullanir) ==")
+a = C.guvenli_ad("CMNPD" + "x" * 80 + "_A")
+b = C.guvenli_ad("CMNPD" + "x" * 80 + "_B")
+ko("uzun kimlikler kirpilsa da cakismiyor", a != b, f"{a} / {b}")
+ko("ozel karakterler temizlendi", "/" not in C.guvenli_ad("a/b:c*d"))
+ko("ayni kimlik ayni ad (deterministik)",
+   C.guvenli_ad("CMNPD1") == C.guvenli_ad("CMNPD1"))
+spec4 = importlib.util.spec_from_file_location("d4", SRC / "04_docking.py")
+d4 = importlib.util.module_from_spec(spec4)
+spec4.loader.exec_module(d4)
+ko("04_docking.safe_name == common.guvenli_ad",
+   d4.safe_name("CMNPD1") == C.guvenli_ad("CMNPD1"))
+
+# -------------------------------------------- 05: PLIP bayat XML okumuyor
+print("\n== 05_rescoring: bayat PLIP raporu kullanilmiyor ==")
+spec5 = importlib.util.spec_from_file_location("r5", SRC / "05_rescoring.py")
+r5 = importlib.util.module_from_spec(spec5)
+spec5.loader.exec_module(r5)
+etiket = "bayat_test"
+dizin = r5.PLIP_DIR / etiket
+dizin.mkdir(parents=True, exist_ok=True)
+bayat = dizin / "report.xml"
+bayat.write_text("<report><bindingsite/></report>", encoding="utf-8")
+# PLIP'i var olmayan bir kompleksle kosturuyoruz -> her iki komut da basarisiz.
+# ESKI DAVRANIS: glob bayat dosyayi bulur ve "basardi" diye ONU dondururdu,
+# yani onceki kosumun profili bu kosumun pozuna mal edilirdi.
+sonuc = r5.run_plip(Path(str(KOK / "olmayan_kompleks.pdb")), etiket)
+ko("PLIP basarisizken bayat XML DONDURULMUYOR", sonuc is None, str(sonuc))
+ko("bayat XML kosumdan once silindi", not bayat.exists())
+
+print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
+sys.exit(1 if basarisiz else 0)
