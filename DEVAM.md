@@ -381,11 +381,34 @@ sessizce sayılmaz.
    gidiyor. Küçük girdide "hepsini işle" DOĞRU davranış, ama o zaman
    kapı sonucu yalnızca ETİKET olarak kullanılmalı (site artık böyle
    gösteriyor); sabitin kendisi girdi boyutuna göre ölçeklenmeli.
-3. **Yerleştirmede "hepsini yerleştir" eşiği.** `TOP_N_MIN = 20` yüzünden
-   50 ligand getiren kullanıcının yalnızca 20'si yerleştiriliyor. Kendi
-   ligandını kontrol eden için bu yanlış; ölçülen 87.5 s/ligand ile
-   ~50 ligand ≈ 73 dakika, yani küçük girdide hepsini yerleştirmek
-   mümkün.
+3. ~~**Yerleştirmede "hepsini yerleştir" eşiği.**~~ **KAPANDI (10 Aralık 2026).**
+   `TOP_N_MIN = 20` yüzünden 50 ligand getiren kullanıcı yalnızca 20 sonuç
+   alıyordu: 30 ligandı "üst dilime girmedi" diye hiç yerleştirilmiyordu.
+   Kendi ligandlarını kontrol eden araştırmacı için bu yanlış — orada
+   eleme değil **kontrol** isteniyor.
+
+   Düzeltme: `aday_sayisi_belirle()` (saf fonksiyon) ve iki kip.
+   Karar **yerleştirilebilir havuza** göre verilir (3B'si olmayan molekül
+   zaten yerleştirilemez), bu yüzden 3B gözetiminden sonra gelir.
+
+   | kip | koşul | davranış |
+   |---|---|---|
+   | `kontrol` | havuz ≤ `HEPSINI_YERLESTIR_SINIRI` (50) | **hepsi** yerleştirilir |
+   | `tarama` | havuz > sınır | `TOP_FRACTION`/`TOP_N_MIN`/`TOP_N_MAX` ile üst dilim |
+   | `elle` | `--top-n` verildi | kullanıcının sayısı kazanır |
+   | `smoke` | `--smoke` | duman testi sayısı |
+
+   Sınır 50, ölçülen maliyete dayanıyor: `YERLESTIRME_SANIYE_PER_LIGAND
+   = 87.5` (10 Aralık 2026, i7-5500U / 4 çekirdek, WSL1, exhaustiveness 16,
+   4 paralel iş; 12 ligand 17.5 dakika). 50 ligand ≈ 73 dakika, yani
+   sınırın altında hepsini yerleştirmek fazlasıyla mümkün. **Donanım
+   değişirse bu iki sabiti birlikte güncelle.**
+
+   AŞAMA 3 artık kipi ve süre tahminini ekrana basıyor, örneğin:
+   `KIP : TARAMA -- 200 molekulun en iyi 20 tanesi, ~29 dk (olculen 88 s/ligand)`
+   Kip ve havuz özet JSON'a da yazılıyor (`secim_kipi`,
+   `yerlestirilebilir_havuz`, `hepsini_yerlestir_siniri`).
+
 4. **`consensus_z` küçük N'de "hesaplanamaz" yazmalı** (şu an 0.000
    gösteriyor).
 

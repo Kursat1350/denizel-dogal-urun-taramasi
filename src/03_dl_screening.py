@@ -51,6 +51,36 @@ import config
 import ligand_defteri as LD
 
 
+def aday_sayisi_belirle(havuz: int, n_cand: int,
+                        elle: Any = None, smoke_n: Any = None,
+                        hepsi_siniri: int = 0, top_fraction: float = 0.10,
+                        n_min: int = 20, n_max: int = 200,
+                        ) -> Tuple[int, str]:
+    """Kac aday yerlestirilecek? Doner: (n_top, kip).
+
+    Kipler:
+      elle    -- kullanici --top-n verdi; onun sayisi kazanir.
+      smoke   -- duman testi.
+      kontrol -- yerlestirilebilir havuz `hepsi_siniri`nin ALTINDA:
+                 kullanicinin kendi ligandlari, HEPSI yerlestirilir.
+      tarama  -- havuz buyuk: ust dilim secilir.
+
+    NEDEN: `TOP_N_MIN` yuzunden 50 ligand getiren kullanici yalnizca 20
+    sonuc aliyordu; 30 ligandi "ust dilime girmedi" diye hic
+    yerlestirilmiyordu. Kucuk girdide istenen eleme degil KONTROL.
+
+    Saf fonksiyon: dosya okumaz, ekrana basmaz (bkz. tests/test_defter.py).
+    """
+    if elle:
+        return int(min(int(elle), n_cand)), "elle"
+    if smoke_n:
+        return int(min(int(smoke_n), n_cand)), "smoke"
+    if hepsi_siniri and havuz <= hepsi_siniri:
+        return int(min(havuz, n_cand)), "kontrol"
+    n = int(np.clip(round(top_fraction * n_cand), n_min, n_max))
+    return int(min(n, n_cand)), "tarama"
+
+
 def konformerli_aday_sec(cand, n_top: int, uc_boyutlu: Set[str],
                          kimlik_kolonu: str = "cmnpd_id",
                          ) -> Tuple[Any, List[Dict[str, Any]]]:
@@ -589,12 +619,6 @@ def main() -> None:
         ctrl_path.unlink()
         C.warn("eski control_dl_score.csv silindi (bu kosumda kontrol yok)")
 
-    n_top = args.top_n or (config.SMOKE["top_n"] if args.smoke else None)
-    if n_top is None:
-        n_top = int(np.clip(round(config.TOP_FRACTION * len(cand)),
-                            config.TOP_N_MIN, config.TOP_N_MAX))
-    n_top = int(min(n_top, len(cand)))
-
     # ---------------------------------------------------------------------
     # 3B KONFORMER GOZETIMI
     #
@@ -622,6 +646,43 @@ def main() -> None:
     sirali = cand.sort_values("chemprop_pred", ascending=False)
     atlanan_yuksek: List[Dict[str, Any]] = []
     gozetim = "acik"
+
+    # ---------------------------------------------------------------------
+    # KAC ADAY YERLESTIRILECEK? -- "tarama" ve "kontrol" kipleri
+    #
+    # Bu boru hatti TARAMA icin yazildi: buyuk kutuphanenin ust dilimini
+    # sec. Ama aracin ASIL kullanicisi kendi ligandlarini kontrol eden
+    # arastirmaci; 43 ligand getiren biri 43'unun de sonucunu ister.
+    # `TOP_N_MIN = 20` yuzunden 50 ligand getiren kullanici yalnizca 20
+    # sonuc aliyordu: 30 ligandi "ust dilime girmedi" diye HIC
+    # yerlestirilmiyordu. Kucuk girdide bu yanlis -- orada eleme degil
+    # KONTROL isteniyor.
+    #
+    # Karar, yerlestirilebilir HAVUZA gore verilir (3B'si olmayan molekul
+    # zaten yerlestirilemez), bu yuzden 3B gozetiminden SONRA gelir.
+    gozetim_acik = bool(uc_boyutlu) and not args.konformersiz_de_sec
+    havuz = (int(cand[kimlik_k].astype(str).isin(uc_boyutlu).sum())
+             if gozetim_acik else len(cand))
+
+    n_top, kip = aday_sayisi_belirle(
+        havuz, len(cand),
+        elle=args.top_n,
+        smoke_n=config.SMOKE["top_n"] if args.smoke else None,
+        hepsi_siniri=getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0),
+        top_fraction=config.TOP_FRACTION,
+        n_min=config.TOP_N_MIN, n_max=config.TOP_N_MAX)
+
+    _sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", None)
+    _tahmin = (f", ~{n_top * _sn / 60:.0f} dk (olculen {_sn:.0f} s/ligand)"
+               if _sn else "")
+    if kip == "kontrol":
+        C.check("KIP", f"KONTROL -- yerlestirilebilir {havuz} ligandin "
+                       f"HEPSI yerlestirilecek{_tahmin}")
+    elif kip == "tarama":
+        C.check("KIP", f"TARAMA -- {len(cand)} molekulun en iyi {n_top} "
+                       f"tanesi{_tahmin}")
+    else:
+        C.check("KIP", f"{kip.upper()} -- {n_top} aday{_tahmin}")
 
     if args.konformersiz_de_sec or not uc_boyutlu:
         if not uc_boyutlu:
@@ -691,6 +752,10 @@ def main() -> None:
         "n_candidates_scored": int(len(cand)),
         "n_selected_for_docking": int(len(sel)),
         "konformer_gozetimi": gozetim,
+        "secim_kipi": kip,
+        "yerlestirilebilir_havuz": int(havuz),
+        "hepsini_yerlestir_siniri": int(
+            getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0)),
         "n_3b_konformeri_olan": int(len(uc_boyutlu)),
         "atlanan_yuksek_skorlu": atlanan_yuksek,
         "selection_cutoff": float(sel["chemprop_pred"].min()),

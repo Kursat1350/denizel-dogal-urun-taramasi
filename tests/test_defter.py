@@ -298,5 +298,81 @@ ok("3B kimlikleri SDF'ten okunuyor",
 ok("gozetimi kapatan bayrak var (--konformersiz-de-sec)",
    "--konformersiz-de-sec" in _kaynak)
 
+# ========================================================================
+# 5) KONTROL KIPI -- kucuk girdide HEPSI yerlestirilmeli
+# ========================================================================
+# OLCULEN KUSUR: `TOP_N_MIN = 20` yuzunden 50 ligand getiren kullanici
+# yalnizca 20 sonuc aliyordu; 30 ligandi "ust dilime girmedi" diye HIC
+# yerlestirilmiyordu. Kendi ligandlarini kontrol eden arastirmaci icin
+# bu yanlis: orada eleme degil KONTROL isteniyor.
+print("\n--- KONTROL kipi: kucuk girdide hepsi (kusur 5) ---")
+
+belirle = _a3.aday_sayisi_belirle
+
+# ASIL GERILEME: 50 ligand, hepsi yerlestirilebilir, sinir 50
+n, kip = belirle(50, 50, hepsi_siniri=50, n_min=20, n_max=200)
+ok("50 ligandin HEPSI yerlestirilir (eskiden 20 idi)",
+   n == 50 and kip == "kontrol", f"n={n}, kip={kip}")
+
+# Kucuk girdi
+n, kip = belirle(7, 7, hepsi_siniri=50, n_min=20, n_max=200)
+ok("7 ligandin hepsi yerlestirilir, kota 20'ye SISIRILMEZ",
+   n == 7 and kip == "kontrol", f"n={n}, kip={kip}")
+
+n, kip = belirle(1, 1, hepsi_siniri=50, n_min=20, n_max=200)
+ok("N=1 -> 1 aday, kontrol kipi", n == 1 and kip == "kontrol",
+   f"n={n}, kip={kip}")
+
+# Sinirin ustu -> tarama kipi, ust dilim
+n, kip = belirle(189, 200, hepsi_siniri=50, top_fraction=0.10,
+                 n_min=20, n_max=200)
+ok("buyuk havuz -> TARAMA kipi, ust dilim (200'un %10'u = 20)",
+   n == 20 and kip == "tarama", f"n={n}, kip={kip}")
+
+n, kip = belirle(5000, 5000, hepsi_siniri=50, top_fraction=0.10,
+                 n_min=20, n_max=200)
+ok("tarama kipinde n_max tavani uygulanir", n == 200 and kip == "tarama",
+   f"n={n}, kip={kip}")
+
+# Sinir degeri davranisi
+n1, k1 = belirle(50, 50, hepsi_siniri=50, n_min=20, n_max=200)
+n2, k2 = belirle(51, 51, hepsi_siniri=50, top_fraction=0.10,
+                 n_min=20, n_max=200)
+ok("sinirin tam uzerinde kontrol, bir fazlasinda tarama",
+   k1 == "kontrol" and k2 == "tarama", f"{k1} / {k2}")
+
+# Elle verilen sayi kazanir
+n, kip = belirle(7, 7, elle=3, hepsi_siniri=50)
+ok("--top-n kullanicinin sayisi kazanir", n == 3 and kip == "elle",
+   f"n={n}, kip={kip}")
+n, kip = belirle(500, 500, elle=5, hepsi_siniri=50)
+ok("--top-n tarama kipini de ezer", n == 5 and kip == "elle",
+   f"n={n}, kip={kip}")
+
+# Smoke
+n, kip = belirle(500, 500, smoke_n=6, hepsi_siniri=50)
+ok("smoke kipi kendi sayisini kullanir", n == 6 and kip == "smoke",
+   f"n={n}, kip={kip}")
+
+# n_top asla aday sayisini gecmez
+n, kip = belirle(200, 4, hepsi_siniri=0, top_fraction=0.10,
+                 n_min=20, n_max=200)
+ok("n_top aday sayisini ASLA gecmez", n == 4, f"n={n}, kip={kip}")
+
+# Sinir 0 -> ozellik kapali, hep tarama
+n, kip = belirle(3, 3, hepsi_siniri=0, n_min=20, n_max=200)
+ok("sinir 0 ise ozellik kapali (tarama kipi)", kip == "tarama",
+   f"kip={kip}")
+
+# Kaynak duzeyinde baglanti
+ok("main() aday_sayisi_belirle cagiriyor",
+   "aday_sayisi_belirle(" in _kaynak.split("def main")[-1])
+ok("config HEPSINI_YERLESTIR_SINIRI tanimli",
+   isinstance(getattr(config, "HEPSINI_YERLESTIR_SINIRI", None), int),
+   f"deger={getattr(config, 'HEPSINI_YERLESTIR_SINIRI', None)}")
+ok("olculen yerlestirme maliyeti config'te kayitli",
+   float(getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", 0)) > 0,
+   f"{getattr(config, 'YERLESTIRME_SANIYE_PER_LIGAND', None)} s/ligand")
+
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(0 if KALAN == 0 else 1)

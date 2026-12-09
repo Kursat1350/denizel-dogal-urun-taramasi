@@ -460,6 +460,27 @@ BBB_MIN_TRAIN_ROWS = 500
 # ancak `--parti 2` ile, kullanıcı isterse koşar.
 MAX_LIGAND_PER_KOSUM = 200
 
+# ---------------------------------------------------------------------------
+# KONTROL KİPİ — küçük girdide HEPSİNİ yerleştir
+# ---------------------------------------------------------------------------
+# Bu boru hattı TARAMA için yazıldı: büyük kütüphanenin üst dilimini seç.
+# Ama aracın asıl kullanıcısı kendi ligandlarını kontrol eden araştırmacı;
+# 43 ligand getiren biri 43'ünün de sonucunu ister. `TOP_N_MIN = 20`
+# yüzünden 50 ligand getiren kullanıcı yalnızca 20 sonuç alıyordu: 30
+# ligandı "üst dilime girmedi" diye hiç yerleştirilmiyordu. Küçük girdide
+# bu YANLIŞ — orada eleme değil kontrol isteniyor.
+#
+# Yerleştirilebilir havuz bu sınırın ALTINDAYSA hepsi yerleştirilir
+# (kontrol kipi); üstündeyse TOP_FRACTION/TOP_N_MIN/TOP_N_MAX ile üst dilim
+# seçilir (tarama kipi). `--top-n` verilirse kullanıcının sayısı kazanır.
+HEPSINI_YERLESTIR_SINIRI = 50
+
+# Yerleştirmenin ÖLÇÜLEN maliyeti: 10 Aralık 2026, i7-5500U / 4 mantıksal
+# çekirdek, WSL1, exhaustiveness 16, 4 paralel iş. 12 ligand 17.5 dakika
+# sürdü -> duvar saatiyle ligand başına 87.5 s. Yalnızca kullanıcıya süre
+# tahmini göstermek için; hesabı etkilemez. Donanım değişirse güncelle.
+YERLESTIRME_SANIYE_PER_LIGAND = 87.5
+
 BBB_MIN_KEEP = 300
 
 # ----------------------------------------------------------------------------
