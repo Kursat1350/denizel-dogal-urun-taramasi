@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`517 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`530 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -346,10 +346,36 @@ sessizce sayılmaz.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
-1. **AŞAMA 3, 3B varlığını gözetmeli.** Şu an konformeri olmayan molekülü
-   aday seçiyor; ölçülen kayıp bu yüzden ML'in en beğendiği adaylarda
-   **8.2 kat** zenginleşiyor. Seçimi 3B'si olanlarla sınırlamak ya da
-   kaybı telafi edecek kadar fazla aday seçmek gerek.
+1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**
+   Seçim yalnızca skora bakıyor ve `bbb_filtered_cmnpd.csv` üzerinden
+   yapılıyordu — 3B konformerleri tutan SDF üzerinden değil. Bu yüzden
+   konformeri olmayan bir molekül rahatça aday seçilebiliyor, AŞAMA 4 de
+   onu yerleştiremiyordu. Ölçülen: 20 adayın 9'u yerleştirilemedi; kayıp
+   ML'in en beğendiği adaylarda **8.2 kat** yoğunlaşıyordu.
+
+   Düzeltme: `konformerli_aday_sec()` (saf fonksiyon, sınanabilir). Aday
+   havuzu 3B'si olanlarla sınırlanıyor, böylece kota gerçekten doluyor.
+   Yüksek skorlu ama yerleştirilemeyen moleküller **sessizce atlanmıyor**:
+   adlarıyla ekrana basılıyor, özet JSON'a `atlanan_yuksek_skorlu` olarak
+   yazılıyor ve ligand defterinde görünüyor. Gözetimi kapatmak için
+   `--konformersiz-de-sec`.
+
+   Ölçülen sonuç (aynı 200 bileşiklik koşum):
+
+   | | önce | sonra |
+   |---|---|---|
+   | seçilen aday | 20 | 20 |
+   | bunlardan **yerleştirilebilir** | **11** | **20** |
+   | seçim eşiği | 7.341 | 6.125 |
+   | benzersiz iskelet | 15 | **18** |
+
+   Eşiğin düşmesi bu düzeltmenin dürüst bedeli: artık tahmini aktivitesi
+   daha düşük ama **gerçekten yerleştirilebilen** moleküller seçiliyor.
+   Önceden kota boş kalıyordu, yani alternatif "daha iyi aday" değil,
+   "hiç sonuç" idi. Atlananların en yükseği `CMNPD31536` (tahmin 7.86)
+   — yani kütüphanenin **en yüksek skorlu molekülü** yerleştirilemiyor;
+   bu bilgi artık kullanıcıya ulaşıyor.
+
 2. **`BBB_MIN_KEEP = 300` oranlı olmalı.** Ölçülen: 200 → kural 139 →
    ML BBB 105 → tamamlama 200. Yeni eğitilen modelin işi tamamen çöpe
    gidiyor. Küçük girdide "hepsini işle" DOĞRU davranış, ama o zaman

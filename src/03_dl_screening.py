@@ -40,7 +40,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -48,6 +48,35 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import ligand_defteri as LD
+
+
+def konformerli_aday_sec(cand, n_top: int, uc_boyutlu: Set[str],
+                         kimlik_kolonu: str = "cmnpd_id",
+                         ) -> Tuple[Any, List[Dict[str, Any]]]:
+    """Skora gore sirala ve 3B konformeri OLANLARDAN n_top aday sec.
+
+    Doner: (secilenler, atlanan_yuksek_skorlular)
+
+    `atlanan_yuksek_skorlular`, SKORA GORE ilk n_top icinde olup 3B
+    konformeri olmadigi icin disarida kalanlardir. Bunlar cagirana
+    bildirilmek UZERE dondurulur; sessizce yutulmaz.
+
+    Saf fonksiyon: dosya okumaz, ekrana basmaz. Boylece dogrudan
+    sinanabilir (bkz. tests/test_defter.py).
+    """
+    sirali = cand.sort_values("chemprop_pred", ascending=False)
+    n_top = int(max(0, min(n_top, len(sirali))))
+    ham_ilk = sirali.head(n_top)
+    var = sirali[kimlik_kolonu].astype(str).isin(uc_boyutlu)
+    atlanan = ham_ilk[~ham_ilk[kimlik_kolonu].astype(str).isin(uc_boyutlu)]
+    atlanan_yuksek = [
+        {"cmnpd_id": str(s[kimlik_kolonu]),
+         "chemprop_pred": round(float(s["chemprop_pred"]), 4)}
+        for s in atlanan.to_dict("records")]
+    yerlestirilebilir = sirali[var]
+    sel = yerlestirilebilir.head(int(min(n_top, len(yerlestirilebilir))))
+    return sel, atlanan_yuksek
 
 STAGE = "03_dl_screening"
 DATA_DIR = config.INTERIM_DIR / "chemprop_data"
@@ -405,6 +434,11 @@ def main() -> None:
                     default=config.TASK_TYPE)
     ap.add_argument("--epochs", type=int, default=config.CHEMPROP_EPOCHS)
     ap.add_argument("--top-n", type=int, default=None)
+    ap.add_argument("--konformersiz-de-sec", action="store_true",
+                    help="3B konformeri olmayan molekulleri de aday sec. "
+                         "VARSAYILAN KAPALI: AŞAMA 4 yalnizca 3B konformeri "
+                         "olan molekulu yerlestirebilir, bu yuzden aday "
+                         "havuzu 3B'si olanlarla sinirlanir.")
     ap.add_argument("--force-fallback", action="store_true",
                     help="Chemprop yerine dogrudan RF yedek modelini kullan")
     C.hedef_bayragi_ekle(ap)
@@ -560,7 +594,69 @@ def main() -> None:
         n_top = int(np.clip(round(config.TOP_FRACTION * len(cand)),
                             config.TOP_N_MIN, config.TOP_N_MAX))
     n_top = int(min(n_top, len(cand)))
-    sel = cand.sort_values("chemprop_pred", ascending=False).head(n_top).reset_index(drop=True)
+
+    # ---------------------------------------------------------------------
+    # 3B KONFORMER GOZETIMI
+    #
+    # OLCULEN KUSUR (10 Aralik 2026): aday secimi yalnizca skora bakiyordu,
+    # oysa AŞAMA 4 yalnizca 3B konformeri OLAN molekulu yerlestirebilir.
+    # Ayrica bu secim `bbb_filtered_cmnpd.csv`'den yapiliyor, 3B'leri tutan
+    # `bbb_filtered_cmnpd.sdf`'den degil -- yani konformeri olmayan bir
+    # molekul rahatca aday secilebiliyordu.
+    #
+    # 200 bilesiklik kosumda secilen 20 adayin 9'unun 3B'si yoktu.
+    # Kutuphane genelinde 3B eksikligi %5.5 (11/200) iken ML'in sectigi
+    # ilk 20'de %45 (9/20): 8.2 KAT zenginlesme. Sebep, modelin buyuk ve
+    # esnek denizel molekulleri yuksek skorlamasi; ETKDGv3 tam o
+    # moleküllerde konformer uretemiyor. Sonuc: boru hatti en umut verici
+    # adaylarini sistematik olarak kaybediyor ve yerlestirme kotasi bos
+    # kaliyordu (20 istenip 11 yerlestirilebiliyordu).
+    #
+    # Duzeltme: aday havuzu 3B'si OLANLARLA sinirlanir, boylece kota
+    # gercekten dolar. Yuksek skorlu ama yerlestirilemeyen molekuller
+    # SESSIZCE atlanmaz: adlariyla bildirilir, ozet JSON'a yazilir ve
+    # ligand defterinde '3b_konformer_uretilemedi' olarak gorunur.
+    sdf_yol = config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf"
+    uc_boyutlu = LD._sdf_kimlikleri(sdf_yol)
+    kimlik_k = "cmnpd_id" if "cmnpd_id" in cand.columns else cand.columns[0]
+    sirali = cand.sort_values("chemprop_pred", ascending=False)
+    atlanan_yuksek: List[Dict[str, Any]] = []
+    gozetim = "acik"
+
+    if args.konformersiz_de_sec or not uc_boyutlu:
+        if not uc_boyutlu:
+            gozetim = "yapilamadi"
+            C.warn(f"{sdf_yol.name} okunamadi ya da bos; 3B gozetimi "
+                   "YAPILAMADI. Secilen adaylarin bir kismi "
+                   "yerlestirilemeyebilir.")
+        else:
+            gozetim = "kapali"
+            C.check("3B gozetimi", "KAPALI (--konformersiz-de-sec)", ok=None)
+        sel = sirali.head(n_top)
+    else:
+        sel, atlanan_yuksek = konformerli_aday_sec(
+            cand, n_top, uc_boyutlu, kimlik_k)
+        C.check("3B konformeri olan aday havuzu",
+                int(cand[kimlik_k].astype(str).isin(uc_boyutlu).sum()))
+        if atlanan_yuksek:
+            adlar = ", ".join(a["cmnpd_id"] for a in atlanan_yuksek[:10])
+            C.warn(f"{len(atlanan_yuksek)} YUKSEK SKORLU molekul 3B "
+                   f"konformeri olmadigi icin yerlestirilemez ve aday "
+                   f"listesine ALINMADI; yerlerine siradaki "
+                   f"yerlestirilebilir adaylar secildi. Kimlikleri: {adlar}"
+                   + (" ..." if len(atlanan_yuksek) > 10 else "")
+                   + ". Bunlar ligand defterinde "
+                   "'3b_konformer_uretilemedi' olarak gorunur; konformer "
+                   "suresini artirmak icin AŞAMA 2'de --embed-timeout.")
+        if len(sel) < n_top:
+            C.warn(f"yerlestirilebilir aday {len(sel)}, istenen {n_top}: "
+                   "havuz yetersiz, kota doldurulamadi.")
+    if sel.empty:
+        raise RuntimeError(
+            "yerlestirilebilir aday YOK: 3B konformeri olan molekul "
+            "bulunamadi. AŞAMA 2'yi 3B uretimiyle kostur ya da "
+            "--konformersiz-de-sec ile bu gozetimi kapat.")
+    sel = sel.reset_index(drop=True)
     sel["dl_rank"] = np.arange(1, len(sel) + 1)
     out = config.INTERIM_DIR / "dl_selected_candidates.csv"
     sel.to_csv(out, index=False)
@@ -594,6 +690,9 @@ def main() -> None:
         "test_metrics": metrics,
         "n_candidates_scored": int(len(cand)),
         "n_selected_for_docking": int(len(sel)),
+        "konformer_gozetimi": gozetim,
+        "n_3b_konformeri_olan": int(len(uc_boyutlu)),
+        "atlanan_yuksek_skorlu": atlanan_yuksek,
         "selection_cutoff": float(sel["chemprop_pred"].min()),
         "control_prediction": ctrl_pred,
         "control_name": config.kontrol_adi() if ctrl_smiles else None,

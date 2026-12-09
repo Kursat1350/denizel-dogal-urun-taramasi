@@ -216,5 +216,87 @@ ok("N=1 kosumunda defter 1 satir ve durum 'tamam'",
    len(d1) == 1 and d1.iloc[0]["durum"] == "tamam",
    f"{len(d1)} satir, durum={d1.iloc[0]['durum']}")
 
+# ========================================================================
+# 4) ASAMA 3 aday secimi 3B konformeri GOZETMELI
+# ========================================================================
+# OLCULEN KUSUR: secim yalnizca skora bakiyordu ve `bbb_filtered_cmnpd.csv`
+# uzerinden yapiliyordu, 3B'leri tutan SDF uzerinden degil. 200 bilesiklik
+# kosumda secilen 20 adayin 9'unun 3B'si yoktu: kutuphane genelinde 3B
+# eksikligi %5.5 iken ilk 20'de %45, yani 8.2 KAT zenginlesme. Yerlestirme
+# kotasi bos kaliyordu (20 istenip 11 yerlestirilebiliyordu).
+print("\n--- ASAMA 3: aday secimi 3B gozetimi (kusur 4) ---")
+
+import importlib.util as _ilu  # noqa: E402
+
+_spec = _ilu.spec_from_file_location("asama3", SRC / "03_dl_screening.py")
+_a3 = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_a3)
+sec = _a3.konformerli_aday_sec
+
+
+def _cand(skorlar: dict):
+    import pandas as _pd
+    return _pd.DataFrame([{"cmnpd_id": k, "chemprop_pred": v}
+                          for k, v in skorlar.items()])
+
+
+# Hepsinin 3B'si var -> duz skor sirasi
+c = _cand({"A": 9.0, "B": 8.0, "C": 7.0, "D": 6.0})
+s, atl = sec(c, 2, {"A", "B", "C", "D"})
+ok("hepsinin 3B'si varsa en yuksek skorlu ikisi secilir",
+   list(s["cmnpd_id"]) == ["A", "B"] and atl == [],
+   f"secilen={list(s['cmnpd_id'])}")
+
+# En yuksek ikisinin 3B'si YOK -> kota yerlestirilebilirlerden dolar
+s, atl = sec(c, 2, {"C", "D"})
+ok("3B'si olmayan yuksek skorlular kotayi bos BIRAKMAZ",
+   list(s["cmnpd_id"]) == ["C", "D"],
+   f"secilen={list(s['cmnpd_id'])}")
+ok("atlanan yuksek skorlular ADIYLA bildirilir",
+   [a["cmnpd_id"] for a in atl] == ["A", "B"],
+   f"atlanan={[a['cmnpd_id'] for a in atl]}")
+ok("atlananlarin skoru da bildirilir",
+   atl and atl[0]["chemprop_pred"] == 9.0, str(atl[:1]))
+
+# DEGISMEZ: secilenlerin hepsinin 3B'si olmali
+uc = {"B", "D"}
+s, atl = sec(c, 3, uc)
+ok("DEGISMEZ: secilen her adayin 3B konformeri var",
+   set(s["cmnpd_id"]).issubset(uc), f"secilen={list(s['cmnpd_id'])}")
+
+# Havuz istenenden kucuk -> cokme yok, eldeki kadari doner
+s, atl = sec(c, 10, {"A"})
+ok("havuz yetersizse cokmeden eldeki kadari doner",
+   list(s["cmnpd_id"]) == ["A"] and len(atl) == 3,
+   f"secilen={list(s['cmnpd_id'])}, atlanan={len(atl)}")
+
+# Hic 3B yok -> bos secim, hepsi atlanan olarak bildirilir
+s, atl = sec(c, 2, set())
+ok("hic 3B yoksa secim bos ve hepsi atlanan diye bildirilir",
+   len(s) == 0 and len(atl) == 2, f"secilen={len(s)}, atlanan={len(atl)}")
+
+# OLCULEN SENARYO: 20 istenir, skora gore ilk 20'nin 9'unun 3B'si yok
+skor = {f"M{i:03d}": 9.0 - i * 0.01 for i in range(60)}
+c2 = _cand(skor)
+uc_yok = {f"M{i:03d}" for i in (0, 2, 5, 7, 9, 11, 13, 15, 17)}   # ilk 20'den 9
+uc2 = set(skor) - uc_yok
+s, atl = sec(c2, 20, uc2)
+ok("olculen senaryo: 20 istenir, 20 YERLESTIRILEBILIR aday doner",
+   len(s) == 20 and set(s["cmnpd_id"]).issubset(uc2), f"secilen={len(s)}")
+ok("olculen senaryo: 9 yuksek skorlu atlanan bildirilir",
+   len(atl) == 9, f"atlanan={len(atl)}")
+ok("olculen senaryo: secim esigi duser (daha derine inilir)",
+   float(s["chemprop_pred"].min()) < 9.0 - 19 * 0.01,
+   f"esik={float(s['chemprop_pred'].min()):.4f}")
+
+# Kaynak duzeyinde: gozetim main() icinde gercekten kullaniliyor mu
+_kaynak = (SRC / "03_dl_screening.py").read_text(encoding="utf-8")
+ok("main() konformerli_aday_sec cagiriyor",
+   "konformerli_aday_sec(" in _kaynak.split("def main")[-1])
+ok("3B kimlikleri SDF'ten okunuyor",
+   "_sdf_kimlikleri" in _kaynak)
+ok("gozetimi kapatan bayrak var (--konformersiz-de-sec)",
+   "--konformersiz-de-sec" in _kaynak)
+
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(0 if KALAN == 0 else 1)
