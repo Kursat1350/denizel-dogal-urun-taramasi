@@ -65,6 +65,20 @@ models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.
 ## 2. GERÇEKTEN KOŞTURULAN / KOŞTURULMAYAN
 
 ### Koştu (gerçek veri)
+
+> **9 Aralık 2026 akşamı — WSL1/Ubuntu 26.04 üzerinde büyük ilerleme:**
+> * **AŞAMA 2 tam koştu.** Huni: 4206 → 2691 (BBB kural kapısı) → **1983**
+>   (+ ML BBB p≥0.5), geçiş %47.15. BBB modeli B3DB/7742 molekül,
+>   iskelet bölmeli test ROC-AUC **0.9125**, dengeli doğruluk 0.8221,
+>   MCC 0.6428. 3B konformer: **1966 üretildi**, 17 başarısız, **0 zaman
+>   aşımı** (25 dk). Grafikler + eksiksiz özet JSON yazıldı.
+> * **AŞAMA 4 protokol doğrulaması GEÇTİ** (`--redock-only`):
+>   pdb2pqr+propka pH 7.4 ile 2532 hidrojen, meeko ile 3033 atomlu reseptör
+>   PDBQT, AQ4 (erlotinib) redocking → Vina 403 s, 9 poz, en iyi skorlu poz
+>   **−7.31 kcal/mol**, **RMSD 1.480 Å** (eşik 2.0 Å). En iyi skorlu poz
+>   aynı zamanda en düşük RMSD'li poz. Yerleştirme protokolü geçerli.
+> * **Vina Linux binary'si WSL1'de sorunsuz koşuyor** (`AutoDock Vina v1.2.5`).
+>   WSL2'ye ve BIOS sanallaştırmasına **gerek kalmadı** (ayrıntı: 5.1).
 * **AŞAMA 1'in kütüphane yarısı**, 9 Aralık 2026, Windows:
   `python src/01_data_prep.py --hedef egfr --skip-chembl`
   → 4268 kayıt okundu, **4206 molekül** standart kütüphaneye girdi,
@@ -90,10 +104,54 @@ models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.
 * **AŞAMA 1'in ChEMBL yarısı:** `chembl_webresource_client` bu Windows
   yorumlayıcısında kurulu değil. Kod hatası **değil**; gerçek kurulumda
   AŞAMA 0 bu paketi kuruyor.
-* **AŞAMA 4 (docking) ve AŞAMA 5 (GNINA):** Vina ve GNINA yalnızca Linux
-  x86-64 statik binary. Windows'ta hiç koşmaz → Codespaces / WSL2 / Colab.
-* **AŞAMA 2, 3, 6, 7 gerçek veriyle koşmadı.** (7'nin künye/HTML mantığı
+* **AŞAMA 4'ün ASIL yerleştirmesi (200 aday) koşmadı** — yalnızca protokol
+  doğrulaması koştu ve geçti. Sebep: AŞAMA 4, AŞAMA 3'ün ürettiği
+  `interim/dl_selected_candidates.csv` dosyasını ZORUNLU tutuyor
+  (yoksa `FileNotFoundError`), o da ChEMBL'e bağlı.
+  **Süre — GERÇEK KOŞUMDA ÖLÇÜLDÜ (10 Aralık 2026, i7-5500U / 4 çekirdek, WSL1).**
+  AŞAMA 4, 20 aday seçilmiş bir koşumda: **12 ligand 17.5 dakika**, yani
+  **duvar saatiyle ligand başına ~87.5 s** (ligand başına Vina süresi ort.
+  333 s, 4'ü paralel). 200 aday için bu **~4.9 saat** eder.
+
+  **İKİ KEZ YANLIŞ TAHMİN ETTİM — ikisini de buraya yazıyorum:**
+  1. İlk tahmin "3 saat civarı (ölçülmedi)" — varsayımdı.
+  2. Sonra sentetik bir ölçüm yaptım (4 ligand, exh 16, --cpu 1) ve
+     "ligand başına 14.3 s, 200 ligand 48 dk" dedim. **Bu da yanlıştı:**
+     ölçüm için dosyanın ilk 4 molekülünü aldım, onlar da BBB skoruna göre
+     sıralı olduğu için küçük moleküllerdi (MW 166-288). Gerçek adaylar ise
+     ML'in seçtiği BÜYÜK ve ESNEK moleküller; aralarındaki fark **6 kat**.
+  **Ders: yerleştirme süresini ölçeceksen ligandları gerçek aday kümesinden
+  al, kütüphanenin başından alma.** Küçük moleküllerle yapılan ölçüm
+  yerleştirme maliyetini sistematik olarak olduğundan az gösterir.
+
+  **Ayrıca:** AŞAMA 4 her koşumda redocking doğrulamasını BAŞTAN yapıyor
+  (exhaustiveness 32, tek ligand, ~403 s ≈ 7 dk). Yalnızca aday
+  yerleştirmesi isteniyorsa `--skip-redock` var ama o zaman protokol
+  "doğrulanmamış" sayılır ve JSON'a öyle yazılır.
+* **AŞAMA 5 (GNINA):** GPU yok, koşmayacak. PLIP etkileşim analizi CPU'da
+  koşabilir ama `plip` paketi henüz kurulmadı.
+* **AŞAMA 3, 6, 7 gerçek veriyle koşmadı.** 3 → ChEMBL kesintisi;
+  6 ve 7 → 4'ün sonuç tablosunu bekliyor. (7'nin künye/HTML mantığı
   141 denetimle sınanıyor ama gerçek sonuç tablosuyla üretilmedi.)
+
+### 2.1 GİRDİ KÜTÜPHANESİ — BUNU BİLMEDEN KOŞMA
+CMNPD verisi iki ayrı dışa aktarımla geldi:
+`CMNPD-export.sdf` (2583 kayıt) + `CMNPD-export (1).sdf` (1686 kayıt) = **4269**.
+**Kod `input/` içinden yalnızca TEK dosya okur** (`common.py`, `return pool[0]`:
+en büyük, dışlanmamış, adında 'cmnpd' geçen dosya). İkisi birlikte
+bırakılırsa **1686 bileşik sessizce taramaya girmez** (seçilen dosya ekrana
+basılır ama gözden kaçar).
+
+**Yapılan çözüm (9 Aralık 2026):** iki SDF birleştirildi →
+`input/CMNPD-birlesik-4269.sdf` (4269 kayıt; birleşik dosyanın baytı iki
+dosyanın toplamına **birebir eşit**, kayıp yok). Orijinaller
+`input/ham/` altına taşındı — `glob` özyinelemeli olmadığı için oradakiler
+aday sayılmaz, yani `input/` kökünde tek aday kalır.
+Sonuç DEVAM.md'nin eski sayılarıyla birebir örtüştü: 4268 okundu
+(1 kayıt RDKit ile okunamadı) → **4206 molekül** → 1277 Murcko iskeleti.
+
+> Yeni bir ortamda (Codespaces/Colab) `input/`'a **birleşik dosyayı** koy,
+> iki parçayı değil. Yoksa tarama kütüphanenin %60'ıyla koşar.
 * **`yerel_kur.sh`: sözdizimi artık DENETLENDİ, davranışı değil.**
   9 Aralık 2026, Git kurulumuyla gelen Git Bash ile: `bash -n yerel_kur.sh`
   → **sözdizimi temiz**. Ama `-n` yalnızca ayrıştırma yapar: betiğin
@@ -104,6 +162,206 @@ models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.
   Space — hiçbiri kurulmadı.
 
 ---
+
+### 2.2 İLK TAM UÇTAN UCA KOŞUM (10 Aralık 2026) — 1→7 hepsi RC=0
+
+Projede ilk kez AŞAMA 1'den 7'ye kadar zincirin tamamı koştu. Ölçek:
+`--max-cmnpd 200`. Hepsi WSL1/Ubuntu içinde, `GBM_ROOT` ayarlı.
+
+**Huni (gerçek sayılar):**
+
+| adım | sayı |
+|---|---|
+| CMNPD standart | 200 (0 başarısız, 137 iskelet) |
+| ChEMBL eğitim seti | 28371 ham → **9877 molekül**, 3615 iskelet |
+| BBB/ADMET geçen | 200 (**kapı fiilen elemedi — aşağıya bak**) |
+| 3B konformer üretilen | 189 (11 üretilemedi; bunların 3'ü zaman aşımı) |
+| ML ile seçilen aday | 20 (eşik 7.341, 15 iskelet) |
+| yerleştirmeye giren | 12 (= 11 aday + kontrol) |
+| yerleştirme tamamlanan | 8 |
+| **nihai öncü aday** | **7** |
+
+**Model ve doğrulama:** `rf_morgan_fallback` (D-MPNN DEĞİL, çıktıda öyle
+etiketli). İskelet bölmeli test n=989: **R² 0.614**, RMSE 0.892,
+Pearson 0.788, Spearman 0.797. Erlotinib kontrol tahmini pActivity 7.322
+(gerçeği ~8.5-9, yani model muhafazakâr). Redocking RMSD **1.48 Å**.
+
+**Yerleştirme sonucu:** en iyi afinite **-8.559 kcal/mol** (CMNPD8065),
+medyan -7.06, Erlotinib kontrol -7.42, **kontrolden iyi skorlayan 2/7**.
+PLIP: AQ4 kristal referansına en benzer profil **CMNPD1906** (Jaccard
+0.667, kilit rezidü 8/11); MET769 H-bağı kuran 3 ligand, THR830 kuran 0.
+Çıktılar: `egfr/results/top10_lead_candidates.csv`, `egfr/site/index.html`.
+
+#### KUSUR A — ML BBB modeli ortamlar arası yüklenemiyor (ÇÖZÜLMEDİ)
+
+```
+[UYARI] ML BBB modeli kullanilamadi: __cinit__() takes exactly 4 positional arguments (3 given)
+```
+
+`egfr/models/bbb_rf.joblib` (44 MB) **Windows'ta sklearn 1.9.1** ile
+eğitildi; WSL'de **sklearn 1.10.0** onu açamıyor. Sonuç: `ml_bbb_used=False`,
+`bbb_prob` sütunu baştan sona NaN, birleşik skor yalnızca CNS-MPO4 oldu.
+Boru hattı bunu gizlemedi (uyardı, JSON'a yazdı) ama kapı zayıfladı.
+**Yapısal ders: Windows koşumlarının önbelleğe aldığı model dosyaları WSL
+koşumlarında kullanılamaz.** Vina zaten Linux gerektirdiği için
+**her şey tek ortamda (WSL) koşmalı**. Düzeltme: WSL içinde
+`--retrain-bbb` ile modeli yeniden eğit (B3DB verisi önbellekte,
+indirme gerekmez; model kartı: ROC-AUC 0.9125, n=7742, iskelet bölmeli).
+
+#### KUSUR B — küçük ölçekte ADMET kapısı kendini iptal ediyor
+
+`config.BBB_MIN_KEEP = 300`. 200 bileşiklik koşumda huni şöyle oldu:
+`girdi 200 → BBB kural kapısı 139 → + tamamlama (min 300) → 200`.
+Yani kural 61 molekülü eledi, "en az 300'e tamamla" kuralı hepsini geri
+aldı ve **geçiş oranı %100 oldu**. Nihai 7 öncü adaydan **2'si
+`pass_mode = "tamamlama"`**, yani kuralın elediği moleküller.
+Kapının gerçekten elemesi için partinin ≥300 molekül geçirmesi, yani
+(ölçülen ~%47 geçiş oranıyla) **parti başına ~640-700 bileşik** gerekir.
+Küçük parti istiyorsan `BBB_MIN_KEEP`'i de birlikte küçültmek şart,
+yoksa eleme basamağı bedava ve etkisiz bir süsten ibaret kalır.
+
+#### KUSUR C — kayıp sistematik, en iyi adaylarda yoğunlaşıyor
+
+20 ML adayından **9'unun 3B konformeri yoktu**, 4'ü de Vina'nın 600 s
+sınırını aştı. Kritik nokta oran: tüm kütüphanede 3B konformeri olmayan
+molekül **%5.5 (11/200)**, ama ML'in seçtiği ilk 20'de **%45 (9/20)** —
+**8.2 kat zenginleşme**. (Ara hesapta 14/200 demiştim; yanlıştı — 3 zaman
+aşımı, 11 başarısızlığın İÇİNDE: 189 üretilen + 11 üretilemeyen = 200.
+Ligand defteri bu aritmetiği her koşumda zorunlu kılıyor.)
+
+Seçilen 20 adayın tam dökümü (ligand defterinden):
+7 tamam + 6 konformer üretilemedi + 3 konformer zaman aşımı +
+4 yerleştirme zaman aşımı = 20. Sebep: ML büyük/esnek denizel molekülleri
+yüksek skorluyor; ETKDGv3 tam o moleküllerde konformer üretemiyor,
+Vina tam onlarda zaman aşımına düşüyor. Yani boru hattı en umut verici
+molekülleri sistematik olarak kaybediyor.
+Hafifletme: `--embed-timeout` ve `--vina-timeout 1200` yükselt,
+ve/veya kaybı telafi etmek için daha fazla aday seç.
+
+### 2.3 ARACIN AMACI — BUNU BİLMEDEN TASARIM KARARI VERME (10 Aralık 2026)
+
+Kullanıcının düzelttiği çerçeve, önceki oturumların kaçırdığı en önemli şey:
+
+> Bu bir TARAMA KAMPANYASI değil, **başkalarının kullanacağı bir araç**.
+> Beyin tümörüne yol açan reseptörlerin inhibisyonunu çalışan araştırmacı,
+> kendi ligandlarını tek bir siteden, her aracı ayrı ayrı öğrenmek zorunda
+> kalmadan, bir boru hattı halinde kontrol edebilsin diye var.
+> Kullanıcının elinde **1, 2, 5, 200 ya da 700** ligand olabilir;
+> derdimiz hepsinde DÜZGÜN çalışması.
+> Üst sınır **bilimsel bir ölçek tercihi değil**, bizim işlem gücümüzün
+> sınırı. Kullanıcıların çoğu küçük sayılarla çalışacak.
+
+Bundan çıkan ve kodu bağlayan sonuçlar:
+
+1. **"Elenmek" diye bir sonuç yoktur.** Kullanıcının kendi molekülü BBB
+   kuralına uymuyorsa bu bir SONUÇTUR; moleküülün rapordan kaybolma
+   sebebi değildir. Kapı süzmez, **etiketler**.
+2. **Göreli skor küçük girdide anlamsızdır.** `consensus_z` N=1'de bütün
+   z-skorlarını 0.0 yapar (`common.zscore` 2'den az değerde 0 döndürür,
+   çökmez) ve kullanıcı "konsensüs 0.000" görür — bu "ortalama" gibi
+   okunur, oysa anlamı "hesaplanamaz". Birincil çıktı MUTLAK olmalı:
+   kcal/mol ve pozitif kontrolle kıyas.
+3. **Mutlak çapa her N'de vardır.** `02_bbb_admet.py` pozitif kontrolü
+   (EGFR'de Erlotinib, yoksa PDB'nin ko-kristal ligandı) adaylarla AYNI
+   kod yolundan geçirir, aday havuzuna katmaz ve kontrolü UYDURMAZ.
+   Bu, N=1'de bile geçerli tek kıyas noktası.
+4. **Küçük girdi sınandı:** AŞAMA 1, N=1 ve N=5'te temiz koşuyor
+   (0 başarısız). Girdi seçicisi kullanıcının kendi dosya adını buluyor
+   (`benim_ligandlarim.sdf` ile ölçüldü); adında "CMNPD" geçmesi şart değil.
+
+### 2.4 BU OTURUMDA KAPATILAN KUSURLAR (10 Aralık 2026)
+
+**1) ML BBB modeli ortamlar arası yüklenemiyordu — KAPANDI.**
+Windows'ta sklearn 1.9.1 ile eğitilen model WSL'de sklearn 1.10.0 ile
+açılamıyordu (`__cinit__() takes exactly 4 positional arguments`).
+WSL içinde `--retrain-bbb` ile yeniden eğitildi. Doğrulama:
+`ml_bbb_used: True`, BBB olasılığı hesaplanan molekül 201 (önce 0),
+model kartı ROC-AUC 0.9125, n=7742, iskelet bölmeli.
+**Kural: her şey tek ortamda (WSL) koşmalı; Windows'un önbelleğe aldığı
+model dosyaları WSL'de kullanılamaz.**
+
+**2) BAYAT ESER kusuru — KAPANDI.**
+`cmnpd_standartlastirilamayan.csv` yalnızca `if n_fail:` iken yazılıyordu.
+Başarısız kaydı olmayan koşum dosyayı yazmıyor, öncekinin dosyasını diskte
+bırakıyordu: 200'lük koşumdan sonra dosyada 4206'lık koşumun 62 kaydı
+duruyordu (örtüşme sıfır, zaman damgası 3 saat eski). Artık her koşumda
+yazılıyor; boşsa başlık satırı kalır. Ayrıca ligand defteri, dosyayı
+AŞAMA 1 özetinin hunisiyle çapraz denetler ve tutarsızsa YOK SAYIP uyarır.
+**Kural: diskte duran bir eser DAİMA onu yazan koşumu anlatır.**
+
+**3) SESSİZ KAYIP — KAPANDI (asıl kusur).**
+Ölçülen hali: 20 aday seçildi, 13'ü yolda düştü ve bu 13 kimliğin
+**hiçbiri üretilen sitede geçmiyordu (sıfır kez)**. Kullanıcı 20 ligand
+verip 7 sonuç görüyor, diğerlerine ne olduğunu hiçbir yerden
+öğrenemiyordu. Konsol günlüğü ve JSON'lar dürüsttü; ürün olan YÜZ sessizdi.
+
+Çözüm: **`src/ligand_defteri.py`** — aşamaları değiştirmeden, onların
+ürettiği eserler arasındaki KÜME FARKINDAN her ligandın akıbetini çıkarır.
+
+    DEĞİŞMEZ:  girdideki her ligand == defterde tam olarak bir satır
+
+Çıktı `results/tum_ligandlar_durum.csv`; AŞAMA 7 bunu "Her ligandın
+akıbeti" bölümünde gösterir (sebep özeti + açılır tam liste + mutlak kıyas).
+Doğrulama: düşen ligandlar sitede 0 kez → **1 kez**; site 19.3 → 42.1 kB.
+
+Durum sözlüğü: `tamam`, `standartlastirilamadi`, `elemeden_gecmedi`,
+`3b_konformer_uretilemedi`, `3b_konformer_zaman_asimi`,
+`ml_siralamasinda_secilmedi`, `yerlestirme_zaman_asimi`,
+`yerlestirme_hatasi`, `yerlestirildi_raporda_yok`. Her birinin Türkçe
+açıklaması ve durduğu aşama defterde yazılı.
+
+**Öncelik sırası neden böyle:** AŞAMA 2 yalnızca kapıdan geçenler için 3B
+üretir; ayrıca AŞAMA 3 adayları SDF'den DEĞİL `bbb_filtered_cmnpd.csv`'den
+seçer, bu yüzden **3B konformeri olmayan bir molekülü aday seçebilir** ve
+AŞAMA 4 onu yerleştiremez. Bu koşumdaki 9 kaybın mekanizması tam olarak
+budur. (Açık iş: AŞAMA 3 aday seçerken 3B varlığını gözetmeli.)
+
+**4) ÜST SINIR VE KUYRUK — EKLENDİ.**
+`config.MAX_LIGAND_PER_KOSUM = 200`. Sınırı aşan dosya REDDEDİLMEZ:
+ilk parti işlenir, kalanı kuyruğa yazılır, kullanıcıya düz dille söylenir
+ve kuyruğa kendiliğinden DOKUNULMAZ. `--parti K` ile sıradaki parti elle
+koşar. Ölçülen davranış (450 kayıtlı dosya, sınır 200):
+`--parti 1` → 200 işler + "250 ligand kuyrukta bekliyor" + sıradaki komut;
+`--parti 3` → son 50; `--parti 9` → "Geçerli parti aralığı: 1..3".
+
+**5) Kendi kodumda çıkan kusur (kayda geçsin).** Defterin ilk sürümü SDF
+etiket satırını düz eşitlikle arıyordu; RDKit'in gerçek biçimi
+`">  <cmnpd_id>  (1) "` olduğu için 189 molekülün 188'i görünmez oldu ve
+defter 185 molekülü yanlışlıkla "3B yok" saydı. Düzenli ifadeyle
+düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
+
+**Yeni test süiti:** `tests/test_defter.py` — 20 denetim, hepsi geçiyor.
+Üç kusuru da sabitler (bayat eser, SDF etiket biçimi, değişmez) ve N=1
+koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
+
+**Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
+`517 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+(önce 497'ydi; +20 yeni denetim.)
+
+İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
+`hepsini_kostur.py`'nin `RE_SAYAC` deseni iki nokta bekliyor
+(`GECEN: 20   KALAN: 0`). Süit GEÇTİ görünüyor ama 20 denetim TOPLAMA
+GİRMİYORDU. **Yeni süit eklerken bu biçime uy**, yoksa denetimlerin
+sessizce sayılmaz.
+
+### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
+
+1. **AŞAMA 3, 3B varlığını gözetmeli.** Şu an konformeri olmayan molekülü
+   aday seçiyor; ölçülen kayıp bu yüzden ML'in en beğendiği adaylarda
+   **8.2 kat** zenginleşiyor. Seçimi 3B'si olanlarla sınırlamak ya da
+   kaybı telafi edecek kadar fazla aday seçmek gerek.
+2. **`BBB_MIN_KEEP = 300` oranlı olmalı.** Ölçülen: 200 → kural 139 →
+   ML BBB 105 → tamamlama 200. Yeni eğitilen modelin işi tamamen çöpe
+   gidiyor. Küçük girdide "hepsini işle" DOĞRU davranış, ama o zaman
+   kapı sonucu yalnızca ETİKET olarak kullanılmalı (site artık böyle
+   gösteriyor); sabitin kendisi girdi boyutuna göre ölçeklenmeli.
+3. **Yerleştirmede "hepsini yerleştir" eşiği.** `TOP_N_MIN = 20` yüzünden
+   50 ligand getiren kullanıcının yalnızca 20'si yerleştiriliyor. Kendi
+   ligandını kontrol eden için bu yanlış; ölçülen 87.5 s/ligand ile
+   ~50 ligand ≈ 73 dakika, yani küçük girdide hepsini yerleştirmek
+   mümkün.
+4. **`consensus_z` küçük N'de "hesaplanamaz" yazmalı** (şu an 0.000
+   gösteriyor).
 
 ## 3. AÇIK ENGELLER
 
@@ -143,6 +401,47 @@ models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.
   GitHub deposuna bakıyor, `main` izleniyor. Kimlik Windows Credential
   Manager'da saklandı → sonraki push'larda tarayıcı açılmaz.
 
+### 3.1c SATIR SONU TUZAĞI — DOSYA YAZARKEN BUNA DİKKAT
+
+Depo **karışık satır sonu** kullanıyor ve `core.autocrlf=false` olduğu için
+git ne yazılmışsa onu saklıyor. Ölçülen hali (10 Aralık 2026):
+
+| dosya | satır sonu |
+|---|---|
+| `src/config.py` | **CRLF** |
+| `src/07_yayinla.py`, `src/01_data_prep.py`, `DEVAM.md`, `tests/*` | **LF** |
+
+Python'un `pathlib.Path.write_text()` çağrısı Windows'ta satır sonlarını
+sessizce CRLF'e çevirir. Bu yüzden LF olan bir dosyayı `write_text` ile
+kaydedince **dosyanın her satırı değişmiş** görünür. Bu oturumda tam olarak
+bu oldu: ilk commit 2840 ekleme / 1697 silme gösteriyordu; düzeltildikten
+sonra gerçek boyut **1163 ekleme / 20 silme** çıktı. Diff okunamaz hale
+geliyor ve gerçekte ne değiştiği gizleniyor. Ters yönü de aynı derecede
+kötü: toptan LF'e çevirmek `config.py`'yi bozdu (17 satırlık değişiklik
+1289 satır gibi göründü).
+
+**Kural: dosyayı yazmadan önce mevcut satır sonunu ÖLÇ, sonra aynısıyla yaz.**
+
+    CR, LF = 13, 10
+    b = p.read_bytes()
+    crlf_mi = b.count(bytes([CR, LF])) > 0        # dosya hangi bicimde?
+    # ... degisiklikleri yap ...
+    yeni = metin.encode("utf-8")
+    if crlf_mi:
+        yeni = yeni.replace(bytes([CR, LF]), bytes([LF])) \
+                   .replace(bytes([LF]), bytes([CR, LF]))
+    p.write_bytes(yeni)                            # IKILI kip: ceviri yok
+
+Sayımı **Python ile** yap (`b.count(bytes([13, 10]))`); Git Bash'te
+`grep` ile CR aramak bu oturumda güvenilmez sonuç verdi (dosya saf LF
+olduğu halde eski sayıyı bildirdi).
+
+Aynı tuzağın ikinci yüzü: bir belgeye ters bölülü kaçış dizilerini
+(`CR`/`LF` gösterimlerini) kabuk üzerinden yazmaya çalışmak, kaçış
+katmanları çöktüğü için metnin içine GERÇEK satır sonu koyabilir. Böyle
+bir metni yazacaksan önce birebir (`<<'EOF'`) bir dosyaya yaz, sonra
+oradan oku.
+
 ### 3.2 Push edilen dosyalar — TAMAM
 Tek commit (`560dc58`) ile 46 dosya gitti: `.gitignore` + 8 kök belge +
 `src/` (12) + `app/` (5) + `tests/` (14) + `notebooks/` (2) + başlatıcılar.
@@ -161,16 +460,23 @@ __pycache__/ .venv/ tests/_son_kosu/ *.zip
 
 1. ~~**GitHub deposuna erişimi ver ve 45 dosyayı push et.**~~ **BİTTİ**
    (9 Aralık 2026, commit `560dc58`, 46 dosya, doğrulandı — bkz. 3.1)
-2. **Codespaces'te tam koşum.** Öğrenci paketi onaylandığında Codespaces
-   saatleri geliyor; bu, senin bilgisayarına WSL2 kurma ihtiyacını tamamen
-   ortadan kaldırıyor — Codespaces zaten Ubuntu.
+2. **Tam koşum — artık YEREL WSL1'de yapılabiliyor.** Codespaces ve öğrenci
+   paketi beklemeye gerek yok: Ubuntu 26.04 + Vina 1.2.5 bu makinede koşuyor
+   ve protokol doğrulaması geçti (bkz. 5.1).
    ```bash
-   bash yerel_kur.sh --smoke     # once duman testi (az molekul, hizli)
-   bash yerel_kur.sh             # tam kosum
+   export PATH="$HOME/venv/bin:$PATH"
+   export GBM_ROOT=/mnt/c/Users/Arat/Documents/denizel-tarama
+   cd "$GBM_ROOT"
+   python src/01_data_prep.py --hedef egfr      # ChEMBL ayaktayken
+   python src/03_dl_screening.py --hedef egfr   # chemprop yok -> rf_morgan_fallback
+   python src/04_docking.py --hedef egfr        # ~3 saat (200 aday, 4 is)
+   python src/06_consensus_ranking.py --hedef egfr
+   python src/07_yayinla.py --hedef egfr
    ```
-   `input/` içine iki CMNPD dosyasını koymak gerekiyor (depoya girmedikleri
-   için Codespaces'e elle yükleyeceksin).
-   GPU olmadığı için AŞAMA 5 (GNINA) atlanır; Vina ile tam sonuç çıkar.
+   AŞAMA 1-2'nin çıktıları `egfr/` içinde hazır; yeniden hesaplanmasına
+   gerek yok. GPU olmadığı için AŞAMA 5 (GNINA) atlanır.
+   **Tek engel: ChEMBL kesintisi** — AŞAMA 3 oradan eğitim verisi çekiyor.
+   9 Aralık 2026 gecesi API kararsızdı (bazı uçlar 200, bazıları 500/timeout).
 3. **Sonuç sitesini yayına al.** `<hedef>/site/` → GitHub Pages. Ziyaretçi
    linke girer, hiçbir şey indirmez, hesap açmaz. Depoyu public'e çevirmek
    ya da öğrenci paketinin Pro'su ile private Pages kullanmak gerekiyor.
@@ -205,7 +511,42 @@ __pycache__/ .venv/ tests/_son_kosu/ *.zip
     koşmuyor (Vina binary'si yok). Kod `requests` kullanmıyor; ChEMBL kimlik
     doğrulaması stdlib `urllib` ile yapılıyor.
 * **Kabuk:** Windows PowerShell 5.1. `&&` ve `||` yok (`;` + `if ($?)`
-  kullan). `bash` yok.
+  kullan). `bash` artık VAR (Git Bash, bkz. 3.1b).
+
+### 5.1 WSL / Ubuntu — ASIL KOŞUM ORTAMI (9 Aralık 2026)
+* **Ubuntu 26.04.1 LTS**, ama **WSL sürüm 1** olarak koşuyor
+  (çekirdek `4.4.0-19041-Microsoft`). Sebep: `wsl --status` → *"The WSL 2
+  kernel file is not found"* ve `VirtualizationFirmwareEnabled: False`
+  (BIOS'ta VT-x açılmamış).
+* **WSL2'ye GEREK YOK.** WSL1'de `fork` var (Windows'ta olmayan ve kodun
+  takıldığı şey) ve Vina'nın Linux binary'si sorunsuz koşuyor. WSL1 ayrıca
+  `/mnt/c` erişiminde WSL2'den hızlı — proje zaten C:'de. BIOS'la uğraşmaya
+  gerek kalmadı.
+* **Python ortamı:** `~/venv` (Python 3.14.4). `sudo` şifre istediği ve
+  `ensurepip` bulunmadığı için şifresiz kuruldu:
+  `python3 -m venv --without-pip ~/venv` + `get-pip.py`.
+  Kurulu: rdkit 2026.9.3, pandas, numpy, scipy, scikit-learn, matplotlib,
+  tqdm, joblib, chembl_webresource_client, meeko 0.8.0, gemmi 0.7.5,
+  pdb2pqr 3.8.0, propka 3.5.1, openbabel-wheel 3.1.1.23.
+  Kurulu DEĞİL: chemprop/torch (gerekmiyor — AŞAMA 3'ün
+  `rf_morgan_fallback` yedeği var), plip, prolif, MDAnalysis.
+* **Vina:** `<proje kökü>/bin/vina` (1.2.5 linux_x86_64, 4.09 MB).
+  `.gitignore` `bin/` dışlıyor, depoya girmiyor.
+* **KOŞUM KOMUTU — iki şey zorunlu:**
+  ```bash
+  export PATH="$HOME/venv/bin:$PATH"     # yoksa pdb2pqr/meeko/obabel BULUNAMAZ
+  export GBM_ROOT=/mnt/c/Users/Arat/Documents/denizel-tarama
+  ```
+  `PATH` verilmezse kod pdb2pqr'yi ve meeko betiklerini sessizce atlayıp
+  `obabel` yedeğine düşer ve `FileNotFoundError: 'obabel' bulunamadi` verir.
+* **TUZAK — WSL'i kabuktan çağırırken:** `wsl.exe -d Ubuntu -- bash -lc '...'`
+  biçiminde çağrılarda dış kabuk, **tek tırnak içinde bile** `$HOME`, `$PATH`,
+  `$p` gibi değişkenleri Windows tarafındaki değerleriyle değiştiriyor
+  (Windows PATH'indeki `(x86)` yüzünden sözdizimi hatası alınır) ve döngü
+  değişkenleri boş gelir. **Çözüm:** komutları bir `.sh` dosyasına yaz
+  (`<<'EOF'` ile, tırnaklı sınırlayıcı) ve `wsl.exe -d Ubuntu -- bash <yol>`
+  ile koştur. Ayrıca Git Bash `/mnt/c/...` yollarını bozar
+  (`C:/Program Files/Git/mnt/c/...`) — WSL çağrılarını **PowerShell**'den yap.
 * **Testler:** `python tests/hepsini_kostur.py` (tam) veya `--hizli`.
   Her süitin tam çıktısı `tests/_son_kosu/<süit>.log` dosyasına yazılır.
 * **Hedef kökü:** `GBM_ROOT` ortam değişkeni proje kökünü belirler;

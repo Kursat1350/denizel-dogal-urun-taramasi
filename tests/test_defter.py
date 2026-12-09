@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""LIGAND DEFTERI — 'hicbir ligand sessizce dusmez' degismezinin testi.
+
+Bu suite uc GERCEK kusuru sabitler:
+
+1) BAYAT ESER. 01_data_prep.py, standartlastirilamayan kayitlar dosyasini
+   ESKIDEN yalnizca `if n_fail:` oldugunda yaziyordu. Hic basarisiz kaydi
+   olmayan bir kosum dosyayi yazmiyor, ONCEKI kosumun dosyasini diskte
+   birakiyordu: olculen hali, 200 bilesiklik kosumdan sonra dosyada
+   4206'lik kosumun 62 kaydi duruyordu (ortusme sifir).
+
+2) SDF ETIKET AYRISTIRMA. Defterin ilk surumu etiket satirini duz esitlikle
+   ariyordu. RDKit'in yazdigi gercek bicim ">  <cmnpd_id>  (1) " oldugu icin
+   189 molekulun 188'i gorunmez oldu ve defter 185 molekulu yanlislikla
+   "3B konformeri yok" saydi. Oranlar bu yuzden 8.2 kat yanlis cikmisti.
+
+3) DEGISMEZ. Girdideki her ligand defterde tam olarak bir satir almali.
+   Kullanici 20 ligand verip 7 sonuc gordugunde kalan 13'un ne oldugunu
+   OGRENEBILMELI; bu, kodun degil verinin garantisi olmali.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:  # noqa: BLE001
+    pass
+
+SRC = Path(sys.argv[1]).resolve()
+GECICI = Path(sys.argv[2]).resolve()
+GECEN, KALAN = 0, 0
+
+
+def ok(etiket: str, kosul: bool, ayrinti: str = "") -> None:
+    global GECEN, KALAN
+    if kosul:
+        GECEN += 1
+        print(f"  [OK ] {etiket}" + (f"  — {ayrinti}" if ayrinti else ""))
+    else:
+        KALAN += 1
+        print(f"  [YOK] {etiket}" + (f"  — {ayrinti}" if ayrinti else ""))
+
+
+# --- Ortami kur: config'i GECICI kok uzerine oturt -----------------------
+GECICI.mkdir(parents=True, exist_ok=True)
+os.environ["GBM_ROOT"] = str(GECICI)
+sys.path.insert(0, str(SRC))
+import config  # noqa: E402
+import ligand_defteri as LD  # noqa: E402
+
+config.hedef_sec("egfr")
+for d in (config.INTERIM_DIR, config.RESULTS_DIR, config.LOG_DIR):
+    d.mkdir(parents=True, exist_ok=True)
+
+
+# ========================================================================
+# 1) SDF etiket ayristirma — GERCEK RDKit bicimi
+# ========================================================================
+print("\n--- SDF etiket ayristirma (kusur 2) ---")
+
+sdf_yol = config.INTERIM_DIR / "etiket_denemesi.sdf"
+sdf_yol.write_text(
+    "CMNPD804\n     RDKit          3D\n\n"
+    "  0  0  0  0  0  0  0  0  0  0999 V2000\n"
+    "M  END\n"
+    ">  <cmnpd_id>  (1) \n"
+    "CMNPD804\n\n"
+    "$$$$\n"
+    "CMNPD999\n     RDKit          3D\n\n"
+    "  0  0  0  0  0  0  0  0  0  0999 V2000\n"
+    "M  END\n"
+    ">  <cmnpd_id>  (2) \n"
+    "CMNPD999\n\n"
+    "$$$$\n", encoding="utf-8")
+bulunan = LD._sdf_kimlikleri(sdf_yol)
+ok("RDKit'in '>  <cmnpd_id>  (1) ' bicimi okunuyor",
+   bulunan == {"CMNPD804", "CMNPD999"}, f"bulunan={sorted(bulunan)}")
+
+# Etiketi olmayan SDF: baslik satirina dusmeli
+sdf2 = config.INTERIM_DIR / "etiketsiz.sdf"
+sdf2.write_text("LIGAND_A\n     RDKit          3D\n\nM  END\n$$$$\n",
+                encoding="utf-8")
+ok("etiket yoksa SDF baslik satiri kullaniliyor",
+   LD._sdf_kimlikleri(sdf2) == {"LIGAND_A"})
+
+ok("olmayan SDF bos kume dondurur",
+   LD._sdf_kimlikleri(config.INTERIM_DIR / "yok.sdf") == set())
+
+
+# ========================================================================
+# 2) Bayat eser koruması
+# ========================================================================
+print("\n--- Bayat eser korumasi (kusur 1) ---")
+
+(config.LOG_DIR / "01_data_prep_summary.json").write_text(json.dumps({
+    "cmnpd": {"funnel": [{"step": "okunan kayit", "n": 3},
+                         {"step": "SMILES dolu", "n": 3},
+                         {"step": "standartlastirma gecti", "n": 3}]}
+}), encoding="utf-8")
+
+# Kosum 0 basarisiz bildirdi ama dosyada 2 kayit var -> BAYAT
+(config.INTERIM_DIR / "cmnpd_standartlastirilamayan.csv").write_text(
+    "source_id,source_name,raw_smiles\nESKI1,eski,CC\nESKI2,eski,CCC\n",
+    encoding="utf-8")
+uyari = LD._bayat_mi()
+ok("tutarsiz basarisiz dosyasi BAYAT olarak isaretlenir",
+   uyari is not None and "ait degil" in uyari, (uyari or "")[:60])
+
+# Tutarli hale getir -> bayat olmamali
+(config.INTERIM_DIR / "cmnpd_standartlastirilamayan.csv").write_text(
+    "source_id,source_name,raw_smiles\n", encoding="utf-8")
+ok("tutarli (bos) basarisiz dosyasi bayat sayilmaz", LD._bayat_mi() is None)
+
+# Kaynak duzeyinde: yazim artik `if n_fail:` korumasi ALTINDA olmamali
+kaynak = (SRC / "01_data_prep.py").read_text(encoding="utf-8")
+i = kaynak.index('cmnpd_standartlastirilamayan.csv')
+onceki = kaynak[max(0, i - 400):i]
+ok("01_data_prep.py bu dosyayi her kosumda yaziyor",
+   "if n_fail:" not in onceki.split("atilan =")[-1],
+   "yazim kosulsuz")
+
+
+# ========================================================================
+# 3) DEGISMEZ: girdi == defter satiri, ve durum onceligi
+# ========================================================================
+print("\n--- Degismez ve durum onceligi (kusur 3) ---")
+
+# 6 ligandli yapay bir kosum kur:
+#   L1 nihai raporda            -> tamam
+#   L2 yerlestirildi, rapor yok -> yerlestirildi_raporda_yok
+#   L3 vina zaman asimi         -> yerlestirme_zaman_asimi
+#   L4 kapidan gecmedi          -> elemeden_gecmedi
+#   L5 3B uretilemedi           -> 3b_konformer_uretilemedi
+#   L6 secilmedi                -> ml_siralamasinda_secilmedi
+def yaz(ad: str, basliklar: str, satirlar: list[str], dizin=None) -> None:
+    (dizin or config.INTERIM_DIR).joinpath(ad).write_text(
+        basliklar + "\n" + "\n".join(satirlar) + ("\n" if satirlar else ""),
+        encoding="utf-8")
+
+
+hepsi = [f"L{i}" for i in range(1, 7)]
+yaz("cmnpd_standardized.csv", "cmnpd_id,source_name,smiles",
+    [f"{x},ad_{x},CC" for x in hepsi])
+yaz("bbb_filtered_cmnpd.csv", "cmnpd_id,source_name,smiles",
+    [f"{x},ad_{x},CC" for x in hepsi if x != "L4"])          # L4 elendi
+(config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").write_text(
+    "".join(f"{x}\n     RDKit          3D\n\nM  END\n"
+            f">  <cmnpd_id>  (1) \n{x}\n\n$$$$\n"
+            for x in hepsi if x not in ("L4", "L5")), encoding="utf-8")
+yaz("dl_selected_candidates.csv", "cmnpd_id,source_name,smiles",
+    [f"{x},ad_{x},CC" for x in ("L1", "L2", "L3")])          # L6 secilmedi
+yaz("docking_results.csv",
+    "ligand_id,smiles,vina_affinity,status,error,seconds",
+    ["L1,CC,-8.1,ok,,120", "L2,CC,-6.0,ok,,130",
+     "L3,CC,,timeout,sure asildi,600"], dizin=config.RESULTS_DIR)
+yaz("top10_lead_candidates.csv", "ligand_id,smiles,vina_affinity",
+    ["L1,CC,-8.1"], dizin=config.RESULTS_DIR)
+(config.LOG_DIR / "04_docking_summary.json").write_text(
+    json.dumps({"docking_cost": {"timeout_ids": ["L3"]}}), encoding="utf-8")
+(config.LOG_DIR / "02_bbb_admet_summary.json").write_text(
+    json.dumps({"embed": {"timeout_ids": []}}), encoding="utf-8")
+
+defter, ozet = LD.defter_olustur()
+durum = dict(zip(defter["ligand_id"].astype(str), defter["durum"]))
+
+ok("defter satiri == girdi ligandi", len(defter) == 6, f"{len(defter)} satir")
+ok("L1 -> tamam", durum.get("L1") == "tamam", durum.get("L1"))
+ok("L2 -> yerlestirildi_raporda_yok",
+   durum.get("L2") == "yerlestirildi_raporda_yok", durum.get("L2"))
+ok("L3 -> yerlestirme_zaman_asimi",
+   durum.get("L3") == "yerlestirme_zaman_asimi", durum.get("L3"))
+ok("L4 -> elemeden_gecmedi", durum.get("L4") == "elemeden_gecmedi",
+   durum.get("L4"))
+ok("L5 -> 3b_konformer_uretilemedi",
+   durum.get("L5") == "3b_konformer_uretilemedi", durum.get("L5"))
+ok("L6 -> ml_siralamasinda_secilmedi",
+   durum.get("L6") == "ml_siralamasinda_secilmedi", durum.get("L6"))
+
+ok("hicbir ligand 'islenmedi' kalmadi",
+   "islenmedi" not in set(defter["durum"]),
+   f"durumlar={sorted(set(defter['durum']))}")
+ok("her durumun Turkce aciklamasi var",
+   defter["aciklama"].notna().all() and
+   (defter["aciklama"].astype(str).str.len() > 10).all())
+ok("her ligand durdugu asamayi bildiriyor",
+   (defter["durdugu_asama"].astype(str) != "?").all())
+ok("dogrula() saglam defterde sorun bulmuyor",
+   LD.dogrula(defter, 6) == [], str(LD.dogrula(defter, 6)))
+
+# Degismez BOZULDUGUNDA yakalanmali
+bozuk = defter.iloc[:4].copy()
+ok("dogrula() eksik defteri yakalar", LD.dogrula(bozuk, 6) != [])
+cift = defter.copy()
+cift.loc[len(cift)] = cift.iloc[0]
+ok("dogrula() tekrarlanan ligandi yakalar",
+   any("birden fazla" in s for s in LD.dogrula(cift, 7)))
+
+# N=1: tek ligandli kosum da defter uretmeli
+yaz("cmnpd_standardized.csv", "cmnpd_id,source_name,smiles", ["T1,tek,CC"])
+yaz("bbb_filtered_cmnpd.csv", "cmnpd_id,source_name,smiles", ["T1,tek,CC"])
+(config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").write_text(
+    "T1\n     RDKit          3D\n\nM  END\n>  <cmnpd_id>  (1) \nT1\n\n$$$$\n",
+    encoding="utf-8")
+yaz("dl_selected_candidates.csv", "cmnpd_id,source_name,smiles", ["T1,tek,CC"])
+yaz("docking_results.csv",
+    "ligand_id,smiles,vina_affinity,status,error,seconds",
+    ["T1,CC,-7.0,ok,,100"], dizin=config.RESULTS_DIR)
+yaz("top10_lead_candidates.csv", "ligand_id,smiles,vina_affinity",
+    ["T1,CC,-7.0"], dizin=config.RESULTS_DIR)
+d1, _ = LD.defter_olustur()
+ok("N=1 kosumunda defter 1 satir ve durum 'tamam'",
+   len(d1) == 1 and d1.iloc[0]["durum"] == "tamam",
+   f"{len(d1)} satir, durum={d1.iloc[0]['durum']}")
+
+print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
+sys.exit(0 if KALAN == 0 else 1)

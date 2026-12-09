@@ -498,6 +498,19 @@ SAYFA = """<!DOCTYPE html>
   .kunye div { font-size: 13.5px; }
   .kunye b { color: var(--soluk); font-weight: 600; display: block;
              font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  /* --- "Her ligandin akibeti" bolumu ---------------------------------- */
+  p.defter-ozet { margin: 10px 0; line-height: 1.55; }
+  p.capa { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
+           background: var(--vurgu); line-height: 1.55; }
+  p.uyari { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
+            background: var(--vurgu); color: #7a3b00; line-height: 1.55; }
+  table.defter { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.defter th, table.defter td { padding: 7px 9px; text-align: left;
+                                     border-bottom: 1px solid #e6e6e6;
+                                     vertical-align: top; }
+  table.defter th { background: #f4f4f4; font-weight: 600; }
+  details > summary { cursor: pointer; margin: 14px 0 8px;
+                      font-weight: 600; }
   ul.yontem { padding-left: 20px; }
   ul.yontem li { margin-bottom: 9px; }
   ul.yontem li.sinir { color: #7a3b00; background: var(--vurgu);
@@ -567,6 +580,8 @@ SAYFA = """<!DOCTYPE html>
   <div class="kaydir">
     <table id="tablo"><thead><tr>__BASLIKLAR__</tr></thead><tbody></tbody></table>
   </div>
+
+  __DEFTER__
 
   __FIGURLER__
 
@@ -642,6 +657,122 @@ ciz(suzgecli());
 </body>
 </html>
 """
+
+
+def defter_blogu() -> str:
+    """"Her ligandin akibeti" bolumu.
+
+    NEDEN VAR: olculen durumda (10 Aralik 2026) 20 ligandin 13'u yolda
+    dustu ve bu 13 kimligin HICBIRI uretilen sitede gecmiyordu -- sifir
+    kez. Kullanici 20 ligand verip 7 sonuc goruyor, digerlerine ne
+    oldugunu hicbir yerden ogrenemiyordu. Konsol gunlugu durusttu, URUN
+    sessizdi. Bu blok o sessizligi kapatir: girdideki her ligand burada
+    ya sonucuyla ya da dusme sebebiyle gorunur.
+    """
+    yol = config.RESULTS_DIR / "tum_ligandlar_durum.csv"
+    if not yol.exists():
+        # Defter yoksa bunu SOYLE; sessizce atlama.
+        return ("<h2>Her ligandın akıbeti</h2><p class=\"uyari\">"
+                "Ligand defteri (<code>results/tum_ligandlar_durum.csv</code>) "
+                "bu koşumda üretilmemiş, bu yüzden hangi ligandın neden "
+                "rapora girmediği burada gösterilemiyor. Üretmek için: "
+                "<code>python src/ligand_defteri.py</code></p>")
+    try:
+        d = pd.read_csv(yol)
+    except Exception as exc:  # noqa: BLE001
+        return (f"<h2>Her ligandın akıbeti</h2><p class=\"uyari\">Defter "
+                f"okunamadı: {_kacir(type(exc).__name__)}</p>")
+
+    n = len(d)
+    n_tamam = int((d["durum"] == "tamam").sum())
+    kalan = d[d["durum"] != "tamam"]
+
+    # --- Mutlak capa: pozitif kontrol ------------------------------------
+    capa = ""
+    try:
+        dr = pd.read_csv(config.RESULTS_DIR / "docking_results.csv")
+        kad = config.kontrol_adi()
+        ks = dr[dr["ligand_id"].astype(str) == str(kad)]
+        if not ks.empty and pd.notna(ks.iloc[0].get("vina_affinity")):
+            ka = float(ks.iloc[0]["vina_affinity"])
+            aday = dr[dr["ligand_id"].astype(str) != str(kad)]
+            iyi = int((pd.to_numeric(aday["vina_affinity"],
+                                     errors="coerce") < ka).sum())
+            capa = (f'<p class="capa"><b>Mutlak kıyas.</b> Pozitif kontrol '
+                    f'<b>{_kacir(kad)}</b> aynı protokolde '
+                    f'<b>{ka:.2f} kcal/mol</b> aldı. Bundan daha iyi '
+                    f'skorlayan ligand: <b>{iyi}</b>. Sıralamadaki göreli '
+                    f'skorlar az sayıda ligandda anlamını yitirir; '
+                    f'kcal/mol cinsinden bu kıyas her koşumda geçerlidir.</p>')
+    except Exception:  # noqa: BLE001
+        pass
+
+    # --- Kapi kararinin DURUSTCE bildirilmesi ----------------------------
+    # Kodda `config.BBB_MIN_KEEP` ("en az 300'e tamamla") kurali var. Kucuk
+    # girdilerde kapi daraltiyor, sonra tamamlama her seyi geri aliyor:
+    # olculen hali (200 bilesik, 10 Aralik 2026) 200 -> kural 139 ->
+    # ML BBB 105 -> tamamlama 200. Bu, KULLANICI ICIN dogru davranis
+    # (kendi ligandi atilmasin) ama "kapidan gecti" diye etiketlenmesi
+    # YANLIS olurdu. Bu yuzden iki sayi ayri ayri yaziliyor.
+    kapi_blok = ""
+    if "pass_mode" in d.columns:
+        gecti = int((d["pass_mode"] == "filtre").sum())
+        tamamlanan = int((d["pass_mode"] == "tamamlama").sum())
+        if tamamlanan:
+            kapi_blok = (
+                f'<p class="capa"><b>ADMET/BBB kapısı.</b> '
+                f'<b>{gecti}</b> ligand kuralı geçti. Kuralı geçmeyen '
+                f'<b>{tamamlanan}</b> ligand <b>atılmadı, yine de '
+                f'işlendi</b> — kendi molekülünü kontrol eden biri için '
+                f'"kuralı geçmedi" bir sonuçtur, moleküülün kaybolma '
+                f'sebebi değildir. Bu ligandların satırında '
+                f'<code>pass_mode = tamamlama</code> yazar; sonuçlarını '
+                f'bu etiketle okuyun.</p>')
+        elif gecti:
+            kapi_blok = (f'<p class="capa"><b>ADMET/BBB kapısı.</b> '
+                         f'<b>{gecti}</b> ligandın hepsi kuralı geçti.</p>')
+
+    ozet = (f'<p class="defter-ozet">Girdide <b>{n}</b> ligand vardı. '
+            f'<b>{n_tamam}</b> tanesi yerleştirilip nihai raporda yer aldı. '
+            f'<b>{len(kalan)}</b> tanesi aşağıdaki sebeplerle rapora '
+            f'girmedi. <b>Hiçbir ligand sessizce düşmedi:</b> her biri '
+            f'burada sebebiyle listelidir.</p>')
+
+    if kalan.empty:
+        return ("<h2>Her ligandın akıbeti</h2>" + ozet + capa +
+                kapi_blok +
+                '<p class="defter-ozet">Girdideki bütün ligandlar '
+                'yerleştirildi.</p>')
+
+    # Sebep ozeti
+    satir = []
+    for durum, grup in kalan.groupby("durum", sort=False):
+        acik = str(grup.iloc[0].get("aciklama", ""))
+        asama = str(grup.iloc[0].get("durdugu_asama", ""))
+        satir.append(f"<tr><td><code>{_kacir(durum)}</code></td>"
+                     f"<td style=\"text-align:right\"><b>{len(grup)}</b></td>"
+                     f"<td>{_kacir(asama)}</td><td>{_kacir(acik)}</td></tr>")
+    sebep_tablo = ('<div class="kaydir"><table class="defter"><thead><tr>'
+                   '<th>durum</th><th>ligand</th><th>aşama</th>'
+                   '<th>ne anlama geliyor</th></tr></thead><tbody>'
+                   + "".join(satir) + '</tbody></table></div>')
+
+    # Tam liste (acilir)
+    tam = []
+    for s in kalan.to_dict("records"):
+        tam.append("<tr><td><code>%s</code></td><td><code>%s</code></td>"
+                   "<td>%s</td></tr>" % (
+                       _kacir(s.get("ligand_id")),
+                       _kacir(s.get("durum")),
+                       _kacir(s.get("durdugu_asama"))))
+    tam_blok = ('<details><summary>İşlenemeyen ligandların tam listesi '
+                f'({len(kalan)})</summary><div class="kaydir">'
+                '<table class="defter"><thead><tr><th>ligand</th>'
+                '<th>durum</th><th>aşama</th></tr></thead><tbody>'
+                + "".join(tam) + '</tbody></table></div></details>')
+
+    return ("<h2>Her ligandın akıbeti</h2>" + ozet + capa +
+            kapi_blok + sebep_tablo + tam_blok)
 
 
 def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
@@ -833,6 +964,7 @@ def main() -> None:
              .replace("__KUNYE__", kunye_blogu(kunye))
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
+             .replace("__DEFTER__", defter_blogu())
              .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))
              # </script> gomulu JSON icinde gecerse HTML ayristiricisi

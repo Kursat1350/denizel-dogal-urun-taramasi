@@ -190,7 +190,8 @@ def clean_chembl(df: pd.DataFrame) -> pd.DataFrame:
 # B) CMNPD
 # ---------------------------------------------------------------------------
 def prepare_cmnpd(max_records: Optional[int] = None,
-                  input_file: Optional[str] = None) -> tuple:
+                  input_file: Optional[str] = None,
+                  parti: int = 1) -> tuple:
     """CMNPD kütüphanesini oku + standartlaştır. (df, provenance) döndürür."""
     src = C.find_input_file(explicit=input_file)
     sha = C.file_sha256(src)
@@ -206,7 +207,63 @@ def prepare_cmnpd(max_records: Optional[int] = None,
         "input_sha256_16": sha,
     }
 
-    records = C.read_compound_file(src, max_records=max_records)
+    # ---------------------------------------------------------------------
+    # ÜST SINIR VE KUYRUK
+    # Kullanıcı kaç ligand getirirse getirsin (1, 5, 200, 700) boru hattı
+    # çalışmalı; ama hepsini aynı koşumda işlemek donanımı aşıyor. Sınırı
+    # aşan dosya REDDEDİLMEZ: bu koşumda bir parti işlenir, kalanı kuyruğa
+    # YAZILIR ve kullanıcıya söylenir. Kuyruğa kendiliğinden dokunulmaz.
+    # `--max-cmnpd` elle verildiyse kullanıcı sınırı kendi belirlemiştir;
+    # o zaman parti mantığı devreye girmez.
+    sinir = getattr(config, "MAX_LIGAND_PER_KOSUM", None)
+    parti = max(1, int(parti or 1))
+    elle_sinir = max_records is not None
+    kuyruk: Dict[str, Any] = {}
+
+    if elle_sinir or not sinir:
+        records = C.read_compound_file(src, max_records=max_records)
+        atlanacak = 0
+    else:
+        # parti K -> [ (K-1)*sinir : K*sinir ]. Kayıtlar sırayla okunduğu
+        # için üst sınıra kadar okuyup baştan dilimlemek dosyayı birebir
+        # korur (SDF'i yeniden serileştirmek yapıyı bozardı).
+        atlanacak = (parti - 1) * sinir
+        hepsi = C.read_compound_file(src, max_records=parti * sinir + 1)
+        var_mi_devam = len(hepsi) > parti * sinir
+        records = hepsi[atlanacak:parti * sinir]
+        if not records and atlanacak:
+            raise RuntimeError(
+                f"parti {parti} bos: dosyada {len(hepsi)} kayit var, "
+                f"{atlanacak}. kayittan sonrasi yok. Gecerli parti "
+                f"araligi: 1..{max(1, (len(hepsi) + sinir - 1) // sinir)}")
+        if var_mi_devam or atlanacak:
+            # Kalan sayıyı bilmek için dosyanın tamamını SAYMAK gerekir;
+            # bunu yalnızca sınır aşıldığında yapıyoruz.
+            toplam = len(C.read_compound_file(src))
+            kalan = max(0, toplam - parti * sinir)
+            n_parti = (toplam + sinir - 1) // sinir
+            kuyruk = {
+                "dosyadaki_toplam_ligand": int(toplam),
+                "bu_kosumda_islenen": int(len(records)),
+                "parti": int(parti),
+                "parti_sayisi": int(n_parti),
+                "kuyrukta_bekleyen": int(kalan),
+                "parti_boyutu": int(sinir),
+                "siradaki_komut": (
+                    f"python src/01_data_prep.py --parti {parti + 1}"
+                    if kalan else None),
+            }
+            C.check("dosyadaki toplam ligand", toplam)
+            C.check(f"bu kosumda islenen (parti {parti}/{n_parti})",
+                    len(records))
+            if kalan:
+                C.warn(
+                    f"{kalan} ligand KUYRUKTA bekliyor ve bu kosumda HIC "
+                    f"islenmedi. Sinir {sinir} ligand/kosum "
+                    f"(donanim siniri; olculen maliyet ~87.5 s/ligand "
+                    f"yerlestirme). Siradaki partiyi koşmak icin: "
+                    f"python src/01_data_prep.py --parti {parti + 1}")
+
     funnel = [("okunan kayit", len(records))]
     if not records:
         raise RuntimeError(f"{src} icinden hic molekul okunamadi.")
@@ -227,14 +284,27 @@ def prepare_cmnpd(max_records: Optional[int] = None,
     # Elenen moleküller DİSKE yazılıyor. Huni yalnızca "62 başarısız" diyordu;
     # hangi kayıtların düştüğü hiçbir yerde durmuyordu, dolayısıyla bir
     # bileşiğin neden listede olmadığı sorulduğunda cevap verilemiyordu.
+    #
+    # DÜZELTME (10 Aralık 2026) — BAYAT ESER KUSURU. Bu dosya eskiden yalnızca
+    # `if n_fail:` koşuluyla yazılıyordu. Hiç başarısız kaydı olmayan bir koşum
+    # dosyayı HİÇ YAZMIYOR, dolayısıyla ÖNCEKİ koşumun dosyasını diskte
+    # bırakıyordu. Ölçülen hali: 200 bileşiklik koşumdan sonra dosyada
+    # 4206'lık koşumun 62 kaydı duruyordu — örtüşme sıfır, zaman damgası
+    # 3 saat eski. Bu dosyayı okuyan herkes (ligand defteri dahil) bu koşuma
+    # ait OLMAYAN hayalet başarısızlıklar bildirirdi. Artık her koşumda
+    # yazılıyor; başarısız yoksa yalnızca başlık satırı kalır. Kural: bir eser
+    # diskte duruyorsa, DAİMA onu yazan koşumu anlatır.
+    atilan = df[df["smiles"].isna()][["source_id", "source_name",
+                                      "raw_smiles"]].copy()
+    atilan_yol = config.INTERIM_DIR / "cmnpd_standartlastirilamayan.csv"
+    atilan.to_csv(atilan_yol, index=False)
+    provenance["rejected_file"] = atilan_yol.name
+    provenance["rejected_n"] = int(n_fail)
     if n_fail:
-        atilan = df[df["smiles"].isna()][["source_id", "source_name",
-                                          "raw_smiles"]].copy()
-        atilan_yol = config.INTERIM_DIR / "cmnpd_standartlastirilamayan.csv"
-        atilan.to_csv(atilan_yol, index=False)
-        provenance["rejected_file"] = atilan_yol.name
         C.warn(f"{n_fail} molekul RDKit ile standartlastirilamadi; "
                f"kimlikleri ve ham SMILES'leri: {atilan_yol.name}")
+    if kuyruk:
+        provenance["kuyruk"] = kuyruk
     df = df[df["smiles"].notna()].copy()
     funnel.append(("standartlastirma gecti", len(df)))
 
@@ -286,6 +356,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Asama 1: veri toplama ve standartlastirma")
     ap.add_argument("--smoke", action="store_true", help="hizli duman testi (az molekul)")
     ap.add_argument("--max-cmnpd", type=int, default=None, help="CMNPD kayit siniri")
+    ap.add_argument("--parti", type=int, default=1,
+                    help=f"kacinci parti islenecek (parti boyutu: "
+                         f"config.MAX_LIGAND_PER_KOSUM). Sinirdan buyuk bir "
+                         f"dosya verildiginde ilk parti islenir, kalani "
+                         f"kuyruga yazilir; sirasiyla --parti 2, 3 ... ile "
+                         f"devam edilir.")
     ap.add_argument("--input-file", type=str, default=None,
                     help="bilesik kutuphanesi dosyasini ELLE sec "
                          "(input/ icinde baska CSV'ler varsa onerilir)")
@@ -363,7 +439,9 @@ def main() -> None:
     cmnpd_path = config.INTERIM_DIR / "cmnpd_standardized.csv"
     if not args.skip_cmnpd:
         C.step("B) CMNPD denizel dogal urun kutuphanesi")
-        cm, prov = prepare_cmnpd(max_records=max_cmnpd, input_file=args.input_file)
+        cm, prov = prepare_cmnpd(max_records=max_cmnpd,
+                                 input_file=args.input_file,
+                                 parti=args.parti)
         cm.to_csv(cmnpd_path, index=False)
         C.check("standart kutuphane kaydedildi", cmnpd_path.name)
         C.check("molekul sayisi", len(cm), ok=len(cm) > 0)

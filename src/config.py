@@ -443,6 +443,23 @@ BBBP_FALLBACK_URL = (
 # Eğitim seti bundan küçükse model kartına ve ekrana UYARI yazılır
 BBB_MIN_TRAIN_ROWS = 500
 # Filtre sonrası en az bu kadar molekül kalsın; kalmazsa skora göre doldur
+# ---------------------------------------------------------------------------
+# ÜST SINIR — bir koşumda işlenecek en fazla ligand
+# ---------------------------------------------------------------------------
+# Bu BİLİMSEL bir ölçek tercihi DEĞİL, donanım sınırı. Bu araç, beyin tümörü
+# reseptörlerinin inhibisyonunu çalışan araştırmacının kendi ligandlarını tek
+# bir siteden geçirmesi için var; kullanıcı 1 ligand da getirebilir, 700 de.
+# Hepsinde DOĞRU çalışması gerekir, ama hepsini AYNI koşumda işlemek bizim
+# işlem gücümüzü aşıyor.
+#
+# ÖLÇÜLEN maliyet (10 Aralık 2026, i7-5500U / 4 çekirdek, WSL1):
+#   yerleştirme duvar saatiyle ligand başına ~87.5 s (4 paralel iş)
+#   3B konformer                            ~0.78 s/molekül
+# Sınırı aşan dosya REDDEDİLMEZ: ilk parti işlenir, kalanı kuyruğa yazılır ve
+# kullanıcıya düz bir dille söylenir. Kuyruğa HİÇ dokunulmaz; sıradaki parti
+# ancak `--parti 2` ile, kullanıcı isterse koşar.
+MAX_LIGAND_PER_KOSUM = 200
+
 BBB_MIN_KEEP = 300
 
 # ----------------------------------------------------------------------------
