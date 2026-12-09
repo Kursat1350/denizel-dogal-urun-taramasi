@@ -94,8 +94,12 @@ models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.
   x86-64 statik binary. Windows'ta hiç koşmaz → Codespaces / WSL2 / Colab.
 * **AŞAMA 2, 3, 6, 7 gerçek veriyle koşmadı.** (7'nin künye/HTML mantığı
   141 denetimle sınanıyor ama gerçek sonuç tablosuyla üretilmedi.)
-* **`yerel_kur.sh` sözdizimi denetlenmedi:** bu makinede `bash` yok
-  (Git Bash ve WSL ikisi de kurulu değil). Yalnızca WSL2/Linux'ta koşuyor.
+* **`yerel_kur.sh`: sözdizimi artık DENETLENDİ, davranışı değil.**
+  9 Aralık 2026, Git kurulumuyla gelen Git Bash ile: `bash -n yerel_kur.sh`
+  → **sözdizimi temiz**. Ama `-n` yalnızca ayrıştırma yapar: betiğin
+  gerçekten doğru işi yaptığı **sınanmadı**, çünkü içindeki adımlar Linux
+  araçlarına (apt, Vina/GNINA binary'leri) bağlı. Tam davranış sınaması
+  Codespaces/WSL2'de olacak.
 * **Hiçbir şey yayınlanmadı:** GitHub Pages, özel domain, Hugging Face
   Space — hiçbiri kurulmadı.
 
@@ -103,32 +107,48 @@ models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.
 
 ## 3. AÇIK ENGELLER
 
-### 3.1 GitHub (şu an takıldığımız yer)
-* Hesap bağlı: **Kursat1350** (Arat Ersin Çil).
-* Depo açıldı: `https://github.com/Kursat1350/denizel-dogal-urun-taramasi`
-* **Claude'un GitHub bağlantısı bu depoyu göremiyor:** `404 Not Found`.
-  Private bir depoda 404, "erişim yok" demektir. Depo listesi araması da
-  *"bu kullanıcının depoları görüntülenemiyor"* diyor.
-* **Bağlantı yeni depo da açamıyor:** `create_repository` → `403 Resource
-  not accessible by integration`.
-* **Çözüm (senin yapman gereken):**
-  `https://github.com/settings/installations` → **Claude** → *Configure* →
-  **Repository access** → **All repositories** (ya da bu depoyu listeye ekle)
-  → **Save**. Sonra yeni oturumda "deponun erişimi açıldı, push et" de.
-* **9 Aralık 2026'da yeniden denendi:** kimlik doğru (`get_me` → `Kursat1350`,
-  Arat Ersin Çil) ama `get_file_contents` yine **404 Not Found**. Erişim
-  hâlâ açılmamış; `public_repos: 0` görünüyor (depo private).
-* **Alternatif:** bu makinede `git` ve `gh` hâlâ **kurulu değil**
-  (9 Aralık 2026'da `Get-Command` ile doğrulandı). Git for Windows
-  kurarsan (`winget install Git.Git`) push'u yerelden yapmak da mümkün olur;
-  o zaman kimlik doğrulaması için tarayıcı üzerinden oturum açman gerekir.
+### 3.1 GitHub — ÇÖZÜLDÜ (9 Aralık 2026)
+* Hesap: **Kursat1350** (Arat Ersin Çil).
+* Depo: `https://github.com/Kursat1350/denizel-dogal-urun-taramasi` — artık **public**.
+* **Push yapıldı.** Commit `560dc58`, **46 dosya** (45 proje dosyası +
+  `.gitignore`), `1224a71..560dc58  main -> main`.
+  Doğrulama: `git diff --name-status origin/main main` **boş** (uzak ağaç
+  yerelle bayt-birebir aynı) ve GitHub API kök listesi 12 dosya + 4 klasör
+  döndürüyor.
+* **Nasıl çözüldü:** bağlantı "All repositories" olmasına rağmen private
+  depoyu göremedi (bağlantının kendisinde sorun var). Kullanıcı depoyu
+  **public** yaptı → okuma açıldı. Push ise API ile **değil**, yerel git ile
+  yapıldı: `winget install Git.Git` (2.56.1.2) + Git Credential Manager ile
+  tarayıcıdan tek seferlik GitHub girişi (kullanıcı yaptı).
+  Neden API değil: 862 KB'lık 45 dosyanın içeriğini modelin yeniden yazması
+  sessiz bozulma riski taşıyordu; git bayt-birebir gönderir.
+* **Commit kimliği:** `Kursat1350 <359319406+Kursat1350@users.noreply.github.com>`
+  — depo public olduğu için gerçek e-posta adresi bilerek kullanılmadı.
+* `core.autocrlf=false` (depo yereli) — satır sonları olduğu gibi gitti.
+* **Kalan kusur:** `plugin:github:github` bağlantısı hâlâ bağlanamıyor
+  ("Authorization header is badly formatted"). Artık push'u engellemiyor,
+  ama Claude'un GitHub araçlarının bir kısmı bu yüzden kullanılamıyor.
+* **Tarihsel kayıt (artık geçerli değil):** depo private'ken bağlantı
+  `404 Not Found`, `create_repository` ise `403 Resource not accessible by
+  integration` veriyordu. "All repositories" ayarı yapılmış olmasına rağmen
+  düzelmedi; bu yüzden depo public'e çevrildi.
 
-### 3.2 Push edilecek dosyalar
-`git` olmadığı için dosyalar GitHub API'si üzerinden gönderilecek, beş commit
-hâlinde: `.gitignore` + kök belgeler → `src/` → `app/` → `tests/` →
-`notebooks/` + başlatıcılar.
+### 3.1b Yerel git/bash durumu (9 Aralık 2026)
+* `git`: **kurulu** → `C:\Program Files\Git\cmd\git.exe` (2.56.1.2).
+* `bash`: **kurulu** (Git Bash ile geldi) →
+  `C:\Program Files\Git\bin\bash.exe` (GNU bash 5.3.20, Cygwin).
+  Bu, "bu makinede bash yok" engelini kaldırdı.
+* `gh` (GitHub CLI): hâlâ kurulu **değil**; gerekmedi.
+* Depo `C:\Users\Arat\Documents\denizel-tarama` içinde başlatıldı; `origin`
+  GitHub deposuna bakıyor, `main` izleniyor. Kimlik Windows Credential
+  Manager'da saklandı → sonraki push'larda tarayıcı açılmaz.
 
-**Depoya GİRMEYECEKLER** (`.gitignore`'a yazılacak):
+### 3.2 Push edilen dosyalar — TAMAM
+Tek commit (`560dc58`) ile 46 dosya gitti: `.gitignore` + 8 kök belge +
+`src/` (12) + `app/` (5) + `tests/` (14) + `notebooks/` (2) + başlatıcılar.
+
+**Depoya GİRMEYENLER** (`.gitignore` yazıldı ve çalıştığı doğrulandı —
+`git status --ignored` bunları dışarıda gösteriyor):
 ```
 input/            # CMNPD verisi — 11.6 MB, yeniden dağıtım koşulları belirsiz
 egfr/ vegfr2/ ... # hedef çıktı klasörleri
@@ -139,7 +159,8 @@ __pycache__/ .venv/ tests/_son_kosu/ *.zip
 
 ## 4. SIRADAKİ İŞLER (sırayla)
 
-1. **GitHub deposuna erişimi ver ve 45 dosyayı push et.** (Bkz. 3.1)
+1. ~~**GitHub deposuna erişimi ver ve 45 dosyayı push et.**~~ **BİTTİ**
+   (9 Aralık 2026, commit `560dc58`, 46 dosya, doğrulandı — bkz. 3.1)
 2. **Codespaces'te tam koşum.** Öğrenci paketi onaylandığında Codespaces
    saatleri geliyor; bu, senin bilgisayarına WSL2 kurma ihtiyacını tamamen
    ortadan kaldırıyor — Codespaces zaten Ubuntu.
