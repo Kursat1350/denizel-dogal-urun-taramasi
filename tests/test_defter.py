@@ -374,5 +374,74 @@ ok("olculen yerlestirme maliyeti config'te kayitli",
    float(getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", 0)) > 0,
    f"{getattr(config, 'YERLESTIRME_SANIYE_PER_LIGAND', None)} s/ligand")
 
+# ========================================================================
+# 6) TAMAMLAMA ESIGI -- kapinin karari korunmali
+# ========================================================================
+# OLCULEN KUSUR: `BBB_MIN_KEEP = 300` bir HEDEF gibi kullaniliyordu.
+# Olculen hali: girdi 200 -> kural 139 -> ML BBB 105 -> tamamlama 200,
+# yani gecis %100 olup ROC-AUC 0.9125'lik modelin isi tamamen cope
+# gidiyordu. Artik BBB_MIN_KEEP bir TAVAN, hedef degil.
+print("\n--- tamamlama esigi: kapinin karari korunur (kusur 6) ---")
+
+_spec2 = _ilu.spec_from_file_location("asama2", SRC / "02_bbb_admet.py")
+_a2 = _ilu.module_from_spec(_spec2)
+_spec2.loader.exec_module(_a2)
+plan = _a2.tamamlama_plani
+
+# ASIL GERILEME: olculen senaryo
+esik, ekle = plan(105, 95, bbb_min_keep=300, top_n_min=20)
+ok("olculen senaryo: 105 gecen -> tamamlama CALISMAZ (eskiden 200'e cikardi)",
+   ekle == 0 and esik == 20, f"esik={esik}, eklenecek={ekle}")
+
+# Cok az molekul gecerse guvenlik agi YINE calisir
+esik, ekle = plan(3, 50, bbb_min_keep=300, top_n_min=20)
+ok("3 gecen -> guvenlik agi calisir, 20'ye tamamlar",
+   ekle == 17 and esik == 20, f"esik={esik}, eklenecek={ekle}")
+
+# Yedek havuz yetmezse olani ekler, hata vermez
+esik, ekle = plan(3, 2, bbb_min_keep=300, top_n_min=20)
+ok("yedek yetmezse olani ekler (asla yedek sayisini gecmez)",
+   ekle == 2, f"eklenecek={ekle}")
+
+esik, ekle = plan(0, 0, bbb_min_keep=300, top_n_min=20)
+ok("hic molekul yoksa eklenecek 0 (cagiran taraf hata yukseltir)",
+   ekle == 0, f"eklenecek={ekle}")
+
+# Kucuk girdi: kullanicinin molekulu ATILMAZ
+esik, ekle = plan(2, 3, bbb_min_keep=300, top_n_min=20)
+ok("5 ligandli girdide 2 gecerse kalan 3 de eklenir (hicbiri atilmaz)",
+   ekle == 3, f"eklenecek={ekle}")
+
+# Esik tam sinirda
+esik, ekle = plan(20, 100, bbb_min_keep=300, top_n_min=20)
+ok("tam esikte tamamlama calismaz", ekle == 0, f"eklenecek={ekle}")
+esik, ekle = plan(19, 100, bbb_min_keep=300, top_n_min=20)
+ok("esigin bir altinda tek molekul eklenir", ekle == 1, f"eklenecek={ekle}")
+
+# BBB_MIN_KEEP bir TAVAN: TOP_N_MIN'den kucukse o kazanir
+esik, _ = plan(0, 100, bbb_min_keep=5, top_n_min=20)
+ok("BBB_MIN_KEEP tavan: 5 < 20 ise esik 5", esik == 5, f"esik={esik}")
+
+# Smoke kendi sayisini kullanir
+esik, ekle = plan(0, 100, bbb_min_keep=300, top_n_min=20, smoke_n=6)
+ok("smoke kipi kendi esigini kullanir", esik == 6 and ekle == 6,
+   f"esik={esik}, eklenecek={ekle}")
+
+# Gercek config ile: esik 300 DEGIL
+esik, _ = plan(105, 95, bbb_min_keep=config.BBB_MIN_KEEP,
+               top_n_min=config.TOP_N_MIN)
+ok("gercek config ile esik 300 degil (tavan davranisi)",
+   esik == config.TOP_N_MIN and esik < config.BBB_MIN_KEEP,
+   f"esik={esik}, BBB_MIN_KEEP={config.BBB_MIN_KEEP}")
+
+# Kaynak duzeyinde baglanti
+_k2 = (SRC / "02_bbb_admet.py").read_text(encoding="utf-8")
+ok("main() tamamlama_plani cagiriyor",
+   "tamamlama_plani(" in _k2.split("def main")[-1])
+ok("tamamlama calismadiginda da kullaniciya SOYLENIYOR",
+   "kapinin karari korundu" in _k2)
+ok("ozet JSON tamamlama sayisini kaydediyor",
+   '"n_tamamlama"' in _k2 and '"tamamlama_esigi"' in _k2)
+
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(0 if KALAN == 0 else 1)

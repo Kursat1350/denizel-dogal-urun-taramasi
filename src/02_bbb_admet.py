@@ -308,6 +308,29 @@ def plot_funnel(funnel: List[Tuple[str, int]]) -> None:
 
 
 # ---------------------------------------------------------------------------
+def tamamlama_plani(n_gecen: int, n_yedek: int, bbb_min_keep: int,
+                    top_n_min: int, smoke_n: Any = None) -> Tuple[int, int]:
+    """Guvenlik agi plani. Doner: (esik, eklenecek_molekul_sayisi).
+
+    `eklenecek` 0 ise tamamlama HIC calismaz, yani kapinin karari aynen
+    korunur.
+
+    NEDEN BOYLE: `BBB_MIN_KEEP = 300` eskiden bir HEDEF gibi
+    kullaniliyordu; olculen hali 200 girdi -> kural 139 -> ML BBB 105 ->
+    tamamlama 200, yani gecis %100 olup ROC-AUC 0.9125'lik modelin isi
+    tamamen cope gidiyordu. Tamamlamanin gercek amaci AŞAMA 3'u bos
+    CSV'den korumak; asagi akista gercekten gereken sayi `TOP_N_MIN`.
+    AŞAMA 3 modelini ChEMBL ile egitir, BU molekullerle degil, bu yuzden
+    hayatta kalan sayisi model kalitesini etkilemez. Artik BBB_MIN_KEEP
+    bir TAVAN, hedef degil.
+
+    Saf fonksiyon: dosya okumaz, ekrana basmaz (bkz. tests/test_defter.py).
+    """
+    esik = int(smoke_n) if smoke_n else int(min(bbb_min_keep, top_n_min))
+    eklenecek = int(max(0, min(esik - int(n_gecen), int(n_yedek))))
+    return esik, eklenecek
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Asama 2: BBB/ADMET on elemesi")
     ap.add_argument("--smoke", action="store_true")
@@ -474,17 +497,44 @@ def main() -> None:
     # DÜZELTME: --smoke modunda tamamlama tamamen atlaniyordu; 0 molekul gecerse
     # Asama 3 bos CSV ile calisiyordu. Artik duman testinde de en az
     # SMOKE['top_n'] kadar molekul garanti ediliyor.
-    min_keep = config.SMOKE["top_n"] if args.smoke else config.BBB_MIN_KEEP
-    if int(passed.sum()) < min_keep:
-        need = min_keep - int(passed.sum())
-        pool = (df.loc[~passed & ~is_ctrl]
-                  .sort_values("bbb_composite", ascending=False).head(need).index)
+    #
+    # DUZELTME (10 Aralik 2026) -- SABIT 300 KAPIYI IPTAL EDIYORDU.
+    # `BBB_MIN_KEEP = 300` bir HEDEF gibi kullaniliyordu. Olculen hali:
+    #   girdi 200 -> kural 139 -> ML BBB 105 -> tamamlama 200
+    # yani gecis %100 olup ROC-AUC 0.9125'lik modelin isi TAMAMEN cope
+    # gidiyordu; nihai 7 oncu adayin 2'si kuralin eledigi molekullerdi.
+    #
+    # Tamamlamanin GERCEK amaci AŞAMA 3'u bos CSV'den korumak. Asagi
+    # akista gercekten gereken sayi `TOP_N_MIN` (yerlestirilecek en az
+    # aday). AŞAMA 3 modelini ChEMBL ile egitiyor, BU molekullerle degil
+    # -- yani hayatta kalan sayisi model kalitesini hic etkilemiyor.
+    # Bu yuzden BBB_MIN_KEEP artik bir TAVAN, hedef degil:
+    #   * kapidan >= TOP_N_MIN molekul gectiyse tamamlama HIC calismaz,
+    #     kapinin karari korunur (tarama: kapi gercekten eler);
+    #   * cok az gectiyse yalnizca o esige kadar tamamlanir ve eklenenler
+    #     'tamamlama' etiketi tasir (kontrol: kullanicinin molekulu
+    #     ATILMAZ ama "gecti" diye de etiketlenmez).
+    n_filtre = int((df["pass_mode"] == "filtre").sum())
+    yedek = df.loc[~passed & ~is_ctrl]
+    min_keep, n_ekle = tamamlama_plani(
+        int(passed.sum()), len(yedek),
+        config.BBB_MIN_KEEP, config.TOP_N_MIN,
+        smoke_n=config.SMOKE["top_n"] if args.smoke else None)
+    if n_ekle:
+        pool = (yedek.sort_values("bbb_composite", ascending=False)
+                     .head(n_ekle).index)
         df.loc[pool, "pass_mode"] = "tamamlama"
         passed = df["pass_mode"].isin(["filtre", "tamamlama"])
         print(f"    [not] Filtreden sadece {int((df['pass_mode']=='filtre').sum())} molekul gecti; "
               f"birlesik skora gore {len(pool)} molekul 'tamamlama' olarak eklendi "
               f"(pass_mode kolonunda etiketli).")
         funnel.append((f"+ tamamlama (min {min_keep})", int(passed.sum())))
+    else:
+        # Sessiz kalmak yanlis olurdu: kullanici kapinin KARARININ
+        # korundugunu gormeli.
+        C.check(f"tamamlama (esik {min_keep})",
+                f"CALISMADI -- kapidan {n_filtre} molekul gecti, "
+                f"kapinin karari korundu")
     if int(passed.sum()) == 0:
         raise RuntimeError(
             f"ADMET elemesinden ({config.kapi_adi()}) HIC molekul gecmedi ve "
@@ -546,6 +596,9 @@ def main() -> None:
         "birlesik_skor": config.birlesik_skor_adi(),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
         "ml_bbb_used": bool(use_ml),
+        "tamamlama_esigi": int(min_keep),
+        "n_filtreden_gecen": int((df["pass_mode"] == "filtre").sum()),
+        "n_tamamlama": int((df["pass_mode"] == "tamamlama").sum()),
         "bbb_model_card": bbb_card,
         "prob_threshold": args.prob_threshold,
         "cns_mpo_note": "4 parametreli yuzey versiyonu (ClogD ve pKa dahil DEGIL)",

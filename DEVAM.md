@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`530 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`557 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -376,11 +376,55 @@ sessizce sayılmaz.
    — yani kütüphanenin **en yüksek skorlu molekülü** yerleştirilemiyor;
    bu bilgi artık kullanıcıya ulaşıyor.
 
-2. **`BBB_MIN_KEEP = 300` oranlı olmalı.** Ölçülen: 200 → kural 139 →
-   ML BBB 105 → tamamlama 200. Yeni eğitilen modelin işi tamamen çöpe
-   gidiyor. Küçük girdide "hepsini işle" DOĞRU davranış, ama o zaman
-   kapı sonucu yalnızca ETİKET olarak kullanılmalı (site artık böyle
-   gösteriyor); sabitin kendisi girdi boyutuna göre ölçeklenmeli.
+2. ~~**`BBB_MIN_KEEP = 300` girdi boyutuna göre ölçeklenmeli.**~~
+   **KAPANDI (10 Aralık 2026).**
+   Sabit, bir **hedef** gibi kullanılıyordu ve kapıyı tamamen iptal
+   ediyordu. Ölçülen hali:
+
+   `girdi 200 → kural 139 → ML BBB 105 → tamamlama 200`
+
+   Yani geçiş **%100** oluyor, ROC-AUC 0.9125'lik modelin işi tamamen
+   çöpe gidiyordu. Nihai 7 öncü adayın 2'si kuralın elediği moleküllerdi.
+
+   **Çözümün mantığı.** Tamamlamanın gerçek amacı AŞAMA 3'ü boş CSV'den
+   korumak. Aşağı akışta gerçekten gereken sayı `TOP_N_MIN`
+   (yerleştirilecek en az aday) — AŞAMA 3 modelini **ChEMBL ile** eğitir,
+   bu moleküllerle değil, yani hayatta kalan sayısı model kalitesini hiç
+   etkilemez. Bu yüzden `BBB_MIN_KEEP` artık bir **tavan**, hedef değil:
+
+   | durum | davranış |
+   |---|---|
+   | kapıdan ≥ `TOP_N_MIN` geçti | tamamlama **hiç çalışmaz**, kapının kararı korunur |
+   | çok az geçti | yalnızca o eşiğe kadar tamamlanır, eklenenler `tamamlama` etiketi taşır |
+   | yedek havuz yetmez | olanı ekler, hata vermez |
+
+   Böylece büyük girdide kapı gerçekten eler (tarama), küçük girdide
+   kullanıcının molekülü atılmaz ama "geçti" diye de etiketlenmez
+   (kontrol). Sabit hiç ölçeklenmiyor — **gerek kalmadı**, davranış
+   zaten girdi boyutuna göre kendini ayarlıyor.
+
+   `tamamlama_plani()` saf fonksiyonunda, 13 denetimle sabitlendi.
+
+   **ÖLÇÜLEN SONUÇ (200 bileşik, aynı girdi):**
+
+   | | önce | sonra |
+   |---|---|---|
+   | ADMET kapısından geçen | 200 / 200 (**%100**) | **105 / 200 (%52.5)** |
+   | `tamamlama` ile eklenen | 95 | **0** |
+   | 3B konformeri üretilemeyen | 11 | **0** |
+
+   Son satır beklenmedik bir yan fayda ve kaydedilmeye değer:
+   tamamlamanın içeri çektiği moleküller tam da konformeri üretilemeyen
+   büyük/esnek olanlardı. Kapının kararına saygı gösterilince 3B
+   başarısızlığı kendiliğinden sıfırlandı. Yani bu kusur, madde 1'deki
+   3B körlüğünü de besliyordu.
+
+   Tamamlama çalışmadığında da kullanıcıya söyleniyor — sessiz kalmak
+   yanlış olurdu:
+   `tamamlama (esik 20) : CALISMADI -- kapidan 105 molekul gecti, kapinin karari korundu`
+   Özet JSON'a `tamamlama_esigi`, `n_filtreden_gecen`, `n_tamamlama`
+   yazılıyor.
+
 3. ~~**Yerleştirmede "hepsini yerleştir" eşiği.**~~ **KAPANDI (10 Aralık 2026).**
    `TOP_N_MIN = 20` yüzünden 50 ligand getiren kullanıcı yalnızca 20 sonuç
    alıyordu: 30 ligandı "üst dilime girmedi" diye hiç yerleştirilmiyordu.
