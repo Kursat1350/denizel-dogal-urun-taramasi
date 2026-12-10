@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`557 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`561 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -343,6 +343,46 @@ koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 (`GECEN: 20   KALAN: 0`). Süit GEÇTİ görünüyor ama 20 denetim TOPLAMA
 GİRMİYORDU. **Yeni süit eklerken bu biçime uy**, yoksa denetimlerin
 sessizce sayılmaz.
+
+**7. Colab başlatıcısı yeni modülleri SESSİZCE düşürüyordu — KRİTİK.**
+`ARAYUZ_BASLAT.py` zip üyelerini `STAGE_FILES` **izin listesine** göre
+yönlendiriyordu; listede olmayan dosya `else: continue` dalına düşüp
+hiçbir yere yazılmıyordu. Üstelik eksiklik raporu yalnızca o listeyi
+denetlediği için başlatıcı `src/ : 11 / 11 dosya` diye **başarılı** rapor
+veriyordu.
+
+Ölçülen sonuç — `src/` içinde 13 modül var, listede 11 vardı:
+
+| düşen modül | kim import ediyor | sonucu |
+|---|---|---|
+| `src/hedefler.py` | **`src/config.py`** (yani her aşama) | Colab'da ilk import'ta `ModuleNotFoundError` |
+| `src/ligand_defteri.py` | AŞAMA 3, AŞAMA 7 | aday seçimi ve ligand defteri çöker |
+
+`hedefler.py` ile `ARAYUZ_BASLAT.py` **aynı commit'te** (`560dc58`)
+son kez değişmiş: hedef seçilebilirlik eklenirken modül `src/`'ye
+konmuş ama başlatıcının listesi güncellenmemiş. Yani **Colab yolu
+`560dc58`'den beri hiç çalışmıyordu** ve bunu kimse göremiyordu, çünkü
+başlatıcı "11/11 tamam" diyordu. `ligand_defteri.py` ise bu oturumda
+aynı tuzağa düştü.
+
+Düzeltme iki parçalı:
+* Yönlendirme artık **yapısal**: `src/` içindeki **her** `.py` `src/`'ye
+  gider. İzin listesi yalnızca eksiklik raporu için kullanılır (ve
+  `hedefler.py` + `ligand_defteri.py` ona da eklendi).
+* `tests/test_baslatici.py`: depodaki **her** `src/*.py` modülünün
+  `src/`'ye gittiğini ve eksiklik raporunun hepsini kapsadığını
+  denetleyen 5 yeni kontrol. Yani bundan sonra `src/`'ye yeni bir modül
+  eklenip başlatıcı güncellenmezse test kalır.
+
+Ayrıca `tests/test_baslatici.py` klasör girdilerini **dosya sayıyordu**:
+`git archive` ile üretilen zip `tests/` diye bir dizin üyesi de taşır
+(elle yapılmış eski zip taşımıyordu), bu yüzden sağlam bir zip'te test
+yanlış yere kalıyordu. Başlatıcının kendisi bu üyeleri doğru atlıyor.
+
+**Ders:** izin listesiyle yönlendirme, sessiz kayıp üretir. Ligand
+defterinde kurduğumuz ilkenin aynısı burada da geçerli — düşen şey
+görünür olmalı. Başlatıcının "başarılı" raporu, kusuru gizleyen şeyin
+ta kendisiydi.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

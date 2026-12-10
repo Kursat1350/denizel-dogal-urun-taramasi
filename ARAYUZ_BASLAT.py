@@ -23,7 +23,11 @@ ROOT = Path("/content/drive/MyDrive/GBM_Marine_Screening")
 STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                "02_bbb_admet.py", "03_dl_screening.py", "04_docking.py",
                "05_rescoring.py", "06_consensus_ranking.py", "07_yayinla.py",
-               "run_all.py"]
+               "run_all.py",
+               # config.py bunu import eder -> YOKSA HICBIR ASAMA CALISMAZ
+               "hedefler.py",
+               # AŞAMA 3 bunu import eder; AŞAMA 7 ligand defterini ondan okur
+               "ligand_defteri.py"]
 APP_FILES = ["arayuz.py", "is_yoneticisi.py", "sonuclar.py"]
 # Belge yonlendirmesi ADA degil, KLASORE de bakmali. Yoksa zip'e eklenen
 # tests/README.md, koktaki README.md'nin UZERINE yaziliyordu — yonlendirme
@@ -104,7 +108,22 @@ if COLAB:
                 elif dz == "app" and nm in APP_FILES:
                     hedef = ROOT / "app" / nm
                     yazilan_app.append(nm)
+                elif dz == "src" and nm.endswith(".py"):
+                    # YAPISAL yonlendirme. ESKIDEN burada yalnizca
+                    # STAGE_FILES izin listesi vardi ve listede olmayan yeni
+                    # bir modul SESSIZCE dusuyordu -- ustelik baslatici
+                    # "src/: 11/11 dosya" diye BASARILI rapor veriyordu.
+                    # OLCULEN SONUC: src/hedefler.py (config.py onu import
+                    # eder, yani her asama) ve src/ligand_defteri.py
+                    # (AŞAMA 3 onu import eder) Colab'a HIC kopyalanmiyordu.
+                    # Yani 560dc58'den beri Colab yolu ilk import'ta
+                    # ModuleNotFoundError ile cokuyordu.
+                    # Artik src/ icindeki her .py gider; izin listesi yalnizca
+                    # EKSIKLIK RAPORU icin kullanilir.
+                    hedef = ROOT / "src" / nm
+                    yazilan_src.append(nm)
                 elif dz != "tests" and nm in STAGE_FILES:
+                    # Duz (klasorsuz) eski zip'ler icin geriye donuk yol.
                     hedef = ROOT / "src" / nm
                     yazilan_src.append(nm)
                 elif dz == "tests":

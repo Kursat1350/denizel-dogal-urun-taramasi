@@ -130,12 +130,40 @@ ok("app/ icindeki README src/ ya da koke sizmiyor",
 if any(u.startswith("tests/") for u in uyeler):
     test_gelen = sorted(v for v in hedefler.values()
                         if v and v.startswith("tests/"))
+    # Klasor girdileri DOSYA degildir. `git archive` ile uretilen zip
+    # "tests/" diye bir dizin uyesi de tasir; elle yapilmis eski zip
+    # tasimiyordu. Baslatici bu uyeleri dogru sekilde atliyor, ama bu
+    # denetim onlari sayiyordu ve saglam bir zip'te YANLIS YERE kaliyordu.
+    t_dosya = sum(1 for u in uyeler
+                  if u.startswith("tests/") and not u.endswith(("/", "\\")))
     ok("zip'teki tum tests/ uyeleri tests/'e gidiyor",
-       len(test_gelen) == sum(1 for u in uyeler if u.startswith("tests/")),
-       f"{len(test_gelen)} dosya")
+       len(test_gelen) == t_dosya, f"{len(test_gelen)} / {t_dosya} dosya")
     ok("tests/ ciktisi koke sizmadi",
        all(v not in ("README.md",) for u, v in hedefler.items()
            if u.startswith("tests/")))
+
+print("\n--- 2c) src/ icindeki HER .py src/'e gidiyor ---")
+# OLCULEN KUSUR: yonlendirme STAGE_FILES izin listesine bakiyordu ve
+# listede olmayan yeni bir modul SESSIZCE dusuyordu -- baslatici ustelik
+# "src/: 11/11 dosya" diye BASARILI rapor veriyordu. Boylece
+# src/hedefler.py (config.py onu import eder, yani HER asama) ve
+# src/ligand_defteri.py (AŞAMA 3 onu import eder) Colab'a hic
+# kopyalanmiyordu: Colab yolu ilk import'ta cokuyordu.
+_src_dizin = BETIK.parent / "src"
+if _src_dizin.is_dir():
+    _modul = sorted(f.name for f in _src_dizin.glob("*.py"))
+    _dusen = [m for m in _modul
+              if yonlendir(f"src/{m}") != f"src/{m}"]
+    ok("depodaki her src/*.py modulu src/'e gidiyor",
+       not _dusen, f"{len(_modul)} modul, dusen: {_dusen or 'yok'}")
+    for _kritik in ("hedefler.py", "ligand_defteri.py"):
+        if _kritik in _modul:
+            ok(f"{_kritik} src/'e gidiyor (yoksa Colab ilk import'ta coker)",
+               yonlendir(f"src/{_kritik}") == f"src/{_kritik}",
+               str(yonlendir(f"src/{_kritik}")))
+    ok("eksiklik raporu her src modulunu kapsiyor (sessiz dusme olmaz)",
+       all(m in STAGE_FILES for m in _modul),
+       f"kapsanmayan: {[m for m in _modul if m not in STAGE_FILES] or 'yok'}")
 
 # Ayni zip Windows'ta ters bolulu uye adlariyla yapilmis olsaydi?
 ters = {u.replace("/", "\\"): yonlendir(u.replace("/", "\\")) for u in uyeler}
