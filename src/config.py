@@ -527,7 +527,12 @@ YERLESTIRME_SANIYE_PER_LIGAND = 87.5
 # ise yalnızca 20. Küçük girdi KONTROL kipine düştüğü için bileşik başına
 # DAHA PAHALI. Girdi sayısını kısmak bu yüzden yükü doğru ölçmez.
 #
-# YERLESTIRME_BUTCESI: sunucunun aynı anda üstlendiği TOPLAM yerleştirme.
+# YERLESTIRME_BUTCESI: sunucunun BİR KUYRUK TURUNDA üstlendiği toplam
+# yerleştirme. "Aynı anda" demiyoruz, çünkü eş zamanlı sınır 1 iken
+# koşular ARDIŞIK; bütçenin gerçek işlevi, kuyruğun kaç kişi olursa olsun
+# ~bu kadar yerleştirmede bir tur atması -- yani kimsenin beklemesinin
+# kullanıcı sayısıyla büyümemesi. Eş zamanlı sınır 1'den büyükse aynı
+# zamanda CPU paylaşımını da sınırlar.
 # HEPSINI_YERLESTIR_SINIRI ile aynı seçildi (50) ki TEK kullanıcı varken
 # davranış HİÇ DEĞİŞMESİN: bütçe ancak kalabalıkta devreye girer.
 YERLESTIRME_BUTCESI = 50

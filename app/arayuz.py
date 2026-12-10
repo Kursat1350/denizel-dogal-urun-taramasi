@@ -319,6 +319,26 @@ def sinir_metni() -> str:
             f"tercih degil.")
 
 
+# Yerlestirme kipi. Operatorun --butce 0'i TUM sunucuyu kuyruk kipine alir;
+# bu secenek ARASTIRMACININ kendi kosusu icindir: "benim ligandlarim az,
+# hepsinin yerlestirilmesini isterim, beklerim".
+KIP_SECENEK = [
+    ("Hizli — sunucu butcesi kadar yerlestir (onerilen)", "hizli"),
+    ("Tam — hepsi yerlestirilsin, bos bir ani bekle", "tam"),
+]
+KIP_BILGI = ("Tam kipte butce uygulanmaz, ama kuyruga giren her istek "
+             "senden once kosar: kosun ancak sunucu bosaldiginda baslar. "
+             "Hizli kipte hemen sira alirsin, karsiliginda ligand sayin "
+             "butceden coksa en iyileri yerlestirilir.")
+
+
+def tam_mi(kip) -> bool:
+    """Radyo degeri -> tam kip mi. Tanimadigi deger HIZLI sayilir:
+    bilinmeyen bir girdi yuzunden kimse farkinda olmadan tum sunucuyu
+    bekletmeye baslamasin."""
+    return str(kip or "").strip().lower() == "tam"
+
+
 def butce_simdi():
     """(etkin alan sayisi, simdi baslasan bu kosuma dusecek yerlestirme).
 
@@ -339,7 +359,9 @@ def butce_cumlesi() -> str:
             f"duser{sure} — su an <b>{aktif}</b> calisma alani etkin. "
             f"Ligandin bundan coksa en iyileri yerlestirilir; kacinin "
             f"disarida kaldigi gunlukte sayiyla yazar ve molekullerin "
-            f"silinmez.")
+            f"silinmez. Hepsinin yerlestirilmesini istiyorsan kipi "
+            f"<b>Tam</b>'a al: butce uygulanmaz, karsiliginda bos bir an "
+            f"beklersin.")
 
 
 def durum_metni() -> str:
@@ -349,6 +371,23 @@ def durum_metni() -> str:
         # kabul edildi, sadece sirasi gelmedi. Eskiden bu hal yoktu cunku
         # ikinci istek reddediliyordu.
         k = d["kuyruk"]
+        if d.get("tam"):
+            # TAM kipte sira numarasi YANILTICI olurdu: 1. sirada olsa bile
+            # arkadan gelen her normal istek onune geciyor. Kullaniciya
+            # beklemesinin GERCEK kuralini soylemek zorundayiz.
+            onunde = max(0, k["bekleyen"] - 1)
+            return (f"### ⏸ Kuyrukta — **tam kip**, bos an bekleniyor\n"
+                    f"Butce uygulanmayacak: ligandlarinin **hepsi** "
+                    f"yerlestirilecek. Karsiligi bekleme — kuyruga giren "
+                    f"her istek senden ONCE kosar.\n\n"
+                    f"Su an **{k['kosan']}** kosu suruyor, **{onunde}** "
+                    f"istek seni gecebilir. Beklenen sure: "
+                    f"{_sure(d['bekleyen_s'])} oldu.\n\n"
+                    f"Beklemek istemiyorsan **DURDUR**'a bas ve kipi "
+                    f"*Hizli*'ya alip yeniden baslat: o zaman hemen sira "
+                    f"alirsin, karsiliginda butce kadar yerlestirme "
+                    f"yapilir. Hicbir hesap baslamadigi icin kaybedilen "
+                    f"is olmaz.")
         return (f"### ⏸ Kuyrukta — sirada **{d['sira']}.** istek sensin\n"
                 f"Istegin kabul edildi ve bekliyor; sira gelince "
                 f"**kendiliginden** baslayacak, tusa tekrar basmana gerek yok. "
@@ -543,8 +582,8 @@ def alan_sifirla():
 # ---------------------------------------------------------------------------
 # Buton eylemleri
 # ---------------------------------------------------------------------------
-def _baslat(asamalar, smoke=False):
-    oldu, mesaj = YON().baslat(asamalar, smoke=smoke)
+def _baslat(asamalar, smoke=False, kip="hizli"):
+    oldu, mesaj = YON().baslat(asamalar, smoke=smoke, tam=tam_mi(kip))
     on = "✅ " if oldu else "⚠️ "
     ek = f"  (hedef: **{config.HEDEF.ad}**)" if oldu else ""
     return on + mesaj + ek
@@ -651,25 +690,25 @@ SON_ASAMA = TUM_ASAMALAR[-1]
 # olmayan bir buton, en son hangi kullanici istek yaptiysa ONUN klasorune
 # yazardi -- sessizce.
 @alanli(olustur=True)
-def tus_tam():
-    return _baslat(TUM_ASAMALAR, smoke=False)
+def tus_tam(kip="hizli"):
+    return _baslat(TUM_ASAMALAR, smoke=False, kip=kip)
 
 
 @alanli(olustur=True)
-def tus_duman():
-    return _baslat(TUM_ASAMALAR, smoke=True)
+def tus_duman(kip="hizli"):
+    return _baslat(TUM_ASAMALAR, smoke=True, kip=kip)
 
 
 @alanli(olustur=True)
-def tus_devam():
+def tus_devam(kip="hizli"):
     bas = IY.IsYoneticisi.devam_asamasi()
-    return _baslat([a for a in TUM_ASAMALAR if a >= bas], smoke=False)
+    return _baslat([a for a in TUM_ASAMALAR if a >= bas], smoke=False, kip=kip)
 
 
 @alanli(olustur=True)
-def tus_secili(secimler):
+def tus_secili(secimler, kip="hizli"):
     nolar = sorted(int(str(s).split(" ")[0]) for s in (secimler or []))
-    return _baslat(nolar, smoke=False)
+    return _baslat(nolar, smoke=False, kip=kip)
 
 
 @alanli
@@ -893,6 +932,10 @@ def arayuz_kur() -> "gr.Blocks":
                         devam = gr.Button("⏩  Kaldigi yerden devam et")
                         durdur = gr.Button("⏹  DURDUR", variant="stop")
 
+                kip_sec = gr.Radio(choices=KIP_SECENEK, value="hizli",
+                                   label="Yerlestirme kipi",
+                                   info=KIP_BILGI)
+
                 mesaj = gr.Markdown("")
 
                 with gr.Accordion("Bilesik kutuphanesi yukle (CMNPD)", open=False):
@@ -944,11 +987,12 @@ def arayuz_kur() -> "gr.Blocks":
                 hedef_tus.click(hedef_uygula,
                                 [alan_durum, hedef_sec_bilesen],
                                 [hedef_mesaj, hedef_kart, hedef_sec_bilesen])
-                tam.click(tus_tam, alan_durum, mesaj)
-                duman.click(tus_duman, alan_durum, mesaj)
-                devam.click(tus_devam, alan_durum, mesaj)
+                tam.click(tus_tam, [alan_durum, kip_sec], mesaj)
+                duman.click(tus_duman, [alan_durum, kip_sec], mesaj)
+                devam.click(tus_devam, [alan_durum, kip_sec], mesaj)
                 durdur.click(tus_durdur, alan_durum, mesaj)
-                secili_tus.click(tus_secili, [alan_durum, secim], mesaj)
+                secili_tus.click(tus_secili,
+                                 [alan_durum, secim, kip_sec], mesaj)
                 yukle_tus.click(tus_yukle, [alan_durum, dosya], yukle_mesaj)
 
             # ----------------------------------------------------- SONUCLAR
@@ -1077,7 +1121,7 @@ def main() -> None:
                     help=f"ayni anda kac kosu (varsayilan "
                          f"{IY.ES_ZAMANLI_SINIR}; fazlasi hepsini yavaslatir)")
     ap.add_argument("--butce", type=int, default=None,
-                    help=f"sunucunun ayni anda ustlendigi TOPLAM yerlestirme "
+                    help=f"bir kuyruk turunda ustlenilen TOPLAM yerlestirme "
                          f"(varsayilan {config.YERLESTIRME_BUTCESI}); etkin "
                          f"alan sayisina bolunur, taban "
                          f"{config.KULLANICI_BASINA_EN_AZ_YERLESTIRME}. "

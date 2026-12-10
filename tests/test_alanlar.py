@@ -258,7 +258,8 @@ ok("ikinci istek REDDEDILMEDI, siraya girdi", yB == 1 and not B.basladi,
    f"yer={yB}")
 ok("ucuncu istek 2. sirada", yC == 2 and not C.basladi, f"yer={yC}")
 ok("kuyruk durumu dogru sayiyor",
-   K.durum() == {"sinir": 1, "kosan": 1, "bekleyen": 2}, str(K.durum()))
+   K.durum() == {"sinir": 1, "kosan": 1, "bekleyen": 2, "bekleyen_tam": 0},
+   str(K.durum()))
 ok("sira() bekleyenin yerini veriyor",
    K.sira(B) == 1 and K.sira(C) == 2 and K.sira(A) == 0)
 
@@ -720,6 +721,126 @@ ok("butce kendi kilidimizi almadan ONCE hesaplaniyor (kilit sirasi)",
    _ki.index("aktif = etkin_kullanici_sayisi(self)")
    < _ki.index("        with self._kilit:\n            if self.calisiyor():"))
 ok("GBM_BUTCE alt surec ortamina yaziliyor", "GBM_BUTCE=str(butce)" in _ki)
+
+
+# ===========================================================================
+baslik("12) TAM kip — butce yerine beklemeyi secmek")
+# ===========================================================================
+# Operatorun --butce 0'i TUM sunucuyu kuyruk kipine alir. Bu secenek
+# ARASTIRMACININ kendi kosusu icin: "ligandlarim az, hepsinin
+# yerlestirilmesini isterim, beklerim". Bedeli BASKASINA yikilmamali.
+
+# --- kuyruk mantigi (taklit yonetici: hizli ve belirlenimci) -------------
+KT = IY.Kuyruk(sinir=1)
+T1 = SahteYonetici("T1")
+ok("tam kipli istek BOS sunucuda hemen basliyor",
+   KT.ekle(IY.Istek(yonetici=T1, tam=True)) == 0 and T1.basladi)
+T1.bitir()
+
+# Tam kipli istek, ARKADAN gelen normal istege yol veriyor.
+KT2 = IY.Kuyruk(sinir=1)
+M0 = SahteYonetici("M0")          # sunucuyu mesgul eden kosu
+TT = SahteYonetici("TT")          # tam kipli, once kuyruga giren
+NN = SahteYonetici("NN")          # normal, SONRA kuyruga giren
+KT2.ekle(IY.Istek(yonetici=M0))
+KT2.ekle(IY.Istek(yonetici=TT, tam=True))
+KT2.ekle(IY.Istek(yonetici=NN))
+ok("tam kipli istek kuyrukta bekliyor", not TT.basladi and not NN.basladi)
+ok("kuyruk kac tam kipli bekledigini bildiriyor",
+   KT2.durum()["bekleyen_tam"] == 1, str(KT2.durum()))
+M0.bitir()
+ok("yer bosalinca ONCE normal istek basladi (tam kip yol verdi)",
+   bekle(lambda: NN.basladi, 6.0) and not TT.basladi,
+   f"NN={NN.basladi} TT={TT.basladi}")
+NN.bitir()
+ok("normal istekler bitince tam kipli istek basladi",
+   bekle(lambda: TT.basladi, 6.0), f"TT={TT.basladi}")
+TT.bitir()
+
+# IKI tam kipli istek birbirini KILITLEMIYOR. Bu, "normal bekleyen yok"
+# kosulunu len(bekleyen)==1 diye yazmanin dogrudan sonucuydu: ikisi de
+# "kuyrukta baska biri var" deyip sonsuza beklerdi.
+KT3 = IY.Kuyruk(sinir=1)
+P1, P2 = SahteYonetici("P1"), SahteYonetici("P2")
+ok("ilk tam kipli bos sunucuda basladi",
+   KT3.ekle(IY.Istek(yonetici=P1, tam=True)) == 0 and P1.basladi)
+KT3.ekle(IY.Istek(yonetici=P2, tam=True))
+ok("ikinci tam kipli bekliyor", not P2.basladi)
+P1.bitir()
+ok("iki tam kipli istek birbirini KILITLEMIYOR (FIFO kosuyorlar)",
+   bekle(lambda: P2.basladi, 6.0), f"P2={P2.basladi}")
+P2.bitir()
+
+# Tam kipli istek, KOSAN bir isin yanina sokulmuyor (sinir 2 olsa bile):
+# butceden feragat ettigi icin sunucunun tamamini istiyor.
+KT4 = IY.Kuyruk(sinir=2)
+R0, RT = SahteYonetici("R0"), SahteYonetici("RT")
+KT4.ekle(IY.Istek(yonetici=R0))
+ok("sinir 2 iken bile tam kipli istek kosan isin yanina girmiyor",
+   KT4.ekle(IY.Istek(yonetici=RT, tam=True)) == 1 and not RT.basladi)
+R0.bitir()
+ok("kosu bitince tam kipli istek basladi", bekle(lambda: RT.basladi, 6.0))
+RT.bitir()
+
+# --- butce gercekten kaldiriliyor mu (GERCEK alt surec) -----------------
+_eski_butce = config.YERLESTIRME_BUTCESI
+config.YERLESTIRME_BUTCESI = 50
+tk, _ = AL.alan_ac(None)
+ytk = IY.yonetici_al(tk.kok, AL.alt_surec_ortami(tk))
+with AL.alan_baglami(tk):
+    _oldu, _mesaj = ytk.baslat([1], tam=True)
+ok("tam kipli kosu kabul edildi", _oldu, _mesaj[:60])
+ok("mesaj tam kipi ve BEDELINI soyluyor",
+   "Tam kip" in _mesaj and "senden ONCE kosar" in _mesaj, _mesaj[-90:])
+_dt = ytk.durum()
+ok("durum() tam kipi bildiriyor ve butce 0",
+   _dt["tam"] is True and _dt["butce"] == 0,
+   f"tam={_dt['tam']} butce={_dt['butce']}")
+ok("tam kipli kosu bitti", bekle(lambda: not ytk.calisiyor(), 40.0),
+   str(ytk.durum()["rc"]))
+_gtk = sorted((tk.kok / "egfr" / "logs" / "arayuz").glob("kosu_*.log"))
+_ttk = _gtk[0].read_text(encoding="utf-8") if _gtk else ""
+ok("alt surece GBM_BUTCE=0 (sinirsiz) gecti", "butce=0" in _ttk,
+   [l for l in _ttk.splitlines() if l.startswith("butce=")][:1])
+ok("butce 0 iken asama 3 sinirlari bugunku degerler",
+   config.butce_sinirlari(0) == (config.HEPSINI_YERLESTIR_SINIRI,
+                                 config.TOP_N_MIN, config.TOP_N_MAX))
+config.YERLESTIRME_BUTCESI = _eski_butce
+
+# --- arayuz: kip degerinin yorumu ---------------------------------------
+# arayuz.py BURADA ICE AKTARILMIYOR (gradio'yu yuklemek gerekirdi);
+# bolum 10'daki gibi AST'den yalnizca ilgili parcalar cikariliyor.
+_aar = ast.parse((PROJE / "app" / "arayuz.py").read_text(encoding="utf-8"))
+_par = [n for n in _aar.body
+        if (isinstance(n, ast.FunctionDef) and n.name == "tam_mi")
+        or (isinstance(n, ast.Assign)
+            and getattr(n.targets[0], "id", "") == "KIP_SECENEK")]
+_nsa = {}
+exec(compile(ast.Module(_par, []), "<kip>", "exec"), _nsa)
+tam_mi, KIP_SECENEK = _nsa["tam_mi"], _nsa["KIP_SECENEK"]
+
+ok("tam_mi: yalnizca 'tam' tam kip",
+   tam_mi("tam") and tam_mi(" TAM ") and not tam_mi("hizli"))
+ok("tam_mi: TANIMADIGI deger hizli sayiliyor (kaza ile sunucu kilitlenmesin)",
+   not tam_mi(None) and not tam_mi("") and not tam_mi("Tam — hepsi")
+   and not tam_mi(True), "bilinmeyen -> hizli")
+ok("radyo secenekleri (etiket, deger) ciftleri ve varsayilan hizli",
+   [d for _e, d in KIP_SECENEK] == ["hizli", "tam"], str(KIP_SECENEK))
+
+# --- kaynak duzeyinde ----------------------------------------------------
+ok("tam kip kuyrukta en arkaya dusuyor (belgelenmis)",
+   "_secilebilir_kilitli" in _ki and "SONSUZA kilitlerdi" in _ki)
+ok("tam kipte butce 0 veriliyor", "butce = 0 if tam else" in _ki)
+_kar = (PROJE / "app" / "arayuz.py").read_text(encoding="utf-8")
+ok("dort baslatma tusu da kipi aliyor",
+   _kar.count("kip=kip") == 4, str(_kar.count("kip=kip")))
+# ".click(" ile "kip_sec" AYNI satirda: secili_tus'un girdi listesi
+# [alan_durum, secim, kip_sec] oldugu icin metin sayma yanlis sonuc verir.
+_kipli = [l for l in _kar.splitlines() if "kip_sec]" in l]
+ok("kip radyosu dort baslatma olayina da bagli", len(_kipli) == 4,
+   str(len(_kipli)))
+ok("tam kipte sira numarasi gosterilmiyor (yaniltici olurdu)",
+   "sira numarasi YANILTICI" in _kar)
 
 
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")

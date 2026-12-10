@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`722 gecti, 0 kaldi · 12 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`751 gecti, 0 kaldi · 12 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -497,8 +497,11 @@ eklediğimiz kontrol kipi: küçük girdide HEPSİ yerleştiriliyor, büyük
 girdide yalnızca üst dilim. **Bu yüzden kısılacak şey "bileşik sayısı"
 değil, YERLEŞTİRME sayısıdır.** Girdi sayısını kısmak yükü yanlış ölçer.
 
-**Kurulan düzen.** `config.YERLESTIRME_BUTCESI = 50` — sunucunun aynı anda
-üstlendiği toplam yerleştirme. Etkin çalışma alanı sayısına bölünür:
+**Kurulan düzen.** `config.YERLESTIRME_BUTCESI = 50` — sunucunun bir
+**kuyruk turunda** üstlendiği toplam yerleştirme. "Aynı anda" demek yanlış
+olurdu: eş zamanlı sınır 1 iken koşular ardışıktır, bütçenin gerçek işlevi
+kuyruğun kaç kişi beklerse beklesin ~aynı sürede bir tur atması, yani
+kimsenin beklemesinin kullanıcı sayısıyla büyümemesi. Etkin çalışma alanı sayısına bölünür:
 1→50, 2→25, 4→12, 8→6, 10+→5. İki kenar koşul bilinçli:
 
 * **Tavan = `HEPSINI_YERLESTIR_SINIRI` (50).** Tek kullanıcı varken
@@ -546,6 +549,56 @@ girerken hesaplanıp donuyor; koşan isteklerin payı sonradan yeniden
 hesaplanmıyor. Yalnızken başlayan 50 alır, arkasından gelen üç kişi 12'şer.
 Tahmin edilebilirliği adaletin önüne koyduk: kullanıcıya başlarken
 söylenen sayı değişmiyor.
+
+**10) KULLANICI ARTIK BÜTÇE YERİNE BEKLEMEYİ SEÇEBİLİYOR (10 Aralık 2026).**
+
+Kusur 9'un açık bıraktığı şey: `--butce 0` **tüm sunucuyu** kuyruk kipine
+alıyordu, yani operatörün kararıydı. Tek tek araştırmacı "benim ligandlarım
+az, hepsinin yerleştirilmesini isterim, beklerim" diyemiyordu. Çalıştır
+sekmesine iki seçenekli **Yerleştirme kipi** eklendi.
+
+**Asıl tasarım sorusu şuydu: Tam kip neyin karşılığında veriliyor?** Bütçeyi
+sadece kaldırmak, seçeneği anlamsız kılardı — herkes Tam'ı seçer, bütçe
+hiç devreye girmez ve kuyruk yine kullanıcı sayısıyla uzar. Bedel
+araştırmacının KENDİ beklemesi olmalı, başkasının değil. Kural
+(`Kuyruk._secilebilir_kilitli`):
+
+* Tam kipli istek yalnızca **hiçbir koşu sürmüyorken** ve **kuyrukta normal
+  kipli bekleyen yokken** başlar.
+* Yani arkadan gelen her normal istek onun önüne geçer. Tam kip kimseden
+  yerleştirme çalmaz; sırasını verir.
+
+**Burada bir kilitlenme tuzağı var ve ona düşmemek için kural böyle
+yazıldı.** "Kuyrukta başka bekleyen yok" koşulunu `len(self._bekleyen) == 1`
+diye yazmak doğal görünüyor — ama iki Tam kipli istek aynı anda beklerse
+ikisi de "kuyrukta başka biri var" deyip **sonsuza kadar** beklerdi. Hiçbir
+hata çıkmaz, iki kullanıcı sadece sıralarının hiç gelmediğini görürdü.
+Koşul bu yüzden "normal kipli bekleyen yok" diye yazıldı; Tam kipliler kendi
+aralarında FIFO koşar. Testte iki Tam isteğin birbirini kilitlemediği ayrıca
+sınanıyor.
+
+**Eş zamanlı sınır 1'den büyük olsa bile** Tam kipli istek koşan bir işin
+yanına sokulmuyor: bütçeden feragat ettiği için sunucunun tamamını istiyor.
+
+**Dürüstlük gereği iki şeyi ekranda yazıyoruz:**
+* Tam kip beklerken **sıra numarası gösterilmiyor** — yanıltıcı olurdu, 1.
+  sırada olsa bile arkadan gelen her istek önüne geçiyor. Yerine beklemenin
+  gerçek kuralı ve kaç isteğin onu geçebileceği yazıyor.
+* **Starvation gerçek ve açıkça söyleniyor:** sunucu hiç boşalmazsa koşu hiç
+  başlamayabilir. DURDUR'a basıp Hızlı kipe dönmek her an mümkün ve hiçbir
+  hesap başlamadığı için kayıp olmuyor.
+
+**Yakalanan hata (kusur 8'dekinin aynısı).** `@alanli` sarmalayıcısı ilk
+girdiyi çalışma alanı anahtarı olarak yutuyor, bu yüzden kip İKİNCİ
+argüman. Testi ilk yazdığımda `tus_tam("tam")` çağırdım; "tam" anahtar
+sayıldı, kip varsayılanda kaldı ve üç denetim birden düştü. Hata testte
+olduğu için kodu bozmadı, ama aynı tuzağın kodda da olabileceğini
+gösterdiği için `test_giris.py`'ye dört tuşun DÖRDÜNÜN de kipi gerçekten
+ilettiğini doğrulayan denetim eklendi: biri atlanırsa kullanıcının seçimi
+sessizce yok sayılır, ekranda hiçbir hata görünmez.
+
+**Bilinmeyen değer HIZLI sayılıyor** (`arayuz.tam_mi`): kazayla gelen bir
+girdi yüzünden kimse farkında olmadan tüm sunucuyu bekletmeye başlamasın.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
@@ -678,11 +731,12 @@ söylenen sayı değişmiyor.
    Daha adil bir düzen, AŞAMA 4 başlarken bütçeyi yeniden okumayı
    gerektirir (aşama sınırı içinde yapılabilir, aşama ortasında değil).
 
-7. **Kullanıcı "bütçe yerine kuyruğu" seçemiyor.** Operatör `--butce 0`
-   ile sunucunun tamamını kuyruk kipine alabiliyor, ama tek tek
-   araştırmacı "benimkiler az, hepsinin yerleştirilmesini isterim,
-   beklerim" diyemiyor. Çalıştır sekmesine iki seçenekli bir anahtar
-   (hemen başla / sıraya gir, hepsi yerleştirilsin) eklenebilir.
+7. **Tam kipte açlık (starvation) mümkün.** Sunucu hiç boşalmazsa Tam
+   kipli istek hiç başlamaz. Bilinçli tercih: alternatifi, Tam kipin
+   başkalarının yerleştirmesinden çalması olurdu. Ekranda açıkça yazıyor
+   ve DURDUR her an çalışıyor. Bir üst sınır (ör. "20 dakikadır bekleyen
+   Tam istek öne alınır") eklenebilir, ama o zaman bekleyenlerin süresi
+   tahmin edilemez hale gelir.
 
 8. **Eski alanlar hiç silinmiyor.** `alanlar/<anahtar>/alan.json` içinde
    `son_kullanim` var ve `alanlar.alan_listesi()` en son kullanılanı başa

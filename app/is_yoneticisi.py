@@ -158,6 +158,7 @@ class Istek:
     zaman: float = 0.0
     butce: int = 0              # bu kosuma dusen yerlestirme sayisi (0 = sinirsiz)
     aktif_kullanici: int = 1
+    tam: bool = False           # butceden feragat: hepsi yerlestirilsin
 
 
 class Kuyruk:
@@ -241,10 +242,37 @@ class Kuyruk:
                     return
                 self._dagit_kilitli()
 
+    def _secilebilir_kilitli(self, aktif_sayi: int) -> Optional[int]:
+        """Simdi baslatilabilecek ilk istegin indeksi; yoksa None.
+
+        TAM kipli istek butceden feragat ettigi icin sunucunun TAMAMINI
+        ister. Bedeli baskasina degil KENDISINE yikilsin diye iki kosulu
+        var: hicbir kosu surmuyor olmali VE kuyrukta normal kipli bekleyen
+        olmamali. Yani tam kip herkese yol verir, karsiliginda hic kisinti
+        gormez.
+
+        "normal bekleyen yok" kosulu `len(self._bekleyen) == 1` degil,
+        cunku o zaman iki tam kipli istek birbirini SONSUZA kilitlerdi:
+        ikisi de "kuyrukta baska biri var" diye bekler, kimse baslamazdi.
+        Boyle yazilinca tam kipliler kendi aralarinda FIFO kosar.
+        """
+        normal_bekleyen = any(not b.tam for b in self._bekleyen)
+        for i, istek in enumerate(self._bekleyen):
+            if not istek.tam:
+                return i
+            if aktif_sayi == 0 and not normal_bekleyen:
+                return i
+        return None
+
     def _dagit_kilitli(self) -> None:
-        while self._bekleyen and len(self._aktif_kilitli()) < self.sinir:
-            istek = self._bekleyen[0]
-            self._bekleyen.pop(0)
+        while self._bekleyen:
+            aktif = len(self._aktif_kilitli())
+            if aktif >= self.sinir:
+                return
+            i = self._secilebilir_kilitli(aktif)
+            if i is None:
+                return          # bekleyen var ama hicbiri simdi uygun degil
+            istek = self._bekleyen.pop(i)
             if istek.yonetici._gercekten_baslat(istek):
                 self._kosanlar.append(istek.yonetici)
             # Baslatilamadiysa (ornek: surec acilamadi) istek dusurulur ve
@@ -253,7 +281,8 @@ class Kuyruk:
     def durum(self) -> Dict[str, int]:
         with self._kilit:
             return {"sinir": self.sinir, "kosan": len(self._aktif_kilitli()),
-                    "bekleyen": len(self._bekleyen)}
+                    "bekleyen": len(self._bekleyen),
+                    "bekleyen_tam": sum(1 for b in self._bekleyen if b.tam)}
 
 
 KUYRUK = Kuyruk()
@@ -308,11 +337,13 @@ class IsYoneticisi:
         self._kuyruga_giris: Optional[float] = None
         self._butce: int = 0
         self._aktif_kullanici: int = 1
+        self._tam: bool = False
 
     # -- kosu baslatma -----------------------------------------------------
     def baslat(self, asamalar: List[int], smoke: bool = False,
                ek: Optional[List[str]] = None,
-               hedef: Optional[str] = None) -> Tuple[bool, str]:
+               hedef: Optional[str] = None,
+               tam: bool = False) -> Tuple[bool, str]:
         """Secilen asamalari KUYRUGA al. Donen: (kabul_edildi_mi, mesaj).
 
         `hedef` verilmezse o anki aktif hedef (config.HEDEF) kullanilir. Alt
@@ -331,7 +362,9 @@ class IsYoneticisi:
         # IsYoneticisi; burada kendi kilidimizi tutarken sorsaydik ters
         # siraya dusup kilitlenebilirdik.
         aktif = etkin_kullanici_sayisi(self)
-        butce = int(config.kullanici_butcesi(aktif))
+        # TAM kip butceyi tamamen kaldirir (0 = sinirsiz). Bunun karsiligi
+        # kuyrukta en arkaya dusmektir, bkz. Kuyruk._secilebilir_kilitli.
+        butce = 0 if tam else int(config.kullanici_butcesi(aktif))
 
         with self._kilit:
             if self.calisiyor():
@@ -380,10 +413,11 @@ class IsYoneticisi:
             ortam.update(self._ortam_ek)
             self._butce = butce
             self._aktif_kullanici = aktif
+            self._tam = bool(tam)
             istek = Istek(yonetici=self, komut=komut, ortam=ortam,
                           log_yolu=self._log_yolu, kok=kok,
                           asamalar=list(asamalar), zaman=time.time(),
-                          butce=butce, aktif_kullanici=aktif)
+                          butce=butce, aktif_kullanici=aktif, tam=bool(tam))
             self._kuyrukta = True
             self._kuyruga_giris = istek.zaman
 
@@ -392,7 +426,12 @@ class IsYoneticisi:
         etiketler = ", ".join(str(a) for a in asamalar)
         duman = " (duman testi)" if smoke else ""
         butce_not = ""
-        if butce:
+        if tam:
+            butce_not = (" **Tam kip:** butce uygulanmadi, ligandlarinin "
+                         "hepsi yerlestirilecek. Karsiligi bekleme: "
+                         "kuyruga giren her istek senden ONCE kosar, bu "
+                         "kosu ancak sunucu bosaldiginda baslar.")
+        elif butce:
             butce_not = (f" Su an **{aktif}** calisma alani etkin; bu kosuma "
                          f"**{butce}** yerlestirme hakki dustu. Ligandin "
                          f"bundan coksa en iyileri yerlestirilir ve kacinin "
@@ -612,6 +651,7 @@ class IsYoneticisi:
                 "kuyruk": kuyruk_durum,
                 "butce": int(self._butce),
                 "aktif_kullanici": int(self._aktif_kullanici),
+                "tam": bool(self._tam),
                 "kok": str(self.kok) if self.kok else "",
             }
 

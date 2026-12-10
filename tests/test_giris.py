@@ -168,9 +168,10 @@ ok("SON_ASAMA son asama numarasi",
 
 # _baslat'i yakalayarak her tusun GERCEKTEN hangi plani gonderdigine bakilir.
 kayit: list = []
+kipler: list = []
 _gercek_baslat = arayuz._baslat
-arayuz._baslat = lambda asamalar, smoke=False: (
-    kayit.append((list(asamalar), smoke)) or "")
+arayuz._baslat = lambda asamalar, smoke=False, kip="hizli": (
+    kayit.append((list(asamalar), smoke)) or kipler.append(kip) or "")
 try:
     arayuz.tus_tam()
     ok("tus_tam tum asamalari gonderdi (7 dahil)",
@@ -195,6 +196,23 @@ try:
            str(kayit[-1]))
     finally:
         IY.IsYoneticisi.devam_asamasi = _gercek_devam  # type: ignore[assignment]
+
+    # YERLESTIRME KIPI dort tusun HEPSINDEN gecmeli. Biri atlanirsa o tus
+    # kullanicinin secimini sessizce yok sayar ve "Tam" diyen biri
+    # butceli kosar -- ekranda hicbir hata gorunmez.
+    # ILK argument @alanli'nin yuttugu CALISMA ALANI ANAHTARI, kip ikinci
+    # sirada. Gradio girdileri de boyle: [alan_durum, kip_sec].
+    arayuz.tus_tam(None, "tam")
+    ok("tus_tam kipi gecirdi", kipler[-1] == "tam", str(kipler[-1]))
+    arayuz.tus_duman(None, "tam")
+    ok("tus_duman kipi gecirdi", kipler[-1] == "tam", str(kipler[-1]))
+    arayuz.tus_devam(None, "tam")
+    ok("tus_devam kipi gecirdi", kipler[-1] == "tam", str(kipler[-1]))
+    arayuz.tus_secili(None, ["1 - veri"], "tam")
+    ok("tus_secili kipi gecirdi", kipler[-1] == "tam", str(kipler[-1]))
+    arayuz.tus_tam()
+    ok("kip verilmezse varsayilan HIZLI", kipler[-1] == "hizli",
+       str(kipler[-1]))
 finally:
     arayuz._baslat = _gercek_baslat
 

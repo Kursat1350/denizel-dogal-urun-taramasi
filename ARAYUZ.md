@@ -156,9 +156,11 @@ başlar. Vazgeçersen DURDUR kuyruktaki isteği iptal eder; hiçbir hesap
 başlamadığı için kaybedilen iş olmaz.
 
 ### Yerleştirme bütçesi
-Kalabalıkta herkesi sıraya dizip bekletmek tek çözüm değil: sunucu, aynı
-anda üstlendiği **toplam yerleştirme** sayısını (varsayılan 50) etkin
-çalışma alanlarına böler.
+Kalabalıkta herkesi sıraya dizip bekletmek tek çözüm değil: sunucu, bir
+**kuyruk turunda** üstlendiği toplam yerleştirme sayısını (varsayılan 50)
+etkin çalışma alanlarına böler. Böylece kuyruk, kaç kişi beklerse beklesin
+yaklaşık aynı sürede bir tur atar — bekleme süresi kullanıcı sayısıyla
+büyümez.
 
 | etkin alan | koşuma düşen yerleştirme | süre |
 |---|---|---|
@@ -183,6 +185,23 @@ dışarıda kaldığı günlükte sayıyla yazar**:
 
 Kapatmak için `--butce 0`: o zaman herkes tüm ligandlarını yerleştirir ve
 kalabalık kuyrukta bekler.
+
+#### Yerleştirme kipi — bütçe yerine beklemeyi seçmek
+`--butce 0` **tüm sunucuyu** kuyruk kipine alır; bu operatörün kararıdır.
+Tek tek araştırmacı ise Çalıştır sekmesindeki **Yerleştirme kipi**
+seçeneğiyle kendi koşusu için karar verir:
+
+* **Hızlı** (varsayılan) — hemen sıra alırsın; ligand sayın bütçeden
+  çoksa en iyileri yerleştirilir.
+* **Tam** — bütçe uygulanmaz, **hepsi** yerleştirilir. Karşılığı bekleme:
+  kuyruğa giren her istek senden önce koşar, koşun ancak sunucu
+  boşaldığında başlar.
+
+Tam kip kimseden yerleştirme çalmaz; bedelini sadece kendi beklemesiyle
+öder. Buna karşılık sunucu hiç boşalmazsa koşu hiç başlamayabilir — ekranda
+bunu açıkça yazıyoruz ve DURDUR'a basıp Hızlı kipe dönmek her an mümkün
+(hiçbir hesap başlamadığı için kaybedilen iş olmaz). İki Tam istek
+birbirini kilitlemez, aralarında sırayla koşarlar.
 
 **Dikkat — kısılan şey bileşik sayısı değil, yerleştirme sayısı.** Ölçülen
 ilişki sezgisel değil: 50 bileşik "kontrol kipi"ne düşüp **hepsi**
