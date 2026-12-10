@@ -59,6 +59,8 @@ def plan(gecici: Path):
         ("test_arayuz.py", [str(KOK)], "arayuz ve sonuc sekmeleri"),
         ("test_alanlar.py", [str(KOK)],
          "cok kullanicili calisma alanlari + kuyruk"),
+        ("test_onbellek.py", [str(KOK)],
+         "paylasilan hedefe bagli onbellek"),
         ("test_zaman_asimi.py", [str(KOK / "src"), str(gecici / "za")],
          "zaman asimi + surec agaci"),
     ]

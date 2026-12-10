@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""HEDEFE BAĞLI ÖNBELLEK — çalışma alanları arasında paylaşılan hesaplar.
+
+NEDEN. Arayüz çok kullanıcılı olunca her çalışma alanı kendi kökünü aldı
+(bkz. app/alanlar.py). Bu doğru ama bir bedeli vardı: aynı hedefle çalışan
+dört kişi, SADECE hedefe bağlı olan ve kullanıcının bileşiklerinden
+BAĞIMSIZ olan işi dört kez yapıyordu:
+
+  * ChEMBL'den aktivite indirme   (EGFR icin olculen ~6.5 dk)
+  * B3DB indirme + BBB RF egitimi (hedeften TAMAMEN bagimsiz)
+  * chemprop D-MPNN egitimi       (asamanin en pahali adimi)
+  * PDB indirme + redocking dogrulamasi
+
+Bu modül o işleri bir kez yapıp paylaşıyor.
+
+KULLANICIYA AİT OLAN HİÇBİR ŞEY BURAYA GİRMEZ. Bileşik kütüphanesinden
+türeyen her dosya (cmnpd_*, bbb_filtered_*, dl_selected_candidates,
+docking sonuçları) çalışma alanında kalır. Önbellekte yalnızca "hedef ne
+olursa olsun aynı çıkacak" dosyalar bulunur.
+
+TASARIMIN ÇEKİRDEĞİ — ÖNBELLEK HİÇ DEĞİŞTİRİLMEZ.
+Bir dizin olarak BİR KEZ, atomik biçimde yayınlanır (geçici dizine yazılır,
+sonra os.replace ile yerine konur) ve bir daha asla yazılmaz. Geri alma
+KOPYALAMA ile yapılır.
+
+  DİKKAT — sembolik bağ (symlink) ya da sabit bağ (hardlink) BU İŞTE
+  KULLANILAMAZ. Aşamalar bu dosyaların üzerine yazıyor: 03 modeli her
+  koşuda `shutil.rmtree(MODEL_DIR)` ile siliyor, 04 receptor.pdbqt'yi
+  yeniden üretiyor. Bağlanmış bir dosyanın üzerine yazmak önbelleği ve
+  ONU KULLANAN HER ALANI bozardı. Disk ödüyoruz, CPU kazanıyoruz.
+
+HATADA SESSİZ DEĞİL, AMA HESABI DA BOZMAZ. Parmak izi tutmazsa, bir dosya
+eksikse, özet eşleşmezse ya da okuma hata verirse önbellek YOK sayılır ve
+aşama hesabı normal yolla yapar. Kısmi kullanım hiç yok: bir girdinin TÜM
+dosyaları doğrulanmadan hiçbiri kopyalanmaz.
+
+PARMAK İZİ. Her grubun kendi parmak izi var ve içinde yalnızca SONUCU
+DEĞİŞTİREN şeyler bulunur (hedef kimliği, eğitim verisinin içerik özeti,
+bölme tohumu, dönem sayısı, kütüphane sürümleri). Üretim kodu değişince
+`ONBELLEK_SURUMU` ELLE artırılır: eski girdiler o an geçersizleşir.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import config
+
+# Üretim kodu (indirme filtreleri, eğitim kurgusu, hazırlık adımları)
+# değişince BUNU ARTIR. Parmak izine giriyor, yani eski girdiler o anda
+# geçersizleşir ve hesap yeniden yapılır.
+ONBELLEK_SURUMU = 1
+
+KUNYE_ADI = "kunye.json"
+VERI_ADI = "veri"
+OZET_HANE = 16
+
+
+# ---------------------------------------------------------------------------
+# Yerleşim
+# ---------------------------------------------------------------------------
+def _ortam() -> str:
+    return (os.environ.get("GBM_ONBELLEK") or "").strip()
+
+
+def etkin() -> bool:
+    """Önbellek açık mı. GBM_ONBELLEK=0 (ya da kapali/hayir) kapatır."""
+    return _ortam().lower() not in ("0", "kapali", "kapalı", "hayir", "hayır")
+
+
+def kok() -> Optional[Path]:
+    """Paylaşılan önbellek dizini; kapalıysa None.
+
+    GBM_ONBELLEK bir yol verirse orası kullanılır (arayüz, bin/ gibi bunu
+    sunucu kökünden veriyor ki her alan için yeniden inmesin). Verilmezse
+    PROJECT_ROOT/onbellek — tek kullanıcılı komut satırı kullanımında
+    davranış bugünküyle aynı kalsın diye proje köküne düşüyor.
+    """
+    if not etkin():
+        return None
+    ham = _ortam()
+    if ham and ham.lower() not in ("1", "acik", "açık", "evet"):
+        return Path(ham).expanduser()
+    return Path(config.PROJECT_ROOT) / "onbellek"
+
+
+# ---------------------------------------------------------------------------
+# Özetler
+# ---------------------------------------------------------------------------
+def _dosya_ozeti(yol: Path) -> str:
+    """SHA-256. Dosya yoksa/okunmazsa bos metin -- cagiran karar verir."""
+    try:
+        h = hashlib.sha256()
+        with open(yol, "rb") as f:
+            for parca in iter(lambda: f.read(1 << 20), b""):
+                h.update(parca)
+        return h.hexdigest()
+    except OSError:
+        return ""
+
+
+def _surum(modul: str) -> str:
+    """Kurulu paket sürümü; bulunamazsa "?". Parmak izine giriyor: farklı
+    sürüm farklı model üretir, o yüzden önbellek paylaşılmamalı."""
+    try:
+        from importlib import metadata
+        return str(metadata.version(modul))
+    except Exception:  # noqa: BLE001
+        return "?"
+
+
+# ---------------------------------------------------------------------------
+# Gruplar — yollar GEÇ bağlanıyor (config.kok_sec kökü değiştirebilir)
+# ---------------------------------------------------------------------------
+def _yollar_chembl() -> List[Path]:
+    return [config.INTERIM_DIR
+            / f"chembl_{config.TARGET_CHEMBL_ID}_activities_raw.csv",
+            config.egitim_seti_yolu()]
+
+
+def _parmak_chembl() -> Dict[str, Any]:
+    # Yalnızca içeriği belirleyen şey: hangi hedefin aktiviteleri. Sayfa
+    # boyutu (CHEMBL_PAGE_SIZE) BİLEREK yok -- o sadece indirme hızını
+    # etkiliyor, girmesi gereksiz ıskalama üretirdi.
+    return {"chembl_id": config.TARGET_CHEMBL_ID}
+
+
+def _yollar_bbb() -> List[Path]:
+    return [config.INTERIM_DIR / "bbb_training_set.csv",
+            config.INTERIM_DIR / "bbb_source.json",
+            config.MODELS_DIR / "bbb_rf.joblib",
+            config.MODELS_DIR / "bbb_model_card.json"]
+
+
+def _parmak_bbb() -> Dict[str, Any]:
+    # HEDEF YOK: BBB modeli kan-beyin bariyerini öğreniyor, proteini değil.
+    # Bu yüzden EGFR için eğitilen model VEGFR2 alanında da geçerli ve
+    # girdi farklı hedefler arasında da paylaşılıyor.
+    return {"kaynaklar": list(config.B3DB_URLS),
+            "sklearn": _surum("scikit-learn"),
+            "rdkit": _surum("rdkit")}
+
+
+def _yollar_model() -> List[Path]:
+    # chemprop_data DIZINI OLARAK VERILMEZ. Icinde aynı zamanda
+    # cmnpd_smiles_only.csv var: o KULLANICININ bilesik kutuphanesi.
+    # Dizini topluca onbellege koymak, bir kullanicinin kutuphanesini
+    # paylasima ve diger herkesin alanina kopyalamak olurdu. Bolme
+    # dosyalari bu yuzden TEK TEK sayiliyor (asagidaki KULLANICIYA_AIT
+    # suzgeci de ayni kazayi ikinci kez yakaliyor).
+    veri = config.INTERIM_DIR / "chemprop_data"
+    return [veri / "train.csv", veri / "val.csv", veri / "test.csv",
+            veri / "test_smiles_only.csv",
+            config.chemprop_model_dizini(),
+            config.RESULTS_DIR / "chemprop_metrics.json",
+            config.RESULTS_DIR / "chemprop_test_predictions.csv"]
+
+
+def _parmak_model() -> Dict[str, Any]:
+    # EĞİTİM VERİSİNİN İÇERİK ÖZETİ parmak izinin en önemli parçası: ChEMBL
+    # dökümü değiştiyse (yeni sürüm, farklı filtre) eski model o veriye ait
+    # DEĞİL. Özet boş gelirse (dosya yok) parmak izi tutmaz, hesap yapılır.
+    return {"chembl_id": config.TARGET_CHEMBL_ID,
+            "egitim_ozeti": _dosya_ozeti(config.egitim_seti_yolu()),
+            "tohum": config.RANDOM_SEED,
+            "bolme": f"{config.SPLIT_TYPE} {list(config.SPLIT_SIZES)}",
+            "donem": config.CHEMPROP_EPOCHS,
+            "yigin": config.CHEMPROP_BATCH_SIZE,
+            "chemprop": _surum("chemprop"),
+            "torch": _surum("torch")}
+
+
+def _yollar_yapi() -> List[Path]:
+    d = config.DOCKING_DIR
+    yollar = [d / f"{config.PDB_ID}.pdb", d / "receptor_clean.pdb",
+              d / "receptor_h.pdb", d / "receptor.pdbqt",
+              d / "grid_box.json", config.hedef_cozum_yolu(),
+              config.RESULTS_DIR / "redock_validation.json"]
+    # Ko-kristal ligand dosyalarinin adi cozumlenen resname'e bagli.
+    if d.is_dir():
+        yollar += sorted(d.glob("ligand_*_crystal.pdb"))
+        yollar += sorted(d.glob("ligand_*_crystal.sdf"))
+        yollar += sorted(d.glob("*_ideal.sdf"))
+    return yollar
+
+
+def _parmak_yapi() -> Dict[str, Any]:
+    h = config.HEDEF
+    return {"pdb": config.PDB_ID,
+            "ligand": (h.ligand_resname or "").upper(),
+            "zincir": h.zincir or "",
+            "kutu": [config.BOX_BUFFER, config.BOX_MIN_SIZE,
+                     config.BOX_MAX_SIZE],
+            "redock": [config.REDOCK_EXHAUSTIVENESS,
+                       config.REDOCK_RMSD_CUTOFF]}
+
+
+GRUPLAR: Dict[str, Dict[str, Any]] = {
+    "chembl": {"yollar": _yollar_chembl, "parmak": _parmak_chembl,
+               "asama": 1, "aciklama": "ChEMBL aktivite verisi"},
+    "bbb": {"yollar": _yollar_bbb, "parmak": _parmak_bbb,
+            "asama": 2, "aciklama": "B3DB egitim seti + BBB RF modeli",
+            "hedeften_bagimsiz": True},
+    # "zorunlu": bos olmasi YASAK parmak izi alanlari. Egitim verisinin
+    # ozeti bos demek "dosya yok" demektir; o halde parmak izi aslinda
+    # HICBIR seyi tanimlamiyor ve iki ayri veriyle egitilmis model ayni
+    # kutuya duserdi. Boyle bir durumda onbellek hic kullanilmaz.
+    "model": {"yollar": _yollar_model, "parmak": _parmak_model,
+              "asama": 3, "aciklama": "chemprop bolmesi + egitilmis model",
+              "zorunlu": ("egitim_ozeti",)},
+    "yapi": {"yollar": _yollar_yapi, "parmak": _parmak_yapi,
+             "asama": 4, "aciklama": "PDB yapisi + hazirlanmis reseptor"},
+}
+
+
+# ---------------------------------------------------------------------------
+# Parmak izi / girdi yolu
+# ---------------------------------------------------------------------------
+def parmak_alanlari(grup: str, ek: Optional[Dict[str, Any]] = None
+                    ) -> Dict[str, Any]:
+    if grup not in GRUPLAR:
+        raise KeyError(f"bilinmeyen onbellek grubu: {grup}")
+    alanlar = dict(GRUPLAR[grup]["parmak"]())
+    alanlar["onbellek_surumu"] = ONBELLEK_SURUMU
+    if ek:
+        alanlar.update({str(k): v for k, v in ek.items()})
+    return alanlar
+
+
+def parmak(grup: str, ek: Optional[Dict[str, Any]] = None) -> str:
+    metin = json.dumps(parmak_alanlari(grup, ek), sort_keys=True,
+                       ensure_ascii=False, default=str)
+    return hashlib.sha256(metin.encode("utf-8")).hexdigest()[:OZET_HANE]
+
+
+def parmak_gecerli(grup: str, ek: Optional[Dict[str, Any]] = None
+                   ) -> bool:
+    """Parmak izi gercekten bir seyi tanimliyor mu.
+
+    Grup "zorunlu" alan bildirmisse ve o alan bos gelmisse parmak izi
+    AYIRT EDICI DEGIL: farkli verilerle uretilmis girdiler ayni kutuya
+    duserdi. Bu durumda onbellek kullanilmaz.
+    """
+    zorunlu = GRUPLAR[grup].get("zorunlu") or ()
+    if not zorunlu:
+        return True
+    alanlar = parmak_alanlari(grup, ek)
+    return all(str(alanlar.get(ad, "")).strip() for ad in zorunlu)
+
+
+def girdi_yolu(grup: str, ek: Optional[Dict[str, Any]] = None
+               ) -> Optional[Path]:
+    k = kok()
+    if k is None or not parmak_gecerli(grup, ek):
+        return None
+    return k / grup / parmak(grup, ek)
+
+
+# ---------------------------------------------------------------------------
+# Dosya listesi
+# ---------------------------------------------------------------------------
+# KULLANICIYA AİT DOSYA SÜZGECİ — ikinci savunma hattı.
+#
+# Gruplardaki yollar elle seçiliyor, ama bir dizin eklemek ya da bir aşamanın
+# yeni bir dosyayı var olan bir dizine yazmaya başlaması, kullanıcının
+# bileşik kütüphanesini paylaşıma sokmaya yeter. Böyle bir kaza SESSİZ
+# olurdu: önbellek çalışmaya devam eder, kimse fark etmez. Bu yüzden
+# yayınlama bu desenlerden birine uyan dosya görürse grubu REDDEDİYOR
+# (atlamıyor: eksik bir girdi sonradan "geçerli" diye geri alınırdı).
+KULLANICIYA_AIT = ("cmnpd", "bbb_filtered", "dl_selected", "docking_results",
+                   "docking_poses", "control_dl_score", "ligand_defteri",
+                   "selected", "poses", "ligands")
+
+
+def _kullaniciya_ait_mi(anahtar: str) -> bool:
+    ad = anahtar.replace("\\", "/").lower()
+    return any(desen in ad for desen in KULLANICIYA_AIT)
+
+
+def _taban() -> Path:
+    """Arşiv anahtarlarının göreli olduğu kök: hedefin çıktı klasörü."""
+    return Path(config.HEDEF_KOK)
+
+
+def _dosyalari_topla(yollar: List[Path]) -> List[Tuple[str, Path]]:
+    """(goreli_anahtar, mutlak_yol) ciftleri. Dizinler duz listeye acilir."""
+    taban = _taban()
+    cikti: List[Tuple[str, Path]] = []
+    for y in yollar:
+        try:
+            if y.is_dir():
+                adaylar = sorted(p for p in y.rglob("*") if p.is_file())
+            elif y.is_file():
+                adaylar = [y]
+            else:
+                continue
+            for p in adaylar:
+                try:
+                    anahtar = p.relative_to(taban).as_posix()
+                except ValueError:
+                    # Hedef klasörünün DIŞINDA kalan bir yol önbelleğe
+                    # girmez: başka bir alana geri alırken nereye
+                    # yazacağımızı bilemezdik.
+                    continue
+                if _kullaniciya_ait_mi(anahtar):
+                    raise ValueError(
+                        f"ONBELLEGE KULLANICIYA AIT DOSYA KONULAMAZ: "
+                        f"{anahtar}. Grup tanimi duzeltilmeli; bu dosya "
+                        f"kullanicinin bilesik kutuphanesinden turiyor ve "
+                        f"paylasima girerse diger alanlara kopyalanir.")
+                cikti.append((anahtar, p))
+        except OSError:
+            continue
+    return cikti
+
+
+# ---------------------------------------------------------------------------
+# Geri alma
+# ---------------------------------------------------------------------------
+def getir(grup: str, ek: Optional[Dict[str, Any]] = None
+          ) -> Optional[Dict[str, Any]]:
+    """Önbellekten dosyaları çalışma alanına KOPYALA. Döner: künye ya da None.
+
+    Önce girdinin TÜM dosyaları doğrulanır, sonra kopyalama başlar: yarı
+    kurtarılmış bir durumda aşama dosyayı geçerli sanıp yanlış hesap
+    yapmasın.
+    """
+    g = girdi_yolu(grup, ek)
+    if g is None or not (g / KUNYE_ADI).is_file():
+        return None
+    try:
+        kunye = json.loads((g / KUNYE_ADI).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if int(kunye.get("onbellek_surumu", -1)) != ONBELLEK_SURUMU:
+        return None
+
+    kayitlar = kunye.get("dosyalar") or []
+    if not kayitlar:
+        return None
+
+    # 1) Hepsini DOGRULA (tek dosya bile tutmazsa girdi yok sayilir).
+    plan: List[Tuple[Path, Path]] = []
+    taban = _taban()
+    for kayit in kayitlar:
+        anahtar = str(kayit.get("yol", ""))
+        if not anahtar or anahtar.startswith(("/", "\\")) or ".." in anahtar:
+            return None                      # bozuk ya da kacis denemesi
+        kaynak = g / VERI_ADI / anahtar
+        if not kaynak.is_file():
+            return None
+        if int(kayit.get("boyut", -1)) != kaynak.stat().st_size:
+            return None
+        if _dosya_ozeti(kaynak) != str(kayit.get("ozet", "")):
+            return None
+        plan.append((kaynak, taban / anahtar))
+
+    # 2) Kopyala.
+    try:
+        for kaynak, hedef in plan:
+            hedef.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(kaynak, hedef)
+    except OSError:
+        return None
+
+    kunye["_girdi"] = str(g)
+    kunye["_dosya_sayisi"] = len(plan)
+    return kunye
+
+
+# ---------------------------------------------------------------------------
+# Yayınlama
+# ---------------------------------------------------------------------------
+def yayinla(grup: str, ek: Optional[Dict[str, Any]] = None,
+            notlar: Optional[Dict[str, Any]] = None) -> Optional[Path]:
+    """Çalışma alanındaki grup dosyalarını önbelleğe ATOMİK olarak koy.
+
+    Girdi zaten varsa dokunulmaz (ilk yayınlayan kazanır; iki alan aynı
+    anda bitirirse ikincisi kendi geçici dizinini atar). Önbellek bir daha
+    asla yazılmadığı için okuyan taraf yarım girdi görmez.
+    """
+    g = girdi_yolu(grup, ek)
+    if g is None:
+        return None
+    if (g / KUNYE_ADI).is_file():
+        return g                             # baskasi yayinlamis, iyi
+
+    dosyalar = _dosyalari_topla(GRUPLAR[grup]["yollar"]())
+    if not dosyalar:
+        return None
+
+    g.parent.mkdir(parents=True, exist_ok=True)
+    gecici = Path(tempfile.mkdtemp(prefix=".gecici-", dir=str(g.parent)))
+    try:
+        kayitlar = []
+        for anahtar, yol in dosyalar:
+            varis = gecici / VERI_ADI / anahtar
+            varis.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(yol, varis)
+            kayitlar.append({"yol": anahtar, "boyut": varis.stat().st_size,
+                             "ozet": _dosya_ozeti(varis)})
+        kunye = {"grup": grup, "parmak": parmak(grup, ek),
+                 "onbellek_surumu": ONBELLEK_SURUMU,
+                 "olusturma": time.strftime("%Y-%m-%d %H:%M:%S"),
+                 "hedef": config.HEDEF.anahtar,
+                 "aciklama": GRUPLAR[grup]["aciklama"],
+                 "parmak_alanlari": parmak_alanlari(grup, ek),
+                 "notlar": dict(notlar or {}),
+                 "dosyalar": kayitlar}
+        (gecici / KUNYE_ADI).write_text(
+            json.dumps(kunye, indent=2, ensure_ascii=False, default=str),
+            encoding="utf-8")
+        try:
+            os.replace(str(gecici), str(g))
+        except OSError:
+            # Araya baska bir alan girdi (ya da dizin tasinamadi): onun
+            # girdisi bizimki kadar iyi, kendi gecicimizi atiyoruz.
+            shutil.rmtree(gecici, ignore_errors=True)
+            return g if (g / KUNYE_ADI).is_file() else None
+        return g
+    except OSError:
+        shutil.rmtree(gecici, ignore_errors=True)
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Durum (arayüz / günlük için)
+# ---------------------------------------------------------------------------
+def listele() -> List[Dict[str, Any]]:
+    """Önbellekteki girdiler — arayüzde göstermek ve elle bakmak için."""
+    k = kok()
+    if k is None or not k.is_dir():
+        return []
+    cikti = []
+    for grup in sorted(GRUPLAR):
+        for g in sorted((k / grup).glob("*")) if (k / grup).is_dir() else []:
+            kj = g / KUNYE_ADI
+            if not kj.is_file():
+                continue
+            try:
+                kunye = json.loads(kj.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            boyut = sum(int(d.get("boyut", 0))
+                        for d in kunye.get("dosyalar") or [])
+            cikti.append({"grup": grup, "parmak": g.name,
+                          "hedef": kunye.get("hedef", "?"),
+                          "olusturma": kunye.get("olusturma", "?"),
+                          "aciklama": kunye.get("aciklama", ""),
+                          "dosya": len(kunye.get("dosyalar") or []),
+                          "boyut": boyut, "yol": str(g)})
+    return cikti
+
+
+# ---------------------------------------------------------------------------
+# Aşamaların kullandığı iki satırlık arayüz
+# ---------------------------------------------------------------------------
+def _c():
+    # common'u GEÇ içe aktarıyoruz: onbellek'i yalnızca yol/özet hesabı için
+    # kullanan testler ve arayüz, common'un ağır bağımlılıklarını
+    # yüklemek zorunda kalmasın.
+    import common
+    return common
+
+
+def getir_bildir(grup: str, ek: Optional[Dict[str, Any]] = None
+                 ) -> Optional[Dict[str, Any]]:
+    """getir() + günlüğe DENETİM satırı. Aşamalar bunu çağırıyor.
+
+    Önbellekten gelindiğinde bunu SÖYLEMEK zorunlu: kullanıcı ekranda
+    gördüğü sayının o an mı hesaplandığını yoksa paylaşılan bir girdiden
+    mi geldiğini bilmeli.
+    """
+    if not etkin():
+        return None
+    try:
+        kunye = getir(grup, ek)
+    except Exception as exc:  # noqa: BLE001
+        _c().warn(f"onbellek okunamadi ({type(exc).__name__}); "
+                  f"{grup} hesabi normal yolla yapilacak")
+        return None
+    if kunye:
+        _c().check(f"ONBELLEK {grup}",
+                   f"{kunye['_dosya_sayisi']} dosya paylasilan girdiden "
+                   f"alindi ({kunye.get('olusturma', '?')} tarihli) — "
+                   f"{GRUPLAR[grup]['aciklama']} YENIDEN URETILMEYECEK")
+    return kunye
+
+
+def yayinla_bildir(grup: str, ek: Optional[Dict[str, Any]] = None,
+                   notlar: Optional[Dict[str, Any]] = None) -> Optional[Path]:
+    """yayinla() + günlüğe DENETİM satırı; hata asla aşamayı düşürmez."""
+    if not etkin():
+        return None
+    # ZATEN VARSA SESSIZ KAL. Onbellekten geri alan bir kosu da yayinlamayi
+    # cagiriyor (yayinla() var olan girdiye dokunmuyor, dondurup cikiyor) ama
+    # "paylasima yazildi" demek YANILTICI olurdu: yeni bir is yazilmadi.
+    try:
+        onceden = girdi_yolu(grup, ek)
+        vardi = bool(onceden and (onceden / KUNYE_ADI).is_file())
+    except Exception:  # noqa: BLE001
+        vardi = False
+    try:
+        yol = yayinla(grup, ek, notlar)
+    except Exception as exc:  # noqa: BLE001
+        _c().warn(f"onbellege yazilamadi ({type(exc).__name__}); "
+                  f"sonuclar etkilenmedi, sadece sonraki kosu bu isi "
+                  f"yeniden yapar")
+        return None
+    if yol and not vardi:
+        _c().check(f"ONBELLEK {grup}",
+                   f"paylasima yazildi — ayni hedefle calisan diger "
+                   f"alanlar {GRUPLAR[grup]['aciklama']} isini "
+                   f"yeniden yapmayacak")
+    return yol

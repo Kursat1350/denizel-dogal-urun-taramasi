@@ -35,6 +35,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import onbellek as OB
 
 STAGE = "01_data_prep"
 TYPE_PRIORITY = {"IC50": 0, "Ki": 1, "Kd": 2}
@@ -391,6 +392,14 @@ def main() -> None:
     chembl_path = config.egitim_seti_yolu()
     if not args.skip_chembl:
         C.step("A) ChEMBL biyoaktivite verisi")
+        # PAYLASILAN ONBELLEK. Hedefin aktivite verisi kullanicinin
+        # bilesiklerinden BAGIMSIZ; ayni hedefle calisan her alan icin
+        # yeniden indirmek anlamsiz (EGFR icin olculen ~6.5 dk).
+        # Dosyalar alanin icine KOPYALANIYOR, sonra fetch_chembl onlari
+        # "onbellekten" diye okuyor: asama mantigi hic degismiyor ve
+        # ekrandaki tum istatistikler YINE BU KOSUDA hesaplaniyor.
+        if not args.force_download:
+            OB.getir_bildir("chembl")
         # Kimlik doğrulaması indirmeden ÖNCE: yanlış bir CHEMBL kimliğiyle
         # koşmak başka bir proteinin verisiyle model eğitmek demektir ve
         # hiçbir aşama bunu fark etmez.
@@ -423,6 +432,9 @@ def main() -> None:
         C.check("benzersiz Murcko iskeleti", clean["scaffold"].nunique())
         for t, n in clean["standard_type"].value_counts().items():
             C.check(f"  olcum tipi {t}", n)
+        OB.yayinla_bildir("chembl", notlar={
+            "n_molecules": int(len(clean)),
+            "n_scaffolds": int(clean["scaffold"].nunique())})
         summary["chembl"] = {
             "n_molecules": int(len(clean)),
             "n_scaffolds": int(clean["scaffold"].nunique()),

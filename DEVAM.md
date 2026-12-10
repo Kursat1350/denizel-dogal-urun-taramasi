@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`751 gecti, 0 kaldi · 12 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`838 gecti, 0 kaldi · 13 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -600,6 +600,113 @@ sessizce yok sayılır, ekranda hiçbir hata görünmez.
 **Bilinmeyen değer HIZLI sayılıyor** (`arayuz.tam_mi`): kazayla gelen bir
 girdi yüzünden kimse farkında olmadan tüm sunucuyu bekletmeye başlamasın.
 
+**11) HEDEFE BAĞLI İŞ DÖRT KEZ YAPILIYORDU — PAYLAŞILAN ÖNBELLEK
+(10 Aralık 2026).** §2.5'in 5 numaralı açık işi.
+
+Çalışma alanları (kusur 8) kullanıcıları doğru biçimde ayırdı, ama bir
+bedeli vardı: aynı hedefle çalışan dört kişi, **kullanıcının
+bileşiklerinden tamamen bağımsız** olan işi dört kez yapıyordu — ChEMBL
+indirmesi, B3DB indirme + BBB eğitimi, chemprop eğitimi, PDB indirme +
+redocking doğrulaması.
+
+`src/onbellek.py` bunu bir kez yapıp paylaşıyor. Dört grup: `chembl`
+(aşama 1), `bbb` (aşama 2, **hedeften tamamen bağımsız** — BBB modeli
+bariyeri öğreniyor, proteini değil, bu yüzden hedefler arasında da
+paylaşılıyor), `model` (aşama 3), `yapi` (aşama 4).
+
+**EN TEHLİKELİ KAZA, YAZARKEN YAKALANDI.** İlk tasarımda `model` grubu
+`chemprop_data` dizinini **bütün olarak** alıyordu. O dizinin içinde
+`cmnpd_smiles_only.csv` var: **kullanıcının bileşik kütüphanesi**. Yani
+önbellek bir kullanıcının kütüphanesini paylaşıma sokup diğer herkesin
+alanına kopyalayacaktı — ve bu tamamen sessiz olacaktı, önbellek
+çalışmaya devam ederdi. Bölme dosyaları artık tek tek sayılıyor, ve
+**ikinci bir savunma hattı** olarak yayınlama yasak desene (`cmnpd`,
+`bbb_filtered`, `dl_selected`, `docking_*`, `ligands`, `poses`...) uyan
+bir dosya görürse grubu **tümden reddediyor** — atlamıyor, çünkü eksik
+bir girdi sonradan "geçerli" diye geri alınırdı. Testte hem gerçek
+grubun kullanıcı dosyasını almadığı hem de süzgecin devreye girdiği
+sınanıyor.
+
+**ÖNBELLEK HİÇ DEĞİŞTİRİLMEZ, BAĞ KULLANILMAZ.** Girdi bir dizin olarak
+bir kez, `os.replace` ile atomik biçimde konur ve bir daha asla yazılmaz;
+geri alma **kopyalama** ile yapılır. §2.5'te bu iş için "symlink/hardlink
+tehlikeli" diye not düşmüştük ve doğruydu: aşama 3 her koşuda
+`shutil.rmtree(MODEL_DIR)` yapıyor, aşama 4 `receptor.pdbqt`'yi yeniden
+üretiyor. Bağlanmış bir dosyayı ezmek önbelleği ve onu kullanan her alanı
+bozardı. Disk ödüyoruz, CPU kazanıyoruz.
+
+**YANLIŞ ÖNBELLEK = SESSİZCE YANLIŞ BİLİM.** Bu yüzden parmak izinde
+yalnızca sonucu değiştiren şeyler var; `model` için en önemlisi **eğitim
+verisinin içerik özeti**: ChEMBL dökümü değiştiyse eski model o veriye ait
+değildir. Eğitim verisi yoksa özet boş olur, o zaman parmak izi hiçbir
+şeyi ayırt etmez — bu durumda önbellek **hiç kullanılmıyor**
+(`parmak_gecerli`, "zorunlu" alanlar). Üretim kodu değişince
+`ONBELLEK_SURUMU` elle artırılıyor.
+
+**MODEL VE BÖLME TEK PARÇA.** Önbellekten gelen model **tam olarak** o
+bölmeyle eğitildi. Bölmeyi yeniden hesaplayıp eski modelle ölçmek,
+modelin eğitimde gördüğü molekülleri test setine sokabilirdi — metrikler
+sahte biçimde iyi çıkardı. Bu yüzden model önbellekten geldiğinde bölme de
+aynı girdiden okunuyor; bölme okunamazsa **model de kullanılmıyor**. Buna
+karşılık test tahmini **her koşuda yeniden yapılıyor**: ekrandaki metrik
+kopyalanmış değil, o an ölçülmüş.
+
+**REDOCKING GÜVENLE DEĞİL ÖLÇÜMLE YENİDEN KULLANILIYOR.** Bir redocking
+sonucu belli bir `receptor.pdbqt`'ye aittir. Hazırlık adımları her koşuda
+yeniden koşuyor (saniyeler sürer, araç sürümleri değişmiş olabilir), bu
+yüzden o an üretilen PDBQT'nin özeti önbellekteki künyeye yazılmış özetle
+**birebir** aynı değilse sonuç kullanılmıyor ve redocking yeniden
+yapılıyor. Geçmeyen bir redocking hiç yayınlanmıyor.
+
+**YEDEK RF MODELİ ASLA YAYINLANMIYOR.** O bir D-MPNN değil; aynı parmak
+izi altında saklanırsa başka alanlar onu D-MPNN sanıp kullanırdı.
+
+**CANLI DOĞRULAMA.** İki alan kuruldu, aralarında paylaşılan bir önbellek
+verildi. Alan A aşama 1'i koştu ve girdiyi yayınladı. Alan B'de ChEMBL
+dosyası **hiç yoktu**; aşama 1'i koştu, günlüğe
+`ONBELLEK chembl: 2 dosya paylasilan girdiden alindi` yazdı, ChEMBL'e
+**hiç bağlanmadı** ve aynı 28 371 ham kayıt / 9 877 molekülü üretti. İki
+alandaki dosyaların SHA-256'ları birebir aynı.
+
+**CANLI DOĞRULANAMAYAN:** bu makinedeki WSL venv'inde **chemprop kurulu
+değil** (aşama 3 yedek RF'ye düşüyor), bu yüzden "eğitim atlandı" yolu
+gerçek bir D-MPNN ile denenemedi. Yayınlama guard'ı ise canlı doğrulandı:
+yedek modelle koşan aşama 3 önbelleğe **hiçbir şey yazmadı**. `model`
+grubunun yayınlama/geri alma mantığı birim testlerinde kapsanıyor.
+
+**CANLI DENEMEDE ÇIKAN İKİ KUSUR (ikisi de yalnızca sunucuyu açınca
+görülür, birim testi göstermezdi).**
+
+*(a) Arayüz, alt süreçlerin kullandığından BAŞKA bir önbelleğe bakıyordu.*
+`GBM_ONBELLEK` yalnızca alt sürece geçiyordu. Sunucu sürecinde değişken
+olmadığı için `onbellek.kok()` `config.PROJECT_ROOT`'a düşüyordu — o da
+`alan_baglami` içinde **alanın** kökü. Yani kart her zaman "0 girdi"
+yazıyordu, önbellekte girdi olsa bile. Sunucu artık açılışta kendi
+ortamına da yazıyor (operatör `GBM_ONBELLEK` vermişse ezmiyor; alt
+süreçler mirasla alıyor, `alt_surec_ortami` ayrıca açıkça geçirmeye
+devam ediyor).
+
+*(b) Hedef değişince alan kartı yenilenmiyordu.* Kartta hedef adı **ve o
+hedef için hazır önbellek grupları** yazıyor, ama `hedef_uygula`
+çıktılarında `alan_kart` yoktu: kullanıcı hedefi değiştirdikten sonra
+eski hedefin bilgisine bakıp duruyordu. Dört dönüş noktasının hepsine
+eklendi. Canlı doğrulama: VEGFR2 → EGFR geçişinde kart `hedef: egfr`'ye
+döndü ve `Bu hedef icin HAZIR: chembl (asama 1)` yazdı.
+
+*(c) "Paylaşıma yazıldı" satırı yanıltıcıydı.* Önbellekten geri alan bir
+koşu da `yayinla()` çağırıyor (var olan girdiye dokunmadan dönüyor), ama
+günlüğe yeni bir iş yazılmış gibi satır düşüyordu. Artık yalnızca
+gerçekten yeni girdi yazıldığında yazıyor.
+
+**YOL BOYU BULUNAN AYRI BİR KUSUR — DAĞITIM ZIP'İ BOZUKTU.**
+`test_baslatici.py`, `src/*.py` modüllerinin Colab paketine girdiğini
+denetliyordu ama **`app/*.py` için aynı denetim yoktu**. Bu yüzden bir
+önceki commit'te eklenen `app/alanlar.py` zip'e hiç girmemişti:
+`arayuz.py` onu import ediyor, yani zip'ten kuran biri arayüzü
+açamazdı ve hiçbir test bunu göstermiyordu. Denetim app/ için de
+eklendi, iki modül listelere girdi ve zip `git archive` ile yeniden
+üretildi (artık 14 src + 4 app modülü).
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**
@@ -712,18 +819,23 @@ girdi yüzünden kimse farkında olmadan tüm sunucuyu bekletmeye başlamasın.
 4. **`consensus_z` küçük N'de "hesaplanamaz" yazmalı** (şu an 0.000
    gösteriyor).
 
-5. **Hedefe bağlı önbellek alanlar arasında paylaşılmalı.** Çalışma alanı
-   her araştırmacıya kendi `GBM_ROOT`'unu veriyor (kusur 8). Doğru, ama
-   şu an her alan ChEMBL verisini yeniden indiriyor, B3DB ve D-MPNN
-   modellerini yeniden eğitiyor, reseptörü yeniden hazırlıyor. Bunlar
-   **hedefe** bağlı, kullanıcıya değil — yani paylaşılabilirler.
-   Yerleştirme (AŞAMA 4) toplam sürenin ~%80'i olduğu için bu bir
-   yavaşlama, engel değil; ama 5 araştırmacıda 5 kez ödeniyor.
+5. ~~**Hedefe bağlı önbellek alanlar arasında paylaşılmalı.**~~
+   **KAPANDI** (10 Aralık 2026) — bkz. kusur 11, `src/onbellek.py`.
+   Buradaki "symlink/hardlink tehlikeli" uyarısı doğruydu ve çözüm o yolu
+   hiç kullanmadı: önbellek atomik olarak bir kez yazılıyor, geri alma
+   kopyalama ile yapılıyor.
 
-   Dikkat: düz sembolik bağ/hardlink **tehlikeli** — aşamalar bu
-   dosyaların üzerine yazıyor, paylaşılan kopyayı bozar. Doğru çözüm ya
-   salt-okunur bir "tohum" kökünden kopyalamak ya da aşamaların önbellek
-   aramasına ikinci (paylaşılan) bir yol eklemek.
+   ARTAKALANLAR:
+   * Eski önbellek girdileri kendiliğinden silinmiyor. Parmak izi
+     değişince yeni girdi oluşur, eskisi diskte kalır (8 numaralı iş,
+     eski alanların temizliği, aynı mekanizmayı isteyecek).
+   * Kullanıcının KENDİ kütüphanesinden türeyen pahalı iş hâlâ
+     paylaşılmıyor: aynı CMNPD dosyasını yükleyen iki kişi 3B konformer
+     üretimini (AŞAMA 1C) iki kez ödüyor. Bu, hedefe değil **girdi
+     dosyasının içerik özetine** anahtarlanmış ayrı bir grup gerektirir
+     ve ancak dosya birebir aynıysa geçerlidir.
+   * `chemprop` bu makinedeki venv'de kurulu olmadığı için "eğitim
+     atlandı" yolu canlı denenemedi; birim testleriyle kapsanıyor.
 
 6. **Bütçe payı yeniden hesaplanmıyor.** Koşan bir istek, sonradan gelen
    kullanıcılar yüzünden payını geri vermiyor; yeni gelen de önündekinin

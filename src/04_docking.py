@@ -48,6 +48,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import onbellek as OB
 
 STAGE = "04_docking"
 LIG_DIR = config.DOCKING_DIR / "ligands"
@@ -833,6 +834,38 @@ def plot_affinities(res: pd.DataFrame) -> None:
 
 
 # ---------------------------------------------------------------------------
+def _redockingi_onbellekten_al(kunye) -> Optional[Dict[str, Any]]:
+    """Önbellekteki redocking sonucunu KULLANILABİLİRSE döndür, yoksa None.
+
+    Tek koşul ve ölçülebilir: önbellek girdisinin künyesine yazılmış
+    receptor.pdbqt özeti, BU KOŞUDA üretilen receptor.pdbqt'nin özetiyle
+    birebir aynı olmalı. Hazırlık araçları (meeko/OpenBabel/reduce)
+    sürüm değiştirmişse ya da PDB farklı gelmişse özet tutmaz ve
+    redocking yeniden yapılır: doğrulama başka bir yapıya ait olamaz.
+    """
+    if not kunye:
+        return None
+    beklenen = str((kunye.get("notlar") or {}).get("receptor_pdbqt_ozeti", ""))
+    yol = config.RESULTS_DIR / "redock_validation.json"
+    if not beklenen or not yol.is_file():
+        return None
+    simdiki = OB._dosya_ozeti(config.DOCKING_DIR / "receptor.pdbqt")
+    if not simdiki or simdiki != beklenen:
+        C.warn("onbellekteki redocking BU kosuda uretilen reseptore ait "
+               "degil (PDBQT ozeti tutmuyor); redocking yeniden yapiliyor")
+        return None
+    try:
+        redock = json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if redock.get("passed") is not True:
+        return None
+    C.check("ONBELLEK yapi",
+            f"redocking ATLANDI — ayni reseptorle olculmus dogrulama "
+            f"kullanildi (RMSD {redock.get('rmsd_top_pose')} A)")
+    return redock
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Asama 4: hedef hazirligi + redocking + docking")
     ap.add_argument("--smoke", action="store_true")
@@ -876,6 +909,13 @@ def main() -> None:
     C.check("paralel is sayisi", n_jobs)
     C.check("ligand basina sinir (s)", vina_sinir)
 
+    # PAYLASILAN ONBELLEK. PDB indirme, temizleme, kutu ve hazirlanmis
+    # reseptor yalnizca HEDEFE bagli; kullanicinin ligandlariyla ilgisi yok.
+    ob_ek = {"redock_exh": int(redock_exh)}
+    ob_kunye = None
+    if not args.force_download:
+        ob_kunye = OB.getir_bildir("yapi", ek=ob_ek)
+
     C.step(f"1) Reseptor hazirligi ({config.PDB_ID}) ve grid kutusu")
     rec = prepare_receptor(force=args.force_download)
     box = rec["box"]
@@ -887,7 +927,15 @@ def main() -> None:
     redock: Dict[str, Any] = {"skipped": True}
     if not args.skip_redock:
         C.step(f"3) PROTOKOL DOGRULAMA — {lig_resname} redocking (RMSD < 2.0 A)")
-        redock = redock_validation(crystal, box, redock_exh)
+        # REDOCKING ONBELLEKTEN ANCAK DOGRULANIRSA ALINIR. Guven degil
+        # OLCUM: redocking sonucu BELLI bir receptor.pdbqt'ye aittir.
+        # Hazirlik adimlari bu kosuda yeniden kostu (saniyeler surer ve
+        # arac surumleri degismis olabilir), bu yuzden su anda uretilen
+        # PDBQT'nin ozeti, onbellekteki girdinin kaydettigi ozetle BIREBIR
+        # ayni degilse sonuc KULLANILMAZ ve redocking yeniden yapilir.
+        redock = _redockingi_onbellekten_al(ob_kunye) or {}
+        if not redock:
+            redock = redock_validation(crystal, box, redock_exh)
         if not redock["passed"] and not args.continue_on_redock_fail:
             # anahtar adi 06_consensus_ranking.py'nin okudugu adla ayni olmali
             C.write_summary(STAGE, {"receptor": rec, "grid_box": box,
@@ -908,6 +956,16 @@ def main() -> None:
                   "rmsd_method": "--skip-redock verildi, protokol dogrulanmadi"}
         (config.RESULTS_DIR / "redock_validation.json").write_text(
             json.dumps(redock, indent=2), encoding="utf-8")
+
+    # PAYLASIMA YAZ: hazirlanmis yapi + (varsa) dogrulanmis redocking.
+    # Gecmeyen bir redocking yayinlanmaz -- baska alanlar onu "dogrulanmis
+    # protokol" sanmasin.
+    if ob_kunye is None and not args.smoke and redock.get("passed") is True:
+        OB.yayinla_bildir("yapi", ek=ob_ek, notlar={
+            "receptor_pdbqt_ozeti": OB._dosya_ozeti(
+                config.DOCKING_DIR / "receptor.pdbqt"),
+            "redock_rmsd": redock.get("rmsd_top_pose"),
+            "ligand": lig_resname})
 
     if args.redock_only:
         C.write_summary(STAGE, {"receptor": rec, "grid_box": box,

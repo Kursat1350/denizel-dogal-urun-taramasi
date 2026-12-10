@@ -241,6 +241,32 @@ anahtar üretir; eski alan diskte durur, anahtarıyla geri dönülür.
 > görür. Alanlar birbirinden ayrıdır, ama anahtarını paylaşırsan alanını da
 > paylaşırsın. Siteye girişi hâlâ aşağıdaki kullanıcı adı/şifre korur.
 
+### Paylaşılan önbellek (hedefe bağlı hesaplar)
+Aynı hedefle çalışan alanlar, **kullanıcının bileşiklerinden bağımsız**
+olan işi bir kez yapar ve paylaşır:
+
+| grup | aşama | paylaşılan |
+|---|---|---|
+| `chembl` | 1 | ChEMBL aktivite indirmesi (EGFR için ~6,5 dk) |
+| `bbb` | 2 | B3DB eğitim seti + BBB RF modeli — **hedeften bağımsız**, hedefler arasında da paylaşılır |
+| `model` | 3 | chemprop bölmesi + eğitilmiş D-MPNN (aşamanın en pahalı adımı) |
+| `yapi` | 4 | PDB indirmesi, hazırlanmış reseptör, doğrulanmış redocking |
+
+Önbellek **sunucu kökünde** durur (`onbellek/`), `bin/` gibi. Günlükte
+`ONBELLEK <grup>` satırı, bir işin o an mı hesaplandığını yoksa paylaşılan
+bir girdiden mi geldiğini söyler. Kapatmak için `GBM_ONBELLEK=0`.
+
+**Kullanıcıya ait hiçbir dosya önbelleğe girmez.** Bileşik kütüphanesinden
+türeyen her şey (`cmnpd_*`, `bbb_filtered_*`, `dl_selected_candidates`,
+docking sonuçları) çalışma alanında kalır. İki savunma var: grup tanımları
+dosyaları tek tek sayar, ve yayınlama yasak desene uyan bir dosya görürse
+grubu tümden reddeder.
+
+**Yanlış önbellek kullanılmaz.** Her grubun parmak izinde sonucu değiştiren
+şeyler var — hedef kimliği, **eğitim verisinin içerik özeti**, bölme tohumu,
+dönem sayısı, kütüphane sürümleri. Biri değişirse girdi tutmaz ve hesap
+normal yolla yapılır. Bozuk ya da eksik bir girdi **kısmen** kullanılmaz.
+
 ### Sonuçlar
 En üstte **protokol doğrulaması** durur: redocking RMSD'si. Bu test geçmeden
 hiçbir skor yorumlanmamalıdır, bu yüzden en görünür yerdedir. Altında aşama
@@ -268,6 +294,13 @@ kullanılan yazılımlar, üç modelin nasıl eğitildiği.
 * **Gradio 6.33 ile test edildi**, en az 4.44 gerekir (canlı günlük için
   `gr.Timer`). Gradio 6, `theme`/`css` için bir uyarı basar — zararsızdır,
   eski sürümlerle uyumluluk için öyle bırakıldı.
+* **Önbellek disk harcar, CPU kazandırır.** Dosyalar her alana
+  *kopyalanır*; sembolik/sabit bağ kullanılamaz, çünkü aşamalar bu
+  dosyaların üzerine yazıyor (aşama 3 model klasörünü her koşuda siliyor)
+  ve bağlanmış bir dosyayı ezmek önbelleği ve onu kullanan her alanı
+  bozardı.
+* **Eski önbellek girdileri kendiliğinden silinmiyor.** Parmak izi
+  değişince yeni girdi oluşur, eskisi diskte kalır.
 * **Bütçe adaletli değil, sadece sınırlı.** Pay istek kuyruğa girerken
   hesaplanır ve donar. Sen yalnızken başlarsan 50 yerleştirme alırsın;
   arkandan gelen 3 kişi 12'şer alır. Koşan isteklerin payı yeniden

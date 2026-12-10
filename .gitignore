@@ -46,3 +46,8 @@ venv/
 *.log
 .DS_Store
 Thumbs.db
+
+# Paylasilan hedefe bagli onbellek (src/onbellek.py): ChEMBL indirmesi,
+# BBB egitim seti/modeli, chemprop modeli, hazirlanmis reseptor. Uretilen
+# veri ve yuzlerce MB olabilir; kaynak degil, ciktidir.
+onbellek/

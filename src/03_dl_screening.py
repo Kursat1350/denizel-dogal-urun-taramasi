@@ -48,6 +48,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import onbellek as OB
 import ligand_defteri as LD
 
 
@@ -200,7 +201,39 @@ def make_split(df: pd.DataFrame, target: str) -> Dict[str, pd.DataFrame]:
     for name, part in parts.items():
         part[["smiles", target]].to_csv(DATA_DIR / f"{name}.csv", index=False)
     parts["test"][["smiles"]].to_csv(DATA_DIR / "test_smiles_only.csv", index=False)
+    return bolme_denetle(parts, df, target)
 
+
+def bolmeyi_oku(target: str) -> Optional[Dict[str, pd.DataFrame]]:
+    """Diskteki (ONBELLEKTEN gelen) bölme dosyalarını oku; olmazsa None.
+
+    NEDEN GEREKLİ: önbellekten gelen model TAM OLARAK bu bölmeyle
+    eğitildi. Bölmeyi yeniden hesaplayıp o modelle ölçmek, modelin
+    EĞİTİMDE gördüğü molekülleri test setine sokabilirdi -- metrikler
+    sahte biçimde iyi çıkardı. Bu yüzden model önbellekten geldiğinde
+    bölme de aynı girdiden okunuyor; ikisi tek parça.
+    """
+    try:
+        parts = {}
+        for ad in ("train", "val", "test"):
+            yol = DATA_DIR / f"{ad}.csv"
+            if not yol.is_file():
+                return None
+            kume = pd.read_csv(yol)
+            if "smiles" not in kume.columns or target not in kume.columns:
+                return None
+            if kume.empty:
+                return None
+            parts[ad] = kume
+        return parts
+    except (OSError, ValueError):
+        return None
+
+
+def bolme_denetle(parts: Dict[str, pd.DataFrame], df: Optional[pd.DataFrame],
+                  target: str) -> Dict[str, pd.DataFrame]:
+    """Bölme denetimleri. Bölme yeni hesaplandı da olsa ÖNBELLEKTEN geldi de
+    olsa AYNI denetimlerden geçiyor: sızıntı denetimini önbellek atlatmasın."""
     C.check("bolme tipi", f"{config.SPLIT_TYPE} (RASTGELE DEGIL)")
     for name, part in parts.items():
         C.check(f"{name} molekul / iskelet",
@@ -215,11 +248,13 @@ def make_split(df: pd.DataFrame, target: str) -> Dict[str, pd.DataFrame]:
     # anlamsız/çökmüş halde devam ediyordu. Artık burada açık bir hata var.
     tiny = {k: len(v) for k, v in parts.items() if len(v) < config.MIN_SPLIT_SIZE}
     if tiny:
+        _n = len(df) if df is not None else sum(len(v) for v in parts.values())
+        _isk = (df["smiles"].map(C.murcko_scaffold).nunique()
+                if df is not None else "?")
         raise RuntimeError(
             f"Iskelet tabanli bolme kullanilamaz: {tiny} "
             f"(her kume en az {config.MIN_SPLIT_SIZE} molekul olmali).\n"
-            f"Egitim verisi {len(df)} molekul, "
-            f"{df['smiles'].map(C.murcko_scaffold).nunique()} benzersiz iskelet. "
+            f"Egitim verisi {_n} molekul, {_isk} benzersiz iskelet. "
             "Iskelet cesitliligi yetersiz — config.SPLIT_SIZES'i degistir ya da "
             "daha fazla ChEMBL verisi topla.")
     if any(v != 0 for v in overlap.values()):
@@ -231,7 +266,20 @@ def make_split(df: pd.DataFrame, target: str) -> Dict[str, pd.DataFrame]:
 # ---------------------------------------------------------------------------
 # Chemprop eğitimi / tahmini
 # ---------------------------------------------------------------------------
-def train_chemprop(info: Dict[str, Any], target: str, task: str, epochs: int) -> Path:
+def train_chemprop(info: Dict[str, Any], target: str, task: str, epochs: int,
+                   onbellekten: bool = False) -> Path:
+    """`onbellekten` True ise EĞİTİM YAPILMAZ: paylaşılan girdiden gelen
+    checkpoint kullanılır. Checkpoint yoksa sessizce eğitime düşülür --
+    yarım bir önbellek girdisi yüzünden aşama durmasın."""
+    if onbellekten:
+        try:
+            ckpt = find_checkpoint(MODEL_DIR)
+            print(f"    (EGITIM ATLANDI — model paylasilan onbellekten: "
+                  f"{ckpt.name})")
+            return ckpt
+        except FileNotFoundError:
+            C.warn("onbellekte chemprop checkpoint bulunamadi; "
+                   "model YENIDEN egitiliyor")
     if MODEL_DIR.exists():
         shutil.rmtree(MODEL_DIR)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
@@ -500,8 +548,35 @@ def main() -> None:
     C.check(f"egitim verisi ({config.TARGET_CHEMBL_ID})", len(df))
     C.check("hedef kolon", f"{target} ({args.task})")
 
+    # PAYLASILAN ONBELLEK. Egitim verisi hedefe bagli ve kullanicinin
+    # bilesiklerinden BAGIMSIZ, bu yuzden bolme + egitilmis model ayni
+    # hedefle calisan tum alanlarda ortak. Parmak izine EGITIM VERISININ
+    # ICERIK OZETI giriyor: ChEMBL dokumu degistiyse eski model o veriye
+    # ait DEGIL ve onbellek tutmuyor.
+    #
+    # Yedek (RF) modelle kosarken onbellek HIC kullanilmiyor: o bir D-MPNN
+    # degil ve ayni parmak izi altinda saklanamaz.
+    ob_ek = {"gorev": args.task, "donem": int(epochs),
+             "duman": bool(args.smoke)}
+    ob_kunye = None
+    if not args.force_fallback:
+        ob_kunye = OB.getir_bildir("model", ek=ob_ek)
+
     C.step("1) Iskelet tabanli dengeli bolme (scaffold_balanced)")
-    parts = make_split(df, target)
+    parts = bolmeyi_oku(target) if ob_kunye else None
+    if parts is None:
+        if ob_kunye:
+            # Onbellekten BOLME okunamadiysa MODELI de kullanmiyoruz:
+            # yeniden hesaplanan bolme ile eski modeli eslestirmek,
+            # modelin egitimde gordugu molekulleri test setine sokabilir.
+            C.warn("onbellekteki bolme dosyalari okunamadi; bolme yeniden "
+                   "hesaplaniyor ve onbellekteki model KULLANILMIYOR")
+            ob_kunye = None
+        parts = make_split(df, target)
+    else:
+        C.check("bolme kaynagi",
+                "ONBELLEK — modelin egitimde gordugu bolmenin AYNISI")
+        bolme_denetle(parts, df, target)
 
     C.step("2) Model egitimi")
     info = chemprop_info()
@@ -510,7 +585,8 @@ def main() -> None:
     if info.get("available") and not args.force_fallback:
         C.check("chemprop surumu", info["version"])
         try:
-            ckpt = train_chemprop(info, target, args.task, epochs)
+            ckpt = train_chemprop(info, target, args.task, epochs,
+                                  onbellekten=bool(ob_kunye))
             y_pred = predict_chemprop(
                 info, ckpt, DATA_DIR / "test_smiles_only.csv",
                 config.INTERIM_DIR / "chemprop_test_raw.csv",
@@ -560,6 +636,17 @@ def main() -> None:
     test_out["prediction"] = y_pred
     test_out["model_backend"] = backend
     test_out.to_csv(config.RESULTS_DIR / "chemprop_test_predictions.csv", index=False)
+
+    # PAYLASIMA YAZ. Yalnizca GERCEK chemprop modeli yayinlanir: yedek RF
+    # bir D-MPNN degil ve ayni parmak izi altinda saklanirsa baska alanlar
+    # onu D-MPNN sanarak kullanirdi. Onbellekten gelen bir girdiyi yeniden
+    # yayinlamak zararsiz (yayinla() var olan girdiye dokunmuyor), ama
+    # gereksiz is oldugu icin atliyoruz.
+    if ob_kunye is None and str(backend or "").startswith("chemprop"):
+        OB.yayinla_bildir("model", ek=ob_ek,
+                          notlar={"backend": backend,
+                                  "egitim_molekulu": int(len(parts["train"])),
+                                  "test_molekulu": int(len(parts["test"]))})
 
     C.step("4) CMNPD adaylarinin skorlanmasi")
     cand = pd.read_csv(cand_src)

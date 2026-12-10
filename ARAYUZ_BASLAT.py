@@ -27,8 +27,13 @@ STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                # config.py bunu import eder -> YOKSA HICBIR ASAMA CALISMAZ
                "hedefler.py",
                # AŞAMA 3 bunu import eder; AŞAMA 7 ligand defterini ondan okur
-               "ligand_defteri.py"]
-APP_FILES = ["arayuz.py", "is_yoneticisi.py", "sonuclar.py"]
+               "ligand_defteri.py",
+               # AŞAMA 1/2/3/4 bunu import eder (paylaşılan önbellek)
+               "onbellek.py"]
+# alanlar.py EKSİKTİ ve bu sessiz bir çökmeydi: arayuz.py onu import ediyor,
+# yani Colab yolu ilk import'ta çökerdi. Testin src/ için yaptığı kapsama
+# denetimi app/ için yoktu; artık var.
+APP_FILES = ["arayuz.py", "is_yoneticisi.py", "sonuclar.py", "alanlar.py"]
 # Belge yonlendirmesi ADA degil, KLASORE de bakmali. Yoksa zip'e eklenen
 # tests/README.md, koktaki README.md'nin UZERINE yaziliyordu — yonlendirme
 # yalnizca dosya adina bakiyordu ve iki dosyanin adi ayni.

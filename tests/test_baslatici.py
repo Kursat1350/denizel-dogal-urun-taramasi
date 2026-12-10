@@ -103,8 +103,9 @@ kok_gelen = sorted(v for v in hedefler.values() if v and "/" not in v)
 
 ok(f"{len(STAGE_FILES)} asama dosyasinin TAMAMI src/'ye gidiyor",
    src_gelen == sorted(STAGE_FILES), f"{len(src_gelen)}/{len(STAGE_FILES)}")
-ok("3 arayuz dosyasinin TAMAMI app/'e gidiyor",
-   app_gelen == sorted(APP_FILES), f"{len(app_gelen)}/3  {app_gelen}")
+ok(f"{len(APP_FILES)} arayuz dosyasinin TAMAMI app/'e gidiyor",
+   app_gelen == sorted(APP_FILES),
+   f"{len(app_gelen)}/{len(APP_FILES)}  {app_gelen}")
 ok("not defteri notebooks/'a gidiyor",
    any(v and v.startswith("notebooks/") for v in hedefler.values()))
 ok("ARAYUZ.md koke gidiyor", "ARAYUZ.md" in kok_gelen, str(kok_gelen))
@@ -165,6 +166,19 @@ if _src_dizin.is_dir():
        all(m in STAGE_FILES for m in _modul),
        f"kapsanmayan: {[m for m in _modul if m not in STAGE_FILES] or 'yok'}")
 
+# AYNI DENETIM app/ ICIN DE GEREKLI. Yoktu ve bir modul (alanlar.py) tam
+# boyle kacti: arayuz.py onu import ediyor, yani Colab yolu ilk import'ta
+# cokerdi ve bunu hicbir test gostermiyordu.
+_app_dizin = BETIK.parent / "app"
+if _app_dizin.is_dir():
+    _amodul = sorted(f.name for f in _app_dizin.glob("*.py"))
+    _adusen = [m for m in _amodul if yonlendir(f"app/{m}") != f"app/{m}"]
+    ok("depodaki her app/*.py modulu app/'e gidiyor",
+       not _adusen, f"{len(_amodul)} modul, dusen: {_adusen or 'yok'}")
+    ok("eksiklik raporu her app modulunu kapsiyor",
+       all(m in APP_FILES for m in _amodul),
+       f"kapsanmayan: {[m for m in _amodul if m not in APP_FILES] or 'yok'}")
+
 # Ayni zip Windows'ta ters bolulu uye adlariyla yapilmis olsaydi?
 ters = {u.replace("/", "\\"): yonlendir(u.replace("/", "\\")) for u in uyeler}
 src_ters = sorted(temel_ad(v) for v in ters.values()
@@ -173,8 +187,8 @@ app_ters = sorted(temel_ad(v) for v in ters.values()
                   if v and v.startswith("app/"))
 ok(f"TERS bolulu zip'te de {len(STAGE_FILES)} asama dosyasi yerine gidiyor",
    src_ters == sorted(STAGE_FILES), f"{len(src_ters)}/{len(STAGE_FILES)}")
-ok("TERS bolulu zip'te de 3 arayuz dosyasi yerine gidiyor",
-   app_ters == sorted(APP_FILES), f"{len(app_ters)}/3")
+ok(f"TERS bolulu zip'te de {len(APP_FILES)} arayuz dosyasi yerine gidiyor",
+   app_ters == sorted(APP_FILES), f"{len(app_ters)}/{len(APP_FILES)}")
 
 print("\n--- 3) Eski (arayuzsuz) zip reddediliyor mu ---")
 eski = [u for u in uyeler if not u.startswith("app/")]

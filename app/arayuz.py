@@ -55,6 +55,7 @@ import config  # noqa: E402
 import alanlar as AL  # noqa: E402
 import hedefler as HED  # noqa: E402
 import is_yoneticisi as IY  # noqa: E402
+import onbellek as OB  # noqa: E402
 import sonuclar as SON  # noqa: E402
 
 try:
@@ -339,6 +340,36 @@ def tam_mi(kip) -> bool:
     return str(kip or "").strip().lower() == "tam"
 
 
+def onbellek_cumlesi() -> str:
+    """Bu hedef icin paylasilan onbellekte NE HAZIR. Kullanici kosunun neden
+    bu kadar kisa surdugunu (ya da surmedigini) bilmeli."""
+    try:
+        girdiler = OB.listele()
+    except Exception:  # noqa: BLE001
+        return ""
+    if not OB.etkin():
+        return ("Paylasilan onbellek <b>kapali</b>: her alan ChEMBL "
+                "indirmesini ve model egitimini kendisi yapar.")
+    hazir, eksik = [], []
+    for grup, tanim in sorted(OB.GRUPLAR.items(),
+                              key=lambda kv: kv[1]["asama"]):
+        try:
+            var = (OB.girdi_yolu(grup) / OB.KUNYE_ADI).is_file()
+        except Exception:  # noqa: BLE001
+            var = False
+        (hazir if var else eksik).append(f"{grup} (asama {tanim['asama']})")
+    mb = sum(g["boyut"] for g in girdiler) / (1024 * 1024)
+    satir = (f"Paylasilan onbellek: <b>{len(girdiler)}</b> girdi, "
+             f"{mb:.1f} MB.")
+    if hazir:
+        satir += (f" Bu hedef icin HAZIR: <b>{', '.join(hazir)}</b> — "
+                  f"bu isler yeniden yapilmayacak.")
+    if eksik:
+        satir += (f" Henuz yok: {', '.join(eksik)} — ilk kosan uretir, "
+                  f"sonrakiler kullanir.")
+    return satir
+
+
 def butce_simdi():
     """(etkin alan sayisi, simdi baslasan bu kosuma dusecek yerlestirme).
 
@@ -511,6 +542,7 @@ def alan_karti(alan=None) -> str:
         f"<b>{kuyruk['bekleyen']}</b> istek kuyrukta "
         f"(es zamanli sinir {kuyruk['sinir']})."
         f"<br>{butce_cumlesi()}"
+        f"<br>{onbellek_cumlesi()}"
         "</div>")
 
 
@@ -657,24 +689,25 @@ def hedef_uygula(etiket: str):
     if d["calisiyor"] or d["kuyrukta"]:
         return ("⚠️ Kosu surerken ya da istegin kuyrukta beklerken hedef "
                 "degistirilemez. Once DURDUR'a bas ya da bitmesini bekle.",
-                hedef_karti(), hedef_etiketi())
+                hedef_karti(), hedef_etiketi(), alan_karti(alan))
     if not anahtar:
-        return "⚠️ Hedef secilmedi.", hedef_karti(), hedef_etiketi()
+        return ("⚠️ Hedef secilmedi.", hedef_karti(), hedef_etiketi(),
+                alan_karti(alan))
     if anahtar == config.HEDEF.anahtar:
         return (f"Hedef degismedi: **{config.HEDEF.ad}**", hedef_karti(),
-                hedef_etiketi())
+                hedef_etiketi(), alan_karti(alan))
     try:
         h = config.hedef_sec(anahtar)
     except Exception as exc:            # noqa: BLE001  (HedefHatasi dahil)
         return (f"⚠️ Hedef ayarlanamadi: {exc}", hedef_karti(),
-                hedef_etiketi())
+                hedef_etiketi(), alan_karti(alan))
     if alan is not None:
         alan.hedef_ayarla(h.kaynak_istek())
     config.ensure_dirs()
     return (f"✅ Hedef **{h.ad}** ({h.chembl_id} / PDB {h.pdb_id}) — "
             f"yalnizca SENIN calisma alanin icin. Asamalari bu hedef icin "
             f"kosacak; sekmeler bu hedefin klasorunu okuyacak.",
-            hedef_karti(h), hedef_etiketi(h))
+            hedef_karti(h), hedef_etiketi(h), alan_karti(alan))
 
 
 # DÜZELTME: bu üç listede AŞAMA 7 (statik yayın) YOKTU. Aşama run_all.py'ye,
@@ -986,7 +1019,8 @@ def arayuz_kur() -> "gr.Blocks":
 
                 hedef_tus.click(hedef_uygula,
                                 [alan_durum, hedef_sec_bilesen],
-                                [hedef_mesaj, hedef_kart, hedef_sec_bilesen])
+                                [hedef_mesaj, hedef_kart, hedef_sec_bilesen,
+                                 alan_kart])
                 tam.click(tus_tam, [alan_durum, kip_sec], mesaj)
                 duman.click(tus_duman, [alan_durum, kip_sec], mesaj)
                 devam.click(tus_devam, [alan_durum, kip_sec], mesaj)
@@ -1168,6 +1202,14 @@ def main() -> None:
     print(f"  proje klasoru: {config.PROJECT_ROOT}")
     print(f"  calisma alanlari: {AL.ALANLAR_DIZIN}")
     print(f"  paylasilan bin  : {AL.PAYLASILAN_BIN}")
+    if not (os.environ.get("GBM_ONBELLEK") or "").strip():
+        os.environ["GBM_ONBELLEK"] = str(AL.PAYLASILAN_ONBELLEK)
+    if OB.etkin():
+        print(f"  paylasilan onbellek: {OB.kok()} "
+              f"(hedefe bagli hesaplar; GBM_ONBELLEK=0 kapatir)")
+    else:
+        print("  paylasilan onbellek: KAPALI (her alan ChEMBL indirmesini "
+              "ve model egitimini kendisi yapar)")
     print(f"  es zamanli kosu : {IY.KUYRUK.sinir} "
           f"(fazlasi icin --es-zamanli ya da GBM_ES_ZAMANLI)")
     if config.YERLESTIRME_BUTCESI > 0:

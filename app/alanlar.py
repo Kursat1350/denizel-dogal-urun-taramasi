@@ -54,6 +54,12 @@ SUNUCU_KOK: Path = Path(config.PROJECT_ROOT)
 ALANLAR_DIZIN: Path = SUNUCU_KOK / "alanlar"
 PAYLASILAN_BIN: Path = SUNUCU_KOK / "bin"
 
+# HEDEFE BAGLI ONBELLEK de PAYLASILIR (bkz. src/onbellek.py). Ayni hedefle
+# calisan alanlarin ChEMBL indirmesini, BBB egitimini, chemprop egitimini ve
+# yapi hazirligini TEKRAR TEKRAR yapmasinin anlami yok; bu isler kullanicinin
+# bilesiklerinden bagimsiz. Alan basina degil SUNUCU KOKUNDE duruyor.
+PAYLASILAN_ONBELLEK: Path = SUNUCU_KOK / "onbellek"
+
 # Yeni bir alanin baslangic hedefi: sunucunun acilista secili hedefi. Import
 # aninda yakalanir, cunku config.HEDEF daha sonra her istekte alan_baglami
 # tarafindan degistirilecek.
@@ -287,5 +293,11 @@ def alan_baglami(alan: Alan, olustur: bool = True) -> Iterator[Alan]:
 
 
 def alt_surec_ortami(alan: Alan) -> dict:
-    """Alt surece gecirilecek ortam degiskenleri (GBM_ROOT + paylasilan bin)."""
-    return {"GBM_ROOT": str(alan.kok), "GBM_BIN": str(PAYLASILAN_BIN)}
+    """Alt surece gecirilecek ortam degiskenleri.
+
+    GBM_ROOT alana ait; GBM_BIN ve GBM_ONBELLEK PAYLASILIR. Ikisi de
+    sunucu kokunde: binary'ler (GNINA 1.9 GB) ve hedefe bagli hesaplar
+    her alan icin yeniden inmesin/uretilmesin.
+    """
+    return {"GBM_ROOT": str(alan.kok), "GBM_BIN": str(PAYLASILAN_BIN),
+            "GBM_ONBELLEK": str(PAYLASILAN_ONBELLEK)}

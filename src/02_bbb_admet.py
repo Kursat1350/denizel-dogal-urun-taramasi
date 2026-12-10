@@ -55,6 +55,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import onbellek as OB
 
 STAGE = "02_bbb_admet"
 BBB_MODEL_PATH = config.MODELS_DIR / "bbb_rf.joblib"
@@ -442,8 +443,19 @@ def main() -> None:
     bbb_card: Dict[str, Any] = {}
     if use_ml:
         C.step("2) Acik kaynakli BBB gecirgenlik modeli (B3DB/BBBP + RF)")
+        # PAYLASILAN ONBELLEK — bu grup HEDEFTEN TAMAMEN BAGIMSIZ. Model
+        # kan-beyin bariyerini ogreniyor, proteini degil; bu yuzden EGFR
+        # alaninda egitilen model VEGFR2 alaninda da gecerli ve girdi
+        # hedefler ARASINDA da paylasiliyor. Dosyalar kopyalaninca
+        # load_bbb_dataset ve train_bbb_model kendi "dosya var mi"
+        # yollarindan gidiyor: asama mantigi degismiyor.
+        if not args.retrain_bbb:
+            OB.getir_bildir("bbb")
         try:
             clf, bbb_card = train_bbb_model(force=args.retrain_bbb)
+            OB.yayinla_bildir("bbb", notlar={
+                "kaynak": str(bbb_card.get("source", "?")),
+                "egitim_molekulu": bbb_card.get("n_train")})
             df["bbb_prob"] = predict_bbb(clf, df["smiles"].tolist())
             C.check("BBB olasiligi hesaplanan molekul", int(df["bbb_prob"].notna().sum()))
             C.check(f"BBB+ tahmini (p>={args.prob_threshold})",
