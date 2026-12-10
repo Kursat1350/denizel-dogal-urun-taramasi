@@ -149,13 +149,42 @@ klasörünü oraya kopyalamak) tamamen çalışır.
 * **Tek tek aşama seç** — ileri düzey; aşamalar birbirinin çıktısına bağlıdır.
 
 Sayfayı kapatabilirsin: koşu **sunucuda** devam eder, geri döndüğünde aynı
-durumu görürsün. Birden fazla kişi aynı anda izleyebilir. Aynı anda yalnızca
-**tek** koşu yapılır (docking zaten 2 çekirdeği doldurur).
+durumu görürsün. Aynı anda kaç koşu yapılacağı sınırlıdır (varsayılan **1**;
+docking zaten bütün çekirdekleri doldurur) — ama **istek reddedilmez**:
+sıraya girer, kaçıncı sırada olduğun yazılır ve sıra gelince kendiliğinden
+başlar. Vazgeçersen DURDUR kuyruktaki isteği iptal eder; hiçbir hesap
+başlamadığı için kaybedilen iş olmaz.
 
 **Canlı doğrulama satırları** sağdaki tablodadır: pipeline'ın bastığı her
 `> etiket : değer [OK]` satırı oraya düşer. "Takıldı mı, çalışıyor mu"
 sorusunun cevabı burada — 45 saniyeden uzun sessizlikte arayüz zaten
 "çalışıyor, uzun bir adımda" yazar.
+
+### Çalışma alanı (çok kullanıcılı)
+Sayfanın en üstündeki **👤 Çalışma alanın** panelinde 16 haneli bir
+**alan anahtarı** vardır. Her tarayıcı kendi alanını alır ve anahtar
+tarayıcıda saklanır; sayfayı kapatıp açsan da, sunucu yeniden başlasa da
+aynı alana dönersin.
+
+Alan = kendi `GBM_ROOT`'u olan klasör (`alanlar/<anahtar>/`). İçinde senin
+yüklediğin ligandlar, ara dosyalar, modeller, sonuçlar ve günlükler durur.
+Bunun pratik karşılığı:
+
+* başka bir araştırmacının koşusu **senin sonuçlarının üzerine yazamaz**,
+* onun sekmelerinde **senin verin görünmez**,
+* **hedef protein bile alana özeldir**: sen VEGFR2'ye geçersen başkasının
+  ekranı EGFR'de kalır.
+
+Paylaşılan tek şey `bin/` (vina/gnina ikilileri) — kullanıcıya göre
+değişmez ve GNINA 1.9 GB'tır.
+
+**Anahtarını bir yere yaz.** Başka bir bilgisayardan kutuya yapıştırıp
+"Alana geç" dersen aynı alana dönersin. **Yeni boş alan aç** yeni bir
+anahtar üretir; eski alan diskte durur, anahtarıyla geri dönülür.
+
+> ⚠️ Alan anahtarı bir **şifre değildir**: anahtarı bilen o alanın içeriğini
+> görür. Alanlar birbirinden ayrıdır, ama anahtarını paylaşırsan alanını da
+> paylaşırsın. Siteye girişi hâlâ aşağıdaki kullanıcı adı/şifre korur.
 
 ### Sonuçlar
 En üstte **protokol doğrulaması** durur: redocking RMSD'si. Bu test geçmeden
@@ -184,6 +213,18 @@ kullanılan yazılımlar, üç modelin nasıl eğitildiği.
 * **Gradio 6.33 ile test edildi**, en az 4.44 gerekir (canlı günlük için
   `gr.Timer`). Gradio 6, `theme`/`css` için bir uyarı basar — zararsızdır,
   eski sürümlerle uyumluluk için öyle bırakıldı.
+* **Çok kullanıcılı kullanımda bilinen sınırlar:**
+  * Alan anahtarı şifre değildir (yukarıda).
+  * Her alan aşamaları **kendisi için yeniden koşar**: ChEMBL verisi iner,
+    modeller yeniden eğitilir, reseptör yeniden hazırlanır. Bunlar hedefe
+    bağlıdır, kullanıcıya değil — yani paylaşılabilirler, ama henüz
+    paylaşılmıyor. Yerleştirme (AŞAMA 4) toplam sürenin ~%80'i olduğu için
+    bu bir yavaşlama, engel değil.
+  * `alanlar/.tarayici_siri` dosyası silinirse herkesin tarayıcısındaki
+    anahtar çözülemez olur. Alanlar diskte durur; anahtarını yazmış olan
+    elle yapıştırıp geri döner, yazmamış olan dönemez. **Yedekle.**
+  * Eski kurulumların kök klasördeki `egfr/` çıktısı artık hiçbir alandan
+    okunmaz; komut satırından erişilir, silinmez.
 * Arayüzün iş katmanı (süreç yönetimi, çıktı ayrıştırma, sonuç okuma, 3B
   görüntüleyici) 93 denetimle sınandı; sınamada gerçek alt süreç ve gerçek
   dosyalar kullanıldı. Vina/GNINA'nın kendisi bu makinede koşmadığı için

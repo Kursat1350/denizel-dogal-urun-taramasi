@@ -20,11 +20,13 @@ yapiliyorsa birebir ayni sey yapilir, ayni dosyalar uretilir.
 from __future__ import annotations
 
 import argparse
+import contextvars
 import html as _html
 import os
 import re
 import secrets
 import sys
+import time
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
@@ -50,6 +52,7 @@ sys.path.insert(0, str(APP_DIR))
 sys.path.insert(0, str(PROJE_KOK / "src"))
 
 import config  # noqa: E402
+import alanlar as AL  # noqa: E402
 import hedefler as HED  # noqa: E402
 import is_yoneticisi as IY  # noqa: E402
 import sonuclar as SON  # noqa: E402
@@ -64,7 +67,74 @@ if not hasattr(gr, "Timer"):
              f"Canli gunluk icin gr.Timer gerekiyor:\n"
              f"  pip install -U 'gradio>=4.44'")
 
-YONETICI = IY.YONETICI
+# ---------------------------------------------------------------------------
+# CALISMA ALANI BAGLAMI
+#
+# ESKIDEN burada tek bir satir vardi: YONETICI = IY.YON(). Tek yonetici +
+# tek config koku demek, siteye giren herkesin ayni kosuyu ve ayni sonuc
+# klasorunu paylasmasi demekti (bkz. app/alanlar.py baslik notu).
+#
+# Artik her istek bir ALANA baglanir. Bunu her fonksiyonda elle yazmak yerine
+# @alanli sarmalayicisi kullaniliyor: sarilan fonksiyonun ILK parametresi
+# alan anahtari olur, govdesi ise config'in dogru koke bagli oldugu bir
+# baglam icinde kosar.
+# ---------------------------------------------------------------------------
+_AKTIF_ALAN: contextvars.ContextVar = contextvars.ContextVar(
+    "gbm_aktif_alan", default=None)
+# Kullanicinin YAZDIGI ham anahtar. Yalnizca alan_degistir'in isine yarar
+# (gecersiz anahtari "gecersizdi, yenisini actim" diye soyleyebilmek icin);
+# sarmalayici ilk argumani tukettigi icin ic fonksiyona ulasmiyor.
+_HAM_ANAHTAR: contextvars.ContextVar = contextvars.ContextVar(
+    "gbm_ham_anahtar", default="")
+
+
+def YON() -> "IY.IsYoneticisi":
+    """Bu isteğin alanina ait is yoneticisi.
+
+    Alan baglami yoksa (ornek: dogrudan cagrilan bir test) eski tek
+    kullanicilik yoneticiye donulur; sessizce baska bir alana yazmaktan iyidir.
+    """
+    alan = _AKTIF_ALAN.get()
+    if alan is None:
+        return IY.YONETICI
+    return IY.yonetici_al(alan.kok, AL.alt_surec_ortami(alan))
+
+
+def aktif_alan():
+    """Bu isteğin alani (yoksa None)."""
+    return _AKTIF_ALAN.get()
+
+
+def alanli(fn=None, *, olustur: bool = False):
+    """Handler'i alan baglamina sar. Sarilan imza: fn(anahtar, *eski_args).
+
+    Gradio girdilerinde bu yuzden alan durumu HER ZAMAN ilk sirada olmali.
+    Unutulursa handler baska bir kullanicinin klasorunu okur; bunu yakalamak
+    icin tests/test_arayuz.py yapisal bir denetim kosuyor.
+    """
+    def sar(f):
+        def sarmal(anahtar=None, *a, **kw):
+            alan, _yeni = AL.alan_ac(anahtar)
+            jeton = _AKTIF_ALAN.set(alan)
+            ham = _HAM_ANAHTAR.set("" if anahtar is None else str(anahtar))
+            try:
+                with AL.alan_baglami(alan, olustur=olustur):
+                    return f(*a, **kw)
+            finally:
+                _AKTIF_ALAN.reset(jeton)
+                _HAM_ANAHTAR.reset(ham)
+        # functools.wraps BILEREK kullanilmiyor: __wrapped__ birakiyor ve
+        # Gradio imzayi inspect ile oradan okuyor. O zaman her olay icin
+        # "Expected 0 arguments, received 1" uyarisi basiliyor (alan
+        # anahtarini fazladan argument saniyor). Ad ve docstring elle
+        # kopyalaniyor, imza ise *a ile acik kaliyor.
+        sarmal.__name__ = getattr(f, "__name__", "sarmal")
+        sarmal.__qualname__ = getattr(f, "__qualname__", sarmal.__name__)
+        sarmal.__doc__ = f.__doc__
+        sarmal.__gbm_alanli__ = True            # yapisal test bunu ariyor
+        sarmal.__gbm_ic__ = f
+        return sarmal
+    return sar if fn is None else sar(fn)
 
 # ---------------------------------------------------------------------------
 # Giris bilgileri
@@ -95,12 +165,20 @@ SIFRE = "Hatay soslu zurna dürümden sonra bilime yapılan en büyük ayıp "
 # yazilirsa, kullanici hedefi degistirip kostuktan sonra indirme
 # baglantilari SESSIZCE 404 verir. Bu yuzden secicide gorunen HER hedefin
 # (katalogdaki hepsi + baslangicta verilen ozel hedef) uc klasoru aciliyor.
+# UCUNCU TUZAK (cok kullanicili duzen): indirme yollari artik SUNUCU kokunun
+# altinda degil, her kullanicinin kendi alaninin altinda. Alanlar calisma
+# aninda aciliyor, Gradio izin listesi ise bir kez kuruluyor; o yuzden tek tek
+# alanlar degil ALANLAR KLASORU aciliyor. Bu klasorde yalnizca pipeline
+# ciktilari ve kullanicinin yukledigi ligandlar var -- kod yok, yani
+# arayuz.py'deki acik metin sifre bu ucla ALINAMAZ. Bir alanin icerigine
+# erisim 16 haneli alan anahtarini bilmeye bagli (bkz. alanlar.py).
 def _indirilebilir_yollar() -> list:
     anahtarlar = list(HED.KATALOG) + [config.HEDEF.anahtar]
     yollar = []
     for anahtar in dict.fromkeys(anahtarlar):          # sira korunur, tekil
         d = config.hedef_dizinleri(anahtar)
         yollar += [d["results"], d["figures"], d["site"]]
+    yollar.append(AL.ALANLAR_DIZIN)
     return [str(p) for p in yollar]
 
 
@@ -242,12 +320,28 @@ def sinir_metni() -> str:
 
 
 def durum_metni() -> str:
-    d = YONETICI.durum()
+    d = YON().durum()
+    if d["kuyrukta"]:
+        # Kuyruk hali "Hazir" ile karistirilamaz: kullanici tusa BASTI, istek
+        # kabul edildi, sadece sirasi gelmedi. Eskiden bu hal yoktu cunku
+        # ikinci istek reddediliyordu.
+        k = d["kuyruk"]
+        return (f"### ⏸ Kuyrukta — sirada **{d['sira']}.** istek sensin\n"
+                f"Istegin kabul edildi ve bekliyor; sira gelince "
+                f"**kendiliginden** baslayacak, tusa tekrar basmana gerek yok. "
+                f"Sayfayi kapatabilirsin.\n\n"
+                f"Su an **{k['kosan']}** kosu suruyor, **{k['bekleyen']}** istek "
+                f"bekliyor; es zamanli sinir **{k['sinir']}** "
+                f"(donanim kaynakli — Vina tum cekirdekleri kullanir). "
+                f"Beklenen sure: {_sure(d['bekleyen_s'])} oldu.\n\n"
+                f"Vazgecersen **DURDUR**: hicbir hesap baslamadigi icin "
+                f"kaybedilen is olmaz.")
     if not d["baslatildi_mi"]:
         devam = IY.IsYoneticisi.devam_asamasi()
         biten = IY.IsYoneticisi.biten_asamalar_diskten()
         return (f"### Hazir\n"
-                f"Bu sunucuda henuz kosu baslatilmadi. Diskte tamamlanmis "
+                f"Bu CALISMA ALANINDA henuz kosu baslatilmadi. Diskte "
+                f"tamamlanmis "
                 f"asama: **{', '.join(map(str, sorted(biten))) or 'yok'}**. "
                 f"Kaldigi yerden devam edilecek asama: **{devam}**.")
 
@@ -288,7 +382,7 @@ def durum_metni() -> str:
 
 
 def ilerleme_html() -> str:
-    d = YONETICI.durum()
+    d = YON().durum()
     alt = d["alt"]
     if not d["calisiyor"]:
         return ""
@@ -306,7 +400,7 @@ def ilerleme_html() -> str:
 
 
 def denetim_tablosu():
-    d = YONETICI.durum()
+    d = YON().durum()
     satirlar = []
     for etiket, deger, ok in reversed(d["denetimler"][-120:]):
         isaret = "—" if ok is None else ("OK" if ok else "DIKKAT")
@@ -315,7 +409,7 @@ def denetim_tablosu():
 
 
 def uyari_metni() -> str:
-    d = YONETICI.durum()
+    d = YON().durum()
     if not d["uyarilar"]:
         return "**Uyarilar:** yok."
     son = d["uyarilar"][-25:]
@@ -323,16 +417,109 @@ def uyari_metni() -> str:
             "\n".join(f"- {u}" for u in reversed(son)))
 
 
+@alanli
 def canli_yenile():
-    return (durum_metni(), ilerleme_html(), YONETICI.log_metni(500),
+    return (durum_metni(), ilerleme_html(), YON().log_metni(500),
             denetim_tablosu(), uyari_metni())
+
+
+# ---------------------------------------------------------------------------
+# Calisma alani sekmesi
+# ---------------------------------------------------------------------------
+def alan_karti(alan=None) -> str:
+    """Kullaniciya kendi alanini anlat: anahtar, klasor, ne zaman acildi."""
+    alan = alan or aktif_alan()
+    if alan is None:
+        return ""
+    kunye = alan.kunye()
+    olusma = kunye.get("olusturuldu")
+    tarih = (time.strftime("%d.%m.%Y %H:%M", time.localtime(olusma))
+             if isinstance(olusma, (int, float)) else "?")
+    kuyruk = IY.KUYRUK.durum()
+    return (
+        "<div class='gbm-alt' style='line-height:1.8'>"
+        f"<b>Alan anahtarin:</b> <code>{_html.escape(alan.anahtar)}</code><br>"
+        f"Acilis: {tarih} &nbsp;·&nbsp; hedef: "
+        f"<code>{_html.escape(alan.hedef_istek())}</code><br>"
+        f"Ligandlarin, ara dosyalarin ve sonuclarin yalnizca bu alanda. "
+        f"Baska bir arastirmacinin kosusu senin sonuclarinin uzerine "
+        f"<b>yazamaz</b> ve onun sekmelerinde senin verin <b>gorunmez</b>."
+        f"<br>Su an sunucuda <b>{kuyruk['kosan']}</b> kosu suruyor, "
+        f"<b>{kuyruk['bekleyen']}</b> istek kuyrukta "
+        f"(es zamanli sinir {kuyruk['sinir']})."
+        "</div>")
+
+
+ALAN_NOTU = (
+    "Bu arac hesap tutmaz. Her tarayiciya bir **alan anahtari** verilir ve "
+    "tarayicinda saklanir; sayfayi kapatip acsan da ayni alana donersin. "
+    "Anahtari bir yere **yaz**: baska bir bilgisayardan asagiya yapistirarak "
+    "ayni alana donebilirsin.\n\n"
+    "⚠️ Anahtar bir sifre degildir — anahtari bilen alanin icerigini gorur. "
+    "Alanlar birbirinden ayridir, ama anahtarini paylasirsan alanini da "
+    "paylasirsin.")
+
+
+@alanli(olustur=True)
+def oturum_ac():
+    """Sayfa her acildiginda: alani cozumle ve anahtari tarayiciya geri yaz.
+
+    Anahtar hem BrowserState'e hem de kutuya AYNI cagrida yaziliyor. Eskiden
+    kutu ayri bir `.then(lambda a: a, alan_durum, alan_kutu)` ile
+    dolduruluyordu; o zincir, BrowserState istemcide henuz guncellenmeden
+    kostugu icin kutu BOS kaliyordu -- yani kullanici anahtarini goremiyor,
+    dolayisiyla bir yere yazamiyordu.
+    """
+    alan = aktif_alan()
+    return (alan.anahtar, alan.anahtar, alan_karti(alan), hedef_karti(),
+            hedef_etiketi())
+
+
+@alanli(olustur=True)
+def alan_degistir():
+    """Kullanicinin yapistirdigi anahtara gec. Gecersizse YENI alan acilir.
+
+    ARGUMAN ALMAZ. Sarmalayici ilk girdiyi (burada alan_kutu'nun degeri)
+    anahtar olarak TUKETIR; ham metne _HAM_ANAHTAR uzerinden bakiliyor.
+    Ic fonksiyona parametre eklemek TypeError verir -- bu tam olarak bir kez
+    oldu, bu yuzden tests/test_alanlar.py artik her olayin girdi sayisiyla
+    handler'in parametre sayisini karsilastiriyor.
+    """
+    alan = aktif_alan()
+    yeni_anahtar = _HAM_ANAHTAR.get()
+    temiz = AL.anahtar_temizle(yeni_anahtar)
+    if yeni_anahtar and temiz is None:
+        mesaj = ("⚠️ Anahtar bicimi gecersiz (16 haneli onaltilik bekleniyor). "
+                 f"Yeni bir alan acildi: `{alan.anahtar}`")
+    elif not (yeni_anahtar or "").strip():
+        mesaj = f"✅ Yeni calisma alani acildi: `{alan.anahtar}`"
+    else:
+        mesaj = f"✅ Calisma alanina gecildi: `{alan.anahtar}`"
+    return (alan.anahtar, alan.anahtar, mesaj, alan_karti(alan),
+            hedef_karti(), hedef_etiketi())
+
+
+@alanli(olustur=True)
+def alan_sifirla():
+    """Yeni bos alan ac.
+
+    Girdi ALMAZ -- @alanli anahtar gelmediginde yeni alan acar. Bu, arayuzde
+    "her olayin ilk girdisi alan_durum" kuralinin iki bilinen istisnasindan
+    biri; digeri alan_degistir (o da kullanicinin YAPISTIRDIGI anahtari
+    almak zorunda). Istisnalar tests/test_alanlar.py'de ADIYLA listelidir ve
+    liste kapali: ucuncu bir olay bu kurali atlayamaz.
+    """
+    alan = aktif_alan()
+    return (alan.anahtar, alan.anahtar,
+            f"✅ Yeni calisma alani acildi: `{alan.anahtar}`",
+            alan_karti(alan), hedef_karti(), hedef_etiketi())
 
 
 # ---------------------------------------------------------------------------
 # Buton eylemleri
 # ---------------------------------------------------------------------------
 def _baslat(asamalar, smoke=False):
-    oldu, mesaj = YONETICI.baslat(asamalar, smoke=smoke)
+    oldu, mesaj = YON().baslat(asamalar, smoke=smoke)
     on = "✅ " if oldu else "⚠️ "
     ek = f"  (hedef: **{config.HEDEF.ad}**)" if oldu else ""
     return on + mesaj + ek
@@ -386,17 +573,27 @@ def hedef_karti(h=None) -> str:
             + "<br>".join(satir) + "</div>")
 
 
+@alanli(olustur=True)
 def hedef_uygula(etiket: str):
-    """Secilen hedefi aktif yap. Kosu sirasinda DEGISTIRILEMEZ.
+    """Secilen hedefi bu CALISMA ALANI icin aktif yap.
 
-    Kosu surerken hedefi degistirmek, alt surec eski hedefe yazarken
-    sekmelerin yeni hedefin (bos) klasorunu okumasina yol acardi: ekranda
-    her sey "dosya yok" gorunurdu ve kullanici kosunun coktugunu sanardi.
+    Kosu sirasinda ya da istek kuyrukta beklerken DEGISTIRILEMEZ: alt surec
+    eski hedefe yazarken sekmelerin yeni hedefin (bos) klasorunu okumasina
+    yol acardi; ekranda her sey "dosya yok" gorunurdu ve kullanici kosunun
+    coktugunu sanardi.
+
+    DEGISIKLIK: hedef artik ALANIN KUNYESINE yaziliyor. Eskiden
+    config.hedef_sec() ile modul duzeyinde degistiriliyordu, yani bir
+    arastirmacinin hedefi degistirmesi SITEYE GIREN HERKESIN hedefini
+    degistiriyordu -- ve bu hicbir yerde gorunmuyordu.
     """
+    alan = aktif_alan()
     anahtar = _etiketten_anahtar(etiket)
-    if YONETICI.calisiyor():
-        return ("⚠️ Kosu surerken hedef degistirilemez. Once DURDUR'a bas ya "
-                "da bitmesini bekle.", hedef_karti(), hedef_etiketi())
+    d = YON().durum()
+    if d["calisiyor"] or d["kuyrukta"]:
+        return ("⚠️ Kosu surerken ya da istegin kuyrukta beklerken hedef "
+                "degistirilemez. Once DURDUR'a bas ya da bitmesini bekle.",
+                hedef_karti(), hedef_etiketi())
     if not anahtar:
         return "⚠️ Hedef secilmedi.", hedef_karti(), hedef_etiketi()
     if anahtar == config.HEDEF.anahtar:
@@ -407,10 +604,13 @@ def hedef_uygula(etiket: str):
     except Exception as exc:            # noqa: BLE001  (HedefHatasi dahil)
         return (f"⚠️ Hedef ayarlanamadi: {exc}", hedef_karti(),
                 hedef_etiketi())
+    if alan is not None:
+        alan.hedef_ayarla(h.kaynak_istek())
     config.ensure_dirs()
-    return (f"✅ Hedef **{h.ad}** ({h.chembl_id} / PDB {h.pdb_id}). "
-            f"Asamalari bu hedef icin kosacak; sekmeler bu hedefin "
-            f"klasorunu okuyacak.", hedef_karti(h), hedef_etiketi(h))
+    return (f"✅ Hedef **{h.ad}** ({h.chembl_id} / PDB {h.pdb_id}) — "
+            f"yalnizca SENIN calisma alanin icin. Asamalari bu hedef icin "
+            f"kosacak; sekmeler bu hedefin klasorunu okuyacak.",
+            hedef_karti(h), hedef_etiketi(h))
 
 
 # DÜZELTME: bu üç listede AŞAMA 7 (statik yayın) YOKTU. Aşama run_all.py'ye,
@@ -422,34 +622,44 @@ TUM_ASAMALAR = sorted(IY.ASAMA_ADLARI)
 SON_ASAMA = TUM_ASAMALAR[-1]
 
 
+# Butonlarin HEPSI @alanli: ilk girdi daima alan durumu. Sarmalayici
+# olmayan bir buton, en son hangi kullanici istek yaptiysa ONUN klasorune
+# yazardi -- sessizce.
+@alanli(olustur=True)
 def tus_tam():
     return _baslat(TUM_ASAMALAR, smoke=False)
 
 
+@alanli(olustur=True)
 def tus_duman():
     return _baslat(TUM_ASAMALAR, smoke=True)
 
 
+@alanli(olustur=True)
 def tus_devam():
     bas = IY.IsYoneticisi.devam_asamasi()
     return _baslat([a for a in TUM_ASAMALAR if a >= bas], smoke=False)
 
 
+@alanli(olustur=True)
 def tus_secili(secimler):
     nolar = sorted(int(str(s).split(" ")[0]) for s in (secimler or []))
     return _baslat(nolar, smoke=False)
 
 
+@alanli
 def tus_durdur():
-    oldu, mesaj = YONETICI.durdur()
+    oldu, mesaj = YON().durdur()
     return ("⏹ " if oldu else "⚠️ ") + mesaj
 
 
+@alanli(olustur=True)
 def tus_yukle(dosya):
     yol = getattr(dosya, "name", dosya)
     return SON.kutuphane_kaydet(yol or "")
 
 
+@alanli
 def tus_paket():
     yol, mesaj = SON.paket_yap()
     if yol is None:
@@ -457,6 +667,7 @@ def tus_paket():
     return gr.update(value=yol, visible=True), "✅ " + mesaj
 
 
+@alanli
 def sonuc_yenile(tablo_adi):
     df, bilgi = SON.tablo_getir(tablo_adi)
     bos = [["(dosya henuz yok)"]]
@@ -465,10 +676,33 @@ def sonuc_yenile(tablo_adi):
             df if df is not None else bos)
 
 
+@alanli
 def poz_yenile():
     adlar = SON.poz_adlari()
     secim = adlar[0] if adlar else None
     return gr.update(choices=adlar, value=secim), SON.goruntuleyici_html(secim)
+
+
+# sonuclar.py fonksiyonlari dogrudan handler olarak baglanamaz: alan
+# baglamina girmeleri gerekiyor. Asagidakiler yalnizca o sarmalayicilar.
+@alanli
+def poz_goster(ligand_id):
+    return SON.goruntuleyici_html(ligand_id)
+
+
+@alanli
+def rapor_metni():
+    return SON.top10_metni()
+
+
+@alanli
+def galeri_yenile():
+    return gr.update(value=SON.figurler())
+
+
+@alanli
+def model_yenile():
+    return SON.model_karti()
 
 
 # ---------------------------------------------------------------------------
@@ -577,6 +811,28 @@ def arayuz_kur() -> "gr.Blocks":
             "Hesaplamali on eleme; aktivite iddiasi icermez.</div>",
             sanitize_html=False)
 
+        # Alan anahtari TARAYICIDA saklanir (localStorage). Sunucu tarafinda
+        # bir oturum tablosu tutmuyoruz: sunucu yeniden baslasa da kullanici
+        # ayni alanina doner, cunku anahtar onun tarayicisinda.
+        # secret: SABIT olmali -- yoksa gradio her sunucu baslangicinda
+        # rastgele bir anahtar uretir, eski deger cozulemez ve kullanici
+        # sayfayi actiginda kendini BOS bir alanda bulur (bkz.
+        # alanlar.tarayici_siri docstring'i).
+        alan_durum = gr.BrowserState("", storage_key="gbm_alan_anahtari",
+                                     secret=AL.tarayici_siri())
+
+        with gr.Accordion("👤  Calisma alanin (cok kullanicili)", open=False):
+            gr.Markdown(ALAN_NOTU)
+            alan_kart = gr.Markdown("", sanitize_html=False)
+            with gr.Row():
+                alan_kutu = gr.Textbox(
+                    label="Alan anahtari", placeholder="(sayfa acilinca dolar)",
+                    info="Baska bir alana gecmek icin anahtari yapistir ve "
+                         "'Alana gec'e bas.", scale=3)
+                alan_gec_tus = gr.Button("Alana gec", scale=1)
+                alan_yeni_tus = gr.Button("Yeni bos alan ac", scale=1)
+            alan_mesaj = gr.Markdown("")
+
         with gr.Tabs():
             # ---------------------------------------------------------- KOS
             with gr.Tab("Calistir"):
@@ -655,17 +911,20 @@ def arayuz_kur() -> "gr.Blocks":
                         uyari = gr.Markdown("**Uyarilar:** yok.")
 
                 zaman = gr.Timer(2.0)
-                zaman.tick(canli_yenile, None,
-                           [durum_md, ilerleme, gunluk, denetim, uyari])
+                canli_cikti = [durum_md, ilerleme, gunluk, denetim, uyari]
+                # HER olayin ILK girdisi alan_durum. Unutulan tek bir olay,
+                # en son istek yapan kullanicinin klasorunu okur/yazar.
+                zaman.tick(canli_yenile, alan_durum, canli_cikti)
 
-                hedef_tus.click(hedef_uygula, hedef_sec_bilesen,
+                hedef_tus.click(hedef_uygula,
+                                [alan_durum, hedef_sec_bilesen],
                                 [hedef_mesaj, hedef_kart, hedef_sec_bilesen])
-                tam.click(tus_tam, None, mesaj)
-                duman.click(tus_duman, None, mesaj)
-                devam.click(tus_devam, None, mesaj)
-                durdur.click(tus_durdur, None, mesaj)
-                secili_tus.click(tus_secili, secim, mesaj)
-                yukle_tus.click(tus_yukle, dosya, yukle_mesaj)
+                tam.click(tus_tam, alan_durum, mesaj)
+                duman.click(tus_duman, alan_durum, mesaj)
+                devam.click(tus_devam, alan_durum, mesaj)
+                durdur.click(tus_durdur, alan_durum, mesaj)
+                secili_tus.click(tus_secili, [alan_durum, secim], mesaj)
+                yukle_tus.click(tus_yukle, [alan_durum, dosya], yukle_mesaj)
 
             # ----------------------------------------------------- SONUCLAR
             with gr.Tab("Sonuclar"):
@@ -692,12 +951,16 @@ def arayuz_kur() -> "gr.Blocks":
                     rapor = gr.Markdown(SON.top10_metni())
 
                 sonuc_cikti = [protokol, genel, asama_df, tablo_bilgi, tablo_df]
-                yenile_tus.click(sonuc_yenile, tablo_sec, sonuc_cikti)
-                yenile_tus.click(SON.top10_metni, None, rapor)
-                tablo_sec.change(sonuc_yenile, tablo_sec, sonuc_cikti)
-                paket_tus.click(tus_paket, None, [paket_dosya, paket_mesaj])
-                # Sayfa ilk acildiginda tablolar bos durmasin.
-                demo.load(sonuc_yenile, tablo_sec, sonuc_cikti)
+                yenile_tus.click(sonuc_yenile, [alan_durum, tablo_sec],
+                                 sonuc_cikti)
+                yenile_tus.click(rapor_metni, alan_durum, rapor)
+                tablo_sec.change(sonuc_yenile, [alan_durum, tablo_sec],
+                                 sonuc_cikti)
+                paket_tus.click(tus_paket, alan_durum,
+                                [paket_dosya, paket_mesaj])
+                # Sayfa acilisi artik tek bir zincirde (demo.load) yapiliyor:
+                # alan anahtari COZULMEDEN once okuma yapilirsa yeni ve bos
+                # bir alan acilir ve kullanici kendi sonuclarini gormezdi.
 
             # ------------------------------------------------------- 3B POZ
             with gr.Tab("3B poz"):
@@ -714,10 +977,9 @@ def arayuz_kur() -> "gr.Blocks":
                                           scale=4)
                     poz_yenile_tus = gr.Button("🔄 Listeyi yenile", scale=1)
                 izleyici = gr.HTML(SON.goruntuleyici_html((_adlar or [None])[0]))
-                poz_sec.change(SON.goruntuleyici_html, poz_sec, izleyici)
-                poz_yenile_tus.click(poz_yenile, None, [poz_sec, izleyici])
-                # Kosu arayuz acikken bittiyse liste eskimis olabilir.
-                demo.load(poz_yenile, None, [poz_sec, izleyici])
+                poz_sec.change(poz_goster, [alan_durum, poz_sec], izleyici)
+                poz_yenile_tus.click(poz_yenile, alan_durum,
+                                     [poz_sec, izleyici])
 
             # ----------------------------------------------------- GRAFIKLER
             with gr.Tab("Grafikler"):
@@ -725,16 +987,44 @@ def arayuz_kur() -> "gr.Blocks":
                 galeri = gr.Gallery(value=SON.figurler(), columns=2,
                                     height=620, label="figures/ klasoru",
                                     show_label=True)
-                grafik_tus.click(lambda: gr.update(value=SON.figurler()),
-                                 None, galeri)
-                demo.load(lambda: gr.update(value=SON.figurler()), None, galeri)
+                grafik_tus.click(galeri_yenile, alan_durum, galeri)
 
             # -------------------------------------------------- NASIL CALISIR
             with gr.Tab("Nasil calisiyor"):
                 gr.Markdown(NASIL)
                 model_tus = gr.Button("🔄 Model durumunu yenile")
                 model_md = gr.Markdown(SON.model_karti(), sanitize_html=False)
-                model_tus.click(SON.model_karti, None, model_md)
+                model_tus.click(model_yenile, alan_durum, model_md)
+
+        # -------------------------------------------------------------------
+        # SAYFA ACILISI — tek zincir, SIRASI onemli.
+        #
+        # Once oturum_ac(): tarayicidan gelen anahtari cozumler, alani acar ve
+        # anahtari tarayiciya GERI yazar. Ancak bundan SONRA sekmeler
+        # okunabilir; daha once okunursa alan henuz cozulmemis olur ve
+        # kullaniciya bos (hatta yeni acilmis) bir alan gosterilirdi.
+        # -------------------------------------------------------------------
+        acilis = demo.load(
+            oturum_ac, alan_durum,
+            [alan_durum, alan_kutu, alan_kart, hedef_kart, hedef_sec_bilesen])
+        acilis.then(sonuc_yenile, [alan_durum, tablo_sec], sonuc_cikti)
+        acilis.then(rapor_metni, alan_durum, rapor)
+        acilis.then(poz_yenile, alan_durum, [poz_sec, izleyici])
+        acilis.then(galeri_yenile, alan_durum, galeri)
+        acilis.then(canli_yenile, alan_durum, canli_cikti)
+
+        alan_cikti = [alan_durum, alan_kutu, alan_mesaj, alan_kart,
+                      hedef_kart, hedef_sec_bilesen]
+        gec = alan_gec_tus.click(alan_degistir, alan_kutu, alan_cikti)
+        yen = alan_yeni_tus.click(alan_sifirla, None, alan_cikti)
+        for _olay in (gec, yen):
+            # Alan degisince sekmeler ESKI alanin verisini gostermeye devam
+            # etmesin: aynen acilista oldugu gibi hepsi yenilenir.
+            _olay.then(sonuc_yenile, [alan_durum, tablo_sec], sonuc_cikti)
+            _olay.then(rapor_metni, alan_durum, rapor)
+            _olay.then(poz_yenile, alan_durum, [poz_sec, izleyici])
+            _olay.then(galeri_yenile, alan_durum, galeri)
+            _olay.then(canli_yenile, alan_durum, canli_cikti)
 
     return demo
 
@@ -758,7 +1048,13 @@ def main() -> None:
                     help="varsayilan: arayuz.py icindeki SIFRE")
     ap.add_argument("--acik", action="store_true",
                     help="sifre SORMA (sadece yerel/guvenli agda kullan)")
+    ap.add_argument("--es-zamanli", dest="es_zamanli", type=int, default=None,
+                    help=f"ayni anda kac kosu (varsayilan "
+                         f"{IY.ES_ZAMANLI_SINIR}; fazlasi hepsini yavaslatir)")
     args = ap.parse_args()
+
+    if args.es_zamanli:
+        IY.KUYRUK.sinir = max(1, int(args.es_zamanli))
 
     # --hedef yukarida (config import'undan once) GBM_HEDEF'e yazildi; burada
     # yalnizca gecersiz bir deger verildiyse anlasilir bir hata verilsin diye
@@ -784,8 +1080,19 @@ def main() -> None:
         # suren is baslatabilir. Sessizce gecilmemeli.
         print("\n!! UYARI: --acik ile --paylas birlikte verildi. Baglantiyi "
               "ele geciren herkes kosu baslatabilir ve dosya yukleyebilir.\n")
+    if args.paylas:
+        # Calisma alanlari kullanicilarin verisini BIRBIRINDEN ayirir; ama
+        # alan anahtari bir sifre degildir ve siteye giren herkes kosu
+        # baslatabilir. Bunu sessizce gecmek yanlis bir guven verirdi.
+        print("!! NOT: calisma alanlari kullanicilari BIRBIRINDEN ayirir, "
+              "ama alan anahtari bir sifre degildir: anahtari bilen o alanin "
+              "icerigini gorur.\n")
 
     print(f"  proje klasoru: {config.PROJECT_ROOT}")
+    print(f"  calisma alanlari: {AL.ALANLAR_DIZIN}")
+    print(f"  paylasilan bin  : {AL.PAYLASILAN_BIN}")
+    print(f"  es zamanli kosu : {IY.KUYRUK.sinir} "
+          f"(fazlasi icin --es-zamanli ya da GBM_ES_ZAMANLI)")
     print(f"  hedef        : {config.HEDEF.ad} ({config.HEDEF.chembl_id} / "
           f"PDB {config.HEDEF.pdb_id})  ->  {config.HEDEF_KOK}")
     print(f"  platform     : {config.platform_adi()}")

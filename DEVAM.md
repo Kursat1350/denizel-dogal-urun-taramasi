@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`576 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`694 gecti, 0 kaldi · 12 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -383,6 +383,98 @@ yanlış yere kalıyordu. Başlatıcının kendisi bu üyeleri doğru atlıyor.
 defterinde kurduğumuz ilkenin aynısı burada da geçerli — düşen şey
 görünür olmalı. Başlatıcının "başarılı" raporu, kusuru gizleyen şeyin
 ta kendisiydi.
+
+**8) ARAYÜZ TEK KULLANICILIKTI — KAPANDI (10 Aralık 2026).**
+
+Araç "araştırmacılar ligandlarını tek bir site üzerinden kontrol etsin"
+diye yapılıyor (bkz. 2.3), ama arayüz tek kişilik bir kumanda paneliydi.
+Üç ayrı sessiz sızıntı vardı ve **hiçbiri ekranda bozuk görünmüyordu**:
+
+| sızıntı | kaynak | kullanıcıya görünen |
+|---|---|---|
+| B'nin koşusu A'nın sonuçlarının üzerine yazıyordu | tek `GBM_ROOT` | hiçbir şey; tablolar dolu, ama başkasının verisiyle |
+| herkes herkesin sonucunu görüyordu | tek `config.RESULTS_DIR` | hiçbir şey |
+| biri hedefi VEGFR2 yapınca **herkesin** hedefi değişiyordu | `config.HEDEF` modül değişkeni | hiçbir şey |
+| ikinci istek reddediliyordu | `YONETICI = IsYoneticisi()` + kilit | "Zaten bir koşu sürüyor" |
+
+**Çözüm: çalışma alanları.** `app/alanlar.py` — her tarayıcıya 16 haneli
+bir alan anahtarı, her anahtara kendi `GBM_ROOT`'u
+(`alanlar/<anahtar>/`). Anahtar tarayıcıda (`gr.BrowserState`) durur.
+
+* `config.kok_sec()` — çalışma anında kökü ve ona bağlı **tüm** yolları
+  yeniden bağlar. `app/sonuclar.py` config'in modül değişkenlerini 45'ten
+  fazla yerde okuduğu için her okuma yolunu parametreye çevirmek yerine
+  okuma anında kök değiştiriliyor.
+* `alanlar.alan_baglami()` — bunu **tek bir kilit altında** yapar ve
+  çıkışta geri alır. Global durum değiştiği için şart: iki isteğin araya
+  girmesi A'ya B'nin sonucunu gösterirdi.
+* `@alanli` sarmalayıcısı — her Gradio olayının ilk girdisi alan
+  anahtarıdır; handler o alanın bağlamında koşar.
+* Hedef artık alanın künyesinde (`alan.json`) durur, modül değişkeninde
+  değil. Çözülemeyen hedef alanı kilitlemez: varsayılana döner ve künyeyi
+  düzeltir.
+* `bin/` **paylaşılır** (`GBM_BIN`): vina/gnina kullanıcıya göre
+  değişmez ve GNINA 1.9 GB'tır.
+
+**Kuyruk.** `IsYoneticisi.baslat()` artık süreç başlatmaz; komutu, ortamı
+ve günlük yolunu **dondurup** (`Istek`) kuyruğa koyar. Donduruyoruz çünkü
+istek kuyruktan çıktığında config pekâlâ **başka** bir kullanıcının
+alanına bakıyor olabilir. Eş zamanlı sınır donanım kaynaklı (varsayılan 1,
+`GBM_ES_ZAMANLI` / `--es-zamanli`), ama **istek reddedilmiyor**: sıraya
+giriyor, sırası söyleniyor, yer boşalınca kendiliğinden başlıyor. Kuyrukta
+bekleyen istek DURDUR ile iptal edilebilir — hiçbir hesap başlamadığı için
+kaybedilen iş olmaz.
+
+**Kuyrukta iki tuzak vardı, ikisi de koda yazıldı:**
+* *Kilit sırası.* Her yerde önce `Kuyruk._kilit`, sonra
+  `IsYoneticisi._kilit`. `durum()` bu yüzden sırayı kendi kilidini almadan
+  **önce** okur.
+* *"Koşu bitti" olayı tek haberci olarak YETMİYOR.* Bitişi haber veren
+  çağrı (`_oku`'nun `finally`'si) okuyucu iplik henüz yaşarken geliyor; o
+  anda `calisiyor()` drenaj payı yüzünden hâlâ `True`, yani yer boş
+  görünmüyor. Tek haberci bu olsa kuyruktaki istek **sonsuza** beklerdi ve
+  hiçbir hata çıkmazdı. Bu yüzden bekleyen varken çalışan bir bekçi ipliği
+  var.
+
+**Bu işi yaparken BENİM yaptığım iki hata — ikisi de regresyon testine
+dönüştürüldü:**
+
+1. **`alan_degistir` parametre sayısı.** Sarmalayıcı ilk girdiyi anahtar
+   olarak **tüketiyor**; iç fonksiyon hâlâ bir parametre bekliyordu.
+   Sonuç: butona basınca `TypeError`, ekranda kırmızı "Hata" rozeti.
+   Testler bunu yakalamadı çünkü yalnızca **bağlantıyı** denetliyorlardı,
+   **aritmetiği** değil. Artık `tests/test_alanlar.py` her olayın girdi
+   sayısıyla handler'ın parametre sayısını karşılaştırıyor; denetimin
+   gerçekten çalıştığı, hata bilerek geri konularak doğrulandı.
+2. **`gr.BrowserState` sırrı.** Gradio `secret` verilmezse her sunucu
+   başlangıcında **rastgele** bir anahtar üretiyor. Eski değer çözülemiyor,
+   boş sayılıyor ve kullanıcıya **yeni (boş) bir alan** açılıyor — yani
+   sunucunun her yeniden başlaması, kişinin saatler süren koşusunun
+   sonuçlarını görünmez yapardı. Veri silinmez, ama kullanıcı onu bir daha
+   bulamaz. Bu ancak sunucu yeniden başlatılıp sayfa açılarak görüldü.
+   Çözüm: `alanlar.tarayici_siri()` — `alanlar/.tarayici_siri` dosyasında
+   kalıcı sır. Test **ayrı süreçler** koşturarak sınıyor; aynı süreçte
+   sabit olması hiçbir şey kanıtlamaz.
+
+**Doğrulandı (gerçek sunucu, WSL, 10 Aralık 2026):**
+* İki alan ard arda koşturuldu; her birinin günlüğü **kendi** klasöründe
+  oluştu, sunucu köküne hiçbir koşu günlüğü yazılmadı, iki alt süreç de
+  **aynı paylaşılan** `bin/`'i aldı.
+* İkinci istek reddedilmedi: "Kuyruğa alındı — sırada 1. istek sensin";
+  birinci bitince **kendiliğinden** başladı.
+* Tarayıcıda: `b6ee193b01d74ab2` alanı VEGFR2'de (CHEMBL279 / 4ASD, kapı
+  "ilaç-benzerliği"), `9925e8b0c3d7e80e` alanı EGFR'de — aynı sunucuda,
+  aynı anda, birbirini etkilemeden.
+* Sunucu **iki kez** yeniden başlatıldı; anahtar `d4c898e2d1d24094` ve
+  açılış tarihi 14:47 aynen geri geldi.
+
+**Ders:** tek kullanıcılık bir araçta "global modül değişkeni" rahattır;
+çok kullanıcılıda **sessiz veri karışması** demektir. Sızıntının hiçbiri
+ekranda görünmediği için bunları ancak **yapısal** bir denetim yakalar:
+`tests/test_alanlar.py` arayüzü AST olarak okuyup her olayın ilk
+girdisinin alan anahtarı olduğunu ve her handler'ın `@alanli` sarıldığını
+doğruluyor. İki istisna (`alan_degistir`, `alan_sifirla`) **adıyla**
+listeli ve liste kapalı: üçüncü bir olay bu kuralı atlayamaz.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
@@ -495,6 +587,25 @@ ta kendisiydi.
 
 4. **`consensus_z` küçük N'de "hesaplanamaz" yazmalı** (şu an 0.000
    gösteriyor).
+
+5. **Hedefe bağlı önbellek alanlar arasında paylaşılmalı.** Çalışma alanı
+   her araştırmacıya kendi `GBM_ROOT`'unu veriyor (kusur 8). Doğru, ama
+   şu an her alan ChEMBL verisini yeniden indiriyor, B3DB ve D-MPNN
+   modellerini yeniden eğitiyor, reseptörü yeniden hazırlıyor. Bunlar
+   **hedefe** bağlı, kullanıcıya değil — yani paylaşılabilirler.
+   Yerleştirme (AŞAMA 4) toplam sürenin ~%80'i olduğu için bu bir
+   yavaşlama, engel değil; ama 5 araştırmacıda 5 kez ödeniyor.
+
+   Dikkat: düz sembolik bağ/hardlink **tehlikeli** — aşamalar bu
+   dosyaların üzerine yazıyor, paylaşılan kopyayı bozar. Doğru çözüm ya
+   salt-okunur bir "tohum" kökünden kopyalamak ya da aşamaların önbellek
+   aramasına ikinci (paylaşılan) bir yol eklemek.
+
+6. **Eski alanlar hiç silinmiyor.** `alanlar/<anahtar>/alan.json` içinde
+   `son_kullanim` var ve `alanlar.alan_listesi()` en son kullanılanı başa
+   alıyor, ama bir temizlik işi yok. Kalıcı bir sunucuda disk dolar.
+   Silmeden önce karar gerekiyor: kaç gün, ve kullanıcıya nasıl haber
+   verilir (anahtarı olan biri aylar sonra dönebilir).
 
 ## 3. AÇIK ENGELLER
 

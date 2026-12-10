@@ -9,8 +9,16 @@ Tasarim kararlari:
   * Durum SUNUCU TARAFINDA tutulur, tarayici oturumunda degil. Kullanici sayfayi
     kapatsa, yenilese ya da baska bir bilgisayardan baglansa da kosu devam eder
     ve ayni durumu gorur. 4 saatlik bir docking kosusunda bu sart.
-  * Ayni anda TEK is kosar. Docking 2 cekirdekte zar zor siginiyor; ikinci bir
-    kosu ikisini de yavaslatir ve ayni dosyalara yazar.
+  * Her CALISMA ALANI'nin kendi yoneticisi var (bkz. app/alanlar.py). Alan =
+    kendi GBM_ROOT'u olan klasor. ESKIDEN modul duzeyinde TEK bir YONETICI
+    vardi: iki arastirmaci ayni siteye girdiginde biri digerinin sonuclarinin
+    uzerine yazardi ve ikisi de ayni "Sonuclar" sekmesini gorurdu.
+  * Es zamanli kosu sayisi SINIRLI ama istek REDDEDILMEZ: sinir dolu ise istek
+    KUYRUGA alinir ve sirasi soylenir. Eskiden ikinci kullaniciya "zaten bir
+    kosu suruyor" denip istek dusurulurdu; kullanici elle beklemek ve tekrar
+    denemek zorundaydi. Sinirin sebebi donanim: Vina tum cekirdekleri kullanir,
+    es zamanli iki kosu ikisini de yavaslatir. Varsayilan 1; GBM_ES_ZAMANLI
+    ortam degiskeniyle degistirilir.
   * Ilerleme UYDURULMAZ. Yuzde yalnizca pipeline'in kendi bastigi "n/toplam"
     satirlarindan okunur; o satir yoksa yuzde gosterilmez.
 """
@@ -25,6 +33,7 @@ import sys
 import threading
 import time
 from collections import deque
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional, Tuple
 
@@ -107,6 +116,134 @@ def _oldur(surec: subprocess.Popen) -> str:
     return "durduruldu"
 
 
+# ---------------------------------------------------------------------------
+# Kuyruk
+# ---------------------------------------------------------------------------
+# NEDEN KUYRUK: sinir donanim kaynakli (Vina tum cekirdekleri kullanir), ama
+# sinirin bedelini kullaniciya "reddedildin" diye odetmek gereksiz. Istek
+# siraya girer, sirasi soylenir, yeri bosalinca kendiliginden baslar.
+ES_ZAMANLI_SINIR = max(1, int((os.environ.get("GBM_ES_ZAMANLI") or "1").strip()
+                              or 1))
+
+
+@dataclass
+class Istek:
+    """Kuyruktaki bir kosu. KOMUT VE ORTAM BURADA DONDURULUR.
+
+    Neden: istek kuyruga girdiginde cagiran kullanicinin alani config'e
+    baglidir (bkz. alanlar.alan_baglami), ama kuyruktan CIKTIGINDA config
+    pekala BASKA bir kullanicinin alanina bakiyor olabilir. Komut, ortam ve
+    gunluk yolu o yuzden kuyruga girerken hesaplanip burada saklanir; kosu
+    baslarken global durumdan hicbir sey okunmaz.
+    """
+    yonetici: Any
+    komut: List[str] = field(default_factory=list)
+    ortam: Dict[str, str] = field(default_factory=dict)
+    log_yolu: Optional[Path] = None
+    kok: Optional[Path] = None
+    asamalar: List[int] = field(default_factory=list)
+    zaman: float = 0.0
+
+
+class Kuyruk:
+    """Tum alanlar icin ortak bekleme sirasi (FIFO).
+
+    KILIT SIRASI — her yerde once Kuyruk._kilit, SONRA IsYoneticisi._kilit.
+    Tersi kilitlenme uretir, bu yuzden IsYoneticisi kendi kilidini tutarken
+    buranin hicbir metodunu cagirmaz.
+    """
+
+    def __init__(self, sinir: int = ES_ZAMANLI_SINIR) -> None:
+        self.sinir = max(1, int(sinir))
+        self._kilit = threading.Lock()
+        self._bekleyen: List[Istek] = []
+        self._kosanlar: List[Any] = []
+        self._bekci: Optional[threading.Thread] = None
+
+    def _aktif_kilitli(self) -> List[Any]:
+        """Hala kosan yoneticiler. Sayac tutmak yerine GERCEK duruma bakilir:
+        cokmus bir kosu sayaci sizdirip kuyrugu sonsuza kilitleyemesin."""
+        self._kosanlar = [y for y in self._kosanlar if y.calisiyor()]
+        return self._kosanlar
+
+    def ekle(self, istek: Istek) -> int:
+        """Istegi siraya koy ve mumkunse hemen baslat.
+
+        Doner: 0 = hemen basladi, n >= 1 = kuyrukta n. sirada.
+        """
+        with self._kilit:
+            self._bekleyen.append(istek)
+            self._dagit_kilitli()
+            if self._bekleyen:
+                self._bekci_baslat_kilitli()
+            for i, b in enumerate(self._bekleyen, start=1):
+                if b.yonetici is istek.yonetici:
+                    return i
+            return 0
+
+    def cikar(self, yonetici: Any) -> bool:
+        """Bekleyen istegi iptal et. Doner: iptal edildi mi."""
+        with self._kilit:
+            once = len(self._bekleyen)
+            self._bekleyen = [b for b in self._bekleyen
+                              if b.yonetici is not yonetici]
+            return len(self._bekleyen) != once
+
+    def sira(self, yonetici: Any) -> int:
+        """Kacinci sirada bekliyor? 0 = kuyrukta degil."""
+        with self._kilit:
+            for i, b in enumerate(self._bekleyen, start=1):
+                if b.yonetici is yonetici:
+                    return i
+            return 0
+
+    def bitti(self, yonetici: Any = None) -> None:
+        """Bir kosu bitti ya da durduruldu: bosalan yeri siradakine ver."""
+        with self._kilit:
+            self._dagit_kilitli()
+
+    def _bekci_baslat_kilitli(self) -> None:
+        """Bekleyen istek varken calisan tek bir dagitici iplik kur.
+
+        NEDEN AYRI IPLIK — dagitimi yalnizca "kosu bitti" olayina baglamak
+        YETMIYOR. Kosu bittiginde haber veren cagri (_oku'nun finally'si)
+        okuyucu iplik HENUZ yasarken geliyor; o anda calisiyor() drenaj
+        payi yuzunden hala True, yani yer bos gorunmuyor. Tek haberci
+        bu olsa kuyruktaki istek SONSUZA kadar beklerdi: hicbir hata
+        cikmaz, kullanici sadece sirasinin hic gelmedigini gorurdu.
+        """
+        if self._bekci is not None and self._bekci.is_alive():
+            return
+        self._bekci = threading.Thread(target=self._bekci_dongu, daemon=True)
+        self._bekci.start()
+
+    def _bekci_dongu(self) -> None:
+        while True:
+            time.sleep(0.4)
+            with self._kilit:
+                if not self._bekleyen:
+                    self._bekci = None
+                    return
+                self._dagit_kilitli()
+
+    def _dagit_kilitli(self) -> None:
+        while self._bekleyen and len(self._aktif_kilitli()) < self.sinir:
+            istek = self._bekleyen[0]
+            self._bekleyen.pop(0)
+            if istek.yonetici._gercekten_baslat(istek):
+                self._kosanlar.append(istek.yonetici)
+            # Baslatilamadiysa (ornek: surec acilamadi) istek dusurulur ve
+            # siradakine gecilir; yoksa bozuk bir istek kuyrugu tikardi.
+
+    def durum(self) -> Dict[str, int]:
+        with self._kilit:
+            return {"sinir": self.sinir, "kosan": len(self._aktif_kilitli()),
+                    "bekleyen": len(self._bekleyen)}
+
+
+KUYRUK = Kuyruk()
+
+
 class IsYoneticisi:
     """Tek bir pipeline kosusunu baslatir, izler ve durdurur."""
 
@@ -117,7 +254,14 @@ class IsYoneticisi:
     # "suruyor" gorunurdu.
     DRENAJ_SINIRI = 10.0
 
-    def __init__(self, log_satir_siniri: int = 5000) -> None:
+    def __init__(self, kok: Optional[Path] = None,
+                 ortam_ek: Optional[Dict[str, str]] = None,
+                 log_satir_siniri: int = 5000) -> None:
+        # kok: bu yoneticinin alt sureclerine verilecek GBM_ROOT. None ise
+        # config'in o anki koku kullanilir (tek kullanicilik eski davranis ve
+        # testler icin). ortam_ek: paylasilan GBM_BIN gibi ek degiskenler.
+        self.kok: Optional[Path] = Path(kok) if kok else None
+        self._ortam_ek: Dict[str, str] = dict(ortam_ek or {})
         self._kilit = threading.RLock()
         self._surec: Optional[subprocess.Popen] = None
         self._iplik: Optional[threading.Thread] = None
@@ -145,22 +289,32 @@ class IsYoneticisi:
         self._durduruldu: bool = False
         self._log_yolu: Optional[Path] = None
         self._biten_asamalar: List[int] = []
+        self._kuyrukta: bool = False
+        self._kuyruga_giris: Optional[float] = None
 
     # -- kosu baslatma -----------------------------------------------------
     def baslat(self, asamalar: List[int], smoke: bool = False,
                ek: Optional[List[str]] = None,
                hedef: Optional[str] = None) -> Tuple[bool, str]:
-        """Secilen asamalari kos. Donen: (basladi_mi, mesaj).
+        """Secilen asamalari KUYRUGA al. Donen: (kabul_edildi_mi, mesaj).
 
-        `hedef` verilmezse arayuzun o anki aktif hedefi (config.HEDEF)
-        kullanilir. Alt surece HEM --hedef bayragi HEM GBM_HEDEF ortam
-        degiskeni gecirilir: biri eksik kalirsa asamalar sessizce BASKA bir
-        proteinin klasorune yazar.
+        `hedef` verilmezse o anki aktif hedef (config.HEDEF) kullanilir. Alt
+        surece HEM --hedef bayragi HEM GBM_HEDEF ortam degiskeni gecirilir:
+        biri eksik kalirsa asamalar sessizce BASKA bir proteinin klasorune
+        yazar.
+
+        BU METOT SURECI BASLATMAZ. Komutu, ortami ve gunluk yolunu hesaplar
+        (bunlar cagiranin alanina baglidir, bkz. Istek) ve istegi kuyruga
+        koyar. Yer varsa kuyruk ayni cagri icinde baslatir; yoksa istek
+        bekler ve sirasi mesajda bildirilir.
         """
         with self._kilit:
             if self.calisiyor():
-                return False, ("Zaten bir kosu suruyor. Once DURDUR'a bas ya da "
-                               "bitmesini bekle — ayni anda tek kosu yapilir.")
+                return False, ("Bu calisma alaninda zaten bir kosu suruyor. "
+                               "Once DURDUR'a bas ya da bitmesini bekle.")
+            if self._kuyrukta:
+                return False, ("Bu calisma alaninin istegi kuyrukta bekliyor. "
+                               "Iptal etmek icin DURDUR'a bas.")
             if not asamalar:
                 return False, "Hicbir asama secilmedi."
             gecersiz = sorted(set(asamalar) - set(ASAMA_ADLARI))
@@ -182,6 +336,7 @@ class IsYoneticisi:
                 komut += ["--extra", " ".join(ek)]
             self._komut = komut
 
+            kok = self.kok or Path(config.PROJECT_ROOT)
             config.ensure_dirs()
             log_dizin = config.LOG_DIR / "arayuz"
             log_dizin.mkdir(parents=True, exist_ok=True)
@@ -194,8 +349,37 @@ class IsYoneticisi:
             # UTF-8'e sabitliyoruz, cozulemeyen bayt icin errors="replace".
             ortam = dict(os.environ, PYTHONUNBUFFERED="1",
                          PYTHONIOENCODING="utf-8",
-                         GBM_ROOT=str(config.PROJECT_ROOT),
+                         GBM_ROOT=str(kok),
                          GBM_HEDEF=hedef_istek)
+            ortam.update(self._ortam_ek)
+            istek = Istek(yonetici=self, komut=komut, ortam=ortam,
+                          log_yolu=self._log_yolu, kok=kok,
+                          asamalar=list(asamalar), zaman=time.time())
+            self._kuyrukta = True
+            self._kuyruga_giris = istek.zaman
+
+        # Kilit BIRAKILDI: kilit sirasi her yerde Kuyruk -> IsYoneticisi.
+        yer = KUYRUK.ekle(istek)
+        etiketler = ", ".join(str(a) for a in asamalar)
+        duman = " (duman testi)" if smoke else ""
+        if yer == 0:
+            return True, (f"Kosu basladi — asama {etiketler}{duman}. "
+                          f"Gunluk: {istek.log_yolu.name}")
+        return True, (f"Kuyruga alindi — asama {etiketler}{duman}. "
+                      f"Sirada **{yer}.** istek sensin; su an "
+                      f"{KUYRUK.sinir} kosu es zamanli yapiliyor. Sayfayi "
+                      f"kapatabilirsin, sira gelince kendiliginden baslar.")
+
+    def _gercekten_baslat(self, istek: Istek) -> bool:
+        """Kuyruk cagirir: sureci simdi baslat. Doner: basladi mi.
+
+        GLOBAL DURUMDAN HICBIR SEY OKUNMAZ — komut, ortam ve gunluk yolu
+        istegin icinde donmus haldedir (bkz. Istek). Aksi halde kuyruktan
+        cikan kosu, o anda config'e bagli olan BASKA kullanicinin klasorune
+        yazabilirdi.
+        """
+        with self._kilit:
+            self._kuyrukta = False
             kw: Dict[str, Any] = {}
             if os.name == "nt":
                 kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
@@ -204,27 +388,41 @@ class IsYoneticisi:
                 kw["start_new_session"] = True
             try:
                 self._surec = subprocess.Popen(
-                    komut, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, bufsize=1, encoding="utf-8", errors="replace",
-                    cwd=str(config.PROJECT_ROOT), env=ortam, **kw)
+                    istek.komut, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, text=True, bufsize=1,
+                    encoding="utf-8", errors="replace",
+                    cwd=str(istek.kok), env=istek.ortam, **kw)
             except OSError as exc:
-                return False, f"Surec baslatilamadi: {exc}"
-
+                self._satirlar.append(f"[arayuz] surec baslatilamadi: {exc}")
+                self._uyarilar.append(f"surec baslatilamadi: {exc}")
+                self._rc = -1
+                self._bitis = time.time()
+                return False
+            self._log_yolu = istek.log_yolu
             self._baslama = time.time()
             self._iplik = threading.Thread(target=self._oku, daemon=True)
             self._iplik.start()
-            etiketler = ", ".join(str(a) for a in asamalar)
-            return True, (f"Kosu basladi — asama {etiketler}"
-                          f"{' (duman testi)' if smoke else ''}. "
-                          f"Gunluk: {self._log_yolu.name}")
+            return True
 
     def durdur(self) -> Tuple[bool, str]:
+        """Suren kosuyu oldur, ya da KUYRUKTA bekleyen istegi iptal et."""
         with self._kilit:
+            kuyrukta = self._kuyrukta
             surec = self._surec
-            if surec is None or surec.poll() is not None:
-                return False, "Suren bir kosu yok."
+        if kuyrukta:
+            KUYRUK.cikar(self)
+            with self._kilit:
+                self._kuyrukta = False
+                self._durduruldu = True
+            return True, ("Kuyruktaki istek iptal edildi. Hicbir hesap "
+                          "baslamamisti, kaybedilen is yok.")
+        if surec is None or surec.poll() is not None:
+            return False, "Suren bir kosu yok."
+        with self._kilit:
             self._durduruldu = True
         sonuc = _oldur(surec)
+        # Bosalan yeri siradakine ver. Kilit DISINDA: Kuyruk -> IsYoneticisi.
+        KUYRUK.bitti(self)
         return True, (f"Kosu {sonuc}. Tamamlanmis is kaybolmadi: AŞAMA 4'teki "
                       f"pozlar onbellekte, ayni asamayi yeniden baslattiginda "
                       f"kaldigi yerden devam eder.")
@@ -279,6 +477,9 @@ class IsYoneticisi:
                 self._rc = rc
                 self._bitis = time.time()
                 self._alt = None
+        # Kosu bitti: bosalan yeri kuyruktaki ilk istege ver. KILIT DISINDA
+        # cagriliyor -- kilit sirasi her yerde Kuyruk -> IsYoneticisi olmali.
+        KUYRUK.bitti(self)
 
     def _ayristir(self, satir: str) -> None:
         """Satirdan durum cikar. Sirasi onemli: en ozgul kalip once denenir."""
@@ -339,6 +540,10 @@ class IsYoneticisi:
 
     # -- durum okuma -------------------------------------------------------
     def durum(self) -> Dict[str, Any]:
+        # Kuyruk kilidi ONCE alinip birakilir; kendi kilidimizi tutarken
+        # Kuyruk'a dokunmak kilitlenme uretir (bkz. Kuyruk docstring).
+        sira = KUYRUK.sira(self)
+        kuyruk_durum = KUYRUK.durum()
         with self._kilit:
             calisiyor = self.calisiyor()
             gecen = (time.time() - self._baslama) if self._baslama else 0.0
@@ -362,6 +567,13 @@ class IsYoneticisi:
                 "komut": list(self._komut),
                 "log_yolu": str(self._log_yolu) if self._log_yolu else "",
                 "baslatildi_mi": self._baslama is not None,
+                "kuyrukta": bool(self._kuyrukta),
+                "sira": sira,
+                "bekleyen_s": (time.time() - self._kuyruga_giris
+                               if self._kuyrukta and self._kuyruga_giris
+                               else 0.0),
+                "kuyruk": kuyruk_durum,
+                "kok": str(self.kok) if self.kok else "",
             }
 
     def _kalan_tahmin(self, gecen: float) -> Optional[float]:
@@ -427,4 +639,44 @@ class IsYoneticisi:
         return sira[-1]   # hepsi bitmis: son asamayi tekrarlamak zararsiz
 
 
+# ---------------------------------------------------------------------------
+# Alan basina yonetici deposu
+# ---------------------------------------------------------------------------
+# ESKIDEN burada tek bir satir vardi: YONETICI = IsYoneticisi(). Modul duzeyinde
+# TEK ornek demek, siteye giren HERKESIN ayni kosuyu ve ayni durumu paylasmasi
+# demekti. Artik her calisma alaninin kendi yoneticisi var; durum yine SUNUCU
+# tarafinda tutuldugu icin ayni alana iki tarayicidan baglanan kisi ayni
+# kosuyu gorur (sayfayi kapatmak kosuyu durdurmaz).
+_DEPO: Dict[str, "IsYoneticisi"] = {}
+_DEPO_KILIT = threading.Lock()
+
+
+def yonetici_al(kok: Optional[Path],
+                ortam_ek: Optional[Dict[str, str]] = None) -> "IsYoneticisi":
+    """Bu kok (calisma alani) icin yoneticiyi getir; yoksa olustur."""
+    if kok is None:
+        return YONETICI
+    anahtar = str(Path(kok))
+    with _DEPO_KILIT:
+        y = _DEPO.get(anahtar)
+        if y is None:
+            y = IsYoneticisi(kok=Path(kok), ortam_ek=ortam_ek)
+            _DEPO[anahtar] = y
+        return y
+
+
+def yonetici_sayisi() -> int:
+    """Kac calisma alani icin yonetici acilmis (arayuzde gosterilir)."""
+    with _DEPO_KILIT:
+        return len(_DEPO)
+
+
+def etkin_yoneticiler() -> List["IsYoneticisi"]:
+    """Su an kosan ya da kuyrukta bekleyen yoneticiler."""
+    with _DEPO_KILIT:
+        hepsi = list(_DEPO.values())
+    return [y for y in hepsi if y.calisiyor() or y.durum()["kuyrukta"]]
+
+
+# Geriye donuk: kok verilmeyen (tek kullanicilik) eski davranis ve testler.
 YONETICI = IsYoneticisi()

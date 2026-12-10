@@ -19,6 +19,14 @@ ca2/
 # --- İkili dosyalar (AŞAMA 0 indirir) ----------------------------------
 bin/
 
+# --- Çok kullanıcılı çalışma alanları ----------------------------------
+# Her araştırmacının kendi GBM_ROOT'u burada açılır (app/alanlar.py):
+# alanlar/<anahtar>/{input,egfr,...}. Kullanıcı verisi; depoya GİRMEZ.
+alanlar/
+
+# --- Gradio önbelleği --------------------------------------------------
+.gradio/
+
 # --- Test koşum günlükleri ---------------------------------------------
 tests/_son_kosu/
 

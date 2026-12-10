@@ -93,7 +93,15 @@ PROJECT_ROOT = Path(os.environ.get("GBM_ROOT", _VARSAYILAN_KOK)).expanduser()
 #   input/ bileşik kütüphanesi (hangi reseptöre bakıldığıyla ilgisi yok)
 #   bin/   vina / gnina binary'leri (1.9 GB'lik GNINA hedef başına inmesin)
 INPUT_DIR = PROJECT_ROOT / "input"        # <-- bileşik dosyasını BURAYA koy
-BIN_DIR = PROJECT_ROOT / "bin"            # vina / gnina binary (kalıcı)
+
+# bin/ ÇOK KULLANICILI kurulumda PAYLAŞILIR: GBM_BIN verilmişse BIN_DIR kökten
+# bağımsız olur. Neden: her araştırmacının kendi çalışma alanı (= kendi
+# GBM_ROOT'u) var, ama vina/gnina ikilileri kullanıcıya göre değişmez.
+# Paylaşılmazsa GNINA 1.9 GB olarak her alan için yeniden inerdi. GBM_BIN
+# verilmezse davranış eskisi gibidir (PROJECT_ROOT/bin).
+_BIN_ORTAM = (os.environ.get("GBM_BIN") or "").strip()
+BIN_DIR = (Path(_BIN_ORTAM).expanduser() if _BIN_ORTAM
+           else PROJECT_ROOT / "bin")     # vina / gnina binary (kalıcı)
 
 # DİZİN DÜZENİ — hedefe göre ayrılır:
 #   PROJECT_ROOT/<hedef>/{interim,results,models,docking,figures,logs,site}
@@ -232,6 +240,29 @@ def hedef_sec(istek: Optional[str] = None, *, sessiz: bool = True
 
 
 hedef_sec()          # import anında: GBM_HEDEF ya da varsayılan (EGFR)
+
+
+def kok_sec(yeni_kok, *, sessiz: bool = True) -> Path:
+    """PROJECT_ROOT'u çalışma anında değiştir ve TÜM yolları yeniden bağla.
+
+    ÇOK KULLANICILI ARAYÜZ İÇİN. Her araştırmacının kendi çalışma alanı =
+    kendi GBM_ROOT'u. Aşamaları koşturan alt süreçler bunu ortam
+    değişkeniyle alıyor; ama arayüzün KENDİ süreci sonuç dosyalarını okurken
+    config'in modül değişkenlerine bakıyor (app/sonuclar.py'de 45'ten fazla
+    yerde). O yüzden okuma anında kök buradan değiştiriliyor.
+
+    DİKKAT -- bu GLOBAL durumu değiştirir. İki isteğin araya girmesi A
+    kullanıcısına B'nin sonuçlarını SESSİZCE gösterirdi. Bu yüzden çağıran
+    taraf bir kilit altında çağırmak ZORUNDADIR; arayüzde bunu
+    app/alanlar.py:alan_baglami() yapıyor. Doğrudan çağırma.
+    """
+    global PROJECT_ROOT, INPUT_DIR, BIN_DIR
+    PROJECT_ROOT = Path(yeni_kok).expanduser()
+    INPUT_DIR = PROJECT_ROOT / "input"
+    if not _BIN_ORTAM:
+        BIN_DIR = PROJECT_ROOT / "bin"
+    hedef_sec(HEDEF.kaynak_istek(), sessiz=sessiz)
+    return PROJECT_ROOT
 
 
 def ensure_dirs() -> None:
