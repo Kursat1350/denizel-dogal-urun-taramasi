@@ -314,6 +314,7 @@ TAKLIT.mkdir(parents=True, exist_ok=True)
     "print('# ASAMA 1: 01_data_prep.py')\n"
     "print('kok=' + os.environ.get('GBM_ROOT', '?'))\n"
     "print('bin=' + os.environ.get('GBM_BIN', '?'))\n"
+    "print('butce=' + os.environ.get('GBM_BUTCE', '?'))\n"
     "sys.stdout.flush()\n"
     "bekle = float(os.environ.get('TAKLIT_BEKLE', '0.3'))\n"
     "time.sleep(bekle)\n"
@@ -587,6 +588,138 @@ ok("indirme izni alanlar klasorunu kapsiyor",
    "AL.ALANLAR_DIZIN" in _kaynak)
 ok("alanli() functools sarmalayicisi KULLANMIYOR (gradio imzayi oradan okur)",
    "@functools" not in _kaynak and "import functools" not in _kaynak)
+
+
+# ===========================================================================
+baslik("11) Yerlestirme butcesi — kalabalikta kosuyu kisaltmak")
+# ===========================================================================
+# NEDEN BUTCE: siraya dizip bekletmek tek secenek degil. Ama kisilacak sey
+# "bilesik sayisi" DEGIL, YERLESTIRME sayisi. Olculen iliski sezgisel degil:
+# kucuk girdi KONTROL kipine dustugu icin bilesik basina DAHA PAHALI.
+_a3 = ast.parse((PROJE / "src" / "03_dl_screening.py").read_text(encoding="utf-8"))
+_fn = next(n for n in _a3.body
+           if isinstance(n, ast.FunctionDef) and n.name == "aday_sayisi_belirle")
+_ns = {"np": __import__("numpy"), "Any": object, "Tuple": tuple}
+exec(compile(ast.Module([_fn], []), "<secim>", "exec"), _ns)
+sec = _ns["aday_sayisi_belirle"]
+
+_H = config.HEPSINI_YERLESTIR_SINIRI
+_N0, _N1 = config.TOP_N_MIN, config.TOP_N_MAX
+_F = config.TOP_FRACTION
+
+
+def _secim(havuz, butce=0):
+    h, nmin, nmax = config.butce_sinirlari(butce)
+    return sec(havuz, havuz, hepsi_siniri=h, top_fraction=_F,
+               n_min=nmin, n_max=nmax)
+
+
+# --- once BELGELENEN sasirtici gercegi cakiyoruz -------------------------
+_n200, _k200 = _secim(105)          # girdi 200 -> havuz ~105
+_n50, _k50 = _secim(26)             # girdi  50 -> havuz  ~26
+_n5, _k5 = _secim(5)                # girdi   5 -> havuz    5
+ok("200 bilesik TARAMA kipine dusuyor", _k200 == "tarama", f"{_n200} aday")
+ok("50 bilesik KONTROL kipine dusuyor", _k50 == "kontrol", f"{_n50} aday")
+ok("4 kullanici x 50 bilesik, 1 kullanici x 200 bilesikten PAHALI",
+   4 * _n50 > _n200, f"{4 * _n50} yerlestirme > {_n200}")
+ok("8 kullanici x 5 bilesik de 1 x 200'den pahali",
+   8 * _n5 > _n200, f"{8 * _n5} > {_n200}")
+
+# --- kullanici_butcesi ---------------------------------------------------
+_eski_butce = config.YERLESTIRME_BUTCESI
+config.YERLESTIRME_BUTCESI = 50
+_paylar = [config.kullanici_butcesi(n) for n in range(1, 21)]
+ok("tek kullanicida butce bugunku tavanla AYNI (davranis degismiyor)",
+   config.kullanici_butcesi(1) == _H, f"{config.kullanici_butcesi(1)} == {_H}")
+ok("kullanici arttikca pay azaliyor (hic artmiyor)",
+   all(a >= b for a, b in zip(_paylar, _paylar[1:])), str(_paylar[:8]))
+ok("taban asilmiyor: kimseye tabandan az verilmiyor",
+   min(_paylar) >= config.KULLANICI_BASINA_EN_AZ_YERLESTIRME, str(min(_paylar)))
+ok("tavan asilmiyor: kimseye bugunku tavandan fazla verilmiyor",
+   max(_paylar) <= _H, str(max(_paylar)))
+ok("4 kullanici -> 12, 8 kullanici -> 6",
+   config.kullanici_butcesi(4) == 12 and config.kullanici_butcesi(8) == 6,
+   f"{config.kullanici_butcesi(4)} / {config.kullanici_butcesi(8)}")
+ok("gecersiz kullanici sayisi coktermiyor",
+   config.kullanici_butcesi(0) == _H and config.kullanici_butcesi(-3) == _H)
+
+config.YERLESTIRME_BUTCESI = 0
+ok("butce 0 iken KAPALI (0 doner, kimse kisilmaz)",
+   config.kullanici_butcesi(8) == 0, str(config.kullanici_butcesi(8)))
+ok("butce kapaliyken sinirlar bugunku degerler",
+   config.butce_sinirlari(0) == (_H, _N0, _N1), str(config.butce_sinirlari(0)))
+config.YERLESTIRME_BUTCESI = _eski_butce
+
+# --- butce_sinirlari: numpy clip tuzagi ----------------------------------
+# TOP_N_MIN 20 iken butce 12 olsa, clip(.., 20, 12) TERS sinirlarla
+# cagrilir ve numpy ALT siniri uygular -> butce sessizce asilirdi.
+_ters = [b for b in range(1, 60) if config.butce_sinirlari(b)[1]
+         > config.butce_sinirlari(b)[2]]
+ok("hicbir butcede n_min > n_max olmuyor (sessiz asma yok)", not _ters,
+   str(_ters))
+
+# --- ASIL DENETIM: secilen aday butceyi ASMIYOR --------------------------
+_asan = []
+for _butce in (5, 6, 10, 12, 16, 25, 50):
+    for _havuz in (1, 3, 5, 12, 20, 26, 50, 105, 200):
+        _n, _k = _secim(_havuz, _butce)
+        if _n > _butce:
+            _asan.append(f"butce={_butce} havuz={_havuz} -> {_n} ({_k})")
+ok("secilen aday sayisi HICBIR durumda butceyi asmiyor", not _asan,
+   "; ".join(_asan[:4]) or "63 bilesim denendi")
+
+_az = [(b, h) for b in (5, 12, 25) for h in (1, 2, 3)
+       if _secim(h, b)[0] != h]
+ok("butce liganddan coksa hepsi yine yerlestiriliyor", not _az, str(_az))
+
+_kesildi = _secim(26, 12)
+ok("kalabalikta 26 liganddan 12'si yerlestiriliyor",
+   _kesildi[0] == 12, f"{_kesildi[0]} ({_kesildi[1]})")
+ok("ayni havuz butcesiz 26'sini da yerlestiriyor",
+   _secim(26, 0)[0] == 26, str(_secim(26, 0)[0]))
+
+# --- alt surece gercekten geciyor mu -------------------------------------
+_eski_butce = config.YERLESTIRME_BUTCESI
+config.YERLESTIRME_BUTCESI = 50
+bb, _ = AL.alan_ac(None)
+ybb = IY.yonetici_al(bb.kok, AL.alt_surec_ortami(bb))
+with AL.alan_baglami(bb):
+    ybb.baslat([1])
+_ort = {}
+for _i in range(60):
+    if ybb._komut:
+        break
+    time.sleep(0.1)
+_d = ybb.durum()
+ok("durum() butceyi ve etkin kullanici sayisini bildiriyor",
+   _d["butce"] > 0 and _d["aktif_kullanici"] >= 1,
+   f"butce={_d['butce']} aktif={_d['aktif_kullanici']}")
+ok("butce etkin kullanici sayisiyla tutarli",
+   _d["butce"] == config.kullanici_butcesi(_d["aktif_kullanici"]),
+   f"{_d['butce']} vs {config.kullanici_butcesi(_d['aktif_kullanici'])}")
+ok("1. kosu bitti (butce testi)",
+   bekle(lambda: not ybb.calisiyor(), 40.0), str(ybb.durum()["rc"]))
+_gbb = sorted((bb.kok / "egfr" / "logs" / "arayuz").glob("kosu_*.log"))
+_tbb = _gbb[0].read_text(encoding="utf-8") if _gbb else ""
+ok("alt surec GBM_BUTCE'yi ALDI", f"butce={_d['butce']}" in _tbb,
+   [l for l in _tbb.splitlines() if l.startswith("butce=")][:1])
+config.YERLESTIRME_BUTCESI = _eski_butce
+
+# --- kaynak duzeyinde ----------------------------------------------------
+_k3 = (PROJE / "src" / "03_dl_screening.py").read_text(encoding="utf-8")
+ok("asama 3 butce sinirlarini kullaniyor", "config.butce_sinirlari(" in _k3)
+ok("asama 3 butce OLMASAYDI ne olurdu diye OLCUYOR (uydurmuyor)",
+   "n_butcesiz" in _k3 and _k3.count("aday_sayisi_belirle(") >= 3)
+ok("butce kisinti yaptiginda kullaniciya SAYIYLA soyleniyor",
+   "SUNUCU YOGUN" in _k3 and "yerlestirilmiyor" in _k3)
+ok("molekullerin silinmedigi acikca yaziliyor", "SILINMEDI" in _k3)
+ok("ozet JSON butceyi kaydediyor",
+   '"sunucu_butcesi"' in _k3 and '"butce_yuzunden_yerlestirilmeyen"' in _k3)
+_ki = (PROJE / "app" / "is_yoneticisi.py").read_text(encoding="utf-8")
+ok("butce kendi kilidimizi almadan ONCE hesaplaniyor (kilit sirasi)",
+   _ki.index("aktif = etkin_kullanici_sayisi(self)")
+   < _ki.index("        with self._kilit:\n            if self.calisiyor():"))
+ok("GBM_BUTCE alt surec ortamina yaziliyor", "GBM_BUTCE=str(butce)" in _ki)
 
 
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")

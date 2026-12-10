@@ -155,6 +155,42 @@ sıraya girer, kaçıncı sırada olduğun yazılır ve sıra gelince kendiliği
 başlar. Vazgeçersen DURDUR kuyruktaki isteği iptal eder; hiçbir hesap
 başlamadığı için kaybedilen iş olmaz.
 
+### Yerleştirme bütçesi
+Kalabalıkta herkesi sıraya dizip bekletmek tek çözüm değil: sunucu, aynı
+anda üstlendiği **toplam yerleştirme** sayısını (varsayılan 50) etkin
+çalışma alanlarına böler.
+
+| etkin alan | koşuma düşen yerleştirme | süre |
+|---|---|---|
+| 1 | 50 | ~73 dk |
+| 2 | 25 | ~36 dk |
+| 4 | 12 | ~18 dk |
+| 8 | 6 | ~9 dk |
+| 10+ | 5 (taban) | ~7 dk |
+
+Taban 5'tir: kaç kişi olursa olsun kimseye bundan azı verilmez. Taban
+yüzünden bütçe yetmezse fazlası **kuyruğa** kalır — iki mekanizma
+birbirinin yerine değil, arka arkaya çalışır. **Tek kullanıcı varken
+davranış hiç değişmez** (50, bugünkü tavanın aynısı).
+
+Bütçe senin ligandlarından azsa en iyileri yerleştirilir ve **kaçının
+dışarıda kaldığı günlükte sayıyla yazar**:
+
+> `SUNUCU YOĞUN: bütçe olmasa 20 molekül yerleştirilecekti; bu koşumda 12
+> tanesi yerleştiriliyor, 8 tanesi yerleştirilmiyor. Moleküller SİLİNMEDİ
+> — sunucu boşaldığında aynı ligandlarla yeniden koşarsan hepsi
+> yerleştirilir.`
+
+Kapatmak için `--butce 0`: o zaman herkes tüm ligandlarını yerleştirir ve
+kalabalık kuyrukta bekler.
+
+**Dikkat — kısılan şey bileşik sayısı değil, yerleştirme sayısı.** Ölçülen
+ilişki sezgisel değil: 50 bileşik "kontrol kipi"ne düşüp **hepsi**
+yerleştirilirken, 200 bileşik "tarama kipi"nde yalnızca en iyi 20'si
+yerleştirilir. Yani 4 kullanıcı × 50 bileşik (104 yerleştirme), 1 kullanıcı
+× 200 bileşikten (20 yerleştirme) **beş kat** pahalıdır. Girdi sayısını
+kısmak yükü doğru ölçmez.
+
 **Canlı doğrulama satırları** sağdaki tablodadır: pipeline'ın bastığı her
 `> etiket : değer [OK]` satırı oraya düşer. "Takıldı mı, çalışıyor mu"
 sorusunun cevabı burada — 45 saniyeden uzun sessizlikte arayüz zaten
@@ -213,6 +249,10 @@ kullanılan yazılımlar, üç modelin nasıl eğitildiği.
 * **Gradio 6.33 ile test edildi**, en az 4.44 gerekir (canlı günlük için
   `gr.Timer`). Gradio 6, `theme`/`css` için bir uyarı basar — zararsızdır,
   eski sürümlerle uyumluluk için öyle bırakıldı.
+* **Bütçe adaletli değil, sadece sınırlı.** Pay istek kuyruğa girerken
+  hesaplanır ve donar. Sen yalnızken başlarsan 50 yerleştirme alırsın;
+  arkandan gelen 3 kişi 12'şer alır. Koşan isteklerin payı yeniden
+  hesaplanmaz.
 * **Çok kullanıcılı kullanımda bilinen sınırlar:**
   * Alan anahtarı şifre değildir (yukarıda).
   * Her alan aşamaları **kendisi için yeniden koşar**: ChEMBL verisi iner,

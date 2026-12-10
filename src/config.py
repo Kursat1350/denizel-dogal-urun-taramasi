@@ -512,6 +512,71 @@ HEPSINI_YERLESTIR_SINIRI = 50
 # tahmini göstermek için; hesabı etkilemez. Donanım değişirse güncelle.
 YERLESTIRME_SANIYE_PER_LIGAND = 87.5
 
+# ---------------------------------------------------------------------------
+# YERLEŞTİRME BÜTÇESİ — çok kullanıcılı sunucuda yükü paylaştırmak
+# ---------------------------------------------------------------------------
+# Sıraya almak tek çözüm değil: kalabalıkta herkesi bekletmek yerine herkesin
+# koşusunu KISALTABİLİRİZ. Ama kısılacak şey "bileşik sayısı" DEĞİL,
+# YERLEŞTİRME sayısıdır. Ölçülen (10 Aralık 2026) ilişki hiç sezgisel değil:
+#
+#   girdi 200 -> havuz ~105 -> TARAMA kipi -> yerleştirilen  20   (~29 dk)
+#   girdi  50 -> havuz  ~26 -> KONTROL kipi -> yerleştirilen 26   (~38 dk)
+#   girdi   5 -> havuz    5 -> KONTROL kipi -> yerleştirilen  5    (~7 dk)
+#
+# Yani 4 kullanıcı x 50 bileşik = 104 yerleştirme, 1 kullanıcı x 200 bileşik
+# ise yalnızca 20. Küçük girdi KONTROL kipine düştüğü için bileşik başına
+# DAHA PAHALI. Girdi sayısını kısmak bu yüzden yükü doğru ölçmez.
+#
+# YERLESTIRME_BUTCESI: sunucunun aynı anda üstlendiği TOPLAM yerleştirme.
+# HEPSINI_YERLESTIR_SINIRI ile aynı seçildi (50) ki TEK kullanıcı varken
+# davranış HİÇ DEĞİŞMESİN: bütçe ancak kalabalıkta devreye girer.
+YERLESTIRME_BUTCESI = 50
+
+# Taban: kaç kişi olursa olsun bir kullanıcıya bundan azı verilmez. Kendi 5
+# ligandını kontrol eden araştırmacıya 2 sonuç vermek, hiç sonuç vermemekle
+# aynı kapıya çıkar. Taban yüzünden bütçe yetmezse fazlası KUYRUĞA kalır —
+# iki mekanizma birbirinin yerine değil, arka arkaya çalışır.
+KULLANICI_BASINA_EN_AZ_YERLESTIRME = 5
+
+# Alt sürece GBM_BUTCE ile geçirilir. 0 / verilmemiş = bütçe YOK (komut
+# satırından koşan tek kullanıcı; eski davranış birebir korunur).
+_BUTCE_ORTAM = (os.environ.get("GBM_BUTCE") or "").strip()
+AKTIF_BUTCE = int(_BUTCE_ORTAM) if _BUTCE_ORTAM.isdigit() else 0
+
+
+def kullanici_butcesi(aktif_kullanici: int) -> int:
+    """Bu kadar kullanıcı etkinken BİR koşuma düşen yerleştirme sayısı.
+
+    Saf fonksiyon; sınanabilsin diye ayrı. Tavan HEPSINI_YERLESTIR_SINIRI:
+    tek kullanıcı bile bütçe yüzünden bugünkünden FAZLA yerleştirme
+    alamasın (bütçe bir kısıttır, bir yetki değil).
+    """
+    if YERLESTIRME_BUTCESI <= 0:
+        return 0                 # bütçe kapalı (operatörün tercihi)
+    n = max(1, int(aktif_kullanici))
+    pay = YERLESTIRME_BUTCESI // n
+    return int(max(KULLANICI_BASINA_EN_AZ_YERLESTIRME,
+                   min(pay, HEPSINI_YERLESTIR_SINIRI)))
+
+
+def butce_sinirlari(butce=None):
+    """(hepsi_siniri, n_min, n_max) — bütçeye göre kısılmış aday sınırları.
+
+    AŞAMA 3 aday seçimini bu üç sayıyla yapıyor; bütçe ayrı bir kod yolu
+    açmak yerine bunları kısıyor. Böylece seçim, kip kararı ve "şu molekül
+    yerleştirilemedi" raporu SINANMIŞ tek yoldan geçmeye devam ediyor.
+
+    n_min de kısılmalı: TOP_N_MIN 20 iken bütçe 12 olsa, clip(.., 20, 12)
+    ters sınırlarla çağrılır ve numpy ALT sınırı uygular — bütçe sessizce
+    aşılırdı.
+    """
+    b = AKTIF_BUTCE if butce is None else int(butce or 0)
+    if b <= 0:
+        return HEPSINI_YERLESTIR_SINIRI, TOP_N_MIN, TOP_N_MAX
+    return (min(HEPSINI_YERLESTIR_SINIRI, b), min(TOP_N_MIN, b),
+            min(TOP_N_MAX, b))
+
+
 BBB_MIN_KEEP = 300
 
 # ----------------------------------------------------------------------------

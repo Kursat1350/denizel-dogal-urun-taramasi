@@ -664,13 +664,28 @@ def main() -> None:
     havuz = (int(cand[kimlik_k].astype(str).isin(uc_boyutlu).sum())
              if gozetim_acik else len(cand))
 
+    # SUNUCU BUTCESI. Cok kullanicili arayuzde herkesi siraya dizip
+    # bekletmek yerine herkesin kosusunu KISALTMA secenegi var: alt surece
+    # GBM_BUTCE geliyor ve asagidaki UC sinir ona gore kisiliyor. Ayri bir
+    # kod yolu acilmiyor -- secim, kip karari ve "su molekul
+    # yerlestirilemedi" raporu sinanmis tek yoldan gecmeye devam ediyor.
+    _butce = int(getattr(config, "AKTIF_BUTCE", 0) or 0)
+    _b_hepsi, _b_min, _b_max = config.butce_sinirlari(_butce)
+
+    _ortak = dict(elle=args.top_n,
+                  smoke_n=config.SMOKE["top_n"] if args.smoke else None,
+                  top_fraction=config.TOP_FRACTION)
     n_top, kip = aday_sayisi_belirle(
+        havuz, len(cand), hepsi_siniri=_b_hepsi,
+        n_min=_b_min, n_max=_b_max, **_ortak)
+
+    # Butce OLMASAYDI ne olurdu? Farki uydurmak yerine AYNI saf fonksiyonu
+    # bir kez daha cagirip olcuyoruz; boylece kullaniciya kac molekulunun
+    # bu kosumda yerlestirilmedigi SAYIYLA soylenebiliyor.
+    n_butcesiz, kip_butcesiz = aday_sayisi_belirle(
         havuz, len(cand),
-        elle=args.top_n,
-        smoke_n=config.SMOKE["top_n"] if args.smoke else None,
         hepsi_siniri=getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0),
-        top_fraction=config.TOP_FRACTION,
-        n_min=config.TOP_N_MIN, n_max=config.TOP_N_MAX)
+        n_min=config.TOP_N_MIN, n_max=config.TOP_N_MAX, **_ortak)
 
     _sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", None)
     _tahmin = (f", ~{n_top * _sn / 60:.0f} dk (olculen {_sn:.0f} s/ligand)"
@@ -683,6 +698,19 @@ def main() -> None:
                        f"tanesi{_tahmin}")
     else:
         C.check("KIP", f"{kip.upper()} -- {n_top} aday{_tahmin}")
+
+    if _butce:
+        C.check("BUTCE", f"sunucu paylasimli -- bu kosuma {_butce} "
+                         f"yerlestirme hakki dustu")
+    if _butce and n_butcesiz > n_top:
+        # SESSIZ KISINTI OLMAZ. Kullanici kac molekulunun bu kosumda
+        # yerlestirilmedigini ve bunun gecici oldugunu bilmeli.
+        C.warn(f"SUNUCU YOGUN: butce olmasa {n_butcesiz} molekul "
+               f"yerlestirilecekti ({kip_butcesiz} kipi); bu kosumda "
+               f"{n_top} tanesi yerlestiriliyor, {n_butcesiz - n_top} "
+               f"tanesi yerlestirilmiyor. Molekuller SILINMEDI -- sunucu "
+               f"bosaldiginda ayni ligandlarla yeniden kosarsan hepsi "
+               f"yerlestirilir.")
 
     if args.konformersiz_de_sec or not uc_boyutlu:
         if not uc_boyutlu:
@@ -756,6 +784,9 @@ def main() -> None:
         "yerlestirilebilir_havuz": int(havuz),
         "hepsini_yerlestir_siniri": int(
             getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0)),
+        "sunucu_butcesi": int(_butce),
+        "butcesiz_secilecekti": int(n_butcesiz),
+        "butce_yuzunden_yerlestirilmeyen": int(max(0, n_butcesiz - n_top)),
         "n_3b_konformeri_olan": int(len(uc_boyutlu)),
         "atlanan_yuksek_skorlu": atlanan_yuksek,
         "selection_cutoff": float(sel["chemprop_pred"].min()),

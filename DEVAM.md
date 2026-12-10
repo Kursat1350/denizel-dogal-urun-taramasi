@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`694 gecti, 0 kaldi · 12 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`722 gecti, 0 kaldi · 12 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -476,6 +476,77 @@ girdisinin alan anahtarı olduğunu ve her handler'ın `@alanli` sarıldığın�
 doğruluyor. İki istisna (`alan_degistir`, `alan_sifirla`) **adıyla**
 listeli ve liste kapalı: üçüncü bir olay bu kuralı atlayamaz.
 
+**9) YERLEŞTİRME BÜTÇESİ — kalabalıkta kuyruk yerine kısaltma (10 Aralık 2026).**
+
+Kuyruk (kusur 8) çalışıyor ama tek seçenek olmamalı: kalabalıkta herkesi
+bekletmek yerine herkesin koşusunu **kısaltma** seçeneği de olsun.
+
+**ÖNCE ÖLÇTÜM, ÇÜNKÜ SEZGİ YANLIŞTI.** "Bir kullanıcının 200 bileşikle
+çalışmasıyla dört kullanıcının 50 bileşikle çalışması arasında fark yok"
+varsayımı **tersine** çıktı:
+
+| girdi | havuz | kip | **yerleştirilen** | süre |
+|---|---|---|---|---|
+| 200 | ~105 | TARAMA | **20** | ~29 dk |
+| 50 | ~26 | KONTROL | **26** | ~38 dk |
+| 5 | 5 | KONTROL | **5** | ~7 dk |
+
+4 × 50 bileşik = **104** yerleştirme; 1 × 200 bileşik = **20**. Yani dört
+küçük kullanıcı, bir büyük kullanıcıdan **5 kat** pahalı. Sebep kusur 3'te
+eklediğimiz kontrol kipi: küçük girdide HEPSİ yerleştiriliyor, büyük
+girdide yalnızca üst dilim. **Bu yüzden kısılacak şey "bileşik sayısı"
+değil, YERLEŞTİRME sayısıdır.** Girdi sayısını kısmak yükü yanlış ölçer.
+
+**Kurulan düzen.** `config.YERLESTIRME_BUTCESI = 50` — sunucunun aynı anda
+üstlendiği toplam yerleştirme. Etkin çalışma alanı sayısına bölünür:
+1→50, 2→25, 4→12, 8→6, 10+→5. İki kenar koşul bilinçli:
+
+* **Tavan = `HEPSINI_YERLESTIR_SINIRI` (50).** Tek kullanıcı varken
+  davranış HİÇ değişmiyor; bütçe ancak kalabalıkta devreye giriyor.
+* **Taban = 5.** Kendi 5 ligandını kontrol eden araştırmacıya 2 sonuç
+  vermek, hiç vermemekle aynı kapıya çıkar. Taban yüzünden bütçe
+  yetmezse fazlası **kuyruğa** kalır: iki mekanizma birbirinin yerine
+  değil, arka arkaya çalışıyor.
+
+**Ayrı kod yolu açılmadı.** Bütçe, AŞAMA 3'ün zaten kullandığı üç sınırı
+(`hepsi_siniri`, `n_min`, `n_max`) kısıyor; seçim, kip kararı ve
+"yerleştirilemedi" raporu sınanmış tek yoldan geçmeye devam ediyor.
+`config.butce_sinirlari()` bunu yapıyor ve `n_min`'i de kısıyor — çünkü
+`TOP_N_MIN=20` iken bütçe 12 olsa `np.clip(.., 20, 12)` ters sınırlarla
+çağrılır ve numpy **alt** sınırı uygular, yani bütçe sessizce aşılırdı.
+Bu, 63 (bütçe, havuz) bileşimiyle sınanıyor.
+
+**Kısıntı sessiz değil.** AŞAMA 3, bütçe OLMASAYDI ne seçileceğini aynı saf
+fonksiyonu ikinci kez çağırarak **ölçüyor** (uydurmuyor) ve farkı sayıyla
+söylüyor. Gerçek veride doğrulandı (havuz 105, `GBM_BUTCE=12`):
+
+```
+> KIP   : TARAMA -- 105 molekulun en iyi 12 tanesi, ~18 dk
+> BUTCE : sunucu paylasimli -- bu kosuma 12 yerlestirme hakki dustu
+[UYARI] SUNUCU YOGUN: butce olmasa 20 molekul yerlestirilecekti; bu
+        kosumda 12 tanesi yerlestiriliyor, 8 tanesi yerlestirilmiyor.
+        Molekuller SILINMEDI -- sunucu bosaldiginda ayni ligandlarla
+        yeniden kosarsan hepsi yerlestirilir.
+```
+
+Özet JSON'a `sunucu_butcesi`, `butcesiz_secilecekti`,
+`butce_yuzunden_yerlestirilmeyen` yazılıyor.
+
+**Kilit sırası.** Bütçe `etkin_yoneticiler()` üzerinden hesaplanıyor, o da
+diğer yöneticilerin `durum()`unu çağırıyor, o da Kuyruk kilidini alıyor.
+Bu yüzden hesap **kendi kilidimizi almadan önce** yapılıyor (kusur 8'de
+konan kural: her yerde Kuyruk → IsYoneticisi). Testte kaynak sırası da
+denetleniyor.
+
+**Kapatılabilir:** `--butce 0` ya da `config.YERLESTIRME_BUTCESI = 0`.
+O zaman kimse kısılmaz, kalabalık kuyrukta bekler.
+
+**Bilinen sınır — bütçe adaletli değil, sadece sınırlı.** Pay istek kuyruğa
+girerken hesaplanıp donuyor; koşan isteklerin payı sonradan yeniden
+hesaplanmıyor. Yalnızken başlayan 50 alır, arkasından gelen üç kişi 12'şer.
+Tahmin edilebilirliği adaletin önüne koyduk: kullanıcıya başlarken
+söylenen sayı değişmiyor.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**
@@ -601,7 +672,19 @@ listeli ve liste kapalı: üçüncü bir olay bu kuralı atlayamaz.
    salt-okunur bir "tohum" kökünden kopyalamak ya da aşamaların önbellek
    aramasına ikinci (paylaşılan) bir yol eklemek.
 
-6. **Eski alanlar hiç silinmiyor.** `alanlar/<anahtar>/alan.json` içinde
+6. **Bütçe payı yeniden hesaplanmıyor.** Koşan bir istek, sonradan gelen
+   kullanıcılar yüzünden payını geri vermiyor; yeni gelen de önündekinin
+   payından faydalanamıyor. Tahmin edilebilirlik için böyle bırakıldı.
+   Daha adil bir düzen, AŞAMA 4 başlarken bütçeyi yeniden okumayı
+   gerektirir (aşama sınırı içinde yapılabilir, aşama ortasında değil).
+
+7. **Kullanıcı "bütçe yerine kuyruğu" seçemiyor.** Operatör `--butce 0`
+   ile sunucunun tamamını kuyruk kipine alabiliyor, ama tek tek
+   araştırmacı "benimkiler az, hepsinin yerleştirilmesini isterim,
+   beklerim" diyemiyor. Çalıştır sekmesine iki seçenekli bir anahtar
+   (hemen başla / sıraya gir, hepsi yerleştirilsin) eklenebilir.
+
+8. **Eski alanlar hiç silinmiyor.** `alanlar/<anahtar>/alan.json` içinde
    `son_kullanim` var ve `alanlar.alan_listesi()` en son kullanılanı başa
    alıyor, ama bir temizlik işi yok. Kalıcı bir sunucuda disk dolar.
    Silmeden önce karar gerekiyor: kaç gün, ve kullanıcıya nasıl haber

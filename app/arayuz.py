@@ -319,6 +319,29 @@ def sinir_metni() -> str:
             f"tercih degil.")
 
 
+def butce_simdi():
+    """(etkin alan sayisi, simdi baslasan bu kosuma dusecek yerlestirme).
+
+    Bütçe 0 ise kapalidir: kimse kisilmaz, kalabalik kuyrukta bekler.
+    """
+    aktif = IY.etkin_kullanici_sayisi(YON())
+    return aktif, int(config.kullanici_butcesi(aktif))
+
+
+def butce_cumlesi() -> str:
+    aktif, butce = butce_simdi()
+    if not butce:
+        return ("Yerlestirme butcesi <b>kapali</b>: herkes tum ligandlarini "
+                "yerlestirir, kalabalikta kuyrukta beklenir.")
+    sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", 0) or 0
+    sure = f" (~{butce * sn / 60:.0f} dk)" if sn else ""
+    return (f"Simdi baslatsan bu kosuna <b>{butce}</b> yerlestirme hakki "
+            f"duser{sure} — su an <b>{aktif}</b> calisma alani etkin. "
+            f"Ligandin bundan coksa en iyileri yerlestirilir; kacinin "
+            f"disarida kaldigi gunlukte sayiyla yazar ve molekullerin "
+            f"silinmez.")
+
+
 def durum_metni() -> str:
     d = YON().durum()
     if d["kuyrukta"]:
@@ -343,7 +366,8 @@ def durum_metni() -> str:
                 f"Bu CALISMA ALANINDA henuz kosu baslatilmadi. Diskte "
                 f"tamamlanmis "
                 f"asama: **{', '.join(map(str, sorted(biten))) or 'yok'}**. "
-                f"Kaldigi yerden devam edilecek asama: **{devam}**.")
+                f"Kaldigi yerden devam edilecek asama: **{devam}**.\n\n"
+                f"<span class='gbm-alt'>{butce_cumlesi()}</span>")
 
     if d["calisiyor"]:
         bas = (f"### ⏳ Kosuyor — AŞAMA {d['asama']}: {d['asama_adi']}"
@@ -447,6 +471,7 @@ def alan_karti(alan=None) -> str:
         f"<br>Su an sunucuda <b>{kuyruk['kosan']}</b> kosu suruyor, "
         f"<b>{kuyruk['bekleyen']}</b> istek kuyrukta "
         f"(es zamanli sinir {kuyruk['sinir']})."
+        f"<br>{butce_cumlesi()}"
         "</div>")
 
 
@@ -1051,10 +1076,18 @@ def main() -> None:
     ap.add_argument("--es-zamanli", dest="es_zamanli", type=int, default=None,
                     help=f"ayni anda kac kosu (varsayilan "
                          f"{IY.ES_ZAMANLI_SINIR}; fazlasi hepsini yavaslatir)")
+    ap.add_argument("--butce", type=int, default=None,
+                    help=f"sunucunun ayni anda ustlendigi TOPLAM yerlestirme "
+                         f"(varsayilan {config.YERLESTIRME_BUTCESI}); etkin "
+                         f"alan sayisina bolunur, taban "
+                         f"{config.KULLANICI_BASINA_EN_AZ_YERLESTIRME}. "
+                         f"0 = butce yok, herkes kuyrukta bekler")
     args = ap.parse_args()
 
     if args.es_zamanli:
         IY.KUYRUK.sinir = max(1, int(args.es_zamanli))
+    if args.butce is not None:
+        config.YERLESTIRME_BUTCESI = max(0, int(args.butce))
 
     # --hedef yukarida (config import'undan once) GBM_HEDEF'e yazildi; burada
     # yalnizca gecersiz bir deger verildiyse anlasilir bir hata verilsin diye
@@ -1093,6 +1126,15 @@ def main() -> None:
     print(f"  paylasilan bin  : {AL.PAYLASILAN_BIN}")
     print(f"  es zamanli kosu : {IY.KUYRUK.sinir} "
           f"(fazlasi icin --es-zamanli ya da GBM_ES_ZAMANLI)")
+    if config.YERLESTIRME_BUTCESI > 0:
+        print(f"  yerlestirme butcesi: {config.YERLESTIRME_BUTCESI} toplam, "
+              f"taban {config.KULLANICI_BASINA_EN_AZ_YERLESTIRME}/alan "
+              f"-> 1 alan {config.kullanici_butcesi(1)}, "
+              f"4 alan {config.kullanici_butcesi(4)}, "
+              f"8 alan {config.kullanici_butcesi(8)} yerlestirme")
+    else:
+        print("  yerlestirme butcesi: KAPALI (herkes tum ligandlarini "
+              "yerlestirir, kalabalik kuyrukta bekler)")
     print(f"  hedef        : {config.HEDEF.ad} ({config.HEDEF.chembl_id} / "
           f"PDB {config.HEDEF.pdb_id})  ->  {config.HEDEF_KOK}")
     print(f"  platform     : {config.platform_adi()}")

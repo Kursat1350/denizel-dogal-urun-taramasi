@@ -126,6 +126,19 @@ ES_ZAMANLI_SINIR = max(1, int((os.environ.get("GBM_ES_ZAMANLI") or "1").strip()
                               or 1))
 
 
+def etkin_kullanici_sayisi(kendisi: Any = None) -> int:
+    """Su an kosan + kuyrukta bekleyen CALISMA ALANI sayisi.
+
+    `kendisi` listede yoksa (henuz kuyruga girmemis) o da sayilir: butce
+    hesabi "benim de dahil oldugum kalabaliga" gore yapilmali.
+    """
+    etkin = etkin_yoneticiler()
+    n = len(etkin)
+    if kendisi is not None and kendisi not in etkin:
+        n += 1
+    return max(1, n)
+
+
 @dataclass
 class Istek:
     """Kuyruktaki bir kosu. KOMUT VE ORTAM BURADA DONDURULUR.
@@ -143,6 +156,8 @@ class Istek:
     kok: Optional[Path] = None
     asamalar: List[int] = field(default_factory=list)
     zaman: float = 0.0
+    butce: int = 0              # bu kosuma dusen yerlestirme sayisi (0 = sinirsiz)
+    aktif_kullanici: int = 1
 
 
 class Kuyruk:
@@ -291,6 +306,8 @@ class IsYoneticisi:
         self._biten_asamalar: List[int] = []
         self._kuyrukta: bool = False
         self._kuyruga_giris: Optional[float] = None
+        self._butce: int = 0
+        self._aktif_kullanici: int = 1
 
     # -- kosu baslatma -----------------------------------------------------
     def baslat(self, asamalar: List[int], smoke: bool = False,
@@ -308,6 +325,14 @@ class IsYoneticisi:
         koyar. Yer varsa kuyruk ayni cagri icinde baslatir; yoksa istek
         bekler ve sirasi mesajda bildirilir.
         """
+        # BUTCE, kendi kilidimizi almadan ONCE hesaplaniyor:
+        # etkin_yoneticiler() diger yoneticilerin durum()'unu cagiriyor, o da
+        # Kuyruk kilidini aliyor. Kilit sirasi her yerde Kuyruk ->
+        # IsYoneticisi; burada kendi kilidimizi tutarken sorsaydik ters
+        # siraya dusup kilitlenebilirdik.
+        aktif = etkin_kullanici_sayisi(self)
+        butce = int(config.kullanici_butcesi(aktif))
+
         with self._kilit:
             if self.calisiyor():
                 return False, ("Bu calisma alaninda zaten bir kosu suruyor. "
@@ -350,11 +375,15 @@ class IsYoneticisi:
             ortam = dict(os.environ, PYTHONUNBUFFERED="1",
                          PYTHONIOENCODING="utf-8",
                          GBM_ROOT=str(kok),
-                         GBM_HEDEF=hedef_istek)
+                         GBM_HEDEF=hedef_istek,
+                         GBM_BUTCE=str(butce))
             ortam.update(self._ortam_ek)
+            self._butce = butce
+            self._aktif_kullanici = aktif
             istek = Istek(yonetici=self, komut=komut, ortam=ortam,
                           log_yolu=self._log_yolu, kok=kok,
-                          asamalar=list(asamalar), zaman=time.time())
+                          asamalar=list(asamalar), zaman=time.time(),
+                          butce=butce, aktif_kullanici=aktif)
             self._kuyrukta = True
             self._kuyruga_giris = istek.zaman
 
@@ -362,13 +391,21 @@ class IsYoneticisi:
         yer = KUYRUK.ekle(istek)
         etiketler = ", ".join(str(a) for a in asamalar)
         duman = " (duman testi)" if smoke else ""
+        butce_not = ""
+        if butce:
+            butce_not = (f" Su an **{aktif}** calisma alani etkin; bu kosuma "
+                         f"**{butce}** yerlestirme hakki dustu. Ligandin "
+                         f"bundan coksa en iyileri yerlestirilir ve kacinin "
+                         f"disarida kaldigi gunlukte SAYIYLA yazar; "
+                         f"molekullerin silinmez.")
         if yer == 0:
             return True, (f"Kosu basladi — asama {etiketler}{duman}. "
-                          f"Gunluk: {istek.log_yolu.name}")
+                          f"Gunluk: {istek.log_yolu.name}.{butce_not}")
         return True, (f"Kuyruga alindi — asama {etiketler}{duman}. "
                       f"Sirada **{yer}.** istek sensin; su an "
                       f"{KUYRUK.sinir} kosu es zamanli yapiliyor. Sayfayi "
-                      f"kapatabilirsin, sira gelince kendiliginden baslar.")
+                      f"kapatabilirsin, sira gelince kendiliginden baslar."
+                      + butce_not)
 
     def _gercekten_baslat(self, istek: Istek) -> bool:
         """Kuyruk cagirir: sureci simdi baslat. Doner: basladi mi.
@@ -573,6 +610,8 @@ class IsYoneticisi:
                                if self._kuyrukta and self._kuyruga_giris
                                else 0.0),
                 "kuyruk": kuyruk_durum,
+                "butce": int(self._butce),
+                "aktif_kullanici": int(self._aktif_kullanici),
                 "kok": str(self.kok) if self.kok else "",
             }
 
