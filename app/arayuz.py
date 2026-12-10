@@ -55,7 +55,8 @@ import config  # noqa: E402
 import alanlar as AL  # noqa: E402
 import hedefler as HED  # noqa: E402
 import is_yoneticisi as IY  # noqa: E402
-import onbellek as OB  # noqa: E402
+import onbellek as OB
+import temizlik as TEM  # noqa: E402
 import sonuclar as SON  # noqa: E402
 
 try:
@@ -341,8 +342,20 @@ def tam_mi(kip) -> bool:
 
 
 def onbellek_cumlesi() -> str:
-    """Bu hedef icin paylasilan onbellekte NE HAZIR. Kullanici kosunun neden
-    bu kadar kisa surdugunu (ya da surmedigini) bilmeli."""
+    """Bu hedef icin onbellekte NE HAZIR.
+
+    DUZELTME: eskiden her grup icin OB.girdi_yolu(grup) cagriliyordu, ama
+    `ek=` VERILMEDEN. model ve yapi gruplarinin parmak izine asamalar
+    `ek` (donem sayisi, redock exhaustiveness...) ekliyor; yani buradan
+    hesaplanan yol asamanin kullandigi yol DEGILDI ve bu iki grup
+    onbellekte DURUYORKEN de "henuz yok" diye gorunuyordu. Artik diskteki
+    kunyeler okunuyor (OB.listele): grup + hedef eslesmesine bakiliyor.
+
+    Kesinlik siniri DURUSTCE yaziliyor: girdinin VAR olmasi onu bu
+    kosunun KULLANACAGI anlamina gelmez (ornegin donem sayisini
+    degistirirsen parmak izi tutmaz). Bu yuzden "hazir" degil "onbellekte
+    var" deniyor.
+    """
     try:
         girdiler = OB.listele()
     except Exception:  # noqa: BLE001
@@ -350,23 +363,33 @@ def onbellek_cumlesi() -> str:
     if not OB.etkin():
         return ("Paylasilan onbellek <b>kapali</b>: her alan ChEMBL "
                 "indirmesini ve model egitimini kendisi yapar.")
+    simdiki = config.HEDEF.anahtar
+    var_gruplar = set()
+    for g in girdiler:
+        tanim = OB.GRUPLAR.get(g["grup"]) or {}
+        if tanim.get("hedeften_bagimsiz") or g.get("hedef") == simdiki:
+            var_gruplar.add(g["grup"])
     hazir, eksik = [], []
     for grup, tanim in sorted(OB.GRUPLAR.items(),
                               key=lambda kv: kv[1]["asama"]):
-        try:
-            var = (OB.girdi_yolu(grup) / OB.KUNYE_ADI).is_file()
-        except Exception:  # noqa: BLE001
-            var = False
-        (hazir if var else eksik).append(f"{grup} (asama {tanim['asama']})")
+        etiket = f"{grup} (asama {tanim['asama']})"
+        if tanim.get("kullanici_dosyasi"):
+            etiket += "*"
+        (hazir if grup in var_gruplar else eksik).append(etiket)
     mb = sum(g["boyut"] for g in girdiler) / (1024 * 1024)
-    satir = (f"Paylasilan onbellek: <b>{len(girdiler)}</b> girdi, "
-             f"{mb:.1f} MB.")
+    ozel = sum(1 for g in girdiler if g.get("ozel"))
+    satir = (f"Onbellek: <b>{len(girdiler)}</b> girdi, {mb:.1f} MB"
+             + (f" ({ozel} tanesi yalnizca senin alaninda)" if ozel else "")
+             + ".")
     if hazir:
-        satir += (f" Bu hedef icin HAZIR: <b>{', '.join(hazir)}</b> — "
-                  f"bu isler yeniden yapilmayacak.")
+        satir += (f" Bu hedef icin onbellekte VAR: <b>{', '.join(hazir)}</b> "
+                  f"— bu isler buyuk olasilikla yeniden yapilmayacak.")
     if eksik:
-        satir += (f" Henuz yok: {', '.join(eksik)} — ilk kosan uretir, "
-                  f"sonrakiler kullanir.")
+        satir += (f" Henuz yok: {', '.join(eksik)} — ilk kosan uretir.")
+    if any(t.get("kullanici_dosyasi") for t in OB.GRUPLAR.values()):
+        satir += ("<br><span style='opacity:.75'>* senin molekullerinden "
+                  "tureyen hesap: yalnizca SENIN alaninda saklanir, baska "
+                  "alanlar gormez.</span>")
     return satir
 
 
@@ -1207,9 +1230,29 @@ def main() -> None:
     if OB.etkin():
         print(f"  paylasilan onbellek: {OB.kok()} "
               f"(hedefe bagli hesaplar; GBM_ONBELLEK=0 kapatir)")
+        print(f"  ligand turevi onbellek: "
+              + ("PAYLASILIYOR (GBM_ONBELLEK_LIGAND acik)"
+                 if OB._ligand_paylasimi() else
+                 "her alanin KENDI dizininde (kullanici molekulleri "
+                 "paylasilmaz)"))
     else:
         print("  paylasilan onbellek: KAPALI (her alan ChEMBL indirmesini "
               "ve model egitimini kendisi yapar)")
+    # DISK: eski alanlar ve kullanilmayan onbellek girdileri sonsuza kadar
+    # birikiyordu ve ilk haber "disk full" ile coken bir kosu oluyordu.
+    # Burada yalnizca RAPOR var; silme operatorun acik eylemi
+    # (python app/temizlik.py --uygula). Bir alanin icindekiler bir
+    # arastirmacinin saatler suren kosusu ve yedegi yok.
+    try:
+        _ta = TEM.alan_adaylari(TEM.ALAN_GUN)
+        _to = TEM.onbellek_adaylari(TEM.ONBELLEK_GUN)
+        if _ta or _to:
+            _mb = TEM._mb(sum(a.boyut for a in _ta + _to))
+            print(f"  DISK: {len(_ta)} eski calisma alani + {len(_to)} "
+                  f"kullanilmayan onbellek girdisi = {_mb} MB. "
+                  f"Silinmedi; bakmak icin: python app/temizlik.py")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  (disk raporu alinamadi: {type(exc).__name__})")
     print(f"  es zamanli kosu : {IY.KUYRUK.sinir} "
           f"(fazlasi icin --es-zamanli ya da GBM_ES_ZAMANLI)")
     if config.YERLESTIRME_BUTCESI > 0:

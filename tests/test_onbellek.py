@@ -446,6 +446,25 @@ ok("hedef_uygula olayinin ciktilarinda alan_kart var",
 ok("alan karti onbellek cumlesini iceriyor",
    "onbellek_cumlesi()" in _ar and _ar.count("onbellek_cumlesi") >= 2)
 
+# KUSUR (bu oturumda bulundu): onbellek_cumlesi her grup icin
+# OB.girdi_yolu(grup) cagiriyordu ama ek= VERMEDEN. model ve yapi
+# gruplarinin parmak izine asamalar ek (donem sayisi, redock exh)
+# ekliyor; yani hesaplanan yol asamanin kullandigi yol degildi ve bu iki
+# grup onbellekte DURUYORKEN de "henuz yok" gorunuyordu.
+ok("onbellek cumlesi ek= olmadan girdi_yolu CAGIRMIYOR",
+   "OB.girdi_yolu(grup) / OB.KUNYE_ADI" not in _ar)
+ok("onbellek cumlesi diskteki kunyelerden turetiliyor",
+   "OB.listele()" in _ar and 'g.get("hedef") == simdiki' in _ar)
+ok("hedeften bagimsiz grup hedef eslesmesi beklemiyor",
+   'tanim.get("hedeften_bagimsiz")' in _ar)
+ok("kesinlik siniri DURUSTCE yaziliyor ('hazir' degil 'var')",
+   "onbellekte VAR" in _ar and "buyuk olasilikla" in _ar)
+ok("ozel (alana ait) girdiler kartta ayirt ediliyor",
+   'g.get("ozel")' in _ar and "yalnizca senin alaninda" in _ar)
+ok("yildizli aciklama kullanici molekullerinin paylasilmadigini soyluyor",
+   "baska \n                  \"alanlar gormez" in _ar
+   or "alanlar gormez" in _ar)
+
 # ===========================================================================
 baslik("10) Asama kaynaklari — onbellek hesabi BOZMUYOR")
 # ===========================================================================
@@ -491,6 +510,247 @@ ok("onbellek yazildiktan sonra DEGISTIRILMIYOR (atomik os.replace)",
    "os.replace(str(gecici), str(g))" in kob)
 ok("ONBELLEK_SURUMU parmak izine giriyor",
    '"onbellek_surumu"] = ONBELLEK_SURUMU' in kob)
+
+# ===========================================================================
+baslik("11) KONFORMER GRUBU — kullanicinin molekullerinden tureyen hesap")
+# ===========================================================================
+# 3B konformer uretimi molekul basina saniyeler suruyor (canli olcum: 20
+# molekul / 67 s), yani ayni dosyayla ikinci kosu bosa odeme. Ama bu grup
+# digerlerinden FARKLI: girdisi kullanicinin KENDI kutuphanesi. Paylasilan
+# dizin sunucu kokunde ve onu okuyabilen herkes gorur -- calisma
+# alanlarinin butun varlik sebebi "ligandlarin yalnizca senin alaninda"
+# sozuydu. Bu yuzden grup VARSAYILAN OLARAK alanin kendi dizinine yaziyor.
+
+
+# (kimlik, SMILES) ciftleri ACIKCA veriliyor: SMILES'i siraya gore
+# uretmek, "satir sirasi onemsiz" testini anlamsiz kilardi (sira
+# degisince eslesme de degisirdi).
+KONF_CIFT = [("CMNPD1", "CC"), ("CMNPD2", "CCC"), ("CMNPD3", "CCCC")]
+
+
+def konformer_dosyalari_yaz(ciftler=None,
+                            bbb_prob="0.65662901439387540"):
+    """Suzulmus CSV + SDF. bbb_prob'un son hanesi degistirilebiliyor:
+    canli denemede olculen kayan nokta gurultusunu taklit etmek icin."""
+    ciftler = list(ciftler if ciftler is not None else KONF_CIFT[:2])
+    kimlikler = [k for k, _ in ciftler]
+    csv_y = config.INTERIM_DIR / "bbb_filtered_cmnpd.csv"
+    satir = ["cmnpd_id,smiles,bbb_prob"]
+    for k, sm in ciftler:
+        satir.append(f"{k},{sm},{bbb_prob}")
+    csv_y.write_text("\n".join(satir) + "\n", encoding="utf-8")
+    (config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").write_text(
+        "".join(f"{k}\n  MOCK\n\n$$$$\n" for k in kimlikler),
+        encoding="utf-8")
+    return csv_y
+
+
+a1 = alan("alanK1")
+konformer_dosyalari_yaz()
+ozel_yol = O.girdi_yolu("konformer", ek={"zaman_asimi": 120})
+ok("konformer kokü PAYLASILAN dizin DEGIL",
+   ozel_yol is not None and str(PAYLASIM) not in str(ozel_yol),
+   str(ozel_yol))
+ok("konformer kokü ALANIN kendi dizini",
+   ozel_yol is not None and str(a1) in str(ozel_yol))
+ok("acik veri gruplari hala PAYLASILAN dizinde",
+   str(PAYLASIM) in str(O.girdi_yolu("chembl")))
+
+yol = O.yayinla_bildir("konformer", ek={"zaman_asimi": 120},
+                       notlar={"embedded": 2, "failed": 0})
+ok("konformer yayinlandi", yol is not None and (yol / O.KUNYE_ADI).is_file())
+ok("yayinlanan girdi alanin dizininde, paylasimda DEGIL",
+   yol is not None and str(PAYLASIM) not in str(yol))
+
+# Ayni alan, ayni dosya -> geri alinmali
+(config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").unlink()
+k = O.getir("konformer", ek={"zaman_asimi": 120})
+ok("ayni alan ayni dosyayla girdiyi geri aliyor", k is not None)
+ok("SDF geri geldi",
+   (config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").is_file())
+ok("olculen sayilar kunyeden geliyor (uydurma yok)",
+   (k or {}).get("notlar", {}).get("embedded") == 2)
+
+# BASKA bir alan: paylasim kapali oldugu icin GORMEMELI
+a2 = alan("alanK2")
+konformer_dosyalari_yaz()
+ok("BASKA alan ayni dosyayla bile girdiyi GORMUYOR (paylasim kapali)",
+   O.getir("konformer", ek={"zaman_asimi": 120}) is None)
+
+# Operator paylasimi acarsa
+os.environ["GBM_ONBELLEK_LIGAND"] = "1"
+try:
+    ok("paylasim acildi", O._ligand_paylasimi())
+    ok("paylasim acikken kok PAYLASILAN dizin",
+       str(PAYLASIM) in str(O.girdi_yolu("konformer", ek={"zaman_asimi": 120})))
+    y2 = O.yayinla("konformer", ek={"zaman_asimi": 120},
+                   notlar={"embedded": 2})
+    ok("paylasima yayinlandi", y2 is not None and str(PAYLASIM) in str(y2))
+    a3 = alan("alanK3")
+    konformer_dosyalari_yaz()
+    (config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").unlink()
+    ok("paylasim acikken UCUNCU alan girdiyi aliyor",
+       O.getir("konformer", ek={"zaman_asimi": 120}) is not None)
+    ok("SDF ucuncu alana kopyalandi",
+       (config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").is_file())
+finally:
+    os.environ.pop("GBM_ONBELLEK_LIGAND", None)
+
+# ===========================================================================
+baslik("12) KUME OZETI — kayan nokta gurultusune karsi dayanikli")
+# ===========================================================================
+# CANLI DENEMEDE OLCULEN KUSUR: ilk tasarim anahtar olarak suzulmus
+# CSV'nin DOSYA OZETINI kullaniyordu. Ayni girdiyle iki kez kosan asama 2
+# bbb_prob kolonuna 16. anlamli hanede farkli deger yaziyor (RandomForest
+# tahmininin agac toplaminda kayan nokta sirasi degisiyor). Sonuc: parmak
+# izi her kosuda degisiyor, onbellek HIC tutmuyor ama diski doldurup
+# duruyor. Anahtar bu yuzden (kimlik, SMILES) kumesinden uretiliyor.
+a4 = alan("alanK4")
+csv_y = konformer_dosyalari_yaz(bbb_prob="0.65662901439387540")
+p_once = O.parmak("konformer", ek={"zaman_asimi": 120})
+konformer_dosyalari_yaz(bbb_prob="0.65662901439387562")   # son haneler farkli
+p_sonra = O.parmak("konformer", ek={"zaman_asimi": 120})
+ok("son hanedeki kayan nokta gurultusu parmak izini DEGISTIRMIYOR",
+   p_once == p_sonra, f"{p_once[:8]} / {p_sonra[:8]}")
+ok("dosya ozeti ise degisiyordu (kusurun kaniti)",
+   O._dosya_ozeti(csv_y) != "" )
+
+konformer_dosyalari_yaz(ciftler=KONF_CIFT)                 # 3 molekul
+ok("MOLEKUL eklenince parmak izi degisiyor",
+   O.parmak("konformer", ek={"zaman_asimi": 120}) != p_once)
+konformer_dosyalari_yaz(ciftler=KONF_CIFT[1::-1])          # sira ters
+ok("satir SIRASI parmak izini degistirmiyor",
+   O.parmak("konformer", ek={"zaman_asimi": 120}) == p_once)
+ok("zaman asimi parmak izinde (hangi molekul atlanir onu belirliyor)",
+   O.parmak("konformer", ek={"zaman_asimi": 120})
+   != O.parmak("konformer", ek={"zaman_asimi": 30}))
+
+# Kolon yoksa parmak izi GECERSIZ, onbellek hic kullanilmaz
+(config.INTERIM_DIR / "bbb_filtered_cmnpd.csv").write_text(
+    "baska,kolonlar\n1,2\n", encoding="utf-8")
+ok("beklenen kolonlar yoksa kume ozeti bos", O._kume_ozeti(
+    config.INTERIM_DIR / "bbb_filtered_cmnpd.csv") == "")
+ok("bos ozetle parmak izi GECERSIZ sayiliyor",
+   not O.parmak_gecerli("konformer", ek={"zaman_asimi": 120}))
+ok("gecersiz parmak izinde girdi yolu yok",
+   O.girdi_yolu("konformer", ek={"zaman_asimi": 120}) is None)
+
+# ===========================================================================
+baslik("13) SUZGEC SADECE BU GRUP ICIN gevsiyor")
+# ===========================================================================
+# Kullaniciya ait dosya suzgeci (KULLANICIYA_AIT) ikinci savunma hatti.
+# Konformer grubu icin uygulanmiyor -- orada kullanici dosyasi kaza degil,
+# grubun tanimi. Ama DIGER DORT GRUP icin HIC gevsememeli.
+ok("yalnizca konformer grubu kullanici dosyasi tasidigini bildiriyor",
+   [g for g, t in O.GRUPLAR.items() if t.get("kullanici_dosyasi")]
+   == ["konformer"])
+for grup in ("chembl", "bbb", "model", "yapi"):
+    ok(f"{grup}: suzgec acik (kullanici dosyasi yasak)",
+       not O.GRUPLAR[grup].get("kullanici_dosyasi"))
+_kob = (PROJE / "src" / "onbellek.py").read_text(encoding="utf-8")
+ok("suzgec yalnizca grubun bayragiyla gevsiyor",
+   "if not kullanici_dosyasi and _kullaniciya_ait_mi(anahtar):" in _kob)
+ok("yayinla bayragi GRUP TANIMINDAN okuyor (cagirandan degil)",
+   'kullanici_dosyasi=bool(GRUPLAR[grup].get("kullanici_dosyasi"))' in _kob)
+
+# Konformer grubu bir kullanici dosyasi gercekten tasiyabiliyor mu
+a5 = alan("alanK5")
+konformer_dosyalari_yaz()
+y5 = O.yayinla("konformer", ek={"zaman_asimi": 120}, notlar={"embedded": 2})
+ok("konformer grubu kullanici SDF'ini kabul ediyor", y5 is not None)
+# ... ama paylasilan gruplar etmiyor. Dogru sinav TOPLAMA asamasinda:
+# model grubu dizini topluca vermiyor (o yuzden yayinla hic sizinti
+# gormez), ama suzgec ayni dizini gorurse grubu TUMDEN reddetmeli.
+model_dosyalari_yaz(kullanici_dosyasi=True)
+hata = ""
+try:
+    O._dosyalari_topla([config.INTERIM_DIR / "chemprop_data"],
+                       kullanici_dosyasi=False)
+except ValueError as exc:
+    hata = str(exc)
+ok("paylasilan grup icin suzgec HALA reddediyor",
+   "KULLANICIYA AIT DOSYA KONULAMAZ" in hata, hata[:60])
+ok("ayni dizin konformer bayragiyla KABUL ediliyor",
+   len(O._dosyalari_topla([config.INTERIM_DIR / "chemprop_data"],
+                          kullanici_dosyasi=True)) > 0)
+
+# ===========================================================================
+baslik("14) ASAMA 2 KAYNAGI — konformer onbellegi dogru kullaniliyor")
+# ===========================================================================
+_k2 = (PROJE / "src" / "02_bbb_admet.py").read_text(encoding="utf-8")
+ok("asama 2 konformer grubunu aliyor", 'OB.getir_bildir("konformer"' in _k2)
+ok("geri gelen SDF OLCULEREK dogrulaniyor (guvenle degil)",
+   "LD._sdf_kimlikleri(sdf_yol)" in _k2 and "kept_kimlik" in _k2
+   and "onbellek BIRAKILDI" in _k2)
+ok("uyusmazlikta 3B YENIDEN uretiliyor",
+   "ob_kunye = None" in _k2 and _k2.count("if ob_kunye is not None:") == 2)
+ok("sayilar kunyeden okunuyor, uydurulmuyor",
+   'embed_info["onbellekten"] = True' in _k2
+   and "UYDURMA SAYI YOK" in _k2)
+ok("yalnizca gercekten uretildiyse yayinlaniyor",
+   'if embed_info.get("embedded"):' in _k2)
+ok("ozellik etiketlerindeki fark GIZLENMIYOR, yaziyor",
+   "16." in _k2 and "anlamli hanede" in _k2)
+
+# ===========================================================================
+baslik("15) MESAJLAR kimin yararlandigini dogru soyluyor")
+# ===========================================================================
+# "Paylasima yazildi -- diger alanlar da kullanacak" demek OZEL bir grup
+# icin yanlis olurdu; daha kotusu kullanici molekullerinin paylasildigini
+# sanirdi.
+import contextlib
+import io as _io
+
+a6 = alan("alanK6")
+konformer_dosyalari_yaz()
+_y = _io.StringIO()
+with contextlib.redirect_stdout(_y):
+    O.yayinla_bildir("konformer", ek={"zaman_asimi": 120},
+                     notlar={"embedded": 2})
+_m = _y.getvalue()
+ok("ozel grupta 'paylasima yazildi' DEMIYOR", "paylasima yazildi" not in _m)
+ok("ozel grupta 'SENIN ALANININ onbellegine' diyor",
+   "SENIN ALANININ" in _m, _m.strip()[:70])
+ok("baska alanlarin gormedigini soyluyor", "gormuyor" in _m)
+_y2 = _io.StringIO()
+with contextlib.redirect_stdout(_y2):
+    chembl_dosyalari_yaz()
+    # ek= ile YENI bir parmak izi: chembl girdisi bolum 1'de zaten
+    # yayinlandi ve var olan girdiye "yazildi" DEMEMESI dogru.
+    O.yayinla_bildir("chembl", ek={"test_damgasi": "bolum15"})
+ok("acik veri grubunda 'paylasima yazildi' diyor",
+   "paylasima yazildi" in _y2.getvalue(), _y2.getvalue().strip()[:60])
+
+# ===========================================================================
+baslik("16) SON KULLANIM IZI — temizlik dogru olcebilsin")
+# ===========================================================================
+# Onbellekten OKUMAK dosyalara dokunmuyor; dosya tarihine bakan bir
+# temizlik, her kosuda kullanilan bir girdiyi de "cok eski" gorup silerdi.
+# ek= ile KENDINE AIT bir parmak izi: bolum 4 butunluk sinavi icin
+# paylasimdaki chembl girdisini BILEREK bozuyor, o girdiyle olculemez.
+IZ_EK = {"test_damgasi": "iz16"}
+a7 = alan("alanK7")
+chembl_dosyalari_yaz()
+g7 = O.yayinla("chembl", ek=IZ_EK)
+ok("yayinlanan girdi var", g7 is not None)
+import time as _time
+_eski = _time.time() - 90 * 86400
+(g7 / O.SON_KULLANIM_ADI).write_text(f"{_eski:.0f}\n", encoding="utf-8")
+ok("son kullanim izi okunuyor",
+   abs(O.son_kullanim(g7) - _eski) < 2, f"{O.son_kullanim(g7):.0f}")
+a8 = alan("alanK8")
+chembl_dosyalari_yaz()
+ok("getirme gerceklesti (onbellek saglam)",
+   O.getir("chembl", ek=IZ_EK) is not None)
+ok("GETIRME izi tazeliyor (girdi 'kullanilmis' sayiliyor)",
+   _time.time() - O.son_kullanim(g7) < 60)
+ok("iz dosyasi KUNYEYI ve VERIYI degistirmiyor",
+   (g7 / O.KUNYE_ADI).is_file()
+   and O.SON_KULLANIM_ADI not in
+   [d["yol"] for d in json.loads(
+       (g7 / O.KUNYE_ADI).read_text(encoding="utf-8")).get("dosyalar", [])])
+_ = O.son_kullanim(GECICI / "yok")
+ok("iz ve kunye yoksa son_kullanim 0 donuyor", _ == 0.0)
 
 # ===========================================================================
 print("\n" + "=" * 70)

@@ -251,6 +251,7 @@ olan işi bir kez yapar ve paylaşır:
 | `bbb` | 2 | B3DB eğitim seti + BBB RF modeli — **hedeften bağımsız**, hedefler arasında da paylaşılır |
 | `model` | 3 | chemprop bölmesi + eğitilmiş D-MPNN (aşamanın en pahalı adımı) |
 | `yapi` | 4 | PDB indirmesi, hazırlanmış reseptör, doğrulanmış redocking |
+| `konformer` | 2 | 3B konformerler (ETKDGv3+MMFF94) — **senin molekülünden türer, bu yüzden varsayılan olarak paylaşılmaz** |
 
 Önbellek **sunucu kökünde** durur (`onbellek/`), `bin/` gibi. Günlükte
 `ONBELLEK <grup>` satırı, bir işin o an mı hesaplandığını yoksa paylaşılan
@@ -266,6 +267,81 @@ grubu tümden reddeder.
 şeyler var — hedef kimliği, **eğitim verisinin içerik özeti**, bölme tohumu,
 dönem sayısı, kütüphane sürümleri. Biri değişirse girdi tutmaz ve hesap
 normal yolla yapılır. Bozuk ya da eksik bir girdi **kısmen** kullanılmaz.
+
+#### Konformer önbelleği: tek istisna, ve neden varsayılan kapalı
+3B konformer üretimi molekül başına saniyeler sürer (ölçüm: 20 molekül /
+67 s; 200 molekülde ~11 dakika). Aynı dosyayla ikinci koşu bunu boşa öder,
+bu yüzden önbelleğe alınır — ama bu grubun girdisi **senin kendi
+kütüphanen**. Paylaşılan dizin sunucu kökündedir ve o diski okuyabilen
+herkes içindekini görür; çalışma alanlarının bütün varlık sebebi
+"ligandların yalnızca senin alanında" sözüydü.
+
+Bu yüzden konformerler **varsayılan olarak alanın kendi dizinine** yazılır
+(`<alan>/onbellek-ozel/`): aynı kullanıcı aynı dosyayla yeniden koştuğunda
+bedava, ama kimse kimsenin molekülünü görmez. Kartta `konformer*` yıldızla
+işaretlenir.
+
+Yalnızca **açık** kütüphanelerle çalışılan bir kurulumda operatör paylaşımı
+açabilir:
+
+```
+GBM_ONBELLEK_LIGAND=1
+```
+
+O zaman aynı dosyayı yükleyen iki araştırmacı 3B üretimini bir kez öder
+(ölçüm: 1 dk 21 s → 10 s). **Bunu açmak, kullanıcıların molekül kümelerini
+sunucu diskinde paylaşıma sokmak demektir** — kimin yüklediği bir
+kütüphanenin açık veri olduğuna karar veren siz oluyorsunuz.
+
+Anahtar, süzülmüş kümenin **(kimlik, SMILES) özetidir**; dosya özeti
+*değil*. Sebep ölçüldü: aynı girdiyle iki kez koşan aşama 2, `bbb_prob`
+kolonuna 16. anlamlı hanede farklı değer yazıyor (RandomForest tahmininin
+ağaç toplamında kayan nokta sırası değişiyor). Dosya özeti bu yüzden her
+koşuda değişiyor, yani önbellek hiç tutmuyor ama diski doldurup duruyordu.
+Geri alınan SDF ayrıca **ölçülerek** doğrulanır: içindeki kimlikler bu
+koşunun kümesinde değilse önbellek bırakılır ve 3B yeniden üretilir.
+
+### Disk temizliği
+İki şey diskte birikir: hiç silinmeyen **çalışma alanları** ve parmak izi
+değişince yerinde kalan **önbellek girdileri**. Sunucu açılışta kaç tane
+biriktiğini ve kaç MB tuttuğunu yazar — ama **hiçbir şeyi silmez**.
+
+```
+python app/temizlik.py                  # yalnızca rapor
+python app/temizlik.py --gun 90         # 90 günden eski alanlar
+python app/temizlik.py --uygula         # GERÇEKTEN sil (geri alınamaz)
+python app/temizlik.py --yalniz-onbellek --uygula
+```
+
+Silme kararı bilerek operatöre bırakıldı: alanın içindeki şey bir
+araştırmacının **saatler süren** koşusunun sonucu, hesabı yok, e-postası
+yok, yedeği yok. Yanlış silinen geri gelmiyor ve kimseye haber
+verilemiyor.
+
+Korumalar kodda: yalnızca alan anahtarı desenine (`[0-9a-f]{8,64}`) uyan
+dizinler silinebilir (`.tarayici_siri` asla), künyesi okunamayan — yani
+**yaşı bilinmeyen** — alan silinmez, ve önbellek girdisinin yaşı dosya
+tarihinden değil **son kullanım izinden** ölçülür (önbellekten okumak
+dosyalara dokunmaz; dosya tarihine bakan bir temizlik her koşuda
+kullanılan bir girdiyi de silerdi).
+
+### Küçük girdide "konsensüs hesaplanamaz"
+Konsensüs skoru **göreli** bir ölçüdür: bir molekülün diğer moleküllere
+göre yerini söyler. 1-2 molekülle ya da bütün skorların aynı olduğu bir
+kümeyle kıyaslanacak bir şey yoktur, yani skor **tanımsızdır**.
+
+Aşama 6 bu durumda **çökmez**: `KONSENSUS Z-SKORU: HESAPLANAMAZ` yazar,
+sebebini söyler, `consensus_z` kolonunu **boş** bırakır (`0.000` değil —
+sıfır "ortalama" gibi okunur, oysa anlamı "yok") ve sıralamayı **mutlak**
+çapaya, Vina afinitesine (kcal/mol) göre yapar. Rapor, özet JSON ve
+yayınlanan site aynı uyarıyı taşır.
+
+Mutlak değerlendirme her molekül sayısında geçerlidir: kcal/mol ve pozitif
+kontrolle (EGFR'de Erlotinib) kıyas. Tek ligandla koşuyorsan okunacak şey
+odur.
+
+Bileşen kolonları **hiç yoksa** aşama hâlâ hata verir ve eksik kolonları
+sayar — o durumda gerçekten önceki aşamaların çıktısı yoktur.
 
 ### Sonuçlar
 En üstte **protokol doğrulaması** durur: redocking RMSD'si. Bu test geçmeden
@@ -299,19 +375,19 @@ kullanılan yazılımlar, üç modelin nasıl eğitildiği.
   dosyaların üzerine yazıyor (aşama 3 model klasörünü her koşuda siliyor)
   ve bağlanmış bir dosyayı ezmek önbelleği ve onu kullanan her alanı
   bozardı.
-* **Eski önbellek girdileri kendiliğinden silinmiyor.** Parmak izi
-  değişince yeni girdi oluşur, eskisi diskte kalır.
+* **Temizlik kendiliğinden çalışmaz.** Eski alanlar ve kullanılmayan
+  önbellek girdileri `app/temizlik.py` ile silinir, ama bunu operatörün
+  çağırması gerekir (yukarıda). Sunucu yalnızca rapor eder.
 * **Bütçe adaletli değil, sadece sınırlı.** Pay istek kuyruğa girerken
   hesaplanır ve donar. Sen yalnızken başlarsan 50 yerleştirme alırsın;
   arkandan gelen 3 kişi 12'şer alır. Koşan isteklerin payı yeniden
   hesaplanmaz.
 * **Çok kullanıcılı kullanımda bilinen sınırlar:**
   * Alan anahtarı şifre değildir (yukarıda).
-  * Her alan aşamaları **kendisi için yeniden koşar**: ChEMBL verisi iner,
-    modeller yeniden eğitilir, reseptör yeniden hazırlanır. Bunlar hedefe
-    bağlıdır, kullanıcıya değil — yani paylaşılabilirler, ama henüz
-    paylaşılmıyor. Yerleştirme (AŞAMA 4) toplam sürenin ~%80'i olduğu için
-    bu bir yavaşlama, engel değil.
+  * Hedefe bağlı işler artık paylaşılıyor (yukarıdaki önbellek bölümü).
+    Paylaşılmayan tek pahalı iş, kullanıcının kendi kütüphanesinden
+    türeyen 3B konformer üretimi — paylaşımı operatör açabilir, ama bunun
+    bir gizlilik sonucu var.
   * `alanlar/.tarayici_siri` dosyası silinirse herkesin tarayıcısındaki
     anahtar çözülemez olur. Alanlar diskte durur; anahtarını yazmış olan
     elle yapıştırıp geri döner, yazmamış olan dönemez. **Yedekle.**

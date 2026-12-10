@@ -55,6 +55,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import ligand_defteri as LD
 import onbellek as OB
 
 STAGE = "02_bbb_admet"
@@ -579,16 +580,70 @@ def main() -> None:
         # amac boru hattini dogrulamak, zor makrosiklikleri cozmek degil.
         zaman_asimi = (config.SMOKE.get("embed_timeout_s", config.EMBED_TIMEOUT_S)
                        if args.smoke else config.EMBED_TIMEOUT_S)
-        print(f"    molekul basina sinir: {zaman_asimi:.0f} s "
-              f"(asan molekul atlanir ve asagida listelenir)")
-        embed_info = C.embed_dataframe(
-            kept, config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf",
-            id_col="cmnpd_id", prop_cols=("MW", "cLogP", "TPSA", "cns_mpo4_norm", "bbb_prob"),
-            timeout_s=zaman_asimi)
-        C.check("3B uretilen molekul", embed_info["embedded"], ok=embed_info["embedded"] > 0)
-        C.check("3B basarisiz", embed_info["failed"])
-        C.check("zaman asimindan atlanan", embed_info.get("timeout", 0),
-                ok=embed_info.get("timeout", 0) == 0)
+        # ONBELLEK: 3B uretimi molekul basina saniyeler suruyor, yani ayni
+        # dosyayla ikinci kosu bosa odeme. Parmak izi suzulmus CSV'nin
+        # ICERIK OZETI oldugu icin getirme ancak kume BIREBIR ayniysa
+        # tutuyor. Bu grup kullanicinin molekullerinden turedigi icin
+        # VARSAYILAN OLARAK alanin kendi onbellegine yaziliyor; paylasim
+        # operatorun acik tercihine bagli (GBM_ONBELLEK_LIGAND=1).
+        ob_ek = {"zaman_asimi": int(zaman_asimi)}
+        ob_kunye = OB.getir_bildir("konformer", ek=ob_ek)
+        if ob_kunye is not None:
+            # GUVENE DEGIL OLCUME DAYAN: parmak izi tuttu diye yetinmiyoruz,
+            # geri gelen SDF'in ICINDEKI kimlikler bu kosunun suzgecinden
+            # gecen kumeyle karsilastiriliyor. Tutmazsa onbellek birakilip
+            # uretim yapiliyor.
+            sdf_yol = config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf"
+            sdf_kimlik = LD._sdf_kimlikleri(sdf_yol)
+            kept_kimlik = set(kept["cmnpd_id"].astype(str))
+            fazla = sdf_kimlik - kept_kimlik
+            if fazla or not sdf_kimlik:
+                C.warn(f"onbellekten gelen SDF bu kosunun kumesiyle "
+                       f"uyusmuyor (kumede olmayan {len(fazla)} kimlik, "
+                       f"toplam {len(sdf_kimlik)}); onbellek BIRAKILDI ve "
+                       f"3B yeniden uretiliyor")
+                ob_kunye = None
+        if ob_kunye is not None:
+            # UYDURMA SAYI YOK: sayilar onbellege yazan kosunun olctugu
+            # sayilar, kunyeden okunuyor ve kaynagi acikca yaziliyor.
+            #
+            # NOT (gizlenmiyor): SDF'e yazilan ozellik etiketleri (MW,
+            # cLogP, TPSA, cns_mpo4_norm, bbb_prob) onbellege yazan
+            # kosunun degerleri. Bu kosunun CSV'sindeki degerlerden 16.
+            # anlamli hanede farkli olabilirler (RandomForest tahmini
+            # kayan nokta toplama sirasina duyarli). Sonraki asamalar bu
+            # SDF'ten yalnizca KIMLIK ve 3B koordinat okuyor -- ozellikler
+            # CSV'den geliyor -- bu yuzden fark hicbir sayiya girmiyor.
+            notlar = dict(ob_kunye.get("notlar") or {})
+            embed_info = {k: v for k, v in notlar.items()
+                          if k in ("embedded", "failed", "timeout",
+                                   "timeout_ids")}
+            embed_info["onbellekten"] = True
+            C.check("3B uretim", "ATLANDI -- konformerler onbellekten geldi")
+            C.check("3B uretilen molekul (onbellekteki kosudan)",
+                    embed_info.get("embedded", "?"),
+                    ok=bool(embed_info.get("embedded")))
+            C.check("SDF kimlikleri bu kosunun kumesinde",
+                    f"{len(sdf_kimlik)} / {len(kept_kimlik)}", ok=True)
+        else:
+            print(f"    molekul basina sinir: {zaman_asimi:.0f} s "
+                  f"(asan molekul atlanir ve asagida listelenir)")
+            embed_info = C.embed_dataframe(
+                kept, config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf",
+                id_col="cmnpd_id", prop_cols=("MW", "cLogP", "TPSA", "cns_mpo4_norm", "bbb_prob"),
+                timeout_s=zaman_asimi)
+            C.check("3B uretilen molekul", embed_info["embedded"], ok=embed_info["embedded"] > 0)
+            C.check("3B basarisiz", embed_info["failed"])
+            C.check("zaman asimindan atlanan", embed_info.get("timeout", 0),
+                    ok=embed_info.get("timeout", 0) == 0)
+            # Yalnizca gercekten uretildiyse yayinla.
+            if embed_info.get("embedded"):
+                OB.yayinla_bildir("konformer", ek=ob_ek, notlar={
+                    "embedded": int(embed_info.get("embedded") or 0),
+                    "failed": int(embed_info.get("failed") or 0),
+                    "timeout": int(embed_info.get("timeout") or 0),
+                    "timeout_ids": list(embed_info.get("timeout_ids") or []),
+                    "molekul": int(len(kept))})
 
     C.step("6) Grafikler")
     plot_properties(df.loc[~is_ctrl], passed.loc[~is_ctrl])

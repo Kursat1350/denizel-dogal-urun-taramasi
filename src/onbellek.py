@@ -42,6 +42,7 @@ bölme tohumu, dönem sayısı, kütüphane sürümleri). Üretim kodu değişin
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import os
@@ -59,6 +60,7 @@ import config
 ONBELLEK_SURUMU = 1
 
 KUNYE_ADI = "kunye.json"
+SON_KULLANIM_ADI = "son_kullanim"
 VERI_ADI = "veri"
 OZET_HANE = 16
 
@@ -73,6 +75,42 @@ def _ortam() -> str:
 def etkin() -> bool:
     """Önbellek açık mı. GBM_ONBELLEK=0 (ya da kapali/hayir) kapatır."""
     return _ortam().lower() not in ("0", "kapali", "kapalı", "hayir", "hayır")
+
+
+def _ligand_paylasimi() -> bool:
+    """Kullanıcının KENDİ molekülleriyle yapılan hesap paylaşılsın mı.
+
+    VARSAYILAN HAYIR, ve bu bilinçli. Paylaşılan önbellek dizini sunucu
+    kökünde duruyor: oraya giren her şeyi o diski okuyabilen HERKES
+    görür. ChEMBL/B3DB/PDB için sorun yok (hepsi zaten açık veri), ama
+    kullanıcının yüklediği kütüphaneden türeyen bir SDF için var --
+    çalışma alanlarının bütün varlık sebebi "ligandların yalnızca senin
+    alanında" sözü. Bu yüzden ligand türevi hesaplar VARSAYILAN OLARAK
+    ALANIN KENDİ önbelleğine yazılır: aynı kullanıcı aynı dosyayla
+    yeniden koştuğunda bedava, ama kimse kimsenin molekülünü görmüyor.
+
+    Operatör, yalnızca açık kütüphanelerle çalışılan bir kurulumda
+    GBM_ONBELLEK_LIGAND=1 ile paylaşımı AÇIKÇA açabilir. O zaman aynı
+    dosyayı yükleyen iki araştırmacı 3B üretimini bir kez öder.
+    """
+    v = (os.environ.get("GBM_ONBELLEK_LIGAND") or "").strip().lower()
+    return v in ("1", "acik", "açık", "evet", "paylas", "paylaş")
+
+
+def grup_kok(grup: str) -> Optional[Path]:
+    """Bu GRUBUN önbellek kökü.
+
+    Gruplar iki sınıf: açık veriden türeyenler paylaşılan köke, kullanıcı
+    dosyasından türeyenler (bkz. _ligand_paylasimi) alanın kendi köküne.
+    """
+    k = kok()
+    if k is None:
+        return None
+    if GRUPLAR.get(grup, {}).get("kullanici_dosyasi") and not _ligand_paylasimi():
+        # ALANIN KENDI onbellegi: config.PROJECT_ROOT alan baglaminda
+        # alanin kokudur, yani bu dizin alanla birlikte gelir ve gider.
+        return Path(config.PROJECT_ROOT) / "onbellek-ozel"
+    return k
 
 
 def kok() -> Optional[Path]:
@@ -202,6 +240,66 @@ def _parmak_yapi() -> Dict[str, Any]:
                        config.REDOCK_RMSD_CUTOFF]}
 
 
+def _yollar_konformer() -> List[Path]:
+    # Yalnizca SDF. Kaynak CSV (bbb_filtered_cmnpd.csv) onbellege
+    # KONULMUYOR: o kullanicinin kutuphanesinin suzulmus hali ve parmak
+    # izinin ta kendisi -- geri alirken zaten elimizde olmasi gerekiyor.
+    return [config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf"]
+
+
+def _kume_ozeti(csv_yolu: Path, id_kolon: str = "cmnpd_id",
+                smiles_kolon: str = "smiles") -> str:
+    """Bir CSV'deki (kimlik, SMILES) kumesinin ozeti.
+
+    NEDEN DOSYA OZETI DEGIL: canli denemede olculdu -- ayni girdiyle iki
+    kez kosan asama 2, bbb_prob gibi kolonlarda 16. anlamli hanede
+    farkli deger yaziyor (RandomForest tahmininin agac toplaminda kayan
+    nokta sirasi degisiyor). Dosya ozeti bu yuzden HER KOSUDA degisiyor,
+    yani onbellek hic tutmuyor ama diski doldurup duruyordu. Konformer
+    geometrisini belirleyen sey o gurultu degil, MOLEKUL KUMESI: hangi
+    kimlik, hangi SMILES. Ozet bu yuzden yalnizca o iki kolondan
+    uretiliyor ve siralamadan bagimsiz olsun diye siralanarak hashleniyor.
+    """
+    try:
+        with open(csv_yolu, "r", encoding="utf-8", newline="") as f:
+            okuyucu = csv.DictReader(f)
+            if (okuyucu.fieldnames or []) and (
+                    id_kolon not in okuyucu.fieldnames
+                    or smiles_kolon not in okuyucu.fieldnames):
+                return ""          # kolon yok -> parmak izi gecersiz
+            satirlar = sorted(
+                f"{(r.get(id_kolon) or '').strip()}\t"
+                f"{(r.get(smiles_kolon) or '').strip()}"
+                for r in okuyucu)
+    except OSError:
+        return ""
+    if not satirlar:
+        return ""
+    h = hashlib.sha256()
+    for satir in satirlar:
+        h.update(satir.encode("utf-8"))
+        h.update(b"\n")
+    return h.hexdigest()
+
+
+def _parmak_konformer() -> Dict[str, Any]:
+    """3B konformer uretiminin parmak izi.
+
+    HEDEF YOK: konformer molekulun kendi geometrisi; hangi proteine
+    bakildigiyla ilgisi yok. Suzulmus kume hedefe bagli olabilir (kapi
+    modu hedefe gore degisir), ama onu dolayli tanimlamiyoruz: anahtar
+    dogrudan MOLEKUL KUMESININ ozeti (bkz. _kume_ozeti). Esik, kapi
+    modu, BBB modeli -- hepsinin etkisi hangi molekulun kumede olduguna
+    yansiyor, o da ozete giriyor.
+
+    Zaman asimi da parmak izinde (ek olarak geliyor): HANGI molekullerin
+    atlandigini belirliyor, yani SDF'in icerigini degistiriyor.
+    """
+    return {"kume_ozeti": _kume_ozeti(
+                config.INTERIM_DIR / "bbb_filtered_cmnpd.csv"),
+            "rdkit": _surum("rdkit")}
+
+
 GRUPLAR: Dict[str, Dict[str, Any]] = {
     "chembl": {"yollar": _yollar_chembl, "parmak": _parmak_chembl,
                "asama": 1, "aciklama": "ChEMBL aktivite verisi"},
@@ -217,6 +315,16 @@ GRUPLAR: Dict[str, Dict[str, Any]] = {
               "zorunlu": ("egitim_ozeti",)},
     "yapi": {"yollar": _yollar_yapi, "parmak": _parmak_yapi,
              "asama": 4, "aciklama": "PDB yapisi + hazirlanmis reseptor"},
+    # "kullanici_dosyasi": bu grup KULLANICININ molekullerinden turuyor.
+    # Iki sonucu var: (1) kok varsayilan olarak ALANIN kendi onbellegi,
+    # paylasilan dizin degil (bkz. _ligand_paylasimi); (2) asagidaki
+    # KULLANICIYA_AIT suzgeci bu grup icin uygulanmaz -- cunku burada
+    # kullanici dosyasi kazara girmis bir sey degil, grubun ta kendisi.
+    # Suzgec diger dort grup icin HIC gevsemiyor.
+    "konformer": {"yollar": _yollar_konformer, "parmak": _parmak_konformer,
+                  "asama": 2, "aciklama": "3B konformerler (ETKDGv3+MMFF94)",
+                  "hedeften_bagimsiz": True, "kullanici_dosyasi": True,
+                  "zorunlu": ("kume_ozeti",)},
 }
 
 
@@ -257,7 +365,9 @@ def parmak_gecerli(grup: str, ek: Optional[Dict[str, Any]] = None
 
 def girdi_yolu(grup: str, ek: Optional[Dict[str, Any]] = None
                ) -> Optional[Path]:
-    k = kok()
+    if grup not in GRUPLAR:
+        raise KeyError(f"bilinmeyen onbellek grubu: {grup}")
+    k = grup_kok(grup)
     if k is None or not parmak_gecerli(grup, ek):
         return None
     return k / grup / parmak(grup, ek)
@@ -289,8 +399,16 @@ def _taban() -> Path:
     return Path(config.HEDEF_KOK)
 
 
-def _dosyalari_topla(yollar: List[Path]) -> List[Tuple[str, Path]]:
-    """(goreli_anahtar, mutlak_yol) ciftleri. Dizinler duz listeye acilir."""
+def _dosyalari_topla(yollar: List[Path],
+                     kullanici_dosyasi: bool = False
+                     ) -> List[Tuple[str, Path]]:
+    """(goreli_anahtar, mutlak_yol) ciftleri. Dizinler duz listeye acilir.
+
+    kullanici_dosyasi=True yalnizca kendisini "kullanici dosyasi tasir"
+    diye bildiren gruplar icin gelir (bkz. GRUPLAR). O gruplarda suzgec
+    uygulanmaz: kullanici dosyasi kaza degil, grubun tanimi. Diger
+    gruplarda suzgec HIC gevsemez.
+    """
     taban = _taban()
     cikti: List[Tuple[str, Path]] = []
     for y in yollar:
@@ -309,7 +427,7 @@ def _dosyalari_topla(yollar: List[Path]) -> List[Tuple[str, Path]]:
                     # girmez: başka bir alana geri alırken nereye
                     # yazacağımızı bilemezdik.
                     continue
-                if _kullaniciya_ait_mi(anahtar):
+                if not kullanici_dosyasi and _kullaniciya_ait_mi(anahtar):
                     raise ValueError(
                         f"ONBELLEGE KULLANICIYA AIT DOSYA KONULAMAZ: "
                         f"{anahtar}. Grup tanimi duzeltilmeli; bu dosya "
@@ -370,9 +488,42 @@ def getir(grup: str, ek: Optional[Dict[str, Any]] = None
     except OSError:
         return None
 
+    _kullanimi_isaretle(g)
     kunye["_girdi"] = str(g)
     kunye["_dosya_sayisi"] = len(plan)
     return kunye
+
+
+def _kullanimi_isaretle(g: Path) -> None:
+    """Girdinin SON KULLANIM zamanini isaretle.
+
+    NEDEN AYRI DOSYA: onbellek girdisinin verisi ve kunyesi bir daha ASLA
+    yazilmiyor (bkz. yayinla). Kullanim izi ayri bir dosyaya yaziliyor ki
+    bu kural bozulmasin; dosya silinse de girdi gecerli kalir.
+
+    NEDEN GEREKLI: temizlik (app/temizlik.py) eski girdileri siliyor.
+    "Eski"yi dosya tarihine bakarak olcemezdik: onbellekten OKUMAK
+    dosyalara dokunmuyor, yani her kosuda kullanilan bir girdi de yillik
+    gorunurdu ve silinirdi. Yazma hatasi onemsiz: en kotusu girdi
+    gereginden erken silinir ve bir kez yeniden hesaplanir.
+    """
+    try:
+        (g / SON_KULLANIM_ADI).write_text(
+            f"{time.time():.0f}\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def son_kullanim(g: Path) -> float:
+    """Girdinin son kullanim zamani (epoch). Iz yoksa kunyenin tarihi."""
+    try:
+        return float((g / SON_KULLANIM_ADI).read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        pass
+    try:
+        return float((g / KUNYE_ADI).stat().st_mtime)
+    except OSError:
+        return 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -392,7 +543,9 @@ def yayinla(grup: str, ek: Optional[Dict[str, Any]] = None,
     if (g / KUNYE_ADI).is_file():
         return g                             # baskasi yayinlamis, iyi
 
-    dosyalar = _dosyalari_topla(GRUPLAR[grup]["yollar"]())
+    dosyalar = _dosyalari_topla(
+        GRUPLAR[grup]["yollar"](),
+        kullanici_dosyasi=bool(GRUPLAR[grup].get("kullanici_dosyasi")))
     if not dosyalar:
         return None
 
@@ -434,12 +587,18 @@ def yayinla(grup: str, ek: Optional[Dict[str, Any]] = None,
 # Durum (arayüz / günlük için)
 # ---------------------------------------------------------------------------
 def listele() -> List[Dict[str, Any]]:
-    """Önbellekteki girdiler — arayüzde göstermek ve elle bakmak için."""
-    k = kok()
-    if k is None or not k.is_dir():
+    """Önbellekteki girdiler — arayüzde göstermek ve elle bakmak için.
+
+    Her grup kendi köküne bakılıyor: ligand türevi gruplar paylaşılan
+    dizinde DEĞİL, alanın kendi dizininde olabilir.
+    """
+    if kok() is None:
         return []
     cikti = []
     for grup in sorted(GRUPLAR):
+        k = grup_kok(grup)
+        if k is None or not k.is_dir():
+            continue
         for g in sorted((k / grup).glob("*")) if (k / grup).is_dir() else []:
             kj = g / KUNYE_ADI
             if not kj.is_file():
@@ -455,7 +614,10 @@ def listele() -> List[Dict[str, Any]]:
                           "olusturma": kunye.get("olusturma", "?"),
                           "aciklama": kunye.get("aciklama", ""),
                           "dosya": len(kunye.get("dosyalar") or []),
-                          "boyut": boyut, "yol": str(g)})
+                          "boyut": boyut, "yol": str(g),
+                          # arayuz "senin alanina ait" ile "herkesle
+                          # paylasilan" girdiyi ayirt edebilsin
+                          "ozel": _ozel_mi(grup)})
     return cikti
 
 
@@ -468,6 +630,16 @@ def _c():
     # yüklemek zorunda kalmasın.
     import common
     return common
+
+
+def _ozel_mi(grup: str) -> bool:
+    """Bu grubun girdileri yalnizca kendi alaninda mi duruyor."""
+    return bool(GRUPLAR.get(grup, {}).get("kullanici_dosyasi")
+                and not _ligand_paylasimi())
+
+
+def _kaynak_adi(grup: str) -> str:
+    return "alanina ait onbellekteki" if _ozel_mi(grup) else "paylasilan"
 
 
 def getir_bildir(grup: str, ek: Optional[Dict[str, Any]] = None
@@ -488,9 +660,10 @@ def getir_bildir(grup: str, ek: Optional[Dict[str, Any]] = None
         return None
     if kunye:
         _c().check(f"ONBELLEK {grup}",
-                   f"{kunye['_dosya_sayisi']} dosya paylasilan girdiden "
-                   f"alindi ({kunye.get('olusturma', '?')} tarihli) — "
-                   f"{GRUPLAR[grup]['aciklama']} YENIDEN URETILMEYECEK")
+                   f"{kunye['_dosya_sayisi']} dosya {_kaynak_adi(grup)} "
+                   f"girdiden alindi ({kunye.get('olusturma', '?')} "
+                   f"tarihli) — {GRUPLAR[grup]['aciklama']} YENIDEN "
+                   f"URETILMEYECEK")
     return kunye
 
 
@@ -515,8 +688,18 @@ def yayinla_bildir(grup: str, ek: Optional[Dict[str, Any]] = None,
                   f"yeniden yapar")
         return None
     if yol and not vardi:
-        _c().check(f"ONBELLEK {grup}",
-                   f"paylasima yazildi — ayni hedefle calisan diger "
-                   f"alanlar {GRUPLAR[grup]['aciklama']} isini "
-                   f"yeniden yapmayacak")
+        # KIMIN YARARLANDIGINI DOGRU SOYLE. "Paylasima yazildi -- diger
+        # alanlar da kullanacak" demek, ozel (alana ait) bir grup icin
+        # YANLIS olurdu: o girdiyi kimse gormuyor. Daha kotusu, kullanici
+        # molekullerinin paylasildigini sanirdi.
+        if _ozel_mi(grup):
+            _c().check(f"ONBELLEK {grup}",
+                       f"SENIN ALANININ onbellegine yazildi — ayni dosyayla "
+                       f"yeniden kostugunda {GRUPLAR[grup]['aciklama']} isi "
+                       f"tekrar yapilmayacak (baska alanlar gormuyor)")
+        else:
+            _c().check(f"ONBELLEK {grup}",
+                       f"paylasima yazildi — ayni hedefle calisan diger "
+                       f"alanlar {GRUPLAR[grup]['aciklama']} isini "
+                       f"yeniden yapmayacak")
     return yol

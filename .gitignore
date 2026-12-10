@@ -51,3 +51,7 @@ Thumbs.db
 # BBB egitim seti/modeli, chemprop modeli, hazirlanmis reseptor. Uretilen
 # veri ve yuzlerce MB olabilir; kaynak degil, ciktidir.
 onbellek/
+
+# Ligand turevi (kullaniciya ait) onbellek: ALANIN KENDI dizini, paylasilan
+# degil. Bkz. src/onbellek.py _ligand_paylasimi().
+onbellek-ozel/

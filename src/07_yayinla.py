@@ -352,6 +352,12 @@ def koken_bilgisi() -> Dict[str, Any]:
         "etkilesim_profili": s5.get("n_profiles"),
         "konsensus_bilesenleri": bilesenler or None,
         "konsensus_bilesen_metni": bilesen_metni,
+        # Göreli (Z) skor her koşuda hesaplanamaz. Sitede bunun SEBEBİ
+        # yazmalı: boş bir kolon "hesap tutmamış" gibi okunur, oysa az
+        # molekülde doğru cevap "hesaplanamaz"dır.
+        "konsensus_durumu": s6.get("consensus_durumu") or "hesaplandi",
+        "konsensus_aciklamasi": s6.get("consensus_aciklama"),
+        "siralama_olcutu": s6.get("siralama_olcutu"),
         "model_motoru": (s3.get("test_metrics") or {}).get("model_backend"),
         "anahtar_kalintilar": config.kilit_rezidular(),
     }
@@ -407,7 +413,16 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             + (" Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random Forest yedek "
                "modelidir (Chemprop kurulamadı)."
                if "fallback" in str(k["model_motoru"]) else ""))
-    if k.get("konsensus_bilesen_metni"):
+    if str(k.get("konsensus_durumu")).upper() == "HESAPLANAMAZ":
+        satirlar.append(
+            "SINIR — Konsensüs (göreli Z) skoru bu koşuda HESAPLANAMADI. "
+            + (str(k.get("konsensus_aciklamasi") or "")) +
+            " Tablodaki Konsensüs Z kolonu bu yüzden BOŞ (sıfır değil, yok). "
+            + (f"Sıralama ölçütü: {k['siralama_olcutu']}. "
+               if k.get("siralama_olcutu") else "")
+            + "Mutlak değerlendirme (kcal/mol ve pozitif kontrolle kıyas) "
+              "her molekül sayısında geçerlidir.")
+    elif k.get("konsensus_bilesen_metni"):
         satirlar.append(
             "Konsensüs skoru, bileşen Z-skorlarının ağırlıklı ORTALAMASI "
             "(toplamı değil; eksik bileşeni olan satır cezalandırılmaz). "

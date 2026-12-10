@@ -61,6 +61,10 @@ def plan(gecici: Path):
          "cok kullanicili calisma alanlari + kuyruk"),
         ("test_onbellek.py", [str(KOK)],
          "paylasilan hedefe bagli onbellek"),
+        ("test_temizlik.py", [str(KOK)],
+         "eski alan / onbellek temizligi"),
+        ("test_konsensus.py", [str(KOK)],
+         "konsensus kucuk girdide (hesaplanamaz)"),
         ("test_zaman_asimi.py", [str(KOK / "src"), str(gecici / "za")],
          "zaman asimi + surec agaci"),
     ]

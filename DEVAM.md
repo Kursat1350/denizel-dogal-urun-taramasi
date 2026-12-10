@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`838 gecti, 0 kaldi · 13 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`1004 gecti, 0 kaldi · 15 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -707,6 +707,172 @@ açamazdı ve hiçbir test bunu göstermiyordu. Denetim app/ için de
 eklendi, iki modül listelere girdi ve zip `git archive` ile yeniden
 üretildi (artık 14 src + 4 app modülü).
 
+**12) KÜÇÜK GİRDİDE KONSENSÜS — ÇÖKMEK YERİNE "HESAPLANAMAZ"
+(11 Aralık 2026).**
+
+Açık iş 4'ün tarifi eskimişti ve **ölçmeden düzeltmeye başlasam yanlış
+şeyi düzeltecektim.** Tarif "`consensus_z` N=1'de 0.000 gösteriyor"
+diyordu. Sentetik tabloyla ölçtüm:
+
+| girdi | eski davranış |
+|---|---|
+| N=1, N=2 | `RuntimeError: Konsensus icin en az 2 bilesen gerekli, 0 bulundu. Onceki asamalarin ciktilarini kontrol et.` |
+| N=5, bütün skorlar aynı | aynı hata |
+| N≥3, değişken | doğru çalışıyor |
+
+Yani 0.000 yazmıyordu, **çöküyordu** — aşamaya sonradan eklenen
+`n_ok < 3` koruması semptomu değiştirmiş. Dahası mesaj **yanlış yeri
+suçluyordu**: "önceki aşamaların çıktılarını kontrol et" diyor, oysa
+önceki aşamalar kusursuz; sorun molekül sayısının azlığı. Tek ligandla
+koşan bir araştırmacı aracın bozuk olduğunu sanıyordu.
+
+İKİ SEBEP AYRILDI. `build_consensus` artık her atlanan bileşen için
+sebebi kaydediyor:
+  * **kolon hiç yok** → gerçek kusur, hâlâ `RuntimeError`, ve mesaj artık
+    hangi kolonların eksik olduğunu sayıyor.
+  * **veri şekli** (molekül az / değişim yok) → **göreli skor
+    hesaplanamaz**. Bu bir kusur değil, doğru cevap.
+
+NEDEN 0.0 YAZMAK YANLIŞTI: z-skoru 0.0 "ortalama" demektir. Tek molekülde
+"ortalama" diye bir şey yoktur; doğru cevap "hesaplanamaz". `consensus_z`
+artık NaN kalıyor, rapor ve site **"0.000 değil, yok"** diye yazıyor.
+
+SIRALAMA MUTLAK ÇAPAYA DÜŞÜYOR. Göreli skor yoksa sıralama Vina
+afinitesine (kcal/mol) göre yapılıyor ve bu günlükte, raporda, özet
+JSON'da (`siralama_olcutu`) ve sitede açıkça yazıyor. Vina da yoksa tablo
+**sırasız** bırakılıyor — uydurma bir sıra vermektense.
+
+KONTROLÜN SIRASI UYDURULMUYOR: konsensüs yoksa "Erlotinib'in konsensüs
+sırası" diye bir şey de yok. Yerine her N'de geçerli olan mutlak kıyas
+veriliyor: kontrolün kendi kcal/mol değeri ve ondan daha iyi bağlanan
+aday sayısı.
+
+Eşik 3 keyfi değil: 2 molekülde z-skorları hangi iki sayı olursa olsun
+zorunlu olarak +1/-1 çıkar, yani bilgi taşımaz.
+
+CANLI DOĞRULAMA: gerçek EGFR tablosundan **tek satırlık** bir alan
+kurup aşama 6 ve 7 koşturuldu. Aşama 6 çökmedi; `KONSENSUS Z-SKORU:
+HESAPLANAMAZ`, `siralama olcutu: vina_affinity (mutlak, kcal/mol)`
+yazdı, grafiği yer tutucuyla değiştirdi, `consensus_z` kolonunu NaN
+bıraktı. `veri.json`'da değer `null` (0.0 değil), yayınlanan sitede
+"SINIR — Konsensüs (göreli Z) skoru bu koşuda HESAPLANAMADI..." notu
+göründü. Aşama 7 hatasız bitti.
+
+Konsol metni ASCII (bazı terminaller Türkçe harfi bozuyor), rapor ve site
+metni düzgün Türkçe; ikisi aynı yerde üretiliyor ki birbirinden kopmasın.
+
+**13) AYNI DOSYAYI YÜKLEYEN İKİ KİŞİ 3B ÜRETİMİNİ İKİ KEZ ÖDÜYORDU
+(11 Aralık 2026).**
+
+Önbellek (kusur 11) hedefe bağlı işleri paylaştı, ama kullanıcının kendi
+kütüphanesinden türeyen pahalı iş dışarıda kalmıştı: 3B konformer üretimi.
+Ölçüm: 20 molekül / 67 s, yani 200 molekülde ~11 dakika — her koşuda
+yeniden.
+
+GİZLİLİK ÇATIŞMASI, VE KARARI. Bu grubun girdisi kullanıcının
+molekülleri. Paylaşılan önbellek sunucu kökünde duruyor ve o diski
+okuyabilen herkes içindekini görür; çalışma alanlarının bütün varlık
+sebebi "ligandların yalnızca senin alanında" sözüydü. Bu yüzden
+`konformer` grubu **varsayılan olarak alanın kendi dizinine**
+(`<alan>/onbellek-ozel/`) yazıyor: aynı kullanıcı aynı dosyayla yeniden
+koştuğunda bedava, kimse kimsenin molekülünü görmüyor. Paylaşım
+operatörün açık tercihine bağlı: `GBM_ONBELLEK_LIGAND=1`. Bunu açmanın ne
+anlama geldiği ARAYUZ.md'de yazıyor.
+
+Süzgeç (KULLANICIYA_AIT) bu grup için uygulanmıyor — orada kullanıcı
+dosyası kaza değil, grubun tanımı — ama bayrak **grup tanımından**
+okunuyor, çağırandan değil, ve diğer dört grup için hiç gevşemiyor.
+
+ANAHTAR SEÇİMİ CANLI DENEMEDE DEĞİŞTİ. İlk tasarım, DEVAM.md'nin
+önerdiği gibi süzülmüş CSV'nin **dosya özetini** anahtar yapıyordu. İki
+koşu arka arkaya denendi: önbellek **hiç tutmadı**, her koşuda yeni girdi
+açıldı. Sebep ölçüldü — CSV'ler son hanede farklıydı:
+
+```
+0.6566290143938754   (1. koşu)
+0.6566290143938756   (2. koşu)
+```
+
+RandomForest tahmininin ağaç toplamında kayan nokta sırası değişiyor.
+Yani dosya özeti anahtarı her koşuda bozuyor; önbellek hiç tutmuyor ama
+**diski doldurup duruyordu**. Anahtar artık (kimlik, SMILES) kümesinin
+sıralanmış özeti: konformer geometrisini belirleyen şey o gürültü değil,
+molekül kümesi. Eşik, kapı modu, BBB modeli — hepsinin etkisi hangi
+molekülün kümede olduğuna yansıyor, o da özete giriyor. Zaman aşımı da
+parmak izinde: hangi molekülün atlandığını belirliyor.
+
+GÜVENE DEĞİL ÖLÇÜME DAYANIYOR: geri gelen SDF'in içindeki kimlikler bu
+koşunun süzgecinden geçen kümeyle karşılaştırılıyor; tutmazsa önbellek
+bırakılıp 3B yeniden üretiliyor.
+
+GİZLENMEYEN SINIR: geri alınan SDF'e yazılmış özellik etiketleri (MW,
+cLogP, TPSA, bbb_prob) önbelleğe yazan koşunun değerleri ve bu koşunun
+CSV'sindekilerden 16. anlamlı hanede farklı olabilir. Sonraki aşamalar bu
+SDF'ten yalnızca **kimlik ve 3B koordinat** okuyor (özellikler CSV'den
+geliyor), bu yüzden fark hiçbir sayıya girmiyor. Kodda yorumla yazılı.
+
+CANLI DOĞRULAMA: iki alan, ortak bir paylaşım dizini, 25 molekül girdi.
+  * Aynı alan, ikinci koşu: `1 dosya alanina ait onbellekteki girdiden
+    alindi`, `3B uretim: ATLANDI`, `SDF kimlikleri bu kosunun kumesinde:
+    19 / 20`. **1 dk 21 s → 10,4 s.**
+  * Başka alan, paylaşım kapalı: girdiyi **görmedi**, kendi 3B'sini üretti.
+  * `GBM_ONBELLEK_LIGAND=1` ile: B alanı A'nın konformerlerini aldı,
+    **10,3 s**.
+
+MESAJ DÜZELTİLDİ: ilk hâli özel grup için de "paylasima yazildi — diğer
+alanlar da kullanacak" diyordu. Yanlış, ve kötüsü kullanıcı molekülünün
+paylaşıldığını sanırdı. Artık "SENİN ALANININ önbelleğine yazıldı ...
+(başka alanlar görmüyor)".
+
+**14) DİSK SONSUZA KADAR BÜYÜYORDU (11 Aralık 2026).**
+
+İki şey hiç silinmiyordu: çalışma alanları (`alanlar/<anahtar>/`) ve
+parmak izi değişince yerinde kalan önbellek girdileri. Bir dönem dersinde
+siteyi açan 40 kişi 40 alan bırakıyor, her biri içinde kendi kütüphanesi,
+SDF'leri, docking klasörü ve logu. İlk haber, bir koşu "disk full" ile
+çöktüğünde geliyordu.
+
+`app/temizlik.py` eklendi. **VARSAYILAN OLARAK HİÇBİR ŞEY SİLMEZ** —
+yalnızca rapor verir; silmek için `--uygula` gerekir. Bu bir üslup
+tercihi değil: alanın içindeki şey bir araştırmacının saatler süren
+koşusunun sonucu, hesabı yok, e-postası yok, yedeği yok. Yanlış silinen
+geri gelmiyor ve kimseye haber verilemiyor. Açık iş 8'in sorduğu
+"kullanıcıya nasıl haber verilir" sorusunun cevabı bu: **verilemez**, o
+yüzden karar operatörde.
+
+KORUMALAR (hepsi test edildi):
+  * Yalnızca alan anahtarı desenine (`[0-9a-f]{8,64}`) uyan dizinler
+    silinebilir. `.tarayici_siri` asla — o dosya silinirse **herkes**
+    tarayıcısındaki anahtarı kaybeder.
+  * Künyesi okunamayan, yani **yaşı bilinmeyen** alan silinmez. Aksi
+    halde bir künye yazma hatası alan silinmesine dönüşürdü.
+  * Koşusu süren / kuyrukta bekleyen alanlar `koru` ile dışarıda; kontrol
+    aday listesinde, silme anında değil. (Ayrıca yaş eşiği kendiliğinden
+    koruyor: koşan bir alanın künyesi dakikalar önce güncellenmiş olur.)
+  * Önbellek girdisinin yaşı **son kullanım izinden** ölçülüyor
+    (`onbellek/<grup>/<parmak>/son_kullanim`). Dosya tarihine bakılamazdı:
+    önbellekten **okumak** dosyalara dokunmuyor, yani her koşuda
+    kullanılan bir girdi de "çok eski" görünüp silinirdi. İz ayrı bir
+    dosyada, çünkü girdinin verisi ve künyesi bir daha asla yazılmıyor.
+  * Yarım kalmış yayınlama artıkları (`.gecici-*`) tanınıyor.
+
+YOL BOYU BULUNAN İKİ KUSUR:
+  * **Betik yanlış yere bakıp "temiz" diyordu.** `AL.ALANLAR_DIZIN`
+    modül import anında yakalanıyor; betik `--kok` bayrağını
+    importlardan *sonra* işliyordu. Dahası `GBM_ROOT` verilmemişse
+    config'in gömülü varsayılan kökü bu depo değil. Sonuç: olmayan bir
+    dizine bakıp "0 silinmeye aday" yazıyordu — ve bu çıktı "temiz" gibi
+    okunuyordu. Dizin artık her çağrıda yeniden türetiliyor, kök
+    verilmezse betiğin bulunduğu depo kullanılıyor, ve rapor **hangi
+    dizine baktığını** yazıyor (`[DIZIN YOK]` dahil).
+  * **Alan kartı model ve yapı gruplarını hiç "hazır" göstermiyordu.**
+    `onbellek_cumlesi` her grup için `OB.girdi_yolu(grup)` çağırıyordu ama
+    `ek=` vermeden; `model` ve `yapi` parmak izlerine aşamalar `ek`
+    ekliyor (dönem sayısı, redock exhaustiveness), yani hesaplanan yol
+    aşamanın kullandığı yol değildi. Kart artık diskteki künyeleri okuyor
+    ve kesinlik sınırını dürüstçe yazıyor: "hazır" değil **"önbellekte
+    var ... büyük olasılıkla yeniden yapılmayacak"**.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**
@@ -816,8 +982,14 @@ eklendi, iki modül listelere girdi ve zip `git archive` ile yeniden
    Kip ve havuz özet JSON'a da yazılıyor (`secim_kipi`,
    `yerlestirilebilir_havuz`, `hepsini_yerlestir_siniri`).
 
-4. **`consensus_z` küçük N'de "hesaplanamaz" yazmalı** (şu an 0.000
-   gösteriyor).
+4. ~~**`consensus_z` küçük N'de "hesaplanamaz" yazmalı.**~~
+   **KAPANDI** (11 Aralık 2026) — bkz. kusur 12.
+   **Buradaki tarif eskimişti:** "şu an 0.000 gösteriyor" yazıyordu, ama
+   ölçünce öyle değildi. Aşama 6'ya sonradan eklenen `n_ok < 3` koruması
+   davranışı değiştirmiş: 0.000 yazmak yerine **çöküyordu**, hem de
+   "Onceki asamalarin ciktilarini kontrol et" diyen bir mesajla. Yani tek
+   ligandla koşan biri, aşamanın çöktüğünü ve kendi kurulumunun bozuk
+   olduğunu sanıyordu.
 
 5. ~~**Hedefe bağlı önbellek alanlar arasında paylaşılmalı.**~~
    **KAPANDI** (10 Aralık 2026) — bkz. kusur 11, `src/onbellek.py`.
@@ -826,14 +998,14 @@ eklendi, iki modül listelere girdi ve zip `git archive` ile yeniden
    kopyalama ile yapılıyor.
 
    ARTAKALANLAR:
-   * Eski önbellek girdileri kendiliğinden silinmiyor. Parmak izi
-     değişince yeni girdi oluşur, eskisi diskte kalır (8 numaralı iş,
-     eski alanların temizliği, aynı mekanizmayı isteyecek).
-   * Kullanıcının KENDİ kütüphanesinden türeyen pahalı iş hâlâ
-     paylaşılmıyor: aynı CMNPD dosyasını yükleyen iki kişi 3B konformer
-     üretimini (AŞAMA 1C) iki kez ödüyor. Bu, hedefe değil **girdi
-     dosyasının içerik özetine** anahtarlanmış ayrı bir grup gerektirir
-     ve ancak dosya birebir aynıysa geçerlidir.
+   * ~~Eski önbellek girdileri kendiliğinden silinmiyor.~~ **KAPANDI**
+     (11 Aralık 2026) — 8 numaralı işle birlikte, bkz. kusur 14.
+   * ~~Kullanıcının KENDİ kütüphanesinden türeyen pahalı iş hâlâ
+     paylaşılmıyor.~~ **KAPANDI** (11 Aralık 2026) — bkz. kusur 13.
+     `konformer` grubu eklendi. "Girdi dosyasının içerik özeti" fikri
+     **ölçülünce yanlış çıktı** ve (kimlik, SMILES) kümesinin özetiyle
+     değiştirildi; sebebi kusur 13'te. Varsayılan paylaşımsız: girdisi
+     kullanıcının kütüphanesi.
    * `chemprop` bu makinedeki venv'de kurulu olmadığı için "eğitim
      atlandı" yolu canlı denenemedi; birim testleriyle kapsanıyor.
 
@@ -850,11 +1022,17 @@ eklendi, iki modül listelere girdi ve zip `git archive` ile yeniden
    Tam istek öne alınır") eklenebilir, ama o zaman bekleyenlerin süresi
    tahmin edilemez hale gelir.
 
-8. **Eski alanlar hiç silinmiyor.** `alanlar/<anahtar>/alan.json` içinde
-   `son_kullanim` var ve `alanlar.alan_listesi()` en son kullanılanı başa
-   alıyor, ama bir temizlik işi yok. Kalıcı bir sunucuda disk dolar.
-   Silmeden önce karar gerekiyor: kaç gün, ve kullanıcıya nasıl haber
-   verilir (anahtarı olan biri aylar sonra dönebilir).
+8. ~~**Eski alanlar hiç silinmiyor.**~~ **KAPANDI** (11 Aralık 2026) —
+   bkz. kusur 14, `app/temizlik.py`.
+   **"Kullanıcıya nasıl haber verilir" sorusunun cevabı: verilemez** —
+   hesap yok, e-posta yok. Bu yüzden silme otomatik DEĞİL: betik
+   varsayılan olarak yalnızca rapor verir, silmek için `--uygula` gerekir.
+   Karar operatörde; araç ona neyin ne kadar yer kapladığını ve ne kadar
+   eski olduğunu söylüyor.
+
+   ARTAKALAN: temizliği düzenli çağıran bir zamanlayıcı yok (cron /
+   systemd timer operatörün işi). Bilinçli: kendiliğinden silen bir
+   varsayılan, bu araçta yedeği olmayan veriyi siler.
 
 ## 3. AÇIK ENGELLER
 

@@ -122,18 +122,50 @@ def _dedup(frame: pd.DataFrame, label: str) -> pd.DataFrame:
     return frame
 
 
+# Göreli skorun hesaplanabilmesi için bir bileşende gereken en az molekül
+# sayısı. 3 keyfi değil: 2 molekülde z-skorları zorunlu olarak tam +1/-1
+# olur (hangi iki sayı olursa olsun), yani bilgi taşımaz.
+GORELI_SKOR_EN_AZ_MOLEKUL = 3
+
+
 def build_consensus(df: pd.DataFrame, min_components: int = 2
-                    ) -> Tuple[pd.DataFrame, List[Dict[str, Any]]]:
+                    ) -> Tuple[pd.DataFrame, List[Dict[str, Any]],
+                               Dict[str, Any]]:
+    """Bilesen Z-skorlarinin agirlikli ortalamasi.
+
+    ESKI DAVRANIS (kusur): hicbir bilesen kullanilamazsa RuntimeError
+    atiyordu -- mesaji da "Onceki asamalarin ciktilarini kontrol et"
+    diyordu. Oysa en sik sebep onceki asamalarin bozuk olmasi DEGIL,
+    molekul sayisinin azligiydi: tek ligandla kosan biri asamanin
+    coktugunu ve kendi kurulumunun bozuk oldugunu saniyordu.
+
+    Iki sebebi artik AYIRIYOR:
+      * kolon hic yok  -> gercek kusur, eskisi gibi RuntimeError
+      * veri sekli      -> GORELI SKOR HESAPLANAMAZ; bu bir kusur DEGIL,
+                           dogru cevap. Asama cokmez, consensus_z NaN
+                           kalir ve siralama MUTLAK capaya (Vina kcal/mol)
+                           gore yapilir.
+
+    Neden 0.0 yazmak yanlisti: z-skoru 0.0 "ortalama" demektir. Tek
+    molekulde "ortalama" diye bir sey yoktur; dogru cevap "hesaplanamaz".
+    common.zscore 2'den az degerde 0.0 donduruyor (cokmemek icin) --
+    o deger buraya hic ulasmasin diye esik burada tutuluyor.
+    """
     used: List[Dict[str, Any]] = []
     zcols: List[Tuple[str, float]] = []
+    atlanan: List[Dict[str, str]] = []
     for col, direction, weight in config.CONSENSUS_COMPONENTS:
         if col not in df.columns:
             print(f"    [atlandi] '{col}' kolonu yok")
+            atlanan.append({"bilesen": col, "sebep": "kolon_yok"})
             continue
         vals = pd.to_numeric(df[col], errors="coerce")
         n_ok = int(vals.notna().sum())
-        if n_ok < 3 or vals.dropna().nunique() < 2:
+        if n_ok < GORELI_SKOR_EN_AZ_MOLEKUL or vals.dropna().nunique() < 2:
+            sebep = ("molekul_az" if n_ok < GORELI_SKOR_EN_AZ_MOLEKUL
+                     else "degisim_yok")
             print(f"    [atlandi] '{col}': yeterli/degisken veri yok (n={n_ok})")
+            atlanan.append({"bilesen": col, "sebep": sebep})
             continue
         z = C.zscore(vals.to_numpy(dtype=float)) * direction
         zname = f"z_{col}"
@@ -145,10 +177,51 @@ def build_consensus(df: pd.DataFrame, min_components: int = 2
                      "std": round(float(vals.std()), 4)})
         C.check(f"bilesen {col}",
                 f"yon={'+' if direction > 0 else '-'} agirlik={weight} n={n_ok}")
+    durum: Dict[str, Any] = {"hesaplanabilir": True, "sebep": "",
+                             "aciklama": "", "aciklama_tr": "",
+                             "atlanan": atlanan,
+                             "en_az_bilesen": int(min_components),
+                             "en_az_molekul": GORELI_SKOR_EN_AZ_MOLEKUL}
     if len(zcols) < min_components:
-        raise RuntimeError(
-            f"Konsensus icin en az {min_components} bilesen gerekli, {len(zcols)} bulundu. "
-            "Onceki asamalarin ciktilarini kontrol et.")
+        eksik_kolon = [a["bilesen"] for a in atlanan
+                       if a["sebep"] == "kolon_yok"]
+        if eksik_kolon:
+            # GERCEK KUSUR: onceki asamalarin ciktisi yok. Eskisi gibi cok.
+            raise RuntimeError(
+                f"Konsensus icin en az {min_components} bilesen gerekli, "
+                f"{len(zcols)} bulundu; su kolonlar hic yok: "
+                f"{', '.join(eksik_kolon)}. Onceki asamalarin ciktilarini "
+                "kontrol et.")
+        # VERI SEKLI: hesaplanamaz, ama kusur yok.
+        az = sum(1 for a in atlanan if a["sebep"] == "molekul_az")
+        if az >= len(atlanan):
+            sebep = "molekul_az"
+            aciklama = (
+                f"Siralanabilen molekul sayisi {len(df)}; goreli (Z) skor "
+                f"icin en az {GORELI_SKOR_EN_AZ_MOLEKUL} gerekli. Z-skoru "
+                "bir molekulun DIGER molekullere gore yerini soyler; "
+                "kiyaslanacak molekul yoksa tanimsizdir.")
+            aciklama_tr = (
+                f"Sıralanabilen molekül sayısı {len(df)}; göreli (Z) skor "
+                f"için en az {GORELI_SKOR_EN_AZ_MOLEKUL} gerekli. Z-skoru "
+                "bir molekülün DİĞER moleküllere göre yerini söyler; "
+                "kıyaslanacak molekül yoksa tanımsızdır.")
+        else:
+            sebep = "degisim_yok"
+            aciklama = (
+                "Molekuller bu bilesenlerde birbirinden ayrismiyor "
+                "(skorlarin hepsi ayni). Z-skoru farki olcer; fark yoksa "
+                "tanimsizdir.")
+            aciklama_tr = (
+                "Moleküller bu bileşenlerde birbirinden ayrışmıyor "
+                "(skorların hepsi aynı). Z-skoru farkı ölçer; fark yoksa "
+                "tanımsızdır.")
+        durum.update({"hesaplanabilir": False, "sebep": sebep,
+                      "aciklama": aciklama, "aciklama_tr": aciklama_tr})
+        df["consensus_z"] = np.nan
+        df["n_components_used"] = 0
+        df["components_used"] = ""
+        return df, used, durum
 
     zmat = df[[z for z, _ in zcols]].to_numpy(dtype=float)
     weights = np.asarray([w for _, w in zcols], dtype=float)
@@ -164,7 +237,7 @@ def build_consensus(df: pd.DataFrame, min_components: int = 2
     names = [z[2:] for z, _ in zcols]           # "z_" onekini at
     df["components_used"] = ["|".join(n for n, ok in zip(names, row) if ok)
                              for row in mask]
-    return df, used
+    return df, used, durum
 
 
 def plot_top(df: pd.DataFrame, n: int = 15) -> None:
@@ -174,6 +247,16 @@ def plot_top(df: pd.DataFrame, n: int = 15) -> None:
     import matplotlib.pyplot as plt
 
     top = df.head(n).iloc[::-1]
+    # Hic sonlu consensus_z yoksa cubuk grafigi NaN cizer ve etiketlere
+    # "nan" yazar. Yer tutucu, SEBEBI yaziyor.
+    if top.empty or not np.isfinite(
+            pd.to_numeric(top["consensus_z"], errors="coerce")).any():
+        C.save_placeholder_fig(
+            "06_consensus_top.png",
+            "Konsensus Z-skoru HESAPLANAMADI (goreli skor icin molekul "
+            "sayisi yetersiz ya da skorlar arasinda fark yok). Siralama "
+            "mutlak capaya (Vina kcal/mol) gore yapildi.")
+        return
     fig, ax = plt.subplots(figsize=(9, max(4, 0.45 * len(top) + 1.5)))
     colors = ["crimson" if lid == config.kontrol_adi() else "#1f4e79"
               for lid in top["ligand_id"]]
@@ -273,13 +356,18 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         f"- Konsensüs skoru: bileşen Z-skorlarının **ağırlıklı ortalaması** "
         f"(ağırlıklı toplam değil; eksik bileşenler ağırlık toplamından düşülür)",
         f"- Konsensüs bileşenleri: "
-        + ", ".join(f"{u['component']}({'+' if u['direction'] > 0 else '-'}, w={u['weight']})"
-                    for u in used),
+        + (", ".join(f"{u['component']}({'+' if u['direction'] > 0 else '-'}, "
+                     f"w={u['weight']})" for u in used)
+           or "**hiçbiri kullanılamadı**"),
         f"- Pozitif kontrol ({config.kontrol_adi()}) kalibrasyonu: "
         f"{extra.get('control_text', '-')}",
     ]
     if h.notlar:
         lines.append(f"- Hedefe özgü not: {h.notlar}")
+    # Göreli skor hesaplanamadıysa bunu tablodan ÖNCE söyle: kullanıcı boş
+    # bir kolona bakıp "hesap tutmamış" sanmasın.
+    if extra.get("consensus_durumu"):
+        lines.append(str(extra["consensus_durumu"]))
     lines += [
         "",
         "## İlk 10 öncü aday",
@@ -287,7 +375,10 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         "| # | CMNPD ID | Chemprop pAct | Vina (kcal/mol) | CNNscore | CNNaffinity "
         "| MW | TPSA | "
         + ("BBB olasılık" if config.BBB_GEREKLI else "BBB olasılık (yok)")
-        + " | kilit rezidü | Konsensüs Z |",
+        + " | kilit rezidü | "
+        + ("Konsensüs Z — HESAPLANAMAZ"
+           if extra.get("consensus_durumu") else "Konsensüs Z")
+        + " |",
         "|---|----------|---------------|-----------------|----------|-------------"
         "|----|------|--------------|--------------|-------------|",
     ]
@@ -375,9 +466,30 @@ def main() -> None:
     df["is_control"] = (df["ligand_id"] == kontrol_ad).astype(int)
 
     C.step("2) Z-score normalizasyonu ve konsensus")
-    df, used = build_consensus(df)
+    df, used, zdurum = build_consensus(df)
     zcols = [f"z_{u['component']}" for u in used]
-    df = df.sort_values("consensus_z", ascending=False).reset_index(drop=True)
+    if zdurum["hesaplanabilir"]:
+        df = df.sort_values("consensus_z",
+                            ascending=False).reset_index(drop=True)
+        siralama_olcutu = "consensus_z (goreli)"
+    else:
+        # Goreli skor yok; MUTLAK capaya gore sirala. Vina afinitesi
+        # kcal/mol: kucuk olan daha iyi. Vina da yoksa tabloyu oldugu gibi
+        # birak -- uydurma bir sira vermektense sirasiz birakmak dogru.
+        C.check("KONSENSUS Z-SKORU", "HESAPLANAMAZ", ok=False)
+        print(f"        {zdurum['aciklama']}")
+        print("        Bu bir cokme ya da kurulum hatasi DEGIL: az "
+              "molekulde dogru cevap budur.")
+        if "vina_affinity" in df.columns and df["vina_affinity"].notna().any():
+            df = df.sort_values("vina_affinity",
+                                ascending=True).reset_index(drop=True)
+            siralama_olcutu = "vina_affinity (mutlak, kcal/mol)"
+        else:
+            df = df.reset_index(drop=True)
+            siralama_olcutu = "siralanmadi (ne goreli ne mutlak olcut yok)"
+        C.check("siralama olcutu", siralama_olcutu)
+        C.warn("Rapordaki sira GORELI konsensuse gore DEGIL; "
+               f"{siralama_olcutu} olcutune gore. Konsensus kolonu bos.")
     df["consensus_rank"] = np.arange(1, len(df) + 1)
 
     full_path = config.RESULTS_DIR / "consensus_ranking.csv"
@@ -395,7 +507,31 @@ def main() -> None:
     # gerçekten öyle olup olmadığı DENETLENİYOR ve sonuç açıkça etiketleniyor.
     ctrl = df[df["is_control"] == 1]
     control_info: Dict[str, Any] = {"present": bool(not ctrl.empty)}
-    if not ctrl.empty:
+    if not ctrl.empty and not zdurum["hesaplanabilir"]:
+        # Konsensus yoksa "kontrolun konsensus sirasi" diye bir sey de yok.
+        # Ama MUTLAK kiyas her N'de gecerli: kontrolun kendi kcal/mol'u.
+        control_info["comparable"] = False
+        control_info["rank"] = int(ctrl["consensus_rank"].iloc[0])
+        control_info["of"] = int(len(df))
+        control_info["sebep"] = zdurum["sebep"]
+        C.check(f"{kontrol_ad} var mi", "evet")
+        if "vina_affinity" in ctrl.columns:
+            kv = pd.to_numeric(ctrl["vina_affinity"], errors="coerce").iloc[0]
+            if np.isfinite(kv):
+                control_info["vina_affinity"] = float(kv)
+                C.check(f"{kontrol_ad} Vina afinitesi",
+                        f"{kv:.2f} kcal/mol (MUTLAK kiyas noktasi)")
+                aday = pd.to_numeric(
+                    df[df["is_control"] == 0]["vina_affinity"],
+                    errors="coerce").dropna()
+                if len(aday):
+                    ustun = int((aday < kv).sum())
+                    control_info["n_better_vina"] = ustun
+                    C.check(f"{kontrol_ad}'den daha iyi baglanan aday",
+                            f"{ustun} / {len(aday)} (yalnizca kcal/mol)")
+        C.check("KONTROLUN KONSENSUS SIRASI", "YOK (konsensus hesaplanamadi)",
+                ok=False)
+    elif not ctrl.empty:
         crank = int(ctrl["consensus_rank"].iloc[0])
         ctrl_comp = str(ctrl["components_used"].iloc[0])
         cand_rows = df[df["is_control"] == 0]
@@ -484,6 +620,15 @@ def main() -> None:
              f"adaylar `{control_info['candidate_components']}` bileşenleriyle "
              f"skorlandı")),
     }
+    extra["consensus_durumu"] = (
+        "" if zdurum["hesaplanabilir"] else
+        f"\n> **Konsensüs (göreli) skor bu koşuda HESAPLANAMADI.** "
+        f"{zdurum.get('aciklama_tr') or zdurum['aciklama']}\n>\n> "
+        f"Tablodaki `consensus_z` kolonu bu "
+        f"yüzden boştur — **0.000 değil, yok**. Sıralama `{siralama_olcutu}` "
+        f"ölçütüne göre yapıldı. Mutlak değerlendirme (kcal/mol ve pozitif "
+        f"kontrolle kıyas) her molekül sayısında geçerlidir; bu koşuda da "
+        f"tek güvenilir okuma odur.\n")
     md = write_markdown(top, used, extra)
     C.check("ozet rapor", md.name)
 
@@ -497,6 +642,13 @@ def main() -> None:
         "n_leads": int(len(top)),
         "control": control_info,
         "control_rank": None if ctrl.empty else int(ctrl["consensus_rank"].iloc[0]),
+        "consensus_durumu": ("hesaplandi" if zdurum["hesaplanabilir"]
+                             else "HESAPLANAMAZ"),
+        "consensus_hesaplanamama_sebebi": zdurum["sebep"] or None,
+        "consensus_aciklama": (zdurum.get("aciklama_tr")
+                               or zdurum["aciklama"] or None),
+        "siralama_olcutu": siralama_olcutu,
+        "atlanan_bilesenler": zdurum["atlanan"],
         "top_ligands": top["ligand_id"].tolist(),
         "pipeline_provenance": {
             "01": C.read_summary("01_data_prep").get("cmnpd", {}).get("n_molecules"),
