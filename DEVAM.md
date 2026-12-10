@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`561 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`576 gecti, 0 kaldi · 11 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa

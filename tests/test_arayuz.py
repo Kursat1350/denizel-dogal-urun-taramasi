@@ -584,6 +584,105 @@ ok("asama 7 satirinda Colab seridi yaziyor",
 
 # ===========================================================================
 print("\n" + "=" * 70)
+# ========================================================================
+# ARAYUZ METINLERI OLCULEN SABITLERDEN TURETILIYOR MU
+# ========================================================================
+# OLCULEN KUSUR: kosu dugmesinin yanindaki sure "docking 2 cekirdekte
+# ~2-4 saat" diye ELLE yazilmisti; hicbir olcume bagli degildi ve
+# olctugumuz degerle (87.5 s/ligand) ortusmuyordu. Yukleme bolumu ise
+# girdi sinirindan HIC soz etmiyordu: kullanici 700 ligand yukleyip
+# hepsinin islenecegini saniyor, siniri ancak kosu basladiktan sonra
+# ogreniyordu.
+#
+# gradio'yu import ETMEDEN sinariz: fonksiyonlar AST ile cikarilir.
+print("\n--- Arayuz metinleri sabitlerden turetiliyor mu ---")
+import ast as _ast
+import types as _types
+
+_ARAYUZ = Path(sys.argv[1]) / "app" / "arayuz.py"
+_kaynak_a = _ARAYUZ.read_text(encoding="utf-8")
+_agac = _ast.parse(_kaynak_a)
+_istenen = {"_dk", "sure_metni", "sinir_metni"}
+_parca = [d for d in _agac.body
+          if isinstance(d, _ast.FunctionDef) and d.name in _istenen]
+ok("uc metin fonksiyonu da kaynakta var", len(_parca) == 3,
+   f"{len(_parca)}/3")
+
+
+def _metinler(**sabitler):
+    """Fonksiyonlari SAHTE bir config ile calistir."""
+    sahte = _types.SimpleNamespace(**sabitler)
+    ortam = {"config": sahte}
+    exec(compile(_ast.Module(body=_parca, type_ignores=[]), "<a>", "exec"),
+         ortam)
+    return ortam["sure_metni"](), ortam["sinir_metni"]()
+
+
+# 1) Metin GERCEKTEN sabitten turiyor mu: sabiti degistir, metin degissin
+_s1, _y1 = _metinler(YERLESTIRME_SANIYE_PER_LIGAND=87.5,
+                     MAX_LIGAND_PER_KOSUM=200, HEPSINI_YERLESTIR_SINIRI=50,
+                     TOP_N_MIN=20, TOP_N_MAX=200, TOP_FRACTION=0.10)
+_s2, _y2 = _metinler(YERLESTIRME_SANIYE_PER_LIGAND=10.0,
+                     MAX_LIGAND_PER_KOSUM=37, HEPSINI_YERLESTIR_SINIRI=50,
+                     TOP_N_MIN=20, TOP_N_MAX=200, TOP_FRACTION=0.10)
+ok("sure metni sabit degisince DEGISIYOR (elle yazili degil)",
+   _s1 != _s2 and "~88 s" in _s1 and "~10 s" in _s2)
+ok("sinir metni sabit degisince DEGISIYOR",
+   "200 ligand islenir" in _y1 and "37 ligand islenir" in _y2)
+
+# 2) ASIL GERILEME: aday tavani GIRDI SINIRIYLA sinirli olmali.
+#    TOP_N_MAX tek basina yaniltir: 200 ligand sinirinda
+#    clip(0.10*200, 20, 200) = 20 aday secilir, 200 degil.
+ok("tarama tavani girdi sinirina uyuyor (200 degil 20 aday)",
+   "20 aday" in _s1 and "200 aday" not in _s1, _s1[:0] or "")
+
+# Girdi sinirini buyutunce tavan da buyur
+_s3, _ = _metinler(YERLESTIRME_SANIYE_PER_LIGAND=87.5,
+                   MAX_LIGAND_PER_KOSUM=5000, HEPSINI_YERLESTIR_SINIRI=50,
+                   TOP_N_MIN=20, TOP_N_MAX=200, TOP_FRACTION=0.10)
+ok("girdi sinirini buyutunce tavan TOP_N_MAX'e dayaniyor",
+   "200 aday" in _s3)
+
+# 3) Kontrol kipi tavani girdi sinirini ASAMAZ
+_s4, _ = _metinler(YERLESTIRME_SANIYE_PER_LIGAND=87.5,
+                   MAX_LIGAND_PER_KOSUM=10, HEPSINI_YERLESTIR_SINIRI=50,
+                   TOP_N_MIN=20, TOP_N_MAX=200, TOP_FRACTION=0.10)
+ok("kontrol tavani girdi sinirini asmiyor (50 degil 10)",
+   "10 ligand" in _s4 and "50 ligand" not in _s4)
+
+# 4) Kuyruk davranisi ONCEDEN soyleniyor
+ok("yukleme metni kuyrugu ONCEDEN anlatiyor",
+   "SIRAYA" in _y1 and "reddedilmez" in _y1)
+ok("sinirin donanim kaynakli oldugu soyleniyor",
+   "bilimsel bir tercih degil" in _y1)
+
+# 5) Sabit yoksa metin cokmez
+_s5, _y5 = _metinler()
+ok("sabitler yoksa sure metni yine de bir sey yaziyor", bool(_s5.strip()))
+ok("sabit yoksa sinir metni bos donuyor", _y5 == "")
+
+# 6) Kaynakta elle yazili eski tahmin KALMADI
+ok("'2-4 saat' elle yazili tahmini kaynaktan kalkti",
+   "2-4 saat" not in _kaynak_a)
+ok("kosu dugmesi metni sure_metni() cagiriyor",
+   "sure_metni()" in _kaynak_a)
+ok("yukleme bolumu sinir_metni() cagiriyor",
+   "sinir_metni()" in _kaynak_a)
+
+# 7) GERCEK config ile de tutarli
+sys.path.insert(0, str(Path(sys.argv[1]) / "src"))
+import config as _cfg  # noqa: E402
+_sg, _yg = _metinler(
+    YERLESTIRME_SANIYE_PER_LIGAND=_cfg.YERLESTIRME_SANIYE_PER_LIGAND,
+    MAX_LIGAND_PER_KOSUM=_cfg.MAX_LIGAND_PER_KOSUM,
+    HEPSINI_YERLESTIR_SINIRI=_cfg.HEPSINI_YERLESTIR_SINIRI,
+    TOP_N_MIN=_cfg.TOP_N_MIN, TOP_N_MAX=_cfg.TOP_N_MAX,
+    TOP_FRACTION=_cfg.TOP_FRACTION)
+ok("gercek config ile sure metni uretiliyor",
+   "s</b> surer" in _sg and ("dk" in _sg or "saat" in _sg), _sg[:70])
+ok("gercek config ile sinir metni uretiliyor",
+   str(_cfg.MAX_LIGAND_PER_KOSUM) in _yg)
+
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 print("=" * 70)

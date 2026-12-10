@@ -175,6 +175,72 @@ def _sure(saniye: float | None) -> str:
     return f"{saniye/3600:.1f} saat"
 
 
+def _dk(n: int, saniye_per: float) -> str:
+    """n ligandin yerlestirme suresi, insan okunur."""
+    d = n * saniye_per / 60.0
+    return f"~{d/60:.1f} saat" if d >= 90 else f"~{d:.0f} dk"
+
+
+def sure_metni() -> str:
+    """Yerlestirme suresi tahminini OLCULEN sabitten uretir.
+
+    ESKIDEN burada elle yazilmis sabit bir saat araligi vardi; hicbir
+    olcume bagli degildi ve olctugumuz degerle (87.5 s/ligand, 4 paralel
+    is) ortusmuyordu. Metni sabitten turetmek, tahminin bir
+    daha gerceklikten kopmasini engeller: donanim degisip config
+    guncellenince bu yazi da kendiliginden duzelir.
+    """
+    sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", None)
+    if not sn:
+        return ("Tam kosu bu makinede <b>saatler</b> surer. Sayfayi "
+                "kapatabilirsin: kosu sunucuda devam eder.")
+    # Tavanlari GIRDI SINIRIYLA birlikte hesapla. TOP_N_MAX tek basina
+    # yaniltir: bir kosumda en cok MAX_LIGAND_PER_KOSUM ligand islendigi
+    # icin tarama kipinde secilebilecek aday sayisi
+    # clip(TOP_FRACTION * sinir, TOP_N_MIN, TOP_N_MAX) ile sinirlidir --
+    # olculen yapilandirmada 200 degil 20.
+    girdi = int(getattr(config, "MAX_LIGAND_PER_KOSUM", 0) or 0)
+    kontrol = int(getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0) or 0)
+    if girdi and kontrol:
+        kontrol = min(kontrol, girdi)
+    n_min = int(getattr(config, "TOP_N_MIN", 0) or 0)
+    n_max = int(getattr(config, "TOP_N_MAX", 0) or 0)
+    frak = float(getattr(config, "TOP_FRACTION", 0) or 0)
+    tarama = 0
+    if girdi and frak and n_max:
+        tarama = min(n_max, max(n_min, round(frak * girdi)))
+    parca = [f"Yerlestirme bu makinede ligand basina <b>~{sn:.0f} s</b> "
+             f"surer (olculen deger)."]
+    if kontrol:
+        parca.append(f"Kendi ligandlarini kontrol ederken (en cok "
+                     f"{kontrol} ligand) <b>hepsi</b> yerlestirilir: "
+                     f"{_dk(kontrol, sn)}.")
+    if tarama:
+        parca.append(f"Buyuk kutuphane tararken en iyi {tarama} aday "
+                     f"secilir: {_dk(tarama, sn)}.")
+    parca.append("Sayfayi kapatabilirsin: kosu sunucuda devam eder.")
+    return " ".join(parca)
+
+
+def sinir_metni() -> str:
+    """Girdi sinirini ve KUYRUK davranisini sabitten uretir.
+
+    ESKIDEN yukleme bolumu sinirdan HIC soz etmiyordu: kullanici 700
+    ligand yukleyip hepsinin islenecegini sanabiliyor, siniri ancak kosu
+    basladiktan sonra canli gunlukte ogreniyordu. Sinir calisiyordu ama
+    SESSIZ degil, ONCEDEN soylenmeliydi.
+    """
+    sinir = getattr(config, "MAX_LIGAND_PER_KOSUM", None)
+    if not sinir:
+        return ""
+    return (f"\n\n**Bir kosumda en cok {sinir} ligand islenir.** Daha "
+            f"buyuk bir dosya atarsan reddedilmez: ilk {sinir} ligand "
+            f"islenir, kalani SIRAYA alinir ve ilk kosu bitene kadar "
+            f"hic dokunulmaz. Kosu, siradaki parti icin calistirman "
+            f"gereken komutu yazar. Sinir donanim kaynakli, bilimsel bir "
+            f"tercih degil.")
+
+
 def durum_metni() -> str:
     d = YONETICI.durum()
     if not d["baslatildi_mi"]:
@@ -538,11 +604,9 @@ def arayuz_kur() -> "gr.Blocks":
                             f"▶  TUM TARAMAYI BASLAT  "
                             f"(asama {TUM_ASAMALAR[0]}→{SON_ASAMA})",
                             variant="primary", elem_id="buyuk_tus")
-                        gr.Markdown("<span class='gbm-alt'>Tam kosu bu "
-                                    "makinede <b>saatler</b> surer (docking 2 "
-                                    "cekirdekte ~2-4 saat). Sayfayi "
-                                    "kapatabilirsin: kosu sunucuda devam "
-                                    "eder.</span>", sanitize_html=False)
+                        gr.Markdown(
+                            f"<span class='gbm-alt'>{sure_metni()}</span>",
+                            sanitize_html=False)
                     with gr.Column(scale=2):
                         duman = gr.Button("🚬  Duman testi (10-20 dk)")
                         devam = gr.Button("⏩  Kaldigi yerden devam et")
@@ -555,7 +619,7 @@ def arayuz_kur() -> "gr.Blocks":
                         "AŞAMA 1 icin `input/` klasorunde bir bilesik "
                         "kutuphanesi olmasi gerekir. Kaynak: **cmnpd.org → "
                         "Downloads**. Kabul edilen bicimler: SDF, CSV, TSV, "
-                        "SMI (gz/zip olabilir).")
+                        "SMI (gz/zip olabilir)." + sinir_metni())
                     with gr.Row():
                         dosya = gr.File(label="Dosya sec",
                                         file_types=[".sdf", ".csv", ".tsv",
