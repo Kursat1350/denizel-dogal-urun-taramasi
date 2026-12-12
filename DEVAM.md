@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`1093 gecti, 0 kaldi · 17 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`1107 gecti, 0 kaldi · 17 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -932,6 +932,42 @@ sistemi geçici, her yeniden başlatmada çalışma alanları silinir, ayrıca
 RDKit+chemprop belleği temel dyno'ya sığmaz. MongoDB Atlas ($50) — proje
 bilinçli olarak veritabansız. Datadog/New Relic — tek sunucu için fazla.
 Doppler/1Password — arayüz şifresi zaten sır değil (ARAYUZ.md'de yazıyor).
+
+### 2.7 CI'NİN İLK KOŞUSU İKİ KUSUR BULDU (11 Aralık 2026)
+
+İş akışı push edildi ve **ilk koşuda kaldı.** İkisi de yalnızca Linux'ta
+görünen, Windows'ta aylarca saklı kalmış kusurlardı. Asıl koşum ortamı
+(WSL/Ubuntu) da Linux olduğu için bunlar CI'ya özgü tuhaflık değil.
+
+**15. `07_yayinla.py` notebook'u yazarken satır sonunu bozuyordu.**
+`read_text` + `write_text` kullanılıyordu: `read_text` evrensel satır sonu
+çevirisi yapar (CRLF → `\n`), `write_text` platformun varsayılanını yazar.
+Windows'ta gidip geliyordu, hiç belli olmuyordu; **Linux'ta depoda CRLF
+duran notebook'u bütünüyle LF'ye çeviriyordu** — 460 satırlık sahte diff,
+ve içindeki gerçek tek satırlık değişiklik okunamaz hale geliyordu. Bu
+tuzak §3.1c'de yazılıydı ama kodda kalmıştı; onu bulan şey yeni
+`tests/satir_sonu_denetimi.py` oldu. Düzeltme: dosyanın kendi satır sonu
+ham bayttan ölçülüp `newline=` ile açıkça veriliyor. İki platformda aynı
+sonucu veren 14 denetim eklendi.
+
+**16. `tests/durdurucu.py` fork ile sonsuz özyinelemeye giriyordu.**
+Test `common._embed_worker`'ı `durdurucu.takil` ile değiştiriyor; `takil`
+da gerçek işçiyi `C._embed_worker` üzerinden çağırıyordu. *spawn* ile alt
+süreç `common`'ı sıfırdan import ettiği için bu doğru çalışıyor. *fork*
+ile alt süreç ana sürecin belleğini miras alıyor, yani `_embed_worker`
+**zaten `takil`** → `takil` kendini çağırıyor. Dört molekülün hiçbiri
+gömülmüyor (`embedded=0`), SDF boş kalıyor.
+
+Windows'ta `os.fork` olmadığı için test hep spawn koşuyordu: **fork yolu
+hiç sınanmamıştı.** Kusur testin kendisinde, boru hattında değil —
+`embed_dataframe`'in fork yolu doğru çalışıyor; WSL'de doğrulandı
+(`embedded=3, timeout=1, timeout_ids=['TAKILAN']`). Düzeltme: gerçek işçi
+**import anında** yakalanıyor, yani fork ile miras alınan değer gerçek
+işçi. Geri gelmemesi için `takil()`'in gövdesi `ast` ile denetleniyor
+(düz metin araması kusur açıklamasının kendisine çarpıyordu).
+
+**Alınan ders:** iki kusur da "elle koşan süit geçiyor" denilerek aylarca
+taşınmıştı. CI'nın değeri bir rozet değil, **ikinci bir platform.**
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

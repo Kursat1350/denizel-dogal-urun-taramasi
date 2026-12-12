@@ -13,7 +13,7 @@ Hepsini tek komutla koşturmak için:
 python tests/hepsini_kostur.py          # proje kökünden
 ```
 
-Şu an: **17 süit, 1093 denetim** (son tam koşum: 17 geçti, 0 başarısız,
+Şu an: **17 süit, 1107 denetim** (son tam koşum: 17 geçti, 0 başarısız,
 0 atlandı; ~2,5 dakika).
 
 Her push'ta aynı süit CI'da da koşuyor — `.github/workflows/testler.yml`,

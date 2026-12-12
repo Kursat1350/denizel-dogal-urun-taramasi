@@ -290,7 +290,7 @@ bırakıldı).
 python tests/hepsini_kostur.py
 ```
 
-Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 17 süit, 1093 denetim
+Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 17 süit, 1107 denetim
 (~2,5 dakika). Sınanan şey kodun mantığı: özet JSON sözleşmesi, dosya adı
 çakışmaları, PDB atom adlarının tekilliği, arayüz butonlarının hangi aşamaları
 başlattığı, zip üye adları, zaman aşımı ve süreç ağacının öldürülmesi, çok

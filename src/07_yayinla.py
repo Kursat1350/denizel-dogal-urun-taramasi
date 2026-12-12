@@ -241,10 +241,22 @@ def colab_notebook_guncelle(depo: str,
             return None
         yol = yedek
     try:
-        belge = json.loads(yol.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        ham = yol.read_bytes()
+        belge = json.loads(ham.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         C.warn(f"notebook okunamadi ({yol.name}): {exc}")
         return None
+    # DOSYANIN KENDI SATIR SONUNU KORU.
+    #
+    # KUSUR (11 Aralik 2026, CI ilk kosusunda yakalandi): burada
+    # read_text + write_text kullaniliyordu. read_text evrensel satir
+    # sonu cevirisi yapar (CRLF -> \n), write_text da platformun
+    # varsayilanini yazar. Windows'ta bu gidip geliyordu ve hic belli
+    # olmuyordu; LINUX'ta ise depoda CRLF duran notebook'u butunuyle
+    # LF'ye ceviriyordu -- 460 satirlik sahte bir diff, ve icindeki
+    # gercek tek satirlik degisiklik okunamaz hale geliyordu.
+    # (Ayni tuzak DEVAM.md 3.1c'de yaziliydi; kodda kalmis.)
+    satir_sonu = "\r\n" if ham.count(b"\r\n") > ham.count(b"\n") // 2 else "\n"
 
     yeni_satir = f'{config.COLAB_NOTEBOOK_ANAHTAR}"{depo}"'
     degisti = False
@@ -267,7 +279,7 @@ def colab_notebook_guncelle(depo: str,
     if not degisti:
         return None
     yol.write_text(json.dumps(belge, ensure_ascii=False, indent=1) + "\n",
-                   encoding="utf-8")
+                   encoding="utf-8", newline=satir_sonu)
     return f"{yol.name} -> DEPO = \"{depo}\""
 
 

@@ -448,6 +448,59 @@ if gercek_nb.exists():
            f'"{bayrak}"' in (SRC / betik).read_text(encoding="utf-8"))
         ko(f"notebook {bayrak} bayragini kullaniyor", f"'{bayrak}'" in tum)
 
+# ------------------- 07: notebook guncellemesi SATIR SONUNU KORUYOR
+print("\n== 07_yayinla: notebook yazilirken satir sonu korunuyor ==")
+# KUSUR (11 Aralik 2026): colab_notebook_guncelle read_text + write_text
+# kullaniyordu. read_text CRLF'i \n'e cevirir, write_text da PLATFORMUN
+# varsayilanini yazar. Windows'ta gidip geliyordu, hic belli olmuyordu;
+# LINUX'ta (CI) depoda CRLF duran notebook'u butunuyle LF'ye ceviriyordu --
+# 460 satirlik sahte diff. CI'nin ilk kosusunda yakalandi.
+# Bu test HER IKI platformda ayni sonucu vermeli; onun icin var.
+_nb_dizin = KOK / "nb_satir_sonu"
+_nb_dizin.mkdir(parents=True, exist_ok=True)
+
+
+def _nb_yaz(yol, satir_sonu):
+    belge = {"cells": [{"cell_type": "code", "source": [
+        'DEPO = "eski/depo"  # degistirilecek\n', 'DAL = "main"\n']}],
+        "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    metin = json.dumps(belge, ensure_ascii=False, indent=1) + "\n"
+    yol.write_bytes(metin.replace("\n", satir_sonu).encode("utf-8"))
+
+
+def _satir_sonu_say(yol):
+    b = yol.read_bytes()
+    crlf = b.count(b"\r\n")
+    return crlf, b.count(b"\n") - crlf
+
+
+for _ad, _ss, _etiket in (("crlf.ipynb", "\r\n", "CRLF"),
+                          ("lf.ipynb", "\n", "LF")):
+    _y = _nb_dizin / _ad
+    _nb_yaz(_y, _ss)
+    _once = _satir_sonu_say(_y)
+    _sonuc = y7.colab_notebook_guncelle("yeni/depo", notebook=_y)
+    ko(f"{_etiket}: notebook gercekten guncellendi", _sonuc is not None, str(_sonuc))
+    _sonra = _satir_sonu_say(_y)
+    ko(f"{_etiket}: satir sonu DEGISMEDI", _sonra[0] > 0 if _ss == "\r\n"
+       else _sonra[0] == 0, f"once={_once} sonra={_sonra}")
+    ko(f"{_etiket}: dosya kendi icinde karisik DEGIL",
+       _sonra[0] == 0 or _sonra[1] == 0, f"once={_once} sonra={_sonra}")
+    _belge = json.loads(_y.read_text(encoding="utf-8"))
+    ko(f"{_etiket}: depo adi yazildi",
+       any('"yeni/depo"' in sat for sat in _belge["cells"][0]["source"]),
+       str(_belge["cells"][0]["source"]))
+    ko(f"{_etiket}: diger satira dokunulmadi",
+       any(sat.startswith('DAL = "main"') for sat in _belge["cells"][0]["source"]))
+    ko(f"{_etiket}: aciklama korundu",
+       any("degistirilecek" in sat for sat in _belge["cells"][0]["source"]))
+
+ko("kaynakta read_text ile notebook OKUNMUYOR",
+   "json.loads(yol.read_text(" not in
+   (SRC / "07_yayinla.py").read_text(encoding="utf-8"))
+ko("kaynakta newline= ACIKCA veriliyor",
+   "newline=satir_sonu" in (SRC / "07_yayinla.py").read_text(encoding="utf-8"))
+
 # ----------------------------------- 07: ozel alan adi (CNAME) + .nojekyll
 print("\n== 07_yayinla: GitHub Pages ozel alan adi ==")
 

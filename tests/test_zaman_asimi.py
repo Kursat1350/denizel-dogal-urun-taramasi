@@ -118,6 +118,33 @@ def main() -> int:
     bildir("zaman asimi sonrasi havuz yenilendi (sonraki ikisi gecti)",
            bilgi.get("embedded") == 3 and bilgi.get("embed_errors") == 0)
 
+    # fork yolu Windows'ta HIC kosmuyor (os.fork yok), o yuzden bu kusur
+    # aylarca gorunmedi: durdurucu.takil gercek isciyi `C._embed_worker`
+    # uzerinden cagiriyordu ve fork ile o deger ZATEN `takil`'di ->
+    # sonsuz ozyineleme, embedded=0. Kaynak guvencesi ki geri gelmesin.
+    _d_kaynak = (Path(__file__).resolve().parent / "durdurucu.py"
+                 ).read_text(encoding="utf-8")
+    bildir("durdurucu gercek isciyi IMPORT ANINDA yakaliyor",
+           "_GERCEK_ISCI = _C._embed_worker" in _d_kaynak)
+    # Dikkat: eski kalip dosyanin KUSUR ACIKLAMASINDA ornek olarak
+    # duruyor, o yuzden duz metin aramasi yanlis sonuc verir (docstring'e
+    # de carpar). Bu yuzden FONKSIYONUN GOVDESI ast ile okunuyor.
+    import ast as _ast
+    _govde = next(d for d in _ast.parse(_d_kaynak).body
+                  if isinstance(d, _ast.FunctionDef) and d.name == "takil")
+    _cagrilan = [n.func.id for n in _ast.walk(_govde)
+                 if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Name)]
+    bildir("takil() gercek isciyi _GERCEK_ISCI ile cagiriyor",
+           "_GERCEK_ISCI" in _cagrilan, str(_cagrilan))
+    bildir("takil() govdesinde import YOK (fork'ta ozyinelemeye yol acardi)",
+           not any(isinstance(n, (_ast.Import, _ast.ImportFrom))
+                   for n in _ast.walk(_govde)))
+    bildir("takil() govdesinde _embed_worker ERISIMI yok",
+           not any(isinstance(n, _ast.Attribute) and n.attr == "_embed_worker"
+                   for n in _ast.walk(_govde)))
+    bildir("fork tuzaginin gerekcesi dosyada yazili",
+           "fork" in _d_kaynak and "OZYINELEME" in _d_kaynak)
+
     try:
         from rdkit import Chem
 
