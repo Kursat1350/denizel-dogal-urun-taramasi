@@ -335,7 +335,7 @@ düzeltildi. **Ders: eser biçimini varsayma, dosyadan OKU.**
 koşumunu sınar. `tests/hepsini_kostur.py` içindeki `plan()`'a kaydedildi.
 
 **Tüm süit (10 Aralık 2026, bu değişikliklerden sonra):**
-`1004 gecti, 0 kaldi · 15 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
+`1093 gecti, 0 kaldi · 17 suite, 0 basarisiz, 0 atlandi · SONUC: GECTI`
 (önce 497'ydi; +20 yeni denetim.)
 
 İlk koşumda özet 497 diyordu çünkü testim `GECEN=20` yazıyordu, oysa
@@ -873,6 +873,66 @@ YOL BOYU BULUNAN İKİ KUSUR:
     ve kesinlik sınırını dürüstçe yazıyor: "hazır" değil **"önbellekte
     var ... büyük olasılıkla yeniden yapılmayacak"**.
 
+### 2.6 GELİŞTİRME ALTYAPISI (11 Aralık 2026) — Student Pack değerlendirmesi sonrası
+
+GitHub Student Developer Pack'in 82 teklifi okundu ve projenin gerçek
+darboğazlarıyla eşleştirildi. **Sonuç, önce olumsuz tarafı:**
+
+**Pack'te GPU veren tek bir teklif yok.** AŞAMA 5 (GNINA) hâlâ koşamıyor.
+Doğrulananlar (sayfalardan, 11 Aralık 2026):
+
+| Teklif | Doğrulanan | GPU |
+|---|---|---|
+| Camber Student | 40 CPU saati/ay, 50 GB, yalnızca 2 ve 4 çekirdekli düğüm | **0 GPU saati**; doküman: "Student does not support GPU nodes" |
+| Azure for Students | $100 / 12 ay, kart gerekmiyor, yılda bir yenilenebilir; 750 saat/ay ücretsiz 2-vCPU **burstable** (B-serisi) VM | Sayfalarda **hiç geçmiyor** — kota durumu doğrulanamadı |
+| Codespaces Pro | 180 çekirdek-saat/ay + 20 GB; makineler 2→32 çekirdek, 8→128 GB | Listede **GPU makine tipi yok** |
+
+Camber'ın kendi CLI ikililerini (Vina, GNINA) koşturup koşturmadığı
+**doğrulanamadı**: dokümanlar yalnızca "notebook workspace" ve "coding
+agent" diyor, konteyner ya da kurulu komut satırı aracından söz etmiyor.
+
+Ölçülen temele göre (`config.py`: 12 ligand / 17,5 dk / 4 paralel iş =
+ligand başına **0,097 çekirdek-saat**) Codespaces Pro'nun 180 çekirdek-saati
+kabaca **1850 ligand yerleştirmesi/ay** demek. Azure'un ücretsiz VM'i
+B-serisi olduğu için sürekli %100 CPU'da taban kredi oranına kısılır —
+docking tam olarak sürekli %100 CPU işi, yani 1500 çekirdek-saatin tamamı
+alınamaz. Taban yüzdesi **doğrulanmadı.**
+
+**Bu oturumda kurulan, Pack GEREKTİRMEYEN şey (en büyük kazanç):**
+
+`.github/workflows/testler.yml` — her push'ta 17 süit / 1093 denetim,
+Python 3.12 ve 3.13. Depo public olduğu için Actions ücretsiz. Süit bugüne
+kadar yalnızca **elle** koşuyordu; bu oturumda bulunan kusurların en az
+ikisi (dağıtım zip'inin `app/alanlar.py`'yi hiç içermemesi, satır
+sonlarının elle doğrulanması) CI olsa aynı gün yakalanacaktı.
+
+Ölçülen bağımlılık: süitin tamamı **numpy + pandas + rdkit + matplotlib +
+gradio** ile geçiyor (temiz venv, 11 Aralık 2026). `torch` ve `chemprop`
+gerekmiyor, yani CI ~2,5 dakika; torch kursa her koşu ~2 GB indirip 10
+dakika sürerdi.
+
+Ayrıca eklenenler:
+* `tests/satir_sonu_denetimi.py` (6 denetim) — CRLF/LF artık elle değil.
+* `--kapsam` + `.coveragerc` — ölçülen kapsam **%42** (6922 satır).
+  Eşik **yok**: kapsam bir ölçüm, geçme koşulu değil. Codecov yalnızca
+  `CODECOV_TOKEN` tanımlıysa koşuyor.
+* `app/hata_bildirimi.py` (53 denetim) — Sentry, **varsayılan kapalı**.
+  Gerekçe önbellek kararıyla aynı: sunucu araştırmacının kendi molekül
+  kütüphanesini taşıyor. Açıkken bile yerel değişkenler, PII, çalışma
+  alanı anahtarı ve ev dizini yolları gönderilmiyor; temizlik başarısız
+  olursa olay hiç gönderilmiyor. **Canlı bir Sentry hesabına karşı
+  denenmedi.**
+* `07_yayinla.py --alan-adi` (+30 denetim) — GitHub Pages özel alan adı
+  için `CNAME` ve `.nojekyll`. Geçersiz adres (şema/yol/port) **yazılmıyor**
+  ve sebebi görünüyor: bozuk bir CNAME sayfayı sessizce yayından düşürür.
+  Pack'teki Namecheap (.me) ve Name.com ücretsiz alan adları bu iş için.
+
+**Alınmaya değmeyenler, sebebiyle:** Heroku ($13/ay × 24 ay) — dosya
+sistemi geçici, her yeniden başlatmada çalışma alanları silinir, ayrıca
+RDKit+chemprop belleği temel dyno'ya sığmaz. MongoDB Atlas ($50) — proje
+bilinçli olarak veritabansız. Datadog/New Relic — tek sunucu için fazla.
+Doppler/1Password — arayüz şifresi zaten sır değil (ARAYUZ.md'de yazıyor).
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**
@@ -1079,8 +1139,15 @@ git ne yazılmışsa onu saklıyor. Ölçülen hali (10 Aralık 2026):
 
 | dosya | satır sonu |
 |---|---|
-| `src/config.py` | **CRLF** |
-| `src/07_yayinla.py`, `src/01_data_prep.py`, `DEVAM.md`, `tests/*` | **LF** |
+| `src/config.py`, `src/00_setup.py`, `DUZELTMELER.md`, `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | **CRLF** |
+| geri kalan 51 metin dosyası (`src/07_yayinla.py`, `DEVAM.md`, `tests/*` ...) | **LF** |
+
+**Bu tablo 11 Aralık 2026'da DÜZELTİLDİ.** Önceki hali yalnızca
+`src/config.py`'yi CRLF sayıyordu; `tests/satir_sonu_denetimi.py`'yi yazıp
+`git ls-files`'ın tamamını ölçtüğümde üç dosya daha çıktı. Yani buradaki
+"config.py dışında her şey LF" varsayımı **yanlıştı** ve her commit'te
+elle doğrulanırken fark edilmemişti. Artık denetim süitin içinde koşuyor
+(`CRLF_BEKLENEN` listesi) — bir dosyanın biçimi değişirse test kalır.
 
 Python'un `pathlib.Path.write_text()` çağrısı Windows'ta satır sonlarını
 sessizce CRLF'e çevirir. Bu yüzden LF olan bir dosyayı `write_text` ile

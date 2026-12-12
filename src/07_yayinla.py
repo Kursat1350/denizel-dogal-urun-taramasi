@@ -49,6 +49,7 @@ import argparse
 import html as _html
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -839,6 +840,32 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
                    for ad, deger in alanlar if deger not in (None, ""))
 
 
+# Alan adi bicimi. Nokta ile ayrilmis en az iki etiket; her etiket harf
+# veya sayiyla baslar/biter, arasinda tire olabilir. Sema ("https://"),
+# yol ("/a") ve port ("...:8080") KABUL EDILMIYOR -- GitHub Pages CNAME
+# dosyasinda yalnizca cipcilak alan adi duruyor, fazlasi sayfayi
+# yayindan dusuruyor.
+RE_ALAN_ADI = re.compile(
+    r"^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?"
+    r"(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
+
+
+def _alan_adi_dogrula(ham: str) -> tuple:
+    """(temiz_ad, hata_metni) dondurur; hata yoksa ikincisi bos."""
+    ad = ham.strip().strip(".").lower()
+    for onek in ("https://", "http://"):
+        if ad.startswith(onek):
+            return "", (f"sema ile verilmis ({ham!r}); CNAME dosyasinda "
+                        f"yalnizca alan adi olmali, ornek: ornek.com")
+    if "/" in ad:
+        return "", f"yol icermemeli ({ham!r}); ornek: ornek.com"
+    if ":" in ad:
+        return "", f"port icermemeli ({ham!r}); ornek: ornek.com"
+    if not RE_ALAN_ADI.match(ad):
+        return "", f"gecerli bir alan adi degil ({ham!r}); ornek: ornek.com"
+    return ad, ""
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Asama 7: statik yayin uret")
     ap.add_argument("--cikti", default=None,
@@ -858,6 +885,10 @@ def main() -> None:
     ap.add_argument("--colab-notebook", default=config.COLAB_NOTEBOOK,
                     help=f"depo icindeki notebook yolu (varsayilan: "
                          f"{config.COLAB_NOTEBOOK})")
+    ap.add_argument("--alan-adi", default=None, metavar="ORNEK.COM",
+                    help="GitHub Pages ozel alan adi. Verilirse cikti "
+                         "klasorune CNAME dosyasi yazilir. GBM_ALAN_ADI "
+                         "ortam degiskeniyle de verilebilir.")
     ap.add_argument("--colab-yok", action="store_true",
                     help="serit hic eklenmesin")
     C.hedef_bayragi_ekle(ap)
@@ -988,6 +1019,24 @@ def main() -> None:
     (cikti / "index.html").write_text(sayfa, encoding="utf-8")
     C.check("index.html", f"{len(sayfa)/1000:.1f} kB")
 
+    # .nojekyll: GitHub Pages varsayilan olarak Jekyll'den geciriyor ve
+    # alt cizgiyle baslayan dosyalari YAYINLAMIYOR. Su anki cikti iki
+    # dosya oldugu icin sorun cikarmiyor ama ileride bir varlik eklenirse
+    # sessizce kaybolurdu. Bos dosya, maliyeti yok.
+    (cikti / ".nojekyll").write_text("", encoding="utf-8")
+    C.check(".nojekyll", "yazildi (Jekyll islemesi kapali)")
+
+    alan_adi = (args.alan_adi or os.environ.get("GBM_ALAN_ADI") or "").strip()
+    if alan_adi:
+        temiz, hata = _alan_adi_dogrula(alan_adi)
+        if hata:
+            # GECERSIZ ALAN ADI SESSIZ KALMAMALI: bozuk bir CNAME dosyasi
+            # Pages'i yayindan dusurur ve sebebi hicbir yerde gorunmez.
+            C.check("CNAME", f"YAZILMADI -- {hata}", ok=False)
+        else:
+            (cikti / "CNAME").write_text(temiz + "\n", encoding="utf-8")
+            C.check("CNAME", f"{temiz} (GitHub Pages ozel alan adi)")
+
     C.write_summary(STAGE, {"output_dir": str(cikti), "n_compounds": veri["n"],
                             "gnina_used": kunye["gnina_kullanildi"],
                             "hedef": config.HEDEF.anahtar,
@@ -1004,6 +1053,13 @@ def main() -> None:
     print("    1) Bu klasorun icerigini bir depoya koy (ornek: docs/)")
     print("    2) Settings -> Pages -> Deploy from branch -> /docs")
     print("    3) Birkac dakika sonra yayinda; trafik siniri yok.")
+    if alan_adi and (cikti / "CNAME").exists():
+        print(f"    + CNAME yazildi ({alan_adi}). Pages'te 'Custom domain'")
+        print("      alanina AYNI adi gir ve 'Enforce HTTPS'i isaretle.")
+        print("      DNS tarafi: ayrintisi YAYINLA.md -> 'Ozel alan adi'.")
+    else:
+        print("    + Ozel alan adi icin: --alan-adi ornek.com "
+              "(ayrintisi YAYINLA.md)")
     if not colab_baglanti and not args.colab_yok:
         print("    4) 'Kendi molekulunu dene' seridi icin depo adini ver:")
         print("       python src/07_yayinla.py --colab-depo kullanici/depo")

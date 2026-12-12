@@ -32,6 +32,12 @@ except Exception:  # noqa: BLE001
 BURASI = Path(__file__).resolve().parent
 KOK = BURASI.parent
 HIZLI = "--hizli" in sys.argv
+# KAPSAM OLCUMU. Her suite AYRI BIR ALT SUREC olarak kosuyor (testler kendi
+# GBM_ROOT'unu kuruyor, birbirine karismamalari gerekiyor). coverage'in alt
+# surecleri kendiliginden izlemesi icin site-packages'a bir .pth koymak
+# gerekiyor; bunun yerine her komutun basina ACIKCA "coverage run" konuyor.
+# Sihir yok: hangi surecin olculdugu komutta gorunuyor.
+KAPSAM = "--kapsam" in sys.argv
 
 # Cok sureclilik (fork + import) yuzunden -I ile kosmayan testler
 IZOLE_OLMAZ = {"test_zaman_asimi.py", "test_entegre.py"}
@@ -65,6 +71,12 @@ def plan(gecici: Path):
          "eski alan / onbellek temizligi"),
         ("test_konsensus.py", [str(KOK)],
          "konsensus kucuk girdide (hesaplanamaz)"),
+        ("test_hata_bildirimi.py", [str(KOK)],
+         "hata bildirimi (varsayilan kapali, veri sizmiyor)"),
+        # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
+        # karisikligi elle dogrulanmak zorundaydi, her commit'te
+        # gozden kacabilirdi.
+        ("satir_sonu_denetimi.py", [str(KOK)], "satir sonlari (CRLF/LF)"),
         ("test_zaman_asimi.py", [str(KOK / "src"), str(gecici / "za")],
          "zaman asimi + surec agaci"),
     ]
@@ -122,6 +134,11 @@ def main() -> int:
             komut = [sys.executable]
             if dosya not in IZOLE_OLMAZ:
                 komut.append("-I")
+            if KAPSAM:
+                # --rcfile ACIKCA veriliyor: -I ortam degiskenlerini yok
+                # saydigi icin COVERAGE_* ile ugrasmak kirilgan olurdu.
+                komut += ["-m", "coverage", "run", "--parallel-mode",
+                          f"--rcfile={KOK / '.coveragerc'}"]
             komut += [str(yol), *argv]
 
             print(f"\n{'=' * 70}\n>>> {dosya}  ({aciklama})\n{'=' * 70}",
@@ -178,7 +195,40 @@ def main() -> int:
               " zaman asimi, tek basina ondan sonraki denetimleri de dusurur.")
     print("SONUC: " + ("GECTI" if basarisiz == 0 else "BASARISIZ"))
     print("=" * 70)
+    if KAPSAM:
+        _kapsam_ozeti()
     return 0 if basarisiz == 0 else 1
+
+
+def _kapsam_ozeti() -> None:
+    """Alt sureclerin kapsam verisini birlestir ve rapor uret.
+
+    HATA DURUMUNDA SUITI DUSURMUYOR: kapsam bir OLCUM, bir gecme kosulu
+    degil. coverage kurulu degilse ya da birlestirme basarisiz olursa
+    sebebi yazilir ve testlerin sonucu oldugu gibi kalir. Esik de yok:
+    uydurma bir esik ya hic tutmaz ya da anlamsiz bir yesil verir.
+    """
+    print()
+    print("=" * 70)
+    print("  KAPSAM")
+    print("=" * 70)
+    rc = f"--rcfile={KOK / '.coveragerc'}"
+    for ad, argv in (("combine", ["combine", "--quiet"]),
+                     ("xml", ["xml"]),
+                     ("report", ["report"])):
+        c = subprocess.run([sys.executable, "-m", "coverage", *argv, rc],
+                           cwd=str(KOK), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        cikti = ((c.stdout or "") + (c.stderr or "")).rstrip()
+        if c.returncode != 0:
+            print(f"  [ATLANDI] coverage {ad} basarisiz (rc={c.returncode}).")
+            for satir in cikti.splitlines():
+                print(f"    {satir}")
+            print("  Kapsam OLCULEMEDI; test sonucu bundan etkilenmiyor.")
+            return
+        if ad == "report" and cikti:
+            print(cikti)
+    print(f"\n  XML: {KOK / 'coverage.xml'}")
 
 
 if __name__ == "__main__":

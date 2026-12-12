@@ -57,6 +57,7 @@ import hedefler as HED  # noqa: E402
 import is_yoneticisi as IY  # noqa: E402
 import onbellek as OB
 import temizlik as TEM  # noqa: E402
+import hata_bildirimi as HB  # noqa: E402
 import sonuclar as SON  # noqa: E402
 
 try:
@@ -1253,6 +1254,11 @@ def main() -> None:
                   f"Silinmedi; bakmak icin: python app/temizlik.py")
     except Exception as exc:  # noqa: BLE001
         print(f"  (disk raporu alinamadi: {type(exc).__name__})")
+    # Hata bildirimi VARSAYILAN KAPALI. Durumunu her acilista basiyoruz:
+    # "kapali oldugunu bilmek, kapali oldugunu bilmemekten iyi". Acikken
+    # de ne gonderilMEDIGI yaziyor, cunku bu sunucu arastirmacinin kendi
+    # molekul kutuphanesini tasiyor.
+    print(f"  hata bildirimi : {HB.baslat()}")
     print(f"  es zamanli kosu : {IY.KUYRUK.sinir} "
           f"(fazlasi icin --es-zamanli ya da GBM_ES_ZAMANLI)")
     if config.YERLESTIRME_BUTCESI > 0:

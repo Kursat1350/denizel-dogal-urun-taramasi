@@ -13,7 +13,20 @@ Hepsini tek komutla koşturmak için:
 python tests/hepsini_kostur.py          # proje kökünden
 ```
 
-Şu an: **10 süit, 497 denetim** (son tam koşum: 10 geçti, 0 başarısız, 0 atlandı).
+Şu an: **17 süit, 1093 denetim** (son tam koşum: 17 geçti, 0 başarısız,
+0 atlandı; ~2,5 dakika).
+
+Her push'ta aynı süit CI'da da koşuyor — `.github/workflows/testler.yml`,
+Python 3.12 ve 3.13. Kapsam ölçümü için:
+
+```bash
+python tests/hepsini_kostur.py --kapsam
+```
+
+Kapsam bir **ölçüm**, geçme koşulu değil: eşik yok. Raporda
+`src/01_data_prep.py` ve `src/06_consensus_ranking.py` **%0** görünür; bu
+bir ölçüm artığı, "sınanmamış" demek değil — adları sayıyla başladığı için
+import edilemiyorlar, testler fonksiyonu `ast` ile söküp koşturuyor.
 
 Her test ayrı ayrı da koşar — hepsi kendi geçici klasörünü kurar, projeye
 hiçbir şey yazmaz:
@@ -30,13 +43,23 @@ hiçbir şey yazmaz:
 | `test_zaman_asimi.py` | alt süreç zaman aşımı ve süreç ağacının öldürülmesi | `python tests/test_zaman_asimi.py src <geçici_klasör>` |
 | `test_entegre.py` | aşamalar arası veri akışı (özet JSON sözleşmesi) | `python tests/test_entegre.py src <geçici_klasör>` |
 | `test_baslatici.py` | `ARAYUZ_BASLAT.py`'nin zip'i doğru yere açması | `python tests/test_baslatici.py ARAYUZ_BASLAT.py <zip>` |
+| `test_alanlar.py` | çok kullanıcılı çalışma alanları + kuyruk | `python tests/test_alanlar.py .` |
+| `test_onbellek.py` | paylaşılan hedefe bağlı önbellek, konformer önbelleği | `python tests/test_onbellek.py .` |
+| `test_temizlik.py` | eski alan / kullanılmayan önbellek temizliği | `python tests/test_temizlik.py .` |
+| `test_konsensus.py` | küçük girdide "konsensüs hesaplanamaz" yolu | `python tests/test_konsensus.py .` |
+| `test_hata_bildirimi.py` | Sentry varsayılan kapalı; açıkken veri sızmıyor | `python tests/test_hata_bildirimi.py .` |
+| `test_defter.py` | ligand defteri | `python tests/test_defter.py .` |
+| `satir_sonu_denetimi.py` | depoda CRLF/LF karışıklığı (süit dosyası değil, ama süitte koşuyor) | `python tests/satir_sonu_denetimi.py .` |
 
 ## Bilinmesi gerekenler
 
-* **Gereken paketler:** `test_asama45.py`, `test_asama7.py` ve
-  `test_docking_sinir.py` için `rdkit` ve `pandas`; `test_giris.py` için
-  `gradio`. Kurulu değilse test "paket yok" diyip durur — bu bir **başarısızlık
-  değil**, atlama bildirimidir, ama o kodu da sınamamış olur.
+* **Gereken paketler — ölçüldü (11 Aralık 2026):** süitin **tamamı**
+  temiz bir venv'de `numpy + pandas + rdkit + matplotlib + gradio` ile
+  geçiyor. `torch`, `chemprop`, `scikit-learn`, `plip`, `MDAnalysis`
+  **gerekmiyor**; onlar yalnızca gerçek bir koşuda (AŞAMA 2/3/5) gerekli ve
+  testler o kod yollarını sahte veriyle sınıyor. Bir paket kurulu değilse
+  test "paket yok" diyip durur — bu bir **başarısızlık değil**, atlama
+  bildirimidir, ama o kodu da sınamamış olur.
 * **`-I` bayrağı:** `test_zaman_asimi.py` ve `test_entegre.py` çoklu süreç
   kullandığı için `python -I` ile koşmaz; diğerlerini `-I` ile koşturabilirsin.
 * **Çıkış kodu:** her test 0 (geçti) ya da 1 (başarısız) döner, son satırda

@@ -1,5 +1,7 @@
 # Denizel Doğal Ürün Sanal Tarama Pipeline'ı
 
+[![testler](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml/badge.svg)](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml)
+
 > ### Hedef protein seçilebilir
 > Pipeline artık yalnızca EGFR'ye karşı koşmuyor. Gömülü katalogda 9
 > doğrulanmış hedef var, kendi hedefini de tanımlayabilirsin:
@@ -288,12 +290,44 @@ bırakıldı).
 python tests/hepsini_kostur.py
 ```
 
-Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 8 süit, 390 denetim.
-Sınanan şey kodun mantığı: özet JSON sözleşmesi, dosya adı çakışmaları, PDB
-atom adlarının tekilliği, arayüz butonlarının hangi aşamaları başlattığı, zip
-üye adları, zaman aşımı ve süreç ağacının öldürülmesi. Hepsi geçmesi
+Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 17 süit, 1093 denetim
+(~2,5 dakika). Sınanan şey kodun mantığı: özet JSON sözleşmesi, dosya adı
+çakışmaları, PDB atom adlarının tekilliği, arayüz butonlarının hangi aşamaları
+başlattığı, zip üye adları, zaman aşımı ve süreç ağacının öldürülmesi, çok
+kullanıcılı çalışma alanları, paylaşılan önbellek, satır sonları. Hepsi geçmesi
 **boru hattının bilimsel olarak doğru olduğunu göstermez** — yalnızca bilinen
 kusurların geri gelmediğini gösterir. Ayrıntı: `tests/README.md`.
+
+Gereken paketler ölçüldü: süitin tamamı **numpy + pandas + rdkit + matplotlib
++ gradio** ile geçiyor. `torch`, `chemprop`, `scikit-learn`, `plip` yalnızca
+gerçek bir koşuda gerekiyor.
+
+### Her push'ta otomatik (CI)
+
+`.github/workflows/testler.yml` her push'ta ve her pull request'te süitin
+tamamını Python 3.12 ve 3.13 üzerinde koşturuyor. Depo public olduğu için
+GitHub Actions ücretsiz. İş akışı ayrıca:
+
+* her modülü derliyor (`compileall`),
+* satır sonlarını denetliyor — `src/config.py` gibi dosyalar bilerek CRLF,
+  gerisi LF; bu bugüne kadar **elle** doğrulanıyordu (`tests/satir_sonu_denetimi.py`),
+* dağıtım zip'ini ağaçtan üretiyor, böylece "zip'ten kuran biri eksik dosyayla
+  karşılaşır mı" testi atlanmıyor — bu testin yakaladığı gerçek bir kusur vardı.
+
+Kapsam ölçümü ayrı bir işte:
+
+```bash
+python tests/hepsini_kostur.py --kapsam     # yerelde de çalışır
+```
+
+Ölçülen kapsam **%42** (6922 satır). Kapsam bir **ölçüm**, geçme koşulu
+değil: eşik koymuyoruz. Raporda `src/01_data_prep.py` ve
+`src/06_consensus_ranking.py` **%0** görünüyor — bu bir **ölçüm artığı**,
+"sınanmamış" demek değil: adları sayıyla başladığı için import edilemiyorlar,
+testler fonksiyonu `ast` ile söküp koşturuyor. `06_consensus_ranking.py`'nin
+`build_consensus`'u 60 denetimle sınanıyor. Codecov yalnızca
+`CODECOV_TOKEN` tanımlıysa koşuyor; tanımlı olmasa da `coverage.xml` her
+koşuda artifact olarak duruyor.
 
 ## 7. Atıf gerektiren araçlar
 

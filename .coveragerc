@@ -1,0 +1,41 @@
+# Kapsam olcumu ayarlari.
+#
+# parallel = true ZORUNLU: tests/hepsini_kostur.py her suite'i AYRI BIR
+# ALT SUREC olarak kosturuyor (testler kendi GBM_ROOT'unu kuruyor ve
+# birbirine karismamalari gerekiyor). Her surec kendi veri dosyasini
+# yazar, sonra "coverage combine" birlestirir. parallel kapali olsaydi
+# son kosan suite digerlerinin verisinin uzerine yazardi ve kapsam
+# tek bir suite kadar gorunurdu.
+[run]
+parallel = true
+source = src, app
+data_file = tests/_kapsam/.coverage
+omit =
+    */tests/*
+    */__pycache__/*
+    */.venv/*
+
+[report]
+# Olculen gercek: suit boru hattinin KARAR MANTIGINI siniyor, gercek
+# docking/egitim kosmuyor. Bu yuzden %100 beklenmiyor; esik yok, cunku
+# uydurma bir esik ya hic tutmaz ya da anlamsiz yesil verir.
+#
+# %0 "HIC TEST YOK" DEMEK DEGIL -- OLCUMUN KENDI SINIRI
+# -----------------------------------------------------
+# src/01_data_prep.py ve src/06_consensus_ranking.py raporda %0 cikiyor.
+# Bu dosyalarin adi SAYIYLA basladigi icin "import 06_consensus_ranking"
+# yazilamiyor; testler fonksiyonu ast ile sokup ayri bir ad altinda
+# kosturuyor, coverage da satirlari asil dosyaya yazamiyor.
+# src/06_consensus_ranking.py'nin build_consensus'u tests/test_konsensus.py
+# icinde 60 denetimle siniyor. Yani buradaki %0 bir OLCUM ARTIGI;
+# "sinanmamis" diye okunmamali. Raporu birine gosterirken bunu soyle.
+show_missing = true
+skip_covered = false
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+    raise NotImplementedError
+    if TYPE_CHECKING:
+
+[xml]
+output = coverage.xml

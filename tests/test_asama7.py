@@ -448,6 +448,70 @@ if gercek_nb.exists():
            f'"{bayrak}"' in (SRC / betik).read_text(encoding="utf-8"))
         ko(f"notebook {bayrak} bayragini kullaniyor", f"'{bayrak}'" in tum)
 
+# ----------------------------------- 07: ozel alan adi (CNAME) + .nojekyll
+print("\n== 07_yayinla: GitHub Pages ozel alan adi ==")
+
+# --- bicim dogrulama (ag gerektirmiyor)
+for _ad in ("ornek.com", "ORNEK.COM", "tarama.ornek.com", "a-b.dev",
+            "proje.me", "x.software", "ornek.com."):
+    _t, _h = y7._alan_adi_dogrula(_ad)
+    ko(f"gecerli alan adi kabul: {_ad}", bool(_t) and not _h, f"{_t!r} / {_h}")
+ko("buyuk harf kucultuluyor",
+   y7._alan_adi_dogrula("ORNEK.COM")[0] == "ornek.com")
+ko("sondaki nokta atiliyor",
+   y7._alan_adi_dogrula("ornek.com.")[0] == "ornek.com")
+
+# Bunlarin HEPSI gecerli gorunuyor ama CNAME dosyasina yazilirsa GitHub
+# Pages sayfayi yayindan dusurur ve sebebi hicbir yerde gorunmez.
+for _ad, _bekle in (("https://ornek.com", "sema"),
+                    ("http://x.com", "sema"),
+                    ("ornek.com/yol", "yol"),
+                    ("ornek.com:8080", "port"),
+                    ("ornek", "gecerli bir alan adi degil"),
+                    ("-x.com", "gecerli bir alan adi degil"),
+                    ("x..com", "gecerli bir alan adi degil"),
+                    ("", "gecerli bir alan adi degil")):
+    _t, _h = y7._alan_adi_dogrula(_ad)
+    ko(f"reddedildi ({_bekle}): {_ad!r}", not _t and _bekle in _h, f"{_t!r} / {_h}")
+ko("hata metni ornek veriyor",
+   "ornek.com" in y7._alan_adi_dogrula("ornek")[1])
+
+# --- gercek kosum: dosyalar diske dustu mu
+_ra = _yayinla("--alan-adi", "tarama.ornek.com")
+ko("--alan-adi ile 07_yayinla rc=0", _ra.returncode == 0,
+   (_ra.stdout[-500:] + _ra.stderr[-500:]))
+_cname = config.SITE_DIR / "CNAME"
+ko("CNAME yazildi", _cname.exists())
+if _cname.exists():
+    ko("CNAME SADECE alan adini iceriyor",
+       _cname.read_text(encoding="utf-8").strip() == "tarama.ornek.com",
+       repr(_cname.read_text(encoding="utf-8")))
+    ko("CNAME satir sonuyla bitiyor (Pages boylesini bekliyor)",
+       _cname.read_text(encoding="utf-8").endswith("\n"))
+ko(".nojekyll her kosuda yazildi", (config.SITE_DIR / ".nojekyll").exists())
+ko("CNAME ciktida bildirildi", "CNAME" in _ra.stdout, _ra.stdout[-400:])
+
+# --- ortam degiskeni de calisiyor
+_cname.unlink(missing_ok=True)
+_ro = _yayinla(ortam={"GBM_ALAN_ADI": "proje.me"})
+ko("GBM_ALAN_ADI ile de yaziliyor", _cname.exists() and
+   _cname.read_text(encoding="utf-8").strip() == "proje.me",
+   _ro.stdout[-300:])
+
+# --- GECERSIZ alan adi: CNAME YAZILMAMALI ve sebep GORUNMELI
+_cname.unlink(missing_ok=True)
+_rb = _yayinla("--alan-adi", "https://ornek.com")
+ko("gecersiz alan adinda bile rc=0 (yayin dusmuyor)", _rb.returncode == 0,
+   _rb.stderr[-300:])
+ko("gecersiz alan adinda CNAME YAZILMIYOR", not _cname.exists())
+ko("sebep ciktida GORUNUYOR",
+   "YAZILMADI" in _rb.stdout and "sema" in _rb.stdout, _rb.stdout[-400:])
+
+# --- alan adi verilmezse CNAME hic olusmamali
+_rn = _yayinla()
+ko("alan adi verilmezse CNAME olusmuyor", not _cname.exists())
+ko("ama .nojekyll yine var", (config.SITE_DIR / ".nojekyll").exists())
+
 # kontrol: consensus_ranking.csv yoksa anlasilir hata
 csv.unlink()
 r2 = subprocess.run([sys.executable, "-I", str(SRC / "07_yayinla.py")],

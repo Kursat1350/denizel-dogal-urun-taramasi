@@ -34,7 +34,7 @@ STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
 # yani Colab yolu ilk import'ta çökerdi. Testin src/ için yaptığı kapsama
 # denetimi app/ için yoktu; artık var.
 APP_FILES = ["arayuz.py", "is_yoneticisi.py", "sonuclar.py",
-             "alanlar.py", "temizlik.py"]
+             "alanlar.py", "temizlik.py", "hata_bildirimi.py"]
 # Belge yonlendirmesi ADA degil, KLASORE de bakmali. Yoksa zip'e eklenen
 # tests/README.md, koktaki README.md'nin UZERINE yaziliyordu — yonlendirme
 # yalnizca dosya adina bakiyordu ve iki dosyanin adi ayni.

@@ -325,6 +325,56 @@ tarihinden değil **son kullanım izinden** ölçülür (önbellekten okumak
 dosyalara dokunmaz; dosya tarihine bakan bir temizlik her koşuda
 kullanılan bir girdiyi de silerdi).
 
+### Hata bildirimi (Sentry) — varsayılan KAPALI
+
+Çok kullanıcılı sunucuda bir koşu çöktüğünde bugüne kadar olan şey şu:
+kullanıcı "çalışmadı" diyor, sebep yalnızca sunucunun log dosyasında
+duruyor, o log'a bakan kişi hatayı bilmiyorsa aramıyor.
+
+Sunucu her açılışta durumunu basıyor:
+
+```
+  hata bildirimi : KAPALI (GBM_SENTRY_DSN tanimli degil) -- cokme
+                   ayrintilari yalnizca sunucu log'unda kalir
+```
+
+**Neden varsayılan kapalı:** bu sunucunun taşıdığı veri araştırmacının
+kendi molekül kütüphanesi. Yayınlanmamış bir ligand listesi üçüncü bir
+servise kazara giderse geri alınamaz. (Konformer önbelleğinde de paylaşımı
+aynı sebeple kapalı tuttuk.)
+
+Açmak — **sunucuyu işleten kişinin kararı, kullanıcının değil:**
+
+```bash
+pip install sentry-sdk
+export GBM_SENTRY_DSN="https://...@...ingest.sentry.io/..."
+export GBM_SENTRY_ORTAM="uretim"      # isteğe bağlı, varsayılan "yerel"
+```
+
+Student Pack'teki Sentry teklifi bu iş için fazlasıyla yeterli.
+
+**Açıkken bile gönderilMEYENLER** — `app/hata_bildirimi.py` bunu kodda
+zorluyor, ayara bırakmıyor:
+
+| Ne | Neden |
+|---|---|
+| Yerel değişkenler | Sızıntının asıl yolu: çökme anındaki `smiles`, `df`, `kept` değişkenleri |
+| PII (kullanıcı adı, IP, çerez) | `send_default_pii=False` |
+| Çalışma alanı anahtarı | Anahtar o alana erişim demek; raporda durması alanı dışarı açardı |
+| Ev dizini yolları | `C:\Users\<ad>`, `/home/<ad>` maskeleniyor; yoksa her yığın izi adı taşırdı |
+| Performans/profil verisi | `traces_sample_rate=0`, `profiles_sample_rate=0` |
+
+Temizlik başarısız olursa olay **hiç gönderilmiyor** — "belki
+temizlenmiştir" diye göndermek bu modülün varlık sebebine aykırı.
+
+**Sınır, dürüstçe:** Sentry'ye giden şey *istisnalar* ve ERROR seviyesindeki
+log kayıtları. Bir aşamanın sıfırdan farklı bir çıkış koduyla bitmesi bir
+istisna değil, o yüzden Sentry'ye **gitmez** — o zaten koşu log'unda ve
+arayüzde görünüyor. Bu entegrasyon canlı bir Sentry hesabına karşı
+denenmedi; `GBM_SENTRY_DSN` olmadan kapalı olduğu, açıldığında ne
+göndermediği ve kurulu değilken çökmediği 53 denetimle sınanıyor
+(`tests/test_hata_bildirimi.py`).
+
 ### Küçük girdide "konsensüs hesaplanamaz"
 Konsensüs skoru **göreli** bir ölçüdür: bir molekülün diğer moleküllere
 göre yerini söyler. 1-2 molekülle ya da bütün skorların aynı olduğu bir

@@ -91,6 +91,53 @@ https://KULLANICI.github.io/DEPO/
 
 Paylaşacağın **ana link budur.**
 
+## 3b. Özel alan adı (isteğe bağlı, ama atıf için değerli)
+
+`KULLANICI.github.io/DEPO/` çalışır ama bir makalede vermek için kötü bir
+adres: GitHub kullanıcı adını değiştirirsen ya da depoyu taşırsan link ölür.
+Kendi alan adın böyle bir bağımlılık taşımaz.
+
+**Alan adı nereden:** GitHub Student Developer Pack iki ücretsiz alan adı
+veriyor — Namecheap (bir `.me`, 1 yıl, 1 yıllık ücretsiz SSL ile) ve
+Name.com (`.live`, `.software`, `.app`, `.dev` arasından biri). İkisi de
+alınabilir.
+
+**1) Siteyi alan adıyla üret:**
+
+```bash
+python src/07_yayinla.py --alan-adi tarama.ornek.com
+```
+
+Bu, çıktı klasörüne `CNAME` dosyasını yazar. GitHub Pages özel alan adını
+**yalnızca** bu dosyadan okur; dosya yoksa ayarı Pages arayüzünde yapsan
+bile her yeni yayında sıfırlanır.
+
+Alan adını ortam değişkeniyle de verebilirsin: `GBM_ALAN_ADI=tarama.ornek.com`.
+
+Adres `https://` ile, bir yol ya da port ile verilirse **dosya yazılmaz** ve
+sebebi çıktıda görünür. Bu bilerek böyle: bozuk bir `CNAME` dosyası sayfayı
+yayından düşürür ve hiçbir yerde hata vermez.
+
+**2) DNS kaydını ekle.** En kolayı bir **alt alan adı** kullanmak
+(`tarama.ornek.com` gibi) — tek bir kayıt yetiyor:
+
+| Tür | Ad | Değer |
+|---|---|---|
+| CNAME | `tarama` | `KULLANICI.github.io` |
+
+Çıplak alan adını (`ornek.com`, alt alan adı olmadan) kullanmak istiyorsan
+CNAME yetmez, GitHub'ın `A`/`AAAA` adreslerini girmen gerekir. O adresleri
+buraya yazmıyorum çünkü değişebilirler ve yanlış bir IP sayfayı sessizce
+düşürür — güncel listeyi GitHub'ın kendi belgesinden al:
+*"Managing a custom domain for your GitHub Pages site"*.
+
+**3) Pages ayarını yap:** Settings → Pages → **Custom domain** alanına aynı
+adı yaz, kaydet, sonra **Enforce HTTPS**'i işaretle. Sertifika birkaç
+dakikada çıkar; çıkmadan işaretlenemez, bu normal.
+
+**Kontrol:** `https://tarama.ornek.com` açılıyor ve adres çubuğunda kilit
+görünüyorsa tamam.
+
 ## 4. Yayınlamadan önce 60 saniyelik kontrol
 
 1. `docs/index.html`'i (ya da `<hedef>/site/index.html`) **çift tıkla,

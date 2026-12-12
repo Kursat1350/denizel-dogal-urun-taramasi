@@ -55,3 +55,8 @@ onbellek/
 # Ligand turevi (kullaniciya ait) onbellek: ALANIN KENDI dizini, paylasilan
 # degil. Bkz. src/onbellek.py _ligand_paylasimi().
 onbellek-ozel/
+
+# Kapsam olcumu artiklari
+.coveragerc.local
+coverage.xml
+tests/_kapsam/

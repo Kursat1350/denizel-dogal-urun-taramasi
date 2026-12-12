@@ -1,0 +1,147 @@
+# ---------------------------------------------------------------------------
+# Her push'ta 1004 denetimin tamami kosar.
+#
+# NEDEN BU DOSYA VAR
+# ------------------
+# Suit bugune kadar YALNIZCA ELLE kosuyordu. Bu oturumda bulunan kusurlarin
+# en az ikisi, CI olsa ayni gun yakalanacak seylerdi:
+#   * dagitim zip'i bozuktu (app/alanlar.py pakete hic girmemisti; zip'ten
+#     kuran biri arayuzu acamazdi),
+#   * src/config.py'nin satir sonlari (CRLF) elle dogrulanmak zorundaydi;
+#     her commit'te gozden kacabilirdi.
+# Depo public oldugu icin GitHub Actions ucretsiz: bu is akisi hic para
+# tutmuyor ve Student Pack gerektirmiyor.
+#
+# OLCULEN BAGIMLILIKLAR (tahmin degil)
+# ------------------------------------
+# Temiz bir venv'de olculdu (11 Aralik 2026): 1004 denetimin TAMAMI
+# yalnizca numpy + pandas + rdkit + matplotlib + gradio ile geciyor.
+# torch, chemprop, scikit-learn, plip, MDAnalysis GEREKMIYOR -- bu paketler
+# yalnizca gercek bir kosuda (AŞAMA 2/3/5) gerekiyor ve testler o kod
+# yollarini sahte verilerle siniyor. Bu yuzden CI ~2.5 dakikada bitiyor;
+# torch kurmaya kalksak her kosu ~2 GB indirip 10 dakika surerdi.
+# ---------------------------------------------------------------------------
+name: testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Ayni dala ust uste push gelirse eskisini iptal et: 15 suitin iki kez
+# kosmasinin kimseye faydasi yok.
+concurrency:
+  group: testler-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  suit:
+    name: Suit (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      # fail-fast KAPALI: bir surumde kirilan sey otekinde de kiriliyor mu,
+      # bunu gormek istiyoruz. Tek surumu iptal etmek bilgiyi gizler.
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Bagimliliklar
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pandas rdkit matplotlib "gradio>=4.44"
+
+      - name: Surumleri yaz
+        run: |
+          python - <<'PY'
+          import importlib.metadata as md
+          for p in ("numpy", "pandas", "rdkit", "matplotlib", "gradio"):
+              try:
+                  print(f"  {p:12s} {md.version(p)}")
+              except md.PackageNotFoundError:
+                  print(f"  {p:12s} YOK")
+          PY
+
+      - name: Her modul derleniyor mu
+        run: python -m compileall -q src app tests ARAYUZ_BASLAT.py
+
+      - name: Satir sonlari
+        run: python tests/satir_sonu_denetimi.py
+
+      # Dagitim zip'i depoda DURMUYOR (.gitignore: *.zip). Burada agactan
+      # uretiliyor ki test_baslatici.py atlanmasin: o test, zip'ten kuran
+      # birinin eksik dosyayla karsilasmayacagini sinayan TEK test.
+      - name: Dagitim zip'ini uret
+        run: git archive --format=zip -o GBM_Marine_Screening_FIXED.zip HEAD
+
+      - name: Tum suit
+        run: python tests/hepsini_kostur.py
+
+      - name: Basarisiz kosunun ciktilarini yukle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-ciktilari-py${{ matrix.python }}
+          path: tests/_son_kosu/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  kapsam:
+    name: Kapsam olcumu
+    runs-on: ubuntu-latest
+    # Token IS duzeyinde: bir adimin KENDI env blogu o adimin kendi `if`
+    # kosulunda gorunmuyor, is duzeyindeki gorunuyor. Yanlis yerde
+    # tanimlamak "token var" kosulunu hep yanlis yapardi.
+    env:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bagimliliklar
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pandas rdkit matplotlib "gradio>=4.44" coverage
+
+      - name: Dagitim zip'ini uret
+        run: git archive --format=zip -o GBM_Marine_Screening_FIXED.zip HEAD
+
+      # --kapsam her suite'i "coverage run --parallel-mode" altinda kosturur,
+      # sonunda birlestirip coverage.xml uretir. Kapsam bir OLCUM, bir gecme
+      # kosulu degil: esik koymuyoruz.
+      - name: Suit + kapsam
+        run: python tests/hepsini_kostur.py --kapsam
+
+      - name: coverage.xml'i sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kapsam-xml
+          path: coverage.xml
+          retention-days: 30
+          if-no-files-found: warn
+
+      # Codecov YALNIZCA token tanimliysa kosar. Token yoksa adim sessizce
+      # atlanir; yukaridaki artifact zaten her kosuda duruyor, yani
+      # Codecov olmadan da kapsam okunabiliyor.
+      - name: Codecov
+        if: ${{ env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
