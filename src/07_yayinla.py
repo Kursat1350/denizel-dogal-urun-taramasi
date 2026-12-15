@@ -80,9 +80,14 @@ KOLONLAR = [
     ("consensus_z", "Konsensüs Z", 3),
     ("chemprop_pred", "Tahmini pAktivite", 2),
     ("vina_affinity", "Vina (kcal/mol)", 2),
+    # Referans (pozitif kontrol) esiginden fark. NEGATIF = referanstan iyi
+    # bagliyor. Mutlak olcut: konsensus hesaplanamasa bile dolu olur.
+    ("ref_delta", "Referanstan fark", 2),
     ("gnina_CNNscore", "CNNscore", 3),
     ("gnina_CNNaffinity", "CNNaffinity", 2),
     ("bbb_prob", "BBB olasılık", 2),
+    # Yan hedef (off-target) isareti. Satir SILINMEZ: uyari bir hukum degil.
+    ("yan_hedef_liste", "Yan hedef uyarısı", None),
     ("key_residue_hits", "Anahtar kalıntı teması", 0),
     ("MW", "MA", 1),
     ("TPSA", "TPSA", 1),
@@ -344,6 +349,9 @@ def koken_bilgisi() -> Dict[str, Any]:
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
         "kontrol_adi": (s6.get("control_name") or s4.get("control_name")
                         or config.kontrol_adi()),
+        # Referans esigi: kontrolun NE OLDUGU ve adaylarin ona gore yeri.
+        "referans": s6.get("referans") or {},
+        "yan_hedef": s6.get("yan_hedef") or {},
         "kalinti_kaynagi": config.kilit_rezidu_kaynagi(),
         "ligand_kaynagi": "CMNPD (denizel doğal ürünler)",
         "egitim_verisi": chembl.get("n_molecules"),
@@ -426,6 +434,45 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             + (" Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random Forest yedek "
                "modelidir (Chemprop kurulamadı)."
                if "fallback" in str(k["model_motoru"]) else ""))
+    ref = k.get("referans") or {}
+    if ref.get("var"):
+        _kc = ref.get("chembl")
+        satirlar.append(
+            f"Referans eşiği: {ref.get('kontrol_adi')} "
+            f"({ref.get('kaynak_metni') or '-'}"
+            + (f", {_kc}" if _kc else "") + ") = "
+            f"{float(ref['ref_vina']):.2f} kcal/mol. Denizel adayların "
+            f"{int(ref.get('n_ustunde', 0))} / {int(ref.get('n_aday', 0))} "
+            "tanesi bu eşiğin ÜSTÜNDE bağlanıyor (daha negatif afinite). "
+            "Tablodaki “Referanstan fark” kolonu adayın eşikten farkıdır: "
+            "negatif = referanstan iyi. Eşiğin üstündeki satırlar ★ ile "
+            "işaretlidir.")
+        satirlar.append(
+            "SINIR — “Referanstan iyi BAĞLANIYOR”, “referanstan iyi İLAÇ” "
+            "demek değildir. Vina skoru seçicilik, kan-beyin bariyeri "
+            "geçişi, farmakokinetik ve toksisite ölçmez; tek bir yapıya ve "
+            "rijit reseptör varsayımına koşulludur.")
+    else:
+        satirlar.append(
+            "SINIR — Referans eşiği YOK: adayların klinikte kullanılan bir "
+            "molekülle kıyası bu koşuda yapılamadı"
+            + (f" ({ref.get('sebep')})" if ref.get("sebep") else "")
+            + ". Tablodaki skorlar yalnızca birbirleriyle kıyaslanabilir.")
+    yan = k.get("yan_hedef") or {}
+    if yan and not yan.get("atlandi") and (yan.get("bakilan") or []):
+        _bak = ", ".join(yan.get("bakilan") or [])
+        _atl = ", ".join((yan.get("atlanan") or {}).keys())
+        satirlar.append(
+            f"Yan hedef (off-target) taraması: {_bak}. Adayların "
+            f"{int(yan.get('n_isaretli', 0))} / {int(yan.get('n_aday', 0))} "
+            "tanesi bu hedeflerin KENDİ referans ilacından daha iyi "
+            "bağlanıyor ve tabloda ⚠ ile işaretlendi. Hiçbiri silinmedi."
+            + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
+        satirlar.append(
+            "SINIR — Yan hedef bağlanması bir UYARIDIR, bir hüküm değil: "
+            "seçicilik deneyle ölçülür. Vina skorları farklı reseptörler "
+            "arasında doğrudan kıyaslanamadığı için ölçüt mutlak kcal/mol "
+            "değil, her hedefin KENDİ referansına göre farktır.")
     if str(k.get("konsensus_durumu")).upper() == "HESAPLANAMAZ":
         satirlar.append(
             "SINIR — Konsensüs (göreli Z) skoru bu koşuda HESAPLANAMADI. "
@@ -547,6 +594,14 @@ SAYFA = """<!DOCTYPE html>
                        margin-left: -20px; }
   .araclar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
              margin: 14px 0; }
+  label.suz { display: inline-flex; align-items: center; gap: 6px;
+                font-size: 13px; color: #333; cursor: pointer;
+                white-space: nowrap; }
+  label.suz input { cursor: pointer; }
+  tr.refustu td:first-child::after { content: " \\2605"; color: #1a7f37;
+                                     font-size: 11px; }
+  tr.yanuyari { background: #fff8e1; }
+  tr.yanuyari td:first-child::before { content: "\\26A0 "; color: #b26a00; }
   input[type=search] { flex: 1 1 260px; padding: 9px 12px; font-size: 14px;
     border: 1px solid var(--kenar); border-radius: 6px; }
   .sayi { color: var(--soluk); font-size: 13px; }
@@ -603,6 +658,7 @@ SAYFA = """<!DOCTYPE html>
   <h2>Sıralama</h2>
   <div class="araclar">
     <input type="search" id="ara" placeholder="Ligand, ad, iskelet veya SMILES icinde ara...">
+    __SUZGECLER__
     <span class="sayi" id="sayi"></span>
   </div>
   <div class="kaydir">
@@ -640,8 +696,16 @@ function ciz(satirlar) {
   const parca = document.createDocumentFragment();
   satirlar.forEach(s => {
     const tr = document.createElement('tr');
+    const sinif = [];
     if (typeof s.consensus_rank === 'number' && s.consensus_rank <= 10)
-      tr.className = 'ilk10';
+      sinif.push('ilk10');
+    // Referanstan IYI baglananlar yildizla isaretleniyor. Isaret skorun
+    // kendisi degil, esige gore konumu: ref_delta < 0.
+    if (typeof s.ref_delta === 'number' && s.ref_delta < 0)
+      sinif.push('refustu');
+    // Yan hedef uyarisi: satir SILINMEZ, yalnizca isaretlenir.
+    if (s.yan_hedef_liste) sinif.push('yanuyari');
+    tr.className = sinif.join(' ');
     VERI.kolonlar.forEach(k => {
       const td = document.createElement('td');
       td.textContent = bicim(s[k.anahtar], k.ondalik);
@@ -659,6 +723,11 @@ function suzgecli() {
   let s = !q ? VERI.satirlar.slice() : VERI.satirlar.filter(r =>
     ['ligand_id', 'source_name', 'scaffold', 'smiles'].some(a =>
       r[a] && String(r[a]).toLowerCase().includes(q)));
+  const refKutu = document.getElementById('refsuz');
+  if (refKutu && refKutu.checked)
+    s = s.filter(r => typeof r.ref_delta === 'number' && r.ref_delta < 0);
+  const offKutu = document.getElementById('offsuz');
+  if (offKutu && offKutu.checked) s = s.filter(r => !r.yan_hedef_liste);
   if (siraAnahtar) {
     s.sort((a, b) => {
       const x = a[siraAnahtar], y = b[siraAnahtar];
@@ -672,6 +741,10 @@ function suzgecli() {
 }
 
 document.getElementById('ara').addEventListener('input', () => ciz(suzgecli()));
+['refsuz', 'offsuz'].forEach(id => {
+  const k = document.getElementById(id);
+  if (k) k.addEventListener('change', () => ciz(suzgecli()));
+});
 document.querySelectorAll('#tablo th').forEach(th => {
   th.addEventListener('click', () => {
     const a = th.dataset.anahtar;
@@ -685,6 +758,36 @@ ciz(suzgecli());
 </body>
 </html>
 """
+
+
+def suzgec_blogu(veri: Dict[str, Any]) -> str:
+    """Tabloya tek tıklık süzgeçler. YALNIZCA verisi olan süzgeç çizilir.
+
+    Çalışmayan bir onay kutusu, olmayan bir süzgeçten daha kötüdür:
+    kullanıcı tıklar, hiçbir şey olmaz ve sayfanın bozuk olduğunu sanır.
+    """
+    anahtarlar = {k["anahtar"] for k in veri.get("kolonlar", [])}
+    satirlar = veri.get("satirlar", [])
+    parcalar: List[str] = []
+    if "ref_delta" in anahtarlar and any(
+            isinstance(r.get("ref_delta"), (int, float)) for r in satirlar):
+        parcalar.append(
+            '<label class="suz" title="Referans (pozitif kontrol) ilaçtan '
+            'daha negatif Vina afinitesi gösteren adaylar">'
+            '<input type="checkbox" id="refsuz"> '
+            'Yalnızca referanstan iyi bağlananlar</label>')
+    # NOT: `yan_hedef_uyari` (sayi) tabloya KOLON olarak girmiyor, yalnizca
+    # `yan_hedef_liste` giriyor. Suzgec ve satir isareti bu yuzden listeye
+    # bakar. Ilk yazdigimda sayiya bakiyordu: onay kutusu hic cizilmedi,
+    # cizilse de hicbir sey suzmezdi.
+    if "yan_hedef_liste" in anahtarlar and any(
+            r.get("yan_hedef_liste") for r in satirlar):
+        parcalar.append(
+            '<label class="suz" title="Beyin içi yan hedeflerde (AChE, MAO-B '
+            'gibi) de yüksek bağlanma gösteren adaylar">'
+            '<input type="checkbox" id="offsuz"> '
+            'Yan hedef uyarısı olanları gizle</label>')
+    return "\n    ".join(parcalar)
 
 
 def defter_blogu() -> str:
@@ -1022,6 +1125,7 @@ def main() -> None:
              .replace("__KUNYE__", kunye_blogu(kunye))
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
+             .replace("__SUZGECLER__", suzgec_blogu(veri))
              .replace("__DEFTER__", defter_blogu())
              .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))

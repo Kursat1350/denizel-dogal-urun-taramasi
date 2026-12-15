@@ -3,8 +3,9 @@
 [![testler](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml/badge.svg)](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml)
 
 > ### Hedef protein seçilebilir
-> Pipeline artık yalnızca EGFR'ye karşı koşmuyor. Gömülü katalogda 9
-> doğrulanmış hedef var, kendi hedefini de tanımlayabilirsin:
+> Pipeline artık yalnızca EGFR'ye karşı koşmuyor. Gömülü katalogda 10
+> doğrulanmış hedef var (9'unda klinik referans
+> ilaç eşiği de var), kendi hedefini de tanımlayabilirsin:
 > ```bash
 > python src/hedefler.py                      # katalog
 > python src/run_all.py --hedef vegfr2        # baska bir reseptor
@@ -121,6 +122,7 @@ Boyutlar: Vina ~4 MB, **GNINA ~1.91 GB** (Drive'da + Colab diskinde birer kopya;
 | `src/07_yayinla.py` | Statik yayın: `site/index.html` + `veri.json` + "kendi molekülünü dene" Colab şeridi |
 | `YAYINLA.md` | Tek linkle yayınlama: GitHub Pages + Colab şeridi, 60 saniyelik kontrol listesi |
 | `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | Ziyaretçinin **kendi** Colab kotasıyla kendi molekülünü koşturduğu defter |
+| `src/capraz_hedef.py` | **Çapraz hedef:** polifarmakoloji kesişimi + yan hedef (off-target) işaretlemesi (bkz. `ARAYUZ.md`) |
 | `src/run_all.py` | Hepsini sırayla çalıştırır, süreleri raporlar |
 | `app/arayuz.py` · `is_yoneticisi.py` · `sonuclar.py` | Tarayıcı arayüzü (bkz. `ARAYUZ.md`) |
 | `tests/` | Regresyon testleri — boru hattını koşturmaz, kodun mantığını sınar (bkz. `tests/README.md`) |
@@ -290,11 +292,11 @@ bırakıldı).
 python tests/hepsini_kostur.py
 ```
 
-Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 17 süit, 1107 denetim
+Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 18 süit, 1200 denetim
 (~2,5 dakika). Sınanan şey kodun mantığı: özet JSON sözleşmesi, dosya adı
 çakışmaları, PDB atom adlarının tekilliği, arayüz butonlarının hangi aşamaları
 başlattığı, zip üye adları, zaman aşımı ve süreç ağacının öldürülmesi, çok
-kullanıcılı çalışma alanları, paylaşılan önbellek, satır sonları. Hepsi geçmesi
+kullanıcılı çalışma alanları, paylaşılan önbellek, satır sonları, referans ilaç eşiğinin yönü ve ön elemeye takılmaması, çapraz hedef kesişimi, yan hedef işaretlemesinde hiçbir satırın silinmemesi. Hepsi geçmesi
 **boru hattının bilimsel olarak doğru olduğunu göstermez** — yalnızca bilinen
 kusurların geri gelmediğini gösterir. Ayrıntı: `tests/README.md`.
 

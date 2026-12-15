@@ -349,6 +349,35 @@ def kontrol_adi() -> str:
     return f"{lig}_kokristal_kontrol" if lig else f"{HEDEF.ad}_kontrol"
 
 
+def kontrol_chembl() -> Optional[str]:
+    """Referans ilacın ChEMBL kimliği; ko-kristalden türetilen kontrolde None."""
+    return HEDEF.kontrol_chembl or None
+
+
+def kontrol_kaynagi() -> str:
+    """Kontrolün NE OLDUĞU: klinik referans ilaç mı, ko-kristal ligand mı?
+
+    Bu ayrım raporda durmak zorunda. İkisi de geçerli bir kıyas noktasıdır
+    ama aynı şey değildir: klinik bir ilaç "bu eşiğin üstü klinikte işe
+    yarayan bir molekülden iyi" demektir; ko-kristal ligand bir araç
+    bileşiği de olabilir ve o zaman eşik yalnızca "yapıdaki ligandan iyi"
+    anlamına gelir. İkisini tek kelimeyle "kontrol" diye anmak, okuyanı
+    birinciyi varsaymaya iter.
+    """
+    if HEDEF.kontrol_smiles:
+        return "klinik" if HEDEF.kontrol_chembl else "tanimli"
+    return "kokristal"
+
+
+def kontrol_kaynak_metni() -> str:
+    """kontrol_kaynagi()'nin insan okuyacak hali."""
+    return {
+        "klinik": "klinik referans ilaç",
+        "tanimli": "hedef tanımında verilen molekül",
+        "kokristal": "yapıdaki ko-kristal ligand",
+    }.get(kontrol_kaynagi(), kontrol_kaynagi())
+
+
 def egitim_seti_yolu() -> Path:
     """AŞAMA 1'in yazdığı / AŞAMA 3'ün okuduğu eğitim CSV'si."""
     return INTERIM_DIR / f"chembl_{HEDEF.anahtar}_pActivity.csv"
@@ -736,6 +765,36 @@ TOP_LEADS = 10
 # skorlanmadıysa anlamlı değildir. Aşama 6 bunu denetler ve uyumsuzluk varsa
 # kontrolün sırasını "kiyaslanamaz" olarak işaretler.
 CONTROL_REQUIRE_SAME_COMPONENTS = True
+
+# ---------------------------------------------------------------------------
+# YAN HEDEF (OFF-TARGET) İŞARETLEMESİ
+# ---------------------------------------------------------------------------
+# Beyin içi yan hedefler. CNS hedefli bir molekülün kolinerjik (AChE) ya da
+# monoaminerjik (MAO-B) sistemi de vurması bir yan etki sinyalidir.
+#
+# BU LİSTE SİLME SEBEBİ DEĞİL, İŞARET SEBEBİDİR. AŞAMA 6 bu hedeflerin
+# TAMAMLANMIŞ koşumu varsa adayları işaretler; koşum yoksa kolon hiç
+# oluşmaz (uydurma bir "temiz" raporu üretmek, bakmamaktan kötüdür).
+YAN_HEDEFLER = ("ache", "maob")
+
+# Yan hedef uyarısı eşiği, kcal/mol: aday, YAN HEDEFİN kendi referans
+# ilacından bu kadar iyi (ya da daha iyi) bağlanıyorsa işaretlenir.
+# 0.0 = "referansla aynı ya da daha iyi".
+YAN_HEDEF_ESIK = 0.0
+
+
+def yan_hedefler() -> List[str]:
+    """İşaretlenecek yan hedefler; ana hedefin KENDİSİ listeden çıkarılır.
+
+    Ana hedef aynı zamanda yan hedef listesindeyse (ör. AChE taraması),
+    molekülün kendi hedefine bağlanması "yan etki" olarak işaretlenirdi.
+    """
+    ortam = (os.environ.get("GBM_YAN_HEDEF") or "").strip()
+    if ortam:
+        liste = [h.strip() for h in ortam.split(",") if h.strip()]
+    else:
+        liste = list(YAN_HEDEFLER)
+    return [h for h in liste if h != HEDEF.anahtar]
 
 # ----------------------------------------------------------------------------
 # 8b. Aşama 7 — yayın + "kendi molekülünü dene" bağlantısı

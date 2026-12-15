@@ -719,3 +719,134 @@ def kutuphane_kaydet(gecici_yol: str) -> str:
     shutil.copy2(kaynak, hedef)
     return (f"`{hedef.name}` input/ icine yazildi "
             f"({hedef.stat().st_size/1e6:.1f} MB). AŞAMA 1 artik kosabilir.")
+
+
+# ===========================================================================
+# CAPRAZ HEDEF: polifarmakoloji kesisimi ve yan hedef (off-target) isareti
+# ===========================================================================
+# Hesabin tamami src/capraz_hedef.py'de. Burada YALNIZCA arayuz sarmalayicisi
+# var: hesap mantigini iki yerde tutmak, ikisinden birinin sessizce
+# eskimesi demekti.
+def _capraz():
+    import capraz_hedef as CH  # noqa: PLC0415
+    return CH
+
+
+def capraz_hedef_secenekleri() -> List[str]:
+    """Bu alanda SONUCU OLAN hedefler. Katalogda olup kosulmamis olan gelmez."""
+    try:
+        return [k["anahtar"] for k in _capraz().kosulan_hedefler()]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def capraz_durum_metni() -> str:
+    """Hangi hedeflerin hazir oldugunu ve neyin eksik oldugunu anlatir."""
+    try:
+        kayitlar = _capraz().kosulan_hedefler()
+    except Exception as exc:  # noqa: BLE001
+        return f"Kosum listesi okunamadi: `{type(exc).__name__}: {exc}`"
+    if not kayitlar:
+        return ("**Henuz tamamlanmis hedef yok.** Capraz analiz icin en az "
+                "**iki** hedefin 6. asamaya kadar kosmus olmasi gerekiyor. "
+                "`Calistir` sekmesinden bir hedef secip kostur, sonra "
+                "digerini.")
+    satirlar = ["| hedef | aday | referans esigi |", "|---|---:|---|"]
+    for k in kayitlar:
+        ref = ("—" if k["referans_vina"] is None
+               else f"{k['referans_adi']} = {k['referans_vina']:.2f} kcal/mol")
+        satirlar.append(f"| `{k['anahtar']}` — {k['ad']} | "
+                        f"{k['n'] if k['n'] is not None else '?'} | {ref} |")
+    uyari = ""
+    if len(kayitlar) < 2:
+        uyari = ("\n\n**Kesisim icin tek hedef yetmiyor.** En az iki "
+                 "tamamlanmis hedef gerekiyor.")
+    return ("Bu alanda tamamlanmis kosumlar:\n\n" + "\n".join(satirlar)
+            + uyari)
+
+
+def capraz_kesisim(hedefler: Optional[List[str]], top: int = 50,
+                   en_az: int = 2):
+    """(DataFrame|None, markdown) — birden fazla hedefte ust sirada olanlar."""
+    hedefler = [h for h in (hedefler or []) if h]
+    if len(hedefler) < 2:
+        return None, ("En az **iki** hedef sec. Kesisim, bir molekulun "
+                      "birden fazla hedefte ust sirada olup olmadigini "
+                      "sorar; tek hedefle bu sorunun karsiligi yok.")
+    try:
+        df, ozet = _capraz().kesisim(hedefler, top=top, en_az=en_az)
+    except FileNotFoundError as exc:
+        return None, f"**Eksik kosum.** {exc}"
+    except Exception as exc:  # noqa: BLE001
+        return None, f"**Hesaplanamadi:** `{type(exc).__name__}: {exc}`"
+
+    bas = [f"**{', '.join(hedefler)}** — her hedefin ilk **{top}** adayi "
+           f"kiyaslandi."]
+    for h, b in ozet["hedef_bilgi"].items():
+        bas.append(f"- `{h}`: {b['n_ust']} / {b['n_toplam']} aday "
+                   f"(olcut: **{b['olcut']}**)")
+    for u in ozet.get("uyari", []):
+        bas.append(f"- DIKKAT — {u}")
+    if df is None or df.empty:
+        bas.append(f"\n**En az {en_az} hedefte ortak aday YOK.** Bu bir "
+                   "kusur degil, bir sonuc: secilen hedeflerin ust "
+                   "dilimleri ayrisiyor. `Ust dilim` degerini buyuterek "
+                   "daha genis bakabilirsin.")
+        return None, "\n".join(bas)
+    n_hep = int(df["hepsinde_referans_ustu"].sum())
+    bas.append(f"\n**{len(df)} ortak aday.** Bunlardan **{n_hep}** tanesi "
+               "bulundugu HER hedefte o hedefin referans ilacindan daha iyi "
+               "bagliyor.")
+    bas.append("\n**SINIR** — Vina skorlari farkli reseptorler arasinda "
+               "dogrudan kiyaslanamaz (cep hacmi skoru sistematik kaydirir). "
+               "Bu tablo her hedefin KENDI referansina ya da KENDI "
+               "siralamasina gore kurulmustur; mutlak kcal/mol farki "
+               "hedefler arasi olcut olarak kullanilmamistir.")
+    return df, "\n".join(bas)
+
+
+def yan_hedef_raporu(yan_hedefler: Optional[List[str]] = None,
+                     esik: Optional[float] = None):
+    """(DataFrame|None, markdown) — aktif hedefin yan hedef isaretleri.
+
+    Isaretli adaylar SILINMEZ; burada yalnizca ayri bir listede gosterilir.
+    """
+    CH = _capraz()
+    hedef = config.HEDEF.anahtar
+    yanlar = [h for h in (yan_hedefler or config.yan_hedefler()) if h != hedef]
+    if not yanlar:
+        return None, "Taranacak yan hedef secilmedi."
+    try:
+        ana = CH.hedef_tablosu(hedef)
+    except (FileNotFoundError, ValueError) as exc:
+        return None, (f"**{hedef} kosumu yok.** Once bu hedefi kostur.\n\n"
+                      f"`{exc}`")
+    df, ozet = CH.yan_hedef_isaretle(ana, yanlar, esik
+                                     if esik is not None
+                                     else config.YAN_HEDEF_ESIK)
+    bas = [f"Ana hedef **{hedef}** — {ozet['n_aday']} aday."]
+    if ozet["bakilan"]:
+        bas.append(f"- Bakilan yan hedef: **{', '.join(ozet['bakilan'])}**")
+    else:
+        bas.append("- **Hicbir yan hedefe bakilamadi.**")
+    for h, sebep in (ozet.get("atlanan") or {}).items():
+        bas.append(f"- `{h}` atlandi — {sebep}")
+    bas.append(f"- Isaretlenen aday: **{ozet['n_isaretli']} / "
+               f"{ozet['n_aday']}**")
+    bas.append("\n**Hicbir satir silinmedi.** Yan hedef baglanmasi bir "
+               "UYARIDIR, bir hukum degil: ayni cebe baglanan iki protein "
+               "arasinda secicilik deneyle olculur. Olcut mutlak kcal/mol "
+               "degil, YAN HEDEFIN KENDI referans ilacina gore farktir.")
+    if not ozet["bakilan"]:
+        bas.append("\nYan hedefi de kostur (ornek: `Calistir` sekmesinde "
+                   "hedef olarak `ache` sec) — sonra bu sekme dolar.")
+        return None, "\n".join(bas)
+    isaretli = df[df["yan_hedef_uyari"] > 0]
+    if isaretli.empty:
+        bas.append("\n**Isaretli aday yok:** bakilan yan hedeflerde hicbir "
+                   "aday o hedefin referans ilacini gecmedi.")
+        return None, "\n".join(bas)
+    kolon = [k for k in ("ligand_id", "source_name", "consensus_rank",
+                         "vina_affinity", "ref_delta", "yan_hedef_liste")
+             if k in isaretli.columns]
+    return isaretli[kolon].reset_index(drop=True), "\n".join(bas)

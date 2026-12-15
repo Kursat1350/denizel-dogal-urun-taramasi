@@ -798,6 +798,29 @@ def sonuc_yenile(tablo_adi):
 
 
 @alanli
+def capraz_yenile():
+    """Alan degisince capraz sekmesinin secenekleri de degisir."""
+    secenek = SON.capraz_hedef_secenekleri()
+    # Ilk ikisi hazir secili gelsin: kullanici "ne secmeliyim" diye
+    # durmasin. Tek hedef varsa secim yapilmaz, metin zaten aciklar.
+    deger = secenek[:2] if len(secenek) >= 2 else []
+    return (gr.update(choices=secenek, value=deger),
+            SON.capraz_durum_metni())
+
+
+@alanli
+def capraz_hesapla(hedefler, top, en_az):
+    df, bilgi = SON.capraz_kesisim(hedefler, int(top), int(en_az))
+    return bilgi, (df if df is not None else [["(ortak aday yok)"]])
+
+
+@alanli
+def yan_hedef_goster(esik):
+    df, bilgi = SON.yan_hedef_raporu(esik=float(esik))
+    return bilgi, (df if df is not None else [["(isaretli aday yok)"]])
+
+
+@alanli
 def poz_yenile():
     adlar = SON.poz_adlari()
     secim = adlar[0] if adlar else None
@@ -1108,6 +1131,71 @@ def arayuz_kur() -> "gr.Blocks":
                 poz_yenile_tus.click(poz_yenile, alan_durum,
                                      [poz_sec, izleyici])
 
+            # -------------------------------------------------- CAPRAZ HEDEF
+            with gr.Tab("Capraz hedef"):
+                gr.Markdown(
+                    "Tamamlanmis **farkli hedef kosumlarini** bir arada "
+                    "okur. Iki soru, ayni mekanizma:\n\n"
+                    "1. **Polifarmakoloji kesisimi** — birden fazla hedefte "
+                    "ust siraya giren ortak denizel adaylar. GBM'de tek "
+                    "hedefi inhibe etmek cogu zaman yetmiyor; bypass "
+                    "yolaklari devreye giriyor.\n"
+                    "2. **Yan hedef (off-target) isareti** — beyin ici yan "
+                    "hedeflerde (AChE, MAO-B) de siki baglanan adaylar. "
+                    "**Hicbiri silinmez**, yalnizca isaretlenir.\n\n"
+                    "> **SINIR:** Vina skorlari farkli reseptorler arasinda "
+                    "dogrudan kiyaslanamaz — cebin hacmi skoru sistematik "
+                    "kaydirir. Bu sekmedeki her kiyas, her hedefin **kendi "
+                    "referans ilacina** ya da **kendi siralamasina** gore "
+                    "kurulmustur.")
+                capraz_tus = gr.Button("🔄 Kosumlari yenile", variant="primary")
+                capraz_durum = gr.Markdown(SON.capraz_durum_metni())
+
+                with gr.Accordion("1) Polifarmakoloji kesisimi", open=True):
+                    _sec = SON.capraz_hedef_secenekleri()
+                    with gr.Row():
+                        capraz_sec = gr.CheckboxGroup(
+                            choices=_sec,
+                            value=_sec[:2] if len(_sec) >= 2 else [],
+                            label="Kiyaslanacak hedefler (en az 2)", scale=3)
+                        capraz_top = gr.Slider(5, 500, value=50, step=5,
+                                               label="Ust dilim (her hedefte "
+                                                     "ilk N aday)", scale=2)
+                        capraz_enaz = gr.Slider(2, 6, value=2, step=1,
+                                                label="Kac hedefte birden",
+                                                scale=1)
+                    kesisim_tus = gr.Button("Kesisimi hesapla",
+                                            variant="primary")
+                    kesisim_bilgi = gr.Markdown("")
+                    kesisim_df = gr.Dataframe(label="Ortak adaylar", wrap=True)
+
+                with gr.Accordion("2) Yan hedef (off-target) isareti",
+                                  open=True):
+                    gr.Markdown(
+                        "Aktif hedefin adaylari, **yan hedefin kendi "
+                        "referans ilaciyla** kiyaslanir. Esik 0.0 = "
+                        "\"referansla ayni ya da daha iyi\". Gevsetmek "
+                        "icin esigi buyut.")
+                    with gr.Row():
+                        yan_esik = gr.Slider(-2.0, 3.0,
+                                             value=config.YAN_HEDEF_ESIK,
+                                             step=0.1,
+                                             label="Uyari esigi (kcal/mol)",
+                                             scale=3)
+                        yan_tus = gr.Button("Yan hedefleri tara",
+                                            variant="primary", scale=1)
+                    yan_bilgi = gr.Markdown("")
+                    yan_df = gr.Dataframe(label="Isaretli adaylar", wrap=True)
+
+                capraz_tus.click(capraz_yenile, alan_durum,
+                                 [capraz_sec, capraz_durum])
+                kesisim_tus.click(capraz_hesapla,
+                                  [alan_durum, capraz_sec, capraz_top,
+                                   capraz_enaz],
+                                  [kesisim_bilgi, kesisim_df])
+                yan_tus.click(yan_hedef_goster, [alan_durum, yan_esik],
+                              [yan_bilgi, yan_df])
+
             # ----------------------------------------------------- GRAFIKLER
             with gr.Tab("Grafikler"):
                 grafik_tus = gr.Button("🔄 Yenile", variant="primary")
@@ -1139,6 +1227,13 @@ def arayuz_kur() -> "gr.Blocks":
         acilis.then(poz_yenile, alan_durum, [poz_sec, izleyici])
         acilis.then(galeri_yenile, alan_durum, galeri)
         acilis.then(canli_yenile, alan_durum, canli_cikti)
+        # Capraz sekmesi de bu zincire GIRMEK ZORUNDA. Bilesenlerin ilk
+        # degeri modul import'unda, yani HENUZ HICBIR KULLANICI YOKKEN
+        # uretiliyor ve sunucunun kendi kokunu gosteriyor. Zincire
+        # girmezse kullanici, kendi alaninda hic kosmamis hedefleri
+        # "tamamlanmis" diye gorurdu -- app/alanlar.py'nin onlemek icin
+        # yazildigi sizinti.
+        acilis.then(capraz_yenile, alan_durum, [capraz_sec, capraz_durum])
 
         alan_cikti = [alan_durum, alan_kutu, alan_mesaj, alan_kart,
                       hedef_kart, hedef_sec_bilesen]
@@ -1152,6 +1247,8 @@ def arayuz_kur() -> "gr.Blocks":
             _olay.then(poz_yenile, alan_durum, [poz_sec, izleyici])
             _olay.then(galeri_yenile, alan_durum, galeri)
             _olay.then(canli_yenile, alan_durum, canli_cikti)
+            _olay.then(capraz_yenile, alan_durum,
+                       [capraz_sec, capraz_durum])
 
     return demo
 

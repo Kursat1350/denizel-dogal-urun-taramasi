@@ -969,6 +969,76 @@ işçi. Geri gelmemesi için `takil()`'in gövdesi `ast` ile denetleniyor
 **Alınan ders:** iki kusur da "elle koşan süit geçiyor" denilerek aylarca
 taşınmıştı. CI'nın değeri bir rozet değil, **ikinci bir platform.**
 
+### 2.8 ÜÇ YENİ ÖZELLİK (15 Aralık 2026) — referans eşiği, çapraz hedef, off-target
+
+**1) Referans ilaç (pozitif kontrol) kıyaslaması.**
+Altyapının büyük kısmı ZATEN VARDI ve bunu ölçerek öğrendim: aşama 2 kontrolü
+`is_control=1` ile ekliyor, aşama 3 onu **aday havuzunun DIŞINDA** ayrı bir
+parça olarak ekliyor (`parcalar.append`), aşama 4 seçimden **sonra**
+birleştiriyor (`pd.concat([sel, ctrl])`). Yani referans ilaç %10'luk kesmeye
+zaten takılmıyordu. **Eksik olan**, bunu KORUYAN bir denetimdi: birinin
+kontrolü `sel`'in içine alması yeterdi ve rapor sessizce "referans yok" derdi.
+`tests/test_capraz_hedef.py` artık bunu yapısal olarak sınıyor.
+
+Gerçekten eksik olanlar eklendi:
+* `hedefler.py` → `kontrol_chembl` alanı. SMILES'in NEREDEN geldiği raporda
+  yazsın diye var: **kaynağı gösterilemeyen bir eşik, eşik değildir.**
+  SMILES'siz ChEMBL kimliği `dogrula()` tarafından reddediliyor.
+* 9 hedefe klinik referans ilaç (hepsi ChEMBL REST'ten çekildi, hepsi
+  `max_phase=4`, hepsi RDKit'te InChIKey ile doğrulandı). CDK2'ye **bilerek**
+  konmadı: onaylı CDK inhibitörleri CDK4/6'yı hedefliyor, CDK2'yi değil.
+* **c-MET** kataloğa girdi (PDB **2WGJ** = krizotinibin c-MET kinaz alanına
+  bağlı yapısı, 2.0 Å; ligand `VGH`). Referansı krizotinib.
+* Aşama 6 → `referans_esigi_uygula()`: `ref_vina`, `ref_delta`, `ref_ustunde`.
+  **Yön kritik:** Vina'da daha negatif = daha iyi, `ref_delta = aday − referans`
+  olduğu için **negatif olan iyidir.** Bir kez ters yazılsa bütün rapor
+  tersine döner ve hiçbir şey çökmediği için kimse fark etmez — bu yüzden
+  yön ayrıca sınanıyor. Kontrol satırının kendisi "eşiğin üstünde"
+  sayılmıyor (kendisiyle kıyaslanan molekül her zaman berabere).
+* Aşama 7 → sitede `Referanstan fark` kolonu, ★ işareti ve
+  **"Yalnızca referanstan iyi bağlananlar"** onay kutusu.
+
+**2) Çoklu hedef (polifarmakoloji) kesişimi** ve **3) off-target işaretlemesi**
+tek modülde: `src/capraz_hedef.py`. İkisi de aynı işlem — farklı hedeflerin
+sonuç tablolarını ligand kimliğinden birleştirmek. **Fark niyettedir, hesapta
+değil**; iki ayrı kod yolu tutmak, ikisinden birinin sessizce bozulması
+demekti. Arayüzde yeni **Çapraz hedef** sekmesi, aşama 6'da otomatik
+işaretleme, sitede ⚠ ve **"Yan hedef uyarısı olanları gizle"** süzgeci.
+
+**EN ÖNEMLİ BİLİMSEL KARAR — hedefler arası kıyas ölçütü.**
+Vina afiniteleri **farklı reseptörler arasında doğrudan kıyaslanamaz**: skor
+cebin hacmine ve atom sayısına göre sistematik kayar. "CMNPD123 AChE'de -9.1,
+EGFR'de -8.4, demek ki AChE'yi daha çok seviyor" cümlesi **yanlıştır**. Modül
+bu yüzden önce `ref_delta` (her hedefin KENDİ referans ilacına göre fark),
+o yoksa `consensus_rank` kullanıyor ve **hangisini kullandığını her koşuda
+yazıyor**. Mutlak kcal/mol farkı hedefler arası ölçüt olarak hiçbir yerde
+kullanılmıyor.
+
+Yan hedefte referans ilacı yoksa **uyarı üretilmiyor** ve sebebi özete
+yazılıyor. Uydurma bir eşikle "temiz" raporu vermek, hiç bakmamaktan kötüdür:
+araştırmacı bakıldığını sanır.
+
+**HİÇBİR SATIR SİLİNMİYOR.** İsteğin kendi cümlesi buydu ve doğru olan da bu:
+bir adayı yan hedef uyarısı yüzünden ham veriden atmak, araştırmacının
+göremediği bir karar vermek olurdu.
+
+#### Bu oturumda kendi yazdığımda bulunan kusurlar
+
+| # | Kusur | Nasıl bulundu |
+|---|---|---|
+| 17 | Aşama 6 `consensus_ranking.csv`'yi referans ve yan hedef kolonları **eklenmeden ÖNCE** yazıyordu. Aşama doğru çalışıyor, konsolda doğru sayılar basıyordu; CSV eksikti. | uçtan uca koşumdan sonra CSV'yi okudum |
+| 18 | Site süzgeci `yan_hedef_uyari` (sayı) anahtarına bakıyordu, ama tabloya giren kolon `yan_hedef_liste`. Onay kutusu hiç çizilmedi; çizilse de hiçbir şey süzmezdi. | üretilen HTML'de kutuyu sayınca |
+| 19 | Yöntem satırlarına `<b>` ve `&#8220;` yazmıştım; `yontem_metni()`'nin her satırı `_kacir()`'dan geçiyor, sayfada `&lt;b&gt;` göründü. | üretilen HTML'i okuyunca |
+| 20 | `src/capraz_hedef.py` `ARAYUZ_BASLAT.py`'nin `STAGE_FILES` listesine girmemişti → Colab yolunda ilk import'ta çökerdi. | `tests/test_baslatici.py` yakaladı (tam bu kusur için yazılmıştı) |
+| 21 | **Çapraz sekmesi `demo.load` zincirinde değildi**: bileşenlerin ilk değeri modül import'unda, yani hiçbir kullanıcı yokken üretiliyor ve SUNUCUNUN kökünü gösteriyordu. Kullanıcı kendi alanında hiç koşmamış hedefleri "tamamlanmış" görüyordu. | arayüzü açıp gerçekten baktım |
+
+21 numaralı kusur, `app/alanlar.py`'nin önlemek için yazıldığı sızıntının ta
+kendisiydi ve **yalnızca arayüzü açıp bakarak** görüldü — testler geçiyordu.
+Ders: yeni bir sekme eklerken `demo.load` ve alan değişimi zincirlerine
+girmek zorunludur; `tests/test_arayuz.py` artık bunu da sınıyor.
+
+**Süit:** 17 → **18 süit, 1200 denetim**, hepsi geçiyor.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**

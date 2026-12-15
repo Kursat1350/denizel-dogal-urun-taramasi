@@ -29,7 +29,12 @@ STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                # AŞAMA 3 bunu import eder; AŞAMA 7 ligand defterini ondan okur
                "ligand_defteri.py",
                # AŞAMA 1/2/3/4 bunu import eder (paylaşılan önbellek)
-               "onbellek.py"]
+               "onbellek.py",
+               # AŞAMA 6 ve app/sonuclar.py bunu import eder (çapraz hedef
+               # analizi). tests/test_baslatici.py bu modülü listede
+               # bulamayınca DÜŞTÜ: listeye girmeyen yeni bir src modülü
+               # Colab'a hiç kopyalanmıyor ve ilk import'ta çöküyor.
+               "capraz_hedef.py"]
 # alanlar.py EKSİKTİ ve bu sessiz bir çökmeydi: arayuz.py onu import ediyor,
 # yani Colab yolu ilk import'ta çökerdi. Testin src/ için yaptığı kapsama
 # denetimi app/ için yoktu; artık var.

@@ -19,23 +19,52 @@ Arayüzde hedef, **Çalıştır** sekmesinin en üstündeki seçiciden değişir
 
 ## 1. Gömülü katalog
 
-Dokuz hedef. Bu satırlardaki her alan **9 Aralık 2026'da** ChEMBL REST API
+On hedef. Bu satırlardaki her alan **9 Aralık 2026'da** (c-MET ve referans ilaçlar **15 Aralık 2026'da**) ChEMBL REST API
 (`/target/<id>.json`) ve RCSB (`files.rcsb.org/download/<PDB>.pdb`)
 üzerinden tek tek doğrulandı — hafızadan yazılmadı.
 
-| anahtar | protein | ChEMBL | PDB | ko-kristal ligand | kapı | not |
-|---|---|---|---|---|---|---|
-| `egfr` **(varsayılan)** | EGFR kinaz alanı | CHEMBL203 | 1M17 | `AQ4` (Erlotinib) | BBB | literatür cep rezidüleri + GBM deney notu |
-| `vegfr2` | VEGFR2 (KDR) | CHEMBL279 | 4ASD | `BAX` (sorafenib) | ilaç-benzerliği | tip-II, DFG-out konformasyon |
-| `braf` | BRAF | CHEMBL5145 | 3OG7 | `032` (vemurafenib) | ilaç-benzerliği | V600E mutant yapı |
-| `abl1` | ABL1 | CHEMBL1862 | 2HYY | `STI` (imatinib) | ilaç-benzerliği | yapıda 4 ligand kopyası var |
-| `ache` | Asetilkolinesteraz | CHEMBL220 | 4EY7 | `E20` (donepezil) | BBB | NAG/FUC glikanları hetero olarak gelir |
-| `maob` | MAO-B | CHEMBL2039 | 2V5Z | `SAG` (safinamid) | BBB | **FAD kofaktörü** reseptörde kalır |
-| `cdk2` | CDK2 | CHEMBL301 | 1H1S | `4SP` | ilaç-benzerliği | fosfo-Thr160 (`TPO`) polimerin parçası |
-| `parp1` | PARP1 | CHEMBL3105 | 7KK4 | `09L` | ilaç-benzerliği | |
-| `ca2` | Karbonik anhidraz II | CHEMBL205 | 3K34 | `SUA` | ilaç-benzerliği | **Zn²⁺** reseptörde kalır; Vina metal koordinasyonunu iyi skorlamaz |
+| anahtar | protein | ChEMBL | PDB | ko-kristal ligand | referans ilaç | kapı | not |
+|---|---|---|---|---|---|---|---|
+| `egfr` **(varsayılan)** | EGFR kinaz alanı | CHEMBL203 | 1M17 | `AQ4` (Erlotinib) | **Erlotinib** (CHEMBL553) | BBB | literatür cep rezidüleri + GBM deney notu |
+| `vegfr2` | VEGFR2 (KDR) | CHEMBL279 | 4ASD | `BAX` (sorafenib) | **Axitinib** (CHEMBL1289926) | ilaç-benzerliği | tip-II, DFG-out konformasyon |
+| `braf` | BRAF | CHEMBL5145 | 3OG7 | `032` (vemurafenib) | **Vemurafenib** (CHEMBL1229517) | ilaç-benzerliği | V600E mutant yapı |
+| `abl1` | ABL1 | CHEMBL1862 | 2HYY | `STI` (imatinib) | **Imatinib** (CHEMBL941) | ilaç-benzerliği | yapıda 4 ligand kopyası var |
+| `ache` | Asetilkolinesteraz | CHEMBL220 | 4EY7 | `E20` (donepezil) | **Donepezil** (CHEMBL502) | BBB | NAG/FUC glikanları hetero olarak gelir |
+| `maob` | MAO-B | CHEMBL2039 | 2V5Z | `SAG` (safinamid) | **Safinamide** (CHEMBL396778) | BBB | **FAD kofaktörü** reseptörde kalır |
+| `cdk2` | CDK2 | CHEMBL301 | 1H1S | `4SP` | — (bilerek yok, aşağıya bak) | ilaç-benzerliği | fosfo-Thr160 (`TPO`) polimerin parçası |
+| `parp1` | PARP1 | CHEMBL3105 | 7KK4 | `09L` | **Olaparib** (CHEMBL521686) | ilaç-benzerliği | |
+| `met` | c-MET (HGF reseptörü) | CHEMBL3717 | 2WGJ | `VGH` (krizotinib) | **Crizotinib** (CHEMBL601719) | BBB | MET-amplifiye GBM; krizotinibin kendi BBB geçişi SINIRLI |
+| `ca2` | Karbonik anhidraz II | CHEMBL205 | 3K34 | `SUA` | **Acetazolamide** (CHEMBL20) | ilaç-benzerliği | **Zn²⁺** reseptörde kalır; Vina metal koordinasyonunu iyi skorlamaz |
 
 `python src/hedefler.py --ayrintili` tam ad, hastalık ve notları da yazar.
+
+### Referans ilaç (pozitif kontrol) nedir, ne değildir
+
+Referans ilaç **klinikte onaylanmış** (`max_phase = 4`) bir moleküldür ve
+adayların kıyaslandığı **eşiği** verir. Tanımlıysa, **%10'luk ön eleme
+kesmesine takılmadan** aynı skorlama ve docking sürecinden geçer: aşama 3 onu
+aday havuzunun *dışında* ayrı bir satır olarak ekler, aşama 4 seçimden
+*sonra* birleştirir. Bütün SMILES'ler ChEMBL REST API'sinden çekildi ve
+RDKit'te InChIKey ile doğrulandı; her birinin ChEMBL kimliği
+`kontrol_chembl` alanında durur — **kaynağı gösterilemeyen bir eşik, eşik
+değildir.**
+
+* **CDK2'nin referansı bilerek yok.** Onaylı CDK inhibitörleri (palbosiklib,
+  ribosiklib, abemasiklib) CDK4/6'yı hedefliyor, CDK2'yi değil. Yanlış bir
+  eşik koymaktansa eşiksiz bırakmak doğrudur; rapor bunu açıkça yazar.
+* **CA II'nin referansı aynı zayıflığı paylaşır.** Asetazolamid bir
+  sülfonamid, yani adaylarla aynı Zn²⁺ koordinasyonu sorununa tabi. Eşik
+  yine de bilgilendirici ama "iyi bağlanıyor" yorumu burada daha temkinli
+  olmalı.
+* **c-MET referansı krizotinib.** 2WGJ zaten krizotinibin c-MET kinaz alanına
+  bağlı yapısı (2.0 Å), yani ko-kristal ligand ile referans ilaç aynı
+  molekül. Krizotinibin kendi BBB geçişi **sınırlıdır**; `met` hedefi CNS
+  kapısıyla koşuyor ama bu, referansın kendisinin beyne iyi geçtiği anlamına
+  **gelmez**.
+
+> **Sınır.** "Referanstan iyi **bağlanıyor**" ile "referanstan iyi **ilaç**"
+> aynı şey değildir. Vina skoru seçicilik, kan-beyin bariyeri geçişi,
+> farmakokinetik ve toksisite ölçmez.
 
 ---
 

@@ -13,7 +13,7 @@ Hepsini tek komutla koşturmak için:
 python tests/hepsini_kostur.py          # proje kökünden
 ```
 
-Şu an: **17 süit, 1107 denetim** (son tam koşum: 17 geçti, 0 başarısız,
+Şu an: **18 süit, 1200 denetim** (son tam koşum: 18 geçti, 0 başarısız,
 0 atlandı; ~2,5 dakika).
 
 Her push'ta aynı süit CI'da da koşuyor — `.github/workflows/testler.yml`,
@@ -48,6 +48,7 @@ hiçbir şey yazmaz:
 | `test_temizlik.py` | eski alan / kullanılmayan önbellek temizliği | `python tests/test_temizlik.py .` |
 | `test_konsensus.py` | küçük girdide "konsensüs hesaplanamaz" yolu | `python tests/test_konsensus.py .` |
 | `test_hata_bildirimi.py` | Sentry varsayılan kapalı; açıkken veri sızmıyor | `python tests/test_hata_bildirimi.py .` |
+| `test_capraz_hedef.py` | referans ilaç eşiğinin **yönü** ve ön elemeye takılmaması, çapraz hedef kesişimi, yan hedefte hiçbir satırın silinmemesi | `python tests/test_capraz_hedef.py .` |
 | `test_defter.py` | ligand defteri | `python tests/test_defter.py .` |
 | `satir_sonu_denetimi.py` | depoda CRLF/LF karışıklığı (süit dosyası değil, ama süitte koşuyor) | `python tests/satir_sonu_denetimi.py .` |
 

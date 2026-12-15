@@ -58,7 +58,74 @@ REPORT_COLS = [
     "n_hbond", "n_hydrophobic", "key_residue_hits", "key_residue_fraction",
     "consensus_z", "n_components_used", "components_used", "model_backend",
     "pass_mode",
+    # Referans (pozitif kontrol) eşiği: mutlak, her N'de geçerli.
+    "ref_vina", "ref_delta", "ref_ustunde",
+    # Yan hedef (off-target) işareti. Satır SİLİNMEZ, yalnızca işaretlenir.
+    "yan_hedef_uyari", "yan_hedef_liste",
 ]
+
+
+def referans_esigi_uygula(df: pd.DataFrame, kontrol_ad: str
+                          ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Her adayı referans (pozitif kontrol) eşiğine göre işaretle.
+
+    NEDEN MUTLAK (kcal/mol) ÖLÇÜT:
+    Konsensüs Z göreli bir skordur ve az molekülde hiç hesaplanamaz
+    (bkz. GORELI_SKOR_EN_AZ_MOLEKUL). Referans eşiği ise kullanıcının asıl
+    sorduğu şeyi yanıtlamalı: "bu denizel molekül, klinikte kullanılan
+    ilaçtan daha iyi mi bağlanıyor?" Bu soru 1 molekülde de 700 molekülde
+    de aynı biçimde yanıtlanabilmeli, o yüzden eşik Vina afinitesidir.
+
+    Vina'da DAHA NEGATİF = DAHA İYİ. Bu yüzden:
+        ref_delta = adayin_afinitesi - referansin_afinitesi
+    negatifse aday referanstan İYİ bağlanıyor demektir.
+
+    DÜRÜST SINIR — ve bu rapora da yazılıyor: "referanstan iyi bağlanıyor"
+    ile "referanstan iyi bir ilaç" AYNI ŞEY DEĞİLDİR. Vina skoru ne
+    seçicilik, ne BBB geçişi, ne farmakokinetik, ne de toksisite ölçer;
+    tek bir yapıya, tek bir konformasyona ve rijit reseptör varsayımına
+    koşulludur.
+
+    Döndürülen: (işaretlenmiş df, özet sözlüğü).
+    """
+    ozet: Dict[str, Any] = {"var": False, "kontrol_adi": kontrol_ad}
+    for k in ("ref_vina", "ref_delta", "ref_ustunde"):
+        if k in df.columns:
+            df = df.drop(columns=[k])
+    if "vina_affinity" not in df.columns:
+        ozet["sebep"] = "vina_affinity kolonu yok"
+        return df, ozet
+    ctrl = df[df["ligand_id"] == kontrol_ad]
+    if ctrl.empty:
+        ozet["sebep"] = "kontrol satiri yok"
+        return df, ozet
+    ref = ctrl["vina_affinity"].iloc[0]
+    if ref is None or not np.isfinite(ref):
+        ozet["sebep"] = "kontrolun vina_affinity degeri yok"
+        return df, ozet
+    ref = float(ref)
+    df["ref_vina"] = ref
+    # 3 ondalik: iki kayan noktali sayinin farki -1.1419999999999995 gibi
+    # cikiyor ve bu hem CSV'ye hem de arayuze aynen gidiyordu. Vina'nin
+    # kendi cozunurlugu zaten 0.001 kcal/mol; fazlasi gurultu.
+    df["ref_delta"] = (df["vina_affinity"].astype(float) - ref).round(3)
+    # Kontrolün KENDİSİ eşiğin üstünde/altında sayılmaz: delta'sı tanımı
+    # gereği 0. Aksi halde "referanstan iyi N aday" sayısı 1 fazla çıkardı.
+    aday = df["ligand_id"] != kontrol_ad
+    df["ref_ustunde"] = np.where(
+        aday & df["ref_delta"].notna() & (df["ref_delta"] < 0), 1,
+        np.where(aday & df["ref_delta"].notna(), 0, np.nan))
+    gecerli = df.loc[aday, "ref_delta"].notna()
+    ozet.update({
+        "var": True,
+        "ref_vina": ref,
+        "n_aday": int(gecerli.sum()),
+        "n_ustunde": int((df.loc[aday & df["ref_delta"].notna(),
+                                 "ref_delta"] < 0).sum()),
+        "en_iyi_delta": (float(df.loc[aday, "ref_delta"].min())
+                         if gecerli.any() else None),
+    })
+    return df, ozet
 
 
 def load_tables() -> pd.DataFrame:
@@ -368,6 +435,8 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
     # bir kolona bakıp "hesap tutmamış" sanmasın.
     if extra.get("consensus_durumu"):
         lines.append(str(extra["consensus_durumu"]))
+    if extra.get("referans_blogu"):
+        lines.append(str(extra["referans_blogu"]))
     lines += [
         "",
         "## İlk 10 öncü aday",
@@ -445,6 +514,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Asama 6: konsensus siralama")
     ap.add_argument("--top", type=int, default=config.TOP_LEADS)
     ap.add_argument("--keep-control-in-leads", action="store_true")
+    ap.add_argument("--yan-hedef-yok", action="store_true",
+                    help="Yan hedef (off-target) isaretlemesini atla")
+    ap.add_argument("--yan-esik", type=float, default=config.YAN_HEDEF_ESIK,
+                    help="Yan hedef uyari esigi, kcal/mol "
+                         f"(varsayilan {config.YAN_HEDEF_ESIK})")
     C.hedef_bayragi_ekle(ap)
     args = ap.parse_args()
 
@@ -493,10 +567,12 @@ def main() -> None:
     df["consensus_rank"] = np.arange(1, len(df) + 1)
 
     full_path = config.RESULTS_DIR / "consensus_ranking.csv"
-    df.to_csv(full_path, index=False)
     C.check("kullanilan bilesen sayisi", len(used), ok=len(used) >= 3)
     C.check("siralanan ligand", len(df))
-    C.check("konsensus dosyasi", full_path.name)
+    # NOT: `df` DISKE BURADA YAZILMIYOR. Referans esigi (2c) ve yan hedef
+    # isaretlemesi (2d) kolon EKLIYOR; burada yazilsaydi o kolonlar
+    # dosyaya hic girmezdi. Ilk yazdigimda tam olarak bu oldu: asama
+    # dogru calisti, CSV eksik cikti. Yazim 2d'den sonra.
 
     # ---- Pozitif kontrol kalibrasyonu + KIYASLANABİLİRLİK DENETİMİ ----------
     # DÜZELTME (kritik): konsensüs, bileşen Z-skorlarının ağırlıklı ortalaması.
@@ -558,6 +634,69 @@ def main() -> None:
             "comparable": bool(comparable),
             "n_better_candidates": int(crank - 1) if comparable else None,
         })
+
+    # ---- REFERANS (POZITIF KONTROL) ESIGI ---------------------------------
+    # Kullanicinin asil sordugu soru: "bu denizel molekul, klinikte
+    # kullanilan ilactan iyi mi bagliyor?" Bu MUTLAK bir soru, o yuzden
+    # konsensus hesaplanamasa bile yanitlanabiliyor.
+    df, ref_ozet = referans_esigi_uygula(df, kontrol_ad)
+    C.step("2c) Referans esigi")
+    C.check("referans", f"{kontrol_ad} ({config.kontrol_kaynak_metni()})")
+    if config.kontrol_chembl():
+        C.check("referans kaynagi", config.kontrol_chembl())
+    if ref_ozet["var"]:
+        C.check("referans Vina afinitesi",
+                f"{ref_ozet['ref_vina']:.2f} kcal/mol (ESIK)")
+        C.check("esigin USTUNDE baglanan aday",
+                f"{ref_ozet['n_ustunde']} / {ref_ozet['n_aday']}")
+        if ref_ozet["en_iyi_delta"] is not None:
+            C.check("en iyi fark",
+                    f"{ref_ozet['en_iyi_delta']:+.2f} kcal/mol "
+                    "(negatif = referanstan iyi)")
+        C.warn("\"Referanstan iyi BAGLANIYOR\" ile \"referanstan iyi ILAC\" "
+               "ayni sey DEGIL: Vina skoru secicilik, BBB gecisi, "
+               "farmakokinetik ve toksisite olcmez.")
+    else:
+        C.check("referans esigi", f"YOK -- {ref_ozet.get('sebep', 'sebep yok')}",
+                ok=False)
+
+    # ---- YAN HEDEF (OFF-TARGET) ISARETLEMESI ------------------------------
+    # Ayri bir hedefin TAMAMLANMIS kosumu varsa adaylar isaretlenir.
+    # HICBIR SATIR SILINMEZ: bir adayi yan hedef uyarisi yuzunden atmak,
+    # arastirmacinin goremedigi bir karar vermek olurdu.
+    yan_ozet: Dict[str, Any] = {"atlandi": True, "sebep": "--yan-hedef-yok"}
+    if not args.yan_hedef_yok:
+        yanlar = config.yan_hedefler()
+        try:
+            import capraz_hedef as CH  # noqa: PLC0415
+            df, yan_ozet = CH.yan_hedef_isaretle(df, yanlar, args.yan_esik)
+            yan_ozet["atlandi"] = False
+        except Exception as exc:  # noqa: BLE001
+            # Yan hedef taramasi bir EK bilgidir; coktugunde asamayi
+            # dusurmesi anlamsiz olurdu. Ama sessiz de kalmaz.
+            yan_ozet = {"atlandi": True,
+                        "sebep": f"{type(exc).__name__}: {exc}"}
+        C.step("2d) Yan hedef (off-target) isaretlemesi")
+        if yan_ozet.get("atlandi"):
+            C.check("yan hedef taramasi", f"ATLANDI -- {yan_ozet['sebep']}",
+                    ok=False)
+        else:
+            C.check("bakilan yan hedef",
+                    ", ".join(yan_ozet["bakilan"]) or "HICBIRI",
+                    ok=bool(yan_ozet["bakilan"]))
+            for _h, _sebep in (yan_ozet.get("atlanan") or {}).items():
+                C.check(f"  {_h}", f"atlandi -- {_sebep}", ok=False)
+            C.check("yan hedefte de siki baglanan aday",
+                    f"{yan_ozet['n_isaretli']} / {yan_ozet['n_aday']} "
+                    "(ISARETLENDI, silinmedi)")
+            if yan_ozet["n_isaretli"]:
+                C.warn("Isaretli adaylar ELENMEDI. Yan hedef baglanmasi bir "
+                       "UYARIDIR, bir hukum degil: ayni cebe baglanan iki "
+                       "protein arasinda secicilik deneyle olculur.")
+
+    # Butun kolonlar tamam: SIMDI yazilabilir.
+    df.to_csv(full_path, index=False)
+    C.check("konsensus dosyasi", full_path.name)
 
     C.step("3) Ilk 10 oncu aday")
     pool = df if args.keep_control_in_leads else df[df["is_control"] == 0]
@@ -629,6 +768,31 @@ def main() -> None:
         f"ölçütüne göre yapıldı. Mutlak değerlendirme (kcal/mol ve pozitif "
         f"kontrolle kıyas) her molekül sayısında geçerlidir; bu koşuda da "
         f"tek güvenilir okuma odur.\n")
+    # Referans esigi blogu: tablodan ONCE, cunku tablodaki ref_delta
+    # kolonu neyin esigi oldugunu bilmeden okunamaz.
+    if ref_ozet["var"]:
+        _kc = config.kontrol_chembl()
+        extra["referans_blogu"] = (
+            f"\n> **Referans eşiği: {kontrol_ad}** "
+            f"({config.kontrol_kaynak_metni()}"
+            + (f", `{_kc}`" if _kc else "") + f") — "
+            f"**{ref_ozet['ref_vina']:.2f} kcal/mol**.\n>\n"
+            f"> Denizel adayların **{ref_ozet['n_ustunde']} / "
+            f"{ref_ozet['n_aday']}** tanesi bu eşiğin ÜSTÜNDE bağlanıyor "
+            f"(yani daha negatif afinite). Tablodaki `ref_delta` kolonu "
+            f"adayın eşikten farkıdır: **negatif = referanstan iyi**.\n>\n"
+            f"> Bu MUTLAK bir ölçüttür, konsensüs hesaplanamasa bile "
+            f"geçerlidir. Ama sınırı da mutlaktır: *referanstan iyi "
+            f"BAĞLANIYOR*, *referanstan iyi İLAÇ* demek değildir — Vina "
+            f"skoru seçicilik, BBB geçişi, farmakokinetik ve toksisite "
+            f"ölçmez.\n")
+    else:
+        extra["referans_blogu"] = (
+            f"\n> **Referans eşiği YOK** — {ref_ozet.get('sebep', 'sebep yok')}. "
+            f"Adayların klinikte kullanılan bir molekülle kıyası bu koşuda "
+            f"YAPILAMADI; tablodaki skorlar yalnızca birbirleriyle "
+            f"kıyaslanabilir.\n")
+
     md = write_markdown(top, used, extra)
     C.check("ozet rapor", md.name)
 
@@ -642,6 +806,12 @@ def main() -> None:
         "n_leads": int(len(top)),
         "control": control_info,
         "control_rank": None if ctrl.empty else int(ctrl["consensus_rank"].iloc[0]),
+        # Referans esigi: MUTLAK, konsensus hesaplanamasa bile gecerli.
+        "yan_hedef": yan_ozet,
+        "referans": {**ref_ozet,
+                     "kaynak": config.kontrol_kaynagi(),
+                     "kaynak_metni": config.kontrol_kaynak_metni(),
+                     "chembl": config.kontrol_chembl()},
         "consensus_durumu": ("hesaplandi" if zdurum["hesaplanabilir"]
                              else "HESAPLANAMAZ"),
         "consensus_hesaplanamama_sebebi": zdurum["sebep"] or None,

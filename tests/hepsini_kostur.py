@@ -73,6 +73,8 @@ def plan(gecici: Path):
          "konsensus kucuk girdide (hesaplanamaz)"),
         ("test_hata_bildirimi.py", [str(KOK)],
          "hata bildirimi (varsayilan kapali, veri sizmiyor)"),
+        ("test_capraz_hedef.py", [str(KOK)],
+         "referans ilac esigi, capraz hedef kesisimi, yan hedef isareti"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.

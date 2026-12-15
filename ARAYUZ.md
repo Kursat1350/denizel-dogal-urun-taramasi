@@ -405,6 +405,74 @@ birlikte. Hidrojenler varsayılan olarak gizlidir (ağır atom iskeleti okunsun
 diye), "H göster" ile açılır. Kilit cep rezidülerine temas edenler isimle
 listelenir.
 
+### Çapraz hedef
+
+Tamamlanmış **farklı hedef koşumlarını** bir arada okur. İki soruyu aynı
+mekanizmayla yanıtlar; fark niyettedir, hesapta değil.
+
+**1) Polifarmakoloji kesişimi.** Birden fazla hedefte üst sıraya giren ortak
+denizel adaylar. Glioblastomada tek hedefi inhibe etmek çoğu zaman yetmiyor:
+bypass yolakları devreye giriyor. En az iki hedefin 6. aşamaya kadar koşmuş
+olması gerekir. Tablo her ortak aday için kaç hedefte göründüğünü, her
+hedefteki sırasını, referans ilaçtan farkını ve **bulunduğu her hedefte o
+hedefin referans ilacını geçip geçmediğini** gösterir.
+
+**2) Yan hedef (off-target) işareti.** Beyin içi yan hedeflerde (AChE, MAO-B)
+de sıkı bağlanan adaylar. **Hiçbiri silinmez**, yalnızca işaretlenir: bir
+adayı yan hedef uyarısı yüzünden ham veriden atmak, araştırmacının
+göremediği bir karar vermek olurdu. Eşik 0.0 kcal/mol = "yan hedefin kendi
+referans ilacıyla aynı ya da daha iyi"; kaydırıcıyla gevşetilebilir.
+
+Aynı işaretleme **6. aşamada otomatik** olarak da koşar: yan hedefin
+tamamlanmış koşumu varsa `consensus_ranking.csv` dosyasına
+`yan_hedef_uyari` ve `yan_hedef_liste` kolonları eklenir, yayınlanan
+sitede satırlar ⚠ ile işaretlenir ve **"Yan hedef uyarısı olanları gizle"**
+onay kutusuyla tek tıkla süzülür. Hangi yan hedeflere bakılacağı
+`GBM_YAN_HEDEF` ile değiştirilebilir (varsayılan `ache,maob`);
+`python src/06_consensus_ranking.py --yan-hedef-yok` ile kapatılır.
+
+> **Dürüst sınır.** Vina afiniteleri **farklı reseptörler arasında doğrudan
+> kıyaslanamaz**: skor, cebin hacmine ve atom sayısına göre sistematik olarak
+> kayar. Bu yüzden bu sekmedeki hiçbir kıyas mutlak kcal/mol farkına
+> dayanmaz. Ölçüt, önce her hedefin **kendi referans ilacına göre fark**
+> (`ref_delta`), o yoksa **kendi konsensüs sırası**dır; hangisinin
+> kullanıldığı her koşuda ekrana yazılır. Yan hedefte referans ilacı yoksa
+> o hedef için **uyarı üretilmez** ve sebebi yazılır — uydurma bir eşikle
+> "temiz" raporu vermek, hiç bakmamaktan kötüdür.
+
+Komut satırından da çalışır:
+
+```bash
+python src/capraz_hedef.py --liste
+python src/capraz_hedef.py --kesisim egfr,vegfr2,met --top 50
+python src/capraz_hedef.py --yan-hedef egfr --yan ache,maob
+```
+
+### Referans ilaç (pozitif kontrol) eşiği
+
+Hedef tanımında klinik bir referans ilaç varsa (EGFR → Erlotinib, VEGFR2 →
+Axitinib, c-MET → Crizotinib …), o molekül **%10'luk ön eleme kesmesine
+takılmadan** aynı skorlama ve docking sürecinden geçer: aşama 3 onu aday
+havuzunun dışında ayrı bir satır olarak ekler, aşama 4 seçimden *sonra*
+birleştirir. Böylece ilk %10'a giremediği için sessizce düşen bir eşik
+oluşmaz.
+
+Aşama 6 bu eşiği tabloya yazar:
+
+| kolon | anlamı |
+|---|---|
+| `ref_vina` | referans ilacın Vina afinitesi (eşik) |
+| `ref_delta` | aday − referans. **Negatif = referanstan iyi bağlanıyor** |
+| `ref_ustunde` | 1/0; kontrol satırının kendisinde boş |
+
+Yayınlanan sitede eşiğin üstündeki satırlar ★ ile işaretlenir ve
+**"Yalnızca referanstan iyi bağlananlar"** onay kutusuyla tek tıkla süzülür.
+
+> **Dürüst sınır.** "Referanstan iyi **bağlanıyor**" ile "referanstan iyi
+> **ilaç**" aynı şey değildir. Vina skoru seçicilik, kan-beyin bariyeri
+> geçişi, farmakokinetik ve toksisite ölçmez; tek bir yapıya ve rijit
+> reseptör varsayımına koşulludur.
+
 ### Grafikler / Nasıl çalışıyor
 `figures/` klasöründeki PNG'ler ve projenin kendi açıklaması: terimler,
 kullanılan yazılımlar, üç modelin nasıl eğitildiği.

@@ -683,6 +683,39 @@ ok("gercek config ile sure metni uretiliyor",
 ok("gercek config ile sinir metni uretiliyor",
    str(_cfg.MAX_LIGAND_PER_KOSUM) in _yg)
 
+# ===========================================================================
+print("\n" + "-" * 70)
+print("  CAPRAZ HEDEF SEKMESI -- alan yalitimi")
+print("-" * 70)
+# OLCULEN KUSUR: sekmenin bilesenleri ilk degerlerini MODUL IMPORT'unda,
+# yani henuz hicbir kullanici yokken aliyor ve SUNUCUNUN kendi kokunu
+# gosteriyor. demo.load zincirine girmezse kullanici, kendi alaninda hic
+# kosmamis hedefleri "tamamlanmis" diye gorur. Bu, app/alanlar.py'nin
+# onlemek icin yazildigi sizintinin ta kendisi.
+_a = _kaynak_a
+SON_KAYNAK = (Path(sys.argv[1]) / "app" / "sonuclar.py").read_text(encoding="utf-8")
+ok("capraz sekmesi var", 'gr.Tab("Capraz hedef")' in _a)
+ok("capraz_yenile acilis zincirinde (demo.load)",
+   "acilis.then(capraz_yenile" in _a,
+   "yoksa baska alanin kosum listesi gorunur")
+ok("capraz_yenile alan degisimi zincirinde de var",
+   "_olay.then(capraz_yenile" in _a,
+   "alan degisince eski alanin listesi kalmaz")
+for _fn in ("capraz_yenile", "capraz_hesapla", "yan_hedef_goster"):
+    _i = _a.find(f"def {_fn}(")
+    ok(f"{_fn} @alanli ile sarili", _i > 0 and "@alanli" in _a[max(0, _i - 60):_i],
+       "alan baglamina girmeyen handler baskasinin klasorunu okur")
+for _olay, _girdi in (("capraz_hesapla", "[alan_durum, capraz_sec"),
+                      ("yan_hedef_goster", "[alan_durum, yan_esik]"),
+                      ("capraz_yenile", "alan_durum,")):
+    _i = _a.find(f"({_olay},")
+    ok(f"{_olay} olayinda alan_durum ILK girdi",
+       _i > 0 and _girdi in _a[_i:_i + 160],
+       "@alanli ilk argumani alan anahtari sayar")
+ok("hesap mantigi arayuzde DEGIL, src/capraz_hedef.py'de",
+   "import capraz_hedef" in SON_KAYNAK and "def kesisim(" not in _a,
+   "iki yerde tutulan mantik birinde sessizce eskir")
+
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 print("=" * 70)

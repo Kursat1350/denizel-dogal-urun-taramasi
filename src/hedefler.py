@@ -83,6 +83,10 @@ class Hedef:
     zincir: Optional[str] = None           # None -> temas eden zincirden otomatik
     kontrol_smiles: Optional[str] = None   # None -> ko-kristal liganddan türet
     kontrol_adi: Optional[str] = None
+    # Referans ilacın ChEMBL kimliği. SMILES'in NEREDEN geldiği raporda
+    # yazsın diye var: bir kıyas eşiği, kaynağı gösterilemiyorsa kıyas
+    # eşiği değildir. Ko-kristalden türetilen kontrolde boş kalır.
+    kontrol_chembl: Optional[str] = None
     kilit_rezidu: Tuple[str, ...] = ()     # boş -> temas kabuğundan otomatik
     kilit_rezidu_kaynagi: str = ""         # "literatur" | "" (otomatik)
     imza_hbond: Tuple[str, ...] = ()       # bu rezidülerle H-bağı ayrı raporlanır
@@ -173,6 +177,18 @@ class Hedef:
         for h in self.koru_hetero:
             if not RESNAME_KALIBI.match(str(h).upper()):
                 raise HedefHatasi(f"koru_hetero ogesi gecersiz: {h!r}")
+        if self.kontrol_chembl and not CHEMBL_KALIBI.match(
+                self.kontrol_chembl.upper()):
+            raise HedefHatasi(
+                f"kontrol_chembl gecersiz: {self.kontrol_chembl!r} "
+                "(ornek: CHEMBL553)")
+        if self.kontrol_chembl and not self.kontrol_smiles:
+            # Kimlik var ama yapi yok: rapor "referans ilac" der, oysa
+            # kontrol ko-kristalden turetilir. Sessiz bir yalan olurdu.
+            raise HedefHatasi(
+                "kontrol_chembl verildi ama kontrol_smiles verilmedi. "
+                "Referans ilacin YAPISI olmadan kimligi tek basina bir "
+                "kiyas esigi uretmez.")
         if self.kilit_rezidu and not self.kilit_rezidu_kaynagi:
             raise HedefHatasi(
                 "kilit_rezidu verildiyse kilit_rezidu_kaynagi da yazilmali "
@@ -225,7 +241,7 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         tam_ad="insan EGFR kinaz alanı", gen="EGFR",
         ligand_resname="AQ4", zincir="A",
         kontrol_smiles="C#Cc1cccc(Nc2ncnc3cc(OCCOC)c(OCCOC)cc23)c1",
-        kontrol_adi="Erlotinib_control",
+        kontrol_adi="Erlotinib_control", kontrol_chembl="CHEMBL553",
         kilit_rezidu=_EGFR_LITERATUR,
         kilit_rezidu_kaynagi="literatur (1M17 numaralandirmasi, Erlotinib cebi)",
         imza_hbond=("MET769", "THR830"),
@@ -242,15 +258,24 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         anahtar="vegfr2", ad="VEGFR2", chembl_id="CHEMBL279", pdb_id="4ASD",
         tam_ad="insan VEGFR2 (KDR) kinaz alanı", gen="KDR",
         ligand_resname="BAX",
+        kontrol_smiles="CNC(=O)c1ccccc1Sc1ccc2c(/C=C/c3ccccn3)n[nH]c2c1",
+        kontrol_adi="Axitinib_control", kontrol_chembl="CHEMBL1289926",
         hastalik="anjiyogeneze bağımlı solid tümörler", cns=False,
         notlar=("Ko-kristal ligand sorafenib (BAX), tip-II (DFG-out) bağlanma "
                 "kipi. Tip-II cep yalnızca bu konformasyonda açıktır; sonuçlar "
-                "bu yapıya koşulludur."),
+                "bu yapıya koşulludur. Referans ilaç olarak AKSITINIB "
+                "alınıyor (onaylı VEGFR2 inhibitörü, o da tip-II); yani "
+                "referans, yapıdaki ko-kristal ligandın KENDİSİ DEĞİL. "
+                "Aksitinib bu yapıya yerleştirilip kıyas eşiği olarak "
+                "kullanılıyor."),
     ),
     Hedef(
         anahtar="braf", ad="BRAF", chembl_id="CHEMBL5145", pdb_id="3OG7",
         tam_ad="insan BRAF V600E kinaz alanı", gen="BRAF",
         ligand_resname="032",
+        kontrol_smiles=("CCCS(=O)(=O)Nc1ccc(F)c(C(=O)c2c[nH]c3ncc(-c4ccc(Cl)"
+                        "cc4)cc23)c1F"),
+        kontrol_adi="Vemurafenib_control", kontrol_chembl="CHEMBL1229517",
         hastalik="BRAF V600E mutant melanom", cns=False,
         notlar=("Yapı V600E ONKOJENİK MUTANTIDIR; yabanıl tip BRAF için uygun "
                 "değildir. ChEMBL verisi ise mutant/yabanıl ayrımı yapmaz."),
@@ -259,14 +284,22 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         anahtar="abl1", ad="ABL1", chembl_id="CHEMBL1862", pdb_id="2HYY",
         tam_ad="insan ABL1 tirozin kinaz alanı", gen="ABL1",
         ligand_resname="STI",
+        kontrol_smiles=("Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc"
+                        "(-c2cccnc2)n1"),
+        kontrol_adi="Imatinib_control", kontrol_chembl="CHEMBL941",
         hastalik="kronik miyeloid lösemi (KML)", cns=False,
         notlar=("İmatinib (STI) ko-kristali, DFG-out. Yapıda ligandın 4 kopyası "
-                "var; zincir otomatik seçilir."),
+                "var; zincir otomatik seçilir. Referans ilaç imatinibin "
+                "KENDİSİ: yani kıyas eşiği aynı zamanda redocking "
+                "doğrulamasının ligandı — eşik bu yüzden burada en "
+                "güvenilir halinde."),
     ),
     Hedef(
         anahtar="ache", ad="AChE", chembl_id="CHEMBL220", pdb_id="4EY7",
         tam_ad="insan asetilkolinesteraz", gen="ACHE",
         ligand_resname="E20",
+        kontrol_smiles="COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2",
+        kontrol_adi="Donepezil_control", kontrol_chembl="CHEMBL502",
         hastalik="Alzheimer hastalığı", cns=True,
         notlar=("Donepezil ko-kristali. Yapıda N-glikan (NAG/FUC) zincirleri "
                 "vardır; ligand seçiminde şeker kalıntıları ayıklanır."),
@@ -275,6 +308,8 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         anahtar="maob", ad="MAO-B", chembl_id="CHEMBL2039", pdb_id="2V5Z",
         tam_ad="insan monoamin oksidaz B", gen="MAOB",
         ligand_resname="SAG", koru_hetero=("FAD",),
+        kontrol_smiles="C[C@H](NCc1ccc(OCc2cccc(F)c2)cc1)C(N)=O",
+        kontrol_adi="Safinamide_control", kontrol_chembl="CHEMBL396778",
         hastalik="Parkinson hastalığı", cns=True,
         notlar=("FAD kofaktörü reseptörde KORUNUR (katalitik cebin parçası) ama "
                 "Vina kofaktörü RİJİT kabul eder. FAD, Cys397'ye kovalent "
@@ -286,23 +321,63 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         ligand_resname="4SP",
         hastalik="hücre döngüsü bağımlı tümörler", cns=False,
         notlar=("Yapı siklin A ile kompleks ve Thr160 fosforile (TPO): "
-                "modifiye rezidü reseptörde korunur, ligand sayılmaz."),
+                "modifiye rezidü reseptörde korunur, ligand sayılmaz. "
+                "REFERANS İLAÇ YOK — bilerek: onaylı CDK inhibitörleri "
+                "(palbosiklib, ribosiklib, abemasiklib) CDK4/6 hedefler, "
+                "CDK2 değil. Uydurma bir 'referans' koymak yerine kontrol "
+                "ko-kristal liganddan (4SP) türetiliyor; bu bir ilaç değil, "
+                "bir araç bileşiğidir ve rapor bunu böyle yazar."),
     ),
     Hedef(
         anahtar="parp1", ad="PARP1", chembl_id="CHEMBL3105", pdb_id="7KK4",
         tam_ad="insan PARP1 katalitik alanı", gen="PARP1",
         ligand_resname="09L",
+        kontrol_smiles=("O=C(c1cc(Cc2n[nH]c(=O)c3ccccc23)ccc1F)N1CCN(C(=O)"
+                        "C2CC2)CC1"),
+        kontrol_adi="Olaparib_control", kontrol_chembl="CHEMBL521686",
         hastalik="BRCA-mutant meme/over tümörleri", cns=False,
-        notlar="Nikotinamid cebine bağlanan inhibitör ko-kristali.",
+        notlar=("Nikotinamid cebine bağlanan inhibitör ko-kristali. Referans "
+                "ilaç olaparib; ko-kristal ligand (09L) ondan farklı bir "
+                "inhibitördür."),
+    ),
+    Hedef(
+        anahtar="met", ad="c-MET", chembl_id="CHEMBL3717", pdb_id="2WGJ",
+        tam_ad="insan c-MET (HGF reseptörü) kinaz alanı", gen="MET",
+        ligand_resname="VGH", zincir="A",
+        kontrol_smiles=("C[C@@H](Oc1cc(-c2cnn(C3CCNCC3)c2)cnc1N)c1c(Cl)ccc"
+                        "(F)c1Cl"),
+        kontrol_adi="Crizotinib_control", kontrol_chembl="CHEMBL601719",
+        hastalik="MET-amplifiye glioblastoma; MET-değişimli NSCLC", cns=True,
+        deney_notu=(
+            "In vitro: MET-amplifiye GBM hattı (ör. U87MG-MET veya hasta "
+            "türevi MET-amp kültür) + MTT/CellTiter-Glo IC50; p-MET "
+            "(Tyr1234/1235) Western blot. Kontrol olarak krizotinib. "
+            "BBB: PAMPA-BBB — krizotinibin kendi BBB geçişi SINIRLIDIR, "
+            "bu yüzden beyin hedefinde referans eşiği aşmak tek başına "
+            "yetmez."),
+        notlar=("2WGJ = krizotinibin (PF-02341066) c-MET kinaz alanına "
+                "bağlı X-ışını yapısı, 2.0 A. Ko-kristal ligand (VGH) "
+                "referans ilacın KENDİSİ, yani kıyas eşiği bu hedefte en "
+                "güvenilir halinde. Yapı DFG-in / otoinhibe benzeri "
+                "konformasyondadır; tip-II MET inhibitörleri için uygun "
+                "değildir. GBM'de MET amplifikasyonu EGFR'ye kıyasla daha "
+                "seyrektir — polifarmakoloji kesişiminde ikincil hedef "
+                "olarak daha anlamlı."),
     ),
     Hedef(
         anahtar="ca2", ad="CA II", chembl_id="CHEMBL205", pdb_id="3K34",
         tam_ad="insan karbonik anhidraz II", gen="CA2",
         ligand_resname="SUA", koru_hetero=("ZN",),
+        kontrol_smiles="CC(=O)Nc1nnc(S(N)(=O)=O)s1",
+        kontrol_adi="Acetazolamide_control", kontrol_chembl="CHEMBL20",
         hastalik="glokom / ödem", cns=False,
         notlar=("Katalitik Zn(II) reseptörde KORUNUR. Sülfonamid inhibitörleri "
                 "çinkoya KOORDİNE olur; Vina bu metal koordinasyonunu doğru "
-                "puanlamaz — skorlar bu hedefte yanıltıcı olabilir."),
+                "puanlamaz — skorlar bu hedefte yanıltıcı olabilir. Referans "
+                "ilaç asetazolamid de bir sülfonamiddir, yani EŞİĞİN KENDİSİ "
+                "de aynı hatadan etkilenir: bu hedefte referansla kıyas, "
+                "mutlak kcal/mol'den daha güvenilir ama yine de ihtiyatla "
+                "okunmalı."),
     ),
 )}
 
