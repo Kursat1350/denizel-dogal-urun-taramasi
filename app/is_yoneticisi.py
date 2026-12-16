@@ -122,7 +122,7 @@ def _oldur(surec: subprocess.Popen) -> str:
 # NEDEN KUYRUK: sinir donanim kaynakli (Vina tum cekirdekleri kullanir), ama
 # sinirin bedelini kullaniciya "reddedildin" diye odetmek gereksiz. Istek
 # siraya girer, sirasi soylenir, yeri bosalinca kendiliginden baslar.
-ES_ZAMANLI_SINIR = max(1, int((os.environ.get("GBM_ES_ZAMANLI") or "1").strip()
+ES_ZAMANLI_SINIR = max(1, int((config.ortam_oku("ES_ZAMANLI") or "1").strip()
                               or 1))
 
 

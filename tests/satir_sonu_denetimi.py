@@ -194,6 +194,37 @@ def main(argv: list[str]) -> int:
             print("        PLIP raporu, model dosyasi) `git add -A` ile")
             print("        SESSIZCE indekse girer. .gitignore'a bak.")
 
+    # ---------------------------------------------------------------- 8
+    # YAYIN KLASORU yok sayilMAMALI.
+    # OLCULEN KUSUR (17 Aralik 2026): .gitignore hedef klasorlerini
+    # `egfr/` diye sayiyordu. Git'te bu desen HER derinlikte eslesir,
+    # yani yayin agacindaki `docs/egfr/` de yok sayiliyordu. Kapak
+    # sayfasi EGFR'ye link verirken o sayfa depoya hic girmeyecekti:
+    # canlida 404, `git status` ise tertemiz. Kokteki klasor yok
+    # sayilmaya devam etmeli, `docs/` altindaki ise ASLA.
+    print()
+    print("  8) Yayin klasoru (docs/) yok sayilmiyor")
+    print("-" * 70)
+    kacan_docs, tutmayan_kok = [], []
+    for _a in anahtarlar:
+        y = subprocess.run(
+            ["git", "check-ignore", "-q", f"docs/{_a}/index.html"],
+            cwd=kok, capture_output=True)
+        if y.returncode == 0:                 # 0 = YOK SAYILIYOR
+            kacan_docs.append(_a)
+        k = subprocess.run(
+            ["git", "check-ignore", "-q", f"{_a}/site/index.html"],
+            cwd=kok, capture_output=True)
+        if k.returncode != 0:                 # kokteki yok sayilMIYORsa
+            tutmayan_kok.append(_a)
+    if anahtarlar:
+        ok("docs/<hedef>/ yok SAYILMIYOR (yayin buradan gidiyor)",
+           not kacan_docs, f"yok sayilan: {kacan_docs or 'yok'}")
+        ok("kokteki <hedef>/site/ yok SAYILIYOR (kosum ciktisi)",
+           not tutmayan_kok, f"kacan: {tutmayan_kok or 'yok'}")
+        ok("desenler koke sabitlenmis (`/egfr/`, `egfr/` degil)",
+           "\n/egfr/\n" in (kok / ".gitignore").read_text(encoding="utf-8"))
+
     print()
     print("=" * 70)
     print(f"  GECEN: {GECEN}   KALAN: {KALAN}")

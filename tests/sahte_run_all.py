@@ -50,7 +50,7 @@ def main() -> None:
 
     asamalar = a.only or list(range(a.start, a.to + 1))
     print("=" * 78)
-    print("  DENIZEL DOGAL URUN SANAL TARAMASI — TAM PIPELINE")
+    print("  ONKOSILICO — DENIZEL DOGAL URUN TARAMASI, TAM PIPELINE")
     print("=" * 78)
     print(f"  hedef   : {a.hedef}")
     print(f"  asamalar: {asamalar}   smoke={a.smoke}")

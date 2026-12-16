@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkinson hastalığı / MAO-B denizel doğal ürün taraması — OnkoSilico</title>
+<style>
+  :root {
+    --mur: #1f4e79; --kenar: #d9dee5; --zemin: #fff; --soluk: #5b6672;
+    --vurgu: #fff8e1; --kart: #f7f9fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: #1a1f24;
+         font: 15px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .sarmal { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; color: var(--mur); }
+  .alt { color: var(--soluk); margin: 0 0 28px; }
+  h2 { font-size: 18px; margin: 34px 0 12px; color: var(--mur); }
+  .kunye { display: grid; gap: 10px 26px; background: var(--kart);
+           border: 1px solid var(--kenar); border-radius: 8px; padding: 16px 18px;
+           grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .kunye div { font-size: 13.5px; }
+  .kunye b { color: var(--soluk); font-weight: 600; display: block;
+             font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  /* --- "Her ligandin akibeti" bolumu ---------------------------------- */
+  p.defter-ozet { margin: 10px 0; line-height: 1.55; }
+  p.capa { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
+           background: var(--vurgu); line-height: 1.55; }
+  p.uyari { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
+            background: var(--vurgu); color: #7a3b00; line-height: 1.55; }
+  table.defter { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.defter th, table.defter td { padding: 7px 9px; text-align: left;
+                                     border-bottom: 1px solid #e6e6e6;
+                                     vertical-align: top; }
+  table.defter th { background: #f4f4f4; font-weight: 600; }
+  details > summary { cursor: pointer; margin: 14px 0 8px;
+                      font-weight: 600; }
+  ul.yontem { padding-left: 20px; }
+  ul.yontem li { margin-bottom: 9px; }
+  ul.yontem li.sinir { color: #7a3b00; background: var(--vurgu);
+                       padding: 8px 12px; border-radius: 6px;
+                       border-left: 3px solid #c77700; list-style: none;
+                       margin-left: -20px; }
+  .araclar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+             margin: 14px 0; }
+  label.suz { display: inline-flex; align-items: center; gap: 6px;
+                font-size: 13px; color: #333; cursor: pointer;
+                white-space: nowrap; }
+  label.suz input { cursor: pointer; }
+  tr.refustu td:first-child::after { content: " \2605"; color: #1a7f37;
+                                     font-size: 11px; }
+  tr.yanuyari { background: #fff8e1; }
+  tr.yanuyari td:first-child::before { content: "\26A0 "; color: #b26a00; }
+  input[type=search] { flex: 1 1 260px; padding: 9px 12px; font-size: 14px;
+    border: 1px solid var(--kenar); border-radius: 6px; }
+  .sayi { color: var(--soluk); font-size: 13px; }
+  .kaydir { overflow-x: auto; border: 1px solid var(--kenar);
+            border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { padding: 8px 11px; text-align: right; white-space: nowrap;
+           border-bottom: 1px solid #eceff3; }
+  th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
+  th { position: sticky; top: 0; background: #eef2f6; cursor: pointer;
+       user-select: none; font-size: 12px; text-transform: uppercase;
+       letter-spacing: .03em; color: #33414f; }
+  th:hover { background: #e2e8ef; }
+  tbody tr:hover { background: #f4f8fc; }
+  tr.ilk10 td:first-child { font-weight: 700; color: var(--mur); }
+  td.smiles { font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+              max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--kenar);
+           color: var(--soluk); font-size: 13px; }
+  footer a { color: var(--mur); }
+  .figurler { display: grid; gap: 16px;
+              grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .figurler figure { margin: 0; border: 1px solid var(--kenar);
+                     border-radius: 8px; padding: 10px; }
+  .figurler img { width: 100%; height: auto; display: block; }
+  .figurler figcaption { font-size: 12px; color: var(--soluk);
+                         margin-top: 8px; text-align: center; }
+  /* "Kendi molekulunu dene" seridi — tek satir kalmali ki tablo ilk ekranda
+     kalsin; dar ekranda alt alta duser. */
+  .kolab { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+           background: #eef4fb; border: 1px solid #c9dcf1; border-radius: 8px;
+           padding: 10px 14px; margin: 0 0 22px; font-size: 13.5px; }
+  .kolab-metin { flex: 1 1 320px; color: #27405a; }
+  .kolab-metin b { color: var(--mur); }
+  .kolab-tus { flex: 0 0 auto; background: var(--mur); color: #fff;
+               text-decoration: none; font-weight: 600; font-size: 13.5px;
+               padding: 9px 16px; border-radius: 6px; white-space: nowrap; }
+  .kolab-tus:hover { background: #163a5a; }
+  .kolab-tus:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
+  @media print { .kolab { display: none; } }
+</style>
+</head>
+<body>
+<div class="sarmal">
+  <div class="kolab"><span class="kolab-metin"><b>Kendi molekülünü dene.</b> Bu tarama senin SMILES'inle, Google Colab'da, <b>senin kendi ücretsiz kotanla</b> koşar — bu sayfa hiçbir hesaplama yapmaz, sunucusu yoktur.</span><a class="kolab-tus" href="https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb" target="_blank" rel="noopener noreferrer">Colab'da aç &#9655;</a></div>
+  <h1>Parkinson hastalığı / MAO-B denizel doğal ürün taraması — OnkoSilico</h1>
+  <p class="alt">21 bileşik · insan monoamin oksidaz B — ChEMBL CHEMBL2039, PDB 2V5Z, ko-kristal ligand SAG (ChEMBL adı: Amine oxidase [flavin-containing] B) · 2026-12-16 21:37 UTC</p>
+
+  <div class="kunye"><div><b>Hedef</b>insan monoamin oksidaz B — ChEMBL CHEMBL2039, PDB 2V5Z, ko-kristal ligand SAG (ChEMBL adı: Amine oxidase [flavin-containing] B)</div><div><b>Ön eleme kapısı</b>BBB kural kapisi</div><div><b>Pozitif kontrol</b>Safinamide_control</div><div><b>Ligand kaynağı</b>CMNPD (denizel doğal ürünler)</div><div><b>Kütüphane</b>200</div><div><b>Eğitim verisi (ChEMBL)</b>4842</div><div><b>Taranan molekül</b>105</div><div><b>Yerleştirilen</b>21</div><div><b>Vina</b>AutoDock Vina v1.2.5 · exhaustiveness 16</div><div><b>Redocking RMSD</b>1.381 Å — GEÇTİ (eşik 2.0 Å)</div><div><b>CNN yeniden skorlama</b>YAPILMADI</div><div><b>Etkileşim analizi</b>plip</div><div><b>Koşum platformu</b>WSL2</div></div>
+
+  <h2>Yöntem ve sınırlar</h2>
+  <ul class="yontem"><li>Hedef: insan monoamin oksidaz B — ChEMBL CHEMBL2039, PDB 2V5Z, ko-kristal ligand SAG (ChEMBL adı: Amine oxidase [flavin-containing] B). Ligand kaynağı: CMNPD (denizel doğal ürünler).</li><li>Akış: ChEMBL biyoaktivite verisiyle eğitilmiş D-MPNN (Chemprop) ön taraması → BBB/ADMET süzgeci → AutoDock Vina AutoDock Vina v1.2.5 (exhaustiveness 16) ile yerleştirme → konsensüs sıralama.</li><li>Protokol doğrulaması: ko-kristal ligandın yeniden yerleştirilmesi (redocking) RMSD = 1.381 Å (eşik 2.0 Å) → GEÇTİ. Bu, yerleştirme kurgusunun bilinen pozu yeniden üretebildiğini gösterir.</li><li>Aktivite tahmini motoru: rf_morgan_fallback. Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random Forest yedek modelidir (Chemprop kurulamadı).</li><li>Referans eşiği: Safinamide_control (klinik referans ilaç, CHEMBL396778) = -10.03 kcal/mol. Denizel adayların 0 / 20 tanesi bu eşiğin ÜSTÜNDE bağlanıyor (daha negatif afinite). Tablodaki “Referanstan fark” kolonu adayın eşikten farkıdır: negatif = referanstan iyi. Eşiğin üstündeki satırlar ★ ile işaretlidir.</li><li class="sinir">SINIR — “Referanstan iyi BAĞLANIYOR”, “referanstan iyi İLAÇ” demek değildir. Vina skoru seçicilik, kan-beyin bariyeri geçişi, farmakokinetik ve toksisite ölçmez; tek bir yapıya ve rijit reseptör varsayımına koşulludur.</li><li>Yan hedef (off-target) taraması: ache. 21 adayın HİÇBİRİ bu yan hedeflerde kendi referans ilacı kadar iyi bağlanmadı, yani uyarı işareti alan aday yok. Bu, bakılmadığı anlamına GELMEZ: tarama koştu ve sonucu temiz çıktı.</li><li class="sinir">SINIR — Yan hedef bağlanması bir UYARIDIR, bir hüküm değil: seçicilik deneyle ölçülür. Vina skorları farklı reseptörler arasında doğrudan kıyaslanamadığı için ölçüt mutlak kcal/mol değil, her hedefin KENDİ referansına göre farktır.</li><li>Konsensüs skoru, bileşen Z-skorlarının ağırlıklı ORTALAMASI (toplamı değil; eksik bileşeni olan satır cezalandırılmaz). Kullanılan bileşenler: chemprop_pred(+, w=1.0), vina_affinity(-, w=1.0), bbb_composite(+, w=0.5).</li><li class="sinir">SINIR — CNN yeniden skorlama YAPILMADI (--skip-gnina). Sıralama Vina skoru, D-MPNN tahmini ve ADMET bileşenleriyle kuruldu; derin öğrenme tabanlı poz yeniden skorlaması bu sürümde yoktur.</li><li>Etkileşim analizi: plip ile 21 poz; anahtar cep kalıntıları (otomatik: ko-kristal ligandin 4.5 A temas kabugu): GLN206, TYR435, ILE199, LEU171, TRP119, LEU164, PRO102, ILE316, CYS172, TYR326, PHE168, PHE343, TYR398, ILE198, PRO104, TYR60, LEU167, GLY205.</li><li>Bağlanma cebi, SAG ko-kristal ligandının konumundan tanımlandı (ligand seçimi: hedef taniminda verildi; reseptör zinciri A).</li><li>Hedefe özgü sınır: FAD kofaktörü reseptörde KORUNUR (katalitik cebin parçası) ama Vina kofaktörü RİJİT kabul eder. FAD, Cys397&#x27;ye kovalent bağlıdır; bu bağ modellenmez.</li><li class="sinir">SINIR — Bunlar HESAPLAMALI tahminlerdir. Hiçbir bileşik deneysel olarak test edilmemiştir. Yerleştirme skorları bağlanma serbest enerjisi değildir ve deneysel aktiviteyle ilişkisi zayıftır. Önerilen sonraki adım: MD (100-200 ns) + MM/PBSA ve hedefe uygun biyokimyasal/hücresel deneyler.</li><li>Bu sayfa bir ARAŞTIRMA PROTOTİPİDİR. Tıbbi tavsiye değildir; klinik ya da tedavi kararlarında kullanılamaz.</li><li>Tekrarlanabilirlik: yukarıdaki şeritteki bağlantı, aynı kodu ve aynı protokolü kendi molekülünle Google Colab&#x27;da koşturur (kendi ücretsiz kotanla). Bu sayfadaki sayıları üreten akışın aynısıdır; tek fark ligand kütüphanesinin senin verdiğin moleküller olmasıdır.</li></ul>
+
+  <h2>Sıralama</h2>
+  <div class="araclar">
+    <input type="search" id="ara" placeholder="Ligand, ad, iskelet veya SMILES icinde ara...">
+    <label class="suz" title="Referans (pozitif kontrol) ilaçtan daha negatif Vina afinitesi gösteren adaylar"><input type="checkbox" id="refsuz"> Yalnızca referanstan iyi bağlananlar</label>
+    <span class="sayi" id="sayi"></span>
+  </div>
+  <div class="kaydir">
+    <table id="tablo"><thead><tr><th data-anahtar="consensus_rank" title="consensus_rank">#</th><th data-anahtar="ligand_id" title="ligand_id">Ligand</th><th data-anahtar="source_name" title="source_name">Ad</th><th data-anahtar="consensus_z" title="consensus_z">Konsensüs Z</th><th data-anahtar="chemprop_pred" title="chemprop_pred">Tahmini pAktivite</th><th data-anahtar="vina_affinity" title="vina_affinity">Vina (kcal/mol)</th><th data-anahtar="ref_delta" title="ref_delta">Referanstan fark</th><th data-anahtar="gnina_CNNscore" title="gnina_CNNscore">CNNscore</th><th data-anahtar="gnina_CNNaffinity" title="gnina_CNNaffinity">CNNaffinity</th><th data-anahtar="bbb_prob" title="bbb_prob">BBB olasılık</th><th data-anahtar="yan_hedef_liste" title="yan_hedef_liste">Yan hedef uyarısı</th><th data-anahtar="key_residue_hits" title="key_residue_hits">Anahtar kalıntı teması</th><th data-anahtar="MW" title="MW">MA</th><th data-anahtar="TPSA" title="TPSA">TPSA</th><th data-anahtar="scaffold" title="scaffold">İskelet</th><th data-anahtar="smiles" title="smiles">SMILES</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <h2>Her ligandın akıbeti</h2><p class="uyari">Ligand defteri (<code>results/tum_ligandlar_durum.csv</code>) bu koşumda üretilmemiş, bu yüzden hangi ligandın neden rapora girmediği burada gösterilemiyor. Üretmek için: <code>python src/ligand_defteri.py</code></p>
+
+  <h2>Grafikler</h2><div class="figurler"><figure><img src="figures/02_bbb_funnel.png" alt="02 bbb funnel" loading="lazy"><figcaption>02 bbb funnel</figcaption></figure><figure><img src="figures/02_bbb_properties.png" alt="02 bbb properties" loading="lazy"><figcaption>02 bbb properties</figcaption></figure><figure><img src="figures/03_chemprop_parity.png" alt="03 chemprop parity" loading="lazy"><figcaption>03 chemprop parity</figcaption></figure><figure><img src="figures/03_score_distribution.png" alt="03 score distribution" loading="lazy"><figcaption>03 score distribution</figcaption></figure><figure><img src="figures/04_vina_affinity.png" alt="04 vina affinity" loading="lazy"><figcaption>04 vina affinity</figcaption></figure><figure><img src="figures/05_gnina_vs_vina.png" alt="05 gnina vs vina" loading="lazy"><figcaption>05 gnina vs vina</figcaption></figure><figure><img src="figures/05_interaction_heatmap.png" alt="05 interaction heatmap" loading="lazy"><figcaption>05 interaction heatmap</figcaption></figure><figure><img src="figures/06_consensus_top.png" alt="06 consensus top" loading="lazy"><figcaption>06 consensus top</figcaption></figure><figure><img src="figures/06_score_correlation.png" alt="06 score correlation" loading="lazy"><figcaption>06 score correlation</figcaption></figure><figure><img src="figures/06_zscore_heatmap.png" alt="06 zscore heatmap" loading="lazy"><figcaption>06 zscore heatmap</figcaption></figure></div>
+
+  <footer>
+    <p>Üretim: 2026-12-16 21:37 UTC · Veri: <a href="veri.json">veri.json</a> ·
+       Hesaplamalı tahmin, deneysel doğrulama yoktur.</p>
+    <p>Biyoaktivite verisi ChEMBL'den alınmıştır (CC BY-SA 3.0; türetilmiş
+       veriyi yeniden yayınlarken atıf ve aynı lisans koşulu geçerlidir).
+       Ligand kütüphanesi CMNPD'dendir; kendi kullanım koşullarına bakınız.</p>
+  </footer>
+</div>
+
+<script type="application/json" id="veri">{"kunye": {"tarih": "2026-12-16 21:37 UTC", "platform": "WSL2", "hedef": "insan monoamin oksidaz B — ChEMBL CHEMBL2039, PDB 2V5Z, ko-kristal ligand SAG (ChEMBL adı: Amine oxidase [flavin-containing] B)", "hedef_anahtari": "maob", "hedef_adi": "MAO-B", "hastalik": "Parkinson hastalığı", "hedef_notu": "FAD kofaktörü reseptörde KORUNUR (katalitik cebin parçası) ama Vina kofaktörü RİJİT kabul eder. FAD, Cys397'ye kovalent bağlıdır; bu bağ modellenmez.", "kristal_ligand": "SAG", "kristal_ligand_secimi": "hedef taniminda verildi", "reseptor_zinciri": "A", "chembl_dogrulandi": true, "chembl_pref_name": "Amine oxidase [flavin-containing] B", "kapi_modu": "bbb", "kapi_adi": "BBB kural kapisi", "bbb_uygulandi": true, "kontrol_adi": "Safinamide_control", "referans": {"var": true, "kontrol_adi": "Safinamide_control", "ref_vina": -10.028, "n_aday": 20, "n_ustunde": 0, "en_iyi_delta": 0.35, "kaynak": "klinik", "kaynak_metni": "klinik referans ilaç", "chembl": "CHEMBL396778"}, "yan_hedef": {"yan_hedefler": ["ache"], "esik": 0.0, "bakilan": ["ache"], "atlanan": {}, "n_isaretli": 0, "n_aday": 21, "atlandi": false}, "kalinti_kaynagi": "otomatik: ko-kristal ligandin 4.5 A temas kabugu", "ligand_kaynagi": "CMNPD (denizel doğal ürünler)", "egitim_verisi": 4842, "kutuphane_molekulu": 200, "taranan_molekul": 105, "docking_secilen": 20, "docking_yapilan": 21, "redock_rmsd": 1.381, "redock_gecti": true, "redock_atlandi": false, "redock_esik": 2.0, "vina_surum": "AutoDock Vina v1.2.5", "vina_exhaustiveness": 16, "gnina_kullanildi": false, "gnina_atlanma_sebebi": "--skip-gnina", "gnina_skorlanan": 0, "etkilesim_motoru": "plip", "etkilesim_profili": 21, "konsensus_bilesenleri": [{"component": "chemprop_pred", "direction": 1, "weight": 1.0, "n_valid": 21, "mean": 6.2429, "std": 0.2448}, {"component": "vina_affinity", "direction": -1, "weight": 1.0, "n_valid": 21, "mean": -6.2996, "std": 2.1239}, {"component": "bbb_composite", "direction": 1, "weight": 0.5, "n_valid": 21, "mean": 0.6534, "std": 0.0624}], "konsensus_bilesen_metni": "chemprop_pred(+, w=1.0), vina_affinity(-, w=1.0), bbb_composite(+, w=0.5)", "konsensus_durumu": "hesaplandi", "konsensus_aciklamasi": null, "siralama_olcutu": "consensus_z (goreli)", "model_motoru": "rf_morgan_fallback", "anahtar_kalintilar": ["GLN206", "TYR435", "ILE199", "LEU171", "TRP119", "LEU164", "PRO102", "ILE316", "CYS172", "TYR326", "PHE168", "PHE343", "TYR398", "ILE198", "PRO104", "TYR60", "LEU167", "GLY205"], "colab_baglanti": "https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb", "colab_depo": "Kursat1350/denizel-dogal-urun-taramasi"}, "kolonlar": [{"anahtar": "consensus_rank", "baslik": "#", "ondalik": 0}, {"anahtar": "ligand_id", "baslik": "Ligand", "ondalik": null}, {"anahtar": "source_name", "baslik": "Ad", "ondalik": null}, {"anahtar": "consensus_z", "baslik": "Konsensüs Z", "ondalik": 3}, {"anahtar": "chemprop_pred", "baslik": "Tahmini pAktivite", "ondalik": 2}, {"anahtar": "vina_affinity", "baslik": "Vina (kcal/mol)", "ondalik": 2}, {"anahtar": "ref_delta", "baslik": "Referanstan fark", "ondalik": 2}, {"anahtar": "gnina_CNNscore", "baslik": "CNNscore", "ondalik": 3}, {"anahtar": "gnina_CNNaffinity", "baslik": "CNNaffinity", "ondalik": 2}, {"anahtar": "bbb_prob", "baslik": "BBB olasılık", "ondalik": 2}, {"anahtar": "yan_hedef_liste", "baslik": "Yan hedef uyarısı", "ondalik": null}, {"anahtar": "key_residue_hits", "baslik": "Anahtar kalıntı teması", "ondalik": 0}, {"anahtar": "MW", "baslik": "MA", "ondalik": 1}, {"anahtar": "TPSA", "baslik": "TPSA", "ondalik": 1}, {"anahtar": "scaffold", "baslik": "İskelet", "ondalik": null}, {"anahtar": "smiles", "baslik": "SMILES", "ondalik": null}], "satirlar": [{"consensus_rank": 1, "ligand_id": "Safinamide_control", "source_name": "Safinamide_control (pozitif kontrol, kutuphane disi)", "consensus_z": 2.476073, "chemprop_pred": 7.105854, "vina_affinity": -10.028, "ref_delta": 0.0, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.621907, "yan_hedef_liste": null, "key_residue_hits": 9.0, "MW": 302.349, "TPSA": 64.35, "scaffold": "c1ccc(COc2ccccc2)cc1", "smiles": "C[C@H](NCc1ccc(OCc2cccc(F)c2)cc1)C(N)=O"}, {"consensus_rank": 2, "ligand_id": "CMNPD5348", "source_name": null, "consensus_z": 0.790515, "chemprop_pred": 6.299432, "vina_affinity": -9.678, "ref_delta": 0.35, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.614314, "yan_hedef_liste": null, "key_residue_hits": 10.0, "MW": 266.34, "TPSA": 26.3, "scaffold": "O=C(CCc1ccccc1)OCC=Cc1ccccc1", "smiles": "O=C(CCc1ccccc1)OC/C=C/c1ccccc1"}, {"consensus_rank": 3, "ligand_id": "CMNPD806", "source_name": null, "consensus_z": 0.6211, "chemprop_pred": 6.58001, "vina_affinity": -5.05, "ref_delta": 4.978, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.688456, "yan_hedef_liste": null, "key_residue_hits": 9.0, "MW": 310.393, "TPSA": 39.44, "scaffold": "O=c1cc2oc(c1)OC=CCC=CCC=CCC#CCC2", "smiles": "CCC1=CC/C=C\\C/C=C\\CC#CCCc2cc(=O)cc(o2)O1"}, {"consensus_rank": 4, "ligand_id": "CMNPD17818", "source_name": null, "consensus_z": 0.601469, "chemprop_pred": 6.196964, "vina_affinity": -9.578, "ref_delta": 0.45, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.729163, "yan_hedef_liste": null, "key_residue_hits": 11.0, "MW": 341.289, "TPSA": 26.3, "scaffold": "C1=CCCC(C2CCCCC2)=C1", "smiles": "CC(=O)OCC1=CC=C([C@H]2CC[C@H](Br)C(C)(C)C2)CC1"}, {"consensus_rank": 5, "ligand_id": "CMNPD25038", "source_name": null, "consensus_z": 0.27884, "chemprop_pred": 6.219222, "vina_affinity": -6.846, "ref_delta": 3.182, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.835908, "yan_hedef_liste": null, "key_residue_hits": 5.0, "MW": 300.023, "TPSA": 9.23, "scaffold": "C1=CCOCC1", "smiles": "CC1=C(Cl)C[C@@H](/C(C)=C\\Cl)O[C@@H]1CBr"}, {"consensus_rank": 6, "ligand_id": "CMNPD598", "source_name": null, "consensus_z": 0.258858, "chemprop_pred": 6.086417, "vina_affinity": -7.037, "ref_delta": 2.991, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.786041, "yan_hedef_liste": null, "key_residue_hits": 2.0, "MW": 309.985, "TPSA": 26.3, "scaffold": "C=C1C=CC(=O)O1", "smiles": "CCCCC1=C(Br)/C(=C/Br)OC1=O"}, {"consensus_rank": 7, "ligand_id": "CMNPD56", "source_name": null, "consensus_z": 0.23069, "chemprop_pred": 6.202488, "vina_affinity": -6.409, "ref_delta": 3.619, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.807633, "yan_hedef_liste": null, "key_residue_hits": 5.0, "MW": 253.556, "TPSA": 17.07, "scaffold": null, "smiles": "C=C[C@@](C)(Cl)[C@@H](Cl)/C=C/C(C=O)=C\\Cl"}, {"consensus_rank": 8, "ligand_id": "CMNPD4205", "source_name": null, "consensus_z": 0.211022, "chemprop_pred": 6.403744, "vina_affinity": -6.4, "ref_delta": 3.628, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.74094, "yan_hedef_liste": null, "key_residue_hits": 4.0, "MW": 318.469, "TPSA": 0.0, "scaffold": null, "smiles": "C=C(/C=C/[C@@H](Cl)[C@](C)(Cl)/C=C/Br)CCl"}, {"consensus_rank": 9, "ligand_id": "CMNPD27873", "source_name": null, "consensus_z": 0.042374, "chemprop_pred": 6.324093, "vina_affinity": -7.822, "ref_delta": 2.206, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.598831, "yan_hedef_liste": null, "key_residue_hits": 1.0, "MW": 299.382, "TPSA": 15.79, "scaffold": "c1ccc2[nH]ccc2c1", "smiles": "Clc1[nH]c2ccc(Br)c(Cl)c2c1Cl"}, {"consensus_rank": 10, "ligand_id": "CMNPD9524", "source_name": null, "consensus_z": 0.009437, "chemprop_pred": 6.204952, "vina_affinity": -6.509, "ref_delta": 3.519, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.729608, "yan_hedef_liste": null, "key_residue_hits": 4.0, "MW": 346.49, "TPSA": 9.23, "scaffold": "C1=CCOCC1", "smiles": "CC1=CC[C@H](C(C)(C)Cl)O[C@H]1C(Br)Br"}, {"consensus_rank": 11, "ligand_id": "CMNPD27871", "source_name": null, "consensus_z": -0.012607, "chemprop_pred": 6.347952, "vina_affinity": -7.366, "ref_delta": 2.662, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.574877, "yan_hedef_liste": null, "key_residue_hits": 4.0, "MW": 346.382, "TPSA": 15.79, "scaffold": "c1ccc2[nH]ccc2c1", "smiles": "Clc1[nH]c2c(I)ccc(Cl)c2c1Cl"}, {"consensus_rank": 12, "ligand_id": "CMNPD79", "source_name": null, "consensus_z": -0.151221, "chemprop_pred": 6.107171, "vina_affinity": -6.919, "ref_delta": 3.109, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.72877, "yan_hedef_liste": null, "key_residue_hits": 4.0, "MW": 229.161, "TPSA": 0.0, "scaffold": null, "smiles": "C=C(C)/C(=C/Br)CCC=C(C)C"}, {"consensus_rank": 13, "ligand_id": "CMNPD5383", "source_name": null, "consensus_z": -0.24814, "chemprop_pred": 6.155657, "vina_affinity": -5.888, "ref_delta": 4.14, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.724355, "yan_hedef_liste": null, "key_residue_hits": 8.0, "MW": 331.681, "TPSA": 9.23, "scaffold": "C1=CCCOCC1", "smiles": "C#C/C=C\\C[C@@H](Cl)[C@H]1CC=CC[C@H]([C@H](Br)CC)O1"}, {"consensus_rank": 14, "ligand_id": "CMNPD677", "source_name": null, "consensus_z": -0.300829, "chemprop_pred": 6.071545, "vina_affinity": -6.397, "ref_delta": 3.631, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.739643, "yan_hedef_liste": null, "key_residue_hits": 8.0, "MW": 328.475, "TPSA": 0.0, "scaffold": "C1=CCCCC1", "smiles": "CC1(C)[C@@H](Br)CC=C(/C=C/Br)[C@@H]1Cl"}, {"consensus_rank": 15, "ligand_id": "CMNPD4763", "source_name": null, "consensus_z": -0.407289, "chemprop_pred": 6.117438, "vina_affinity": -5.718, "ref_delta": 4.31, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.686359, "yan_hedef_liste": null, "key_residue_hits": 8.0, "MW": 331.681, "TPSA": 9.23, "scaffold": "C1=CCCCOCCC1", "smiles": "C#C/C=C/C[C@@H]1O[C@H](CC)[C@@H](Br)C/C=C\\C[C@@H]1Cl"}, {"consensus_rank": 16, "ligand_id": "CMNPD4204", "source_name": null, "consensus_z": -0.503817, "chemprop_pred": 6.080214, "vina_affinity": -5.557, "ref_delta": 4.471, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.753118, "yan_hedef_liste": null, "key_residue_hits": 7.0, "MW": 226.404, "TPSA": 9.23, "scaffold": "C1CCCOCCC1", "smiles": "CCCCCC[C@H]1CCCCC[C@@H](CC)O1"}, {"consensus_rank": 17, "ligand_id": "CMNPD10252", "source_name": null, "consensus_z": -0.53485, "chemprop_pred": 6.072737, "vina_affinity": -5.099, "ref_delta": 4.929, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.740663, "yan_hedef_liste": null, "key_residue_hits": 7.0, "MW": 320.485, "TPSA": 0.0, "scaffold": "C=C1CCCCC1", "smiles": "CC1(C)[C@@H](Br)C[C@H](Cl)/C(=C\\CCl)[C@@H]1Cl"}, {"consensus_rank": 18, "ligand_id": "CMNPD607", "source_name": null, "consensus_z": -0.580661, "chemprop_pred": 6.080695, "vina_affinity": -5.419, "ref_delta": 4.609, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.712659, "yan_hedef_liste": null, "key_residue_hits": 10.0, "MW": 329.665, "TPSA": 9.23, "scaffold": "C=C1CC=CCCCO1", "smiles": "C#C/C=C/C[C@H]1O/C(=C(/Br)CC)C/C=C\\C[C@H]1Cl"}, {"consensus_rank": 19, "ligand_id": "CMNPD18966", "source_name": null, "consensus_z": -0.647379, "chemprop_pred": 6.384869, "vina_affinity": -2.114, "ref_delta": 7.914, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.757422, "yan_hedef_liste": null, "key_residue_hits": 7.0, "MW": 333.697, "TPSA": 9.23, "scaffold": "C=C1CCOC12CCCCC2", "smiles": "C=C1C[C@H](C=C(C)C)O[C@@]12CC[C@](C)(Cl)[C@@H](Br)C2"}, {"consensus_rank": 20, "ligand_id": "CMNPD1887", "source_name": null, "consensus_z": -0.670479, "chemprop_pred": 6.031773, "vina_affinity": -5.251, "ref_delta": 4.777, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.710262, "yan_hedef_liste": null, "key_residue_hits": 4.0, "MW": 364.936, "TPSA": 0.0, "scaffold": "C1=CCCCC1", "smiles": "CC1(C)[C@@H](Cl)CC=C(C(Cl)CBr)[C@@H]1Br"}, {"consensus_rank": 21, "ligand_id": "CMNPD27852", "source_name": null, "consensus_z": -1.463106, "chemprop_pred": 6.028077, "vina_affinity": -1.206, "ref_delta": 8.822, "gnina_CNNscore": null, "gnina_CNNaffinity": null, "bbb_prob": 0.716287, "yan_hedef_liste": null, "key_residue_hits": null, "MW": 333.697, "TPSA": 17.07, "scaffold": "O=C1C=CC2(CCCCC2)CC1", "smiles": "CC1=CC(=O)CC(C)(C)[C@]12CC[C@](C)(Br)[C@H](Cl)C2"}], "n": 21}</script>
+<script>
+const VERI = JSON.parse(document.getElementById('veri').textContent);
+const govde = document.querySelector('#tablo tbody');
+const sayiEl = document.getElementById('sayi');
+let siraAnahtar = null, siraYon = 1;
+
+function bicim(deger, ondalik) {
+  if (deger === null || deger === undefined || deger === '') return '\u2014';
+  if (ondalik === null || typeof deger !== 'number') return String(deger);
+  return deger.toFixed(ondalik);
+}
+
+function ciz(satirlar) {
+  govde.innerHTML = '';
+  const parca = document.createDocumentFragment();
+  satirlar.forEach(s => {
+    const tr = document.createElement('tr');
+    const sinif = [];
+    if (typeof s.consensus_rank === 'number' && s.consensus_rank <= 10)
+      sinif.push('ilk10');
+    // Referanstan IYI baglananlar yildizla isaretleniyor. Isaret skorun
+    // kendisi degil, esige gore konumu: ref_delta < 0.
+    if (typeof s.ref_delta === 'number' && s.ref_delta < 0)
+      sinif.push('refustu');
+    // Yan hedef uyarisi: satir SILINMEZ, yalnizca isaretlenir.
+    if (s.yan_hedef_liste) sinif.push('yanuyari');
+    tr.className = sinif.join(' ');
+    VERI.kolonlar.forEach(k => {
+      const td = document.createElement('td');
+      td.textContent = bicim(s[k.anahtar], k.ondalik);
+      if (k.anahtar === 'smiles') { td.className = 'smiles'; td.title = s.smiles || ''; }
+      tr.appendChild(td);
+    });
+    parca.appendChild(tr);
+  });
+  govde.appendChild(parca);
+  sayiEl.textContent = satirlar.length + ' / ' + VERI.n + ' bileşik';
+}
+
+function suzgecli() {
+  const q = document.getElementById('ara').value.trim().toLowerCase();
+  let s = !q ? VERI.satirlar.slice() : VERI.satirlar.filter(r =>
+    ['ligand_id', 'source_name', 'scaffold', 'smiles'].some(a =>
+      r[a] && String(r[a]).toLowerCase().includes(q)));
+  const refKutu = document.getElementById('refsuz');
+  if (refKutu && refKutu.checked)
+    s = s.filter(r => typeof r.ref_delta === 'number' && r.ref_delta < 0);
+  const offKutu = document.getElementById('offsuz');
+  if (offKutu && offKutu.checked) s = s.filter(r => !r.yan_hedef_liste);
+  if (siraAnahtar) {
+    s.sort((a, b) => {
+      const x = a[siraAnahtar], y = b[siraAnahtar];
+      if (x === null || x === undefined) return 1;
+      if (y === null || y === undefined) return -1;
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * siraYon;
+      return String(x).localeCompare(String(y), 'tr') * siraYon;
+    });
+  }
+  return s;
+}
+
+document.getElementById('ara').addEventListener('input', () => ciz(suzgecli()));
+['refsuz', 'offsuz'].forEach(id => {
+  const k = document.getElementById(id);
+  if (k) k.addEventListener('change', () => ciz(suzgecli()));
+});
+document.querySelectorAll('#tablo th').forEach(th => {
+  th.addEventListener('click', () => {
+    const a = th.dataset.anahtar;
+    siraYon = (siraAnahtar === a) ? -siraYon : 1;
+    siraAnahtar = a;
+    ciz(suzgecli());
+  });
+});
+ciz(suzgecli());
+</script>
+</body>
+</html>

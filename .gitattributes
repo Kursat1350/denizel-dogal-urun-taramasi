@@ -1,0 +1,10 @@
+# Bu dosya YALNIZCA `git archive` icindir; satir sonu davranisina
+# KARISMAZ (metin/eol oznitelikleri bilerek YOK -- depo karisik satir
+# sonlu ve bunu core.autocrlf=false ile koruyoruz).
+#
+# NEDEN: 17 Aralik 2026'da yayin agaci `docs/` depoya girdi (GitHub Pages
+# oradan yayinlaniyor). Dagitim zip'i bir anda 119 KB'den 4.0 MB'ye
+# cikti; oysa Colab'a giden zip boru hattini KOSTURMAK icin, yayinlanmis
+# HTML/PNG tasimak icin degil. export-ignore yalnizca arsivden duser;
+# dosyalar depoda ve yayinda aynen durur.
+docs/ export-ignore

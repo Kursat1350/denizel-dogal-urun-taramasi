@@ -1003,7 +1003,8 @@ def main() -> None:
                     help="varsayilan: <proje kokü>/site")
     ap.add_argument("--baslik", default=None,
                     help="varsayilan: hedeften uretilir "
-                         "('<hastalik> / <hedef> denizel dogal urun taramasi')")
+                         "('<hastalik> / <hedef> denizel dogal urun "
+                         "taramasi — OnkoSilico')")
     ap.add_argument("--tablo", default=None,
                     help="varsayilan: results/consensus_ranking.csv")
     ap.add_argument("--colab-depo", default=None, metavar="KULLANICI/DEPO",
@@ -1033,7 +1034,7 @@ def main() -> None:
 
     baslik = args.baslik or (
         f"{config.HEDEF.hastalik + ' / ' if config.HEDEF.hastalik else ''}"
-        f"{config.HEDEF.ad} denizel doğal ürün sanal taraması")
+        f"{config.HEDEF.ad} denizel doğal ürün taraması — OnkoSilico")
 
     tablo = Path(args.tablo) if args.tablo else \
         config.RESULTS_DIR / "consensus_ranking.csv"
@@ -1158,7 +1159,7 @@ def main() -> None:
     (cikti / ".nojekyll").write_text("", encoding="utf-8")
     C.check(".nojekyll", "yazildi (Jekyll islemesi kapali)")
 
-    alan_adi = (args.alan_adi or os.environ.get("GBM_ALAN_ADI") or "").strip()
+    alan_adi = (args.alan_adi or config.ortam_oku("ALAN_ADI") or "").strip()
     if alan_adi:
         temiz, hata = _alan_adi_dogrula(alan_adi)
         if hata:

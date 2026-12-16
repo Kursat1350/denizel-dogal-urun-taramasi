@@ -9,7 +9,7 @@ python src/hedefler.py                      # gömülü katalog
 python src/run_all.py --hedef vegfr2        # başka bir reseptör
 python src/run_all.py --hedef CHEMBL279/4ASD   # katalogda olmayan hedef
 python src/run_all.py --hedef hedefim.json  # kendi tanımın
-export GBM_HEDEF=vegfr2                     # bayrak geçilmeyen her yerde
+export ONKO_HEDEF=vegfr2                     # bayrak geçilmeyen her yerde
 ```
 
 Her aşama (`00`–`07`), `run_all.py` ve web arayüzü aynı bayrağı tanır.

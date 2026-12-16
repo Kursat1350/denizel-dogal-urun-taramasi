@@ -1,7 +1,8 @@
 # DEVAM — yeni oturuma devir belgesi
 
 **Tarih:** 9 Aralık 2026
-**Proje:** hedefi seçilebilir denizel doğal ürün sanal tarama boru hattı
+**Proje:** OnkoSilico — hedefi seçilebilir denizel doğal ürün sanal tarama
+boru hattı
 **Durum:** kod tamam ve testli; gerçek veriyle AŞAMA 1 koştu; tam koşum ve
 yayın henüz yapılmadı.
 
@@ -11,7 +12,7 @@ yayın henüz yapılmadı.
 
 Bu üç şeyi yeni oturuma ekle (dosya olarak at):
 
-1. **`GBM_Marine_Screening_FIXED.zip`** — projenin tamamı, **45 dosya**
+1. **`OnkoSilico_FIXED.zip`** — projenin tamamı, **45 dosya**
    (bu belge de içinde). Kodun tek güncel kopyası budur.
 2. **`CMNPD-export.sdf`** ve **`CMNPD-export (1).sdf`** — senin indirdiğin
    bileşik kütüphanesi (ikisi birlikte 4269 bileşik). Bunlar zip'in içinde
@@ -25,7 +26,7 @@ Bu üç şeyi yeni oturuma ekle (dosya olarak at):
 
 ### Yeni oturumda ilk mesaj olarak şunu yaz
 
-> Bu projeye kaldığım yerden devam ediyoruz. Ekteki `GBM_Marine_Screening_FIXED.zip`
+> Bu projeye kaldığım yerden devam ediyoruz. Ekteki `OnkoSilico_FIXED.zip`
 > dosyasını `<klasör yolu>` içine aç, `CMNPD-export.sdf` ve
 > `CMNPD-export (1).sdf` dosyalarını da `input/` klasörüne koy. `DEVAM.md`
 > dosyasındaki durumu oku ve "SIRADAKİ İŞLER" bölümünün 1. maddesinden
@@ -1201,6 +1202,121 @@ boşaltılıyor, (b) handoff kodu hesap yetkisi taşıyan bir kimlik bilgisi,
 okuyor, CLI'ye ya da hesaba hiç bağlanmıyor. DSN istemci tarafında
 bulunmak üzere tasarlanmış bir değer; sızarsa sahte olay gönderilebilir
 ama hesap okunamaz. Gerekçe `ARAYUZ.md`'ye de yazıldı.
+
+### 2.12 ONKOSILICO: AD DEĞİŞİKLİĞİ, CANLI SENTRY, YAYIN (17 Aralık 2026)
+
+Kullanıcı alan adını bağladı, depoyu **public** yaptı, Sentry DSN'ini ve
+Codecov belirtecini verdi. Proje adı **OnkoSilico** oldu.
+
+**Ad değişikliği — nerede değişti, nerede DEĞİŞMEDİ.** Ayrım bilinçli:
+*proje adı* OnkoSilico, ama *denizel doğal ürün* bilimsel bir terim ve
+ligand kaynağını anlatıyor. Kör bir arama-değiştirme ikincisini de
+silerdi. Değişenler: başlıklar, afişler, arayüz başlığı, site başlığı,
+`GBM_Marine_Screening` → `OnkoSilico` (varsayılan kök + zip adı), defter
+adı, `README` başlığı. Değişmeyenler: `src/01_data_prep.py`'deki "CMNPD
+denizel dogal urun kutuphanesi", `02_bbb_admet.py` grafik başlığı,
+`07_yayinla.py`'deki `ligand_kaynagi` — bunlar terim, ad değil.
+`DEVAM.md` ve `DUZELTMELER.md`'nin **geçmiş** kayıtlarına da
+dokunulmadı: o gün adlar gerçekten öyleydi.
+
+**Ortam değişkenleri `ONKO_*` oldu, `GBM_*` ÇALIŞMAYA DEVAM EDİYOR.**
+`config.ortam_oku()` önce `ONKO_<ad>`, sonra `GBM_<ad>` bakıyor ve eski ad
+kullanılırsa **bir kez** uyarı basıyor. Silmedik çünkü sessizce çalışmayı
+bırakan bir ortam değişkeni hatasız ama yanlış bir koşum üretir:
+`GBM_ROOT` yok sayılsa pipeline ev dizinine yazmaya başlar ve eski
+sonuçlar "kayboldu" görünür. Aynı sebeple varsayılan kök adı değişince,
+eski adlı klasör duruyorsa pipeline bunu **söylüyor** ve klasörü
+**kendiliğinden taşımıyor** (700 ligandlık bir koşumu izinsiz taşımak,
+bulamamaktan kötü olabilir).
+
+#### Kusur 25 — tavsiye metinleri stdout'a basılıyordu
+
+İlk hâlde hem `[eski ad]` hem `[ad değişti]` uyarısı `print()` ile
+stdout'a gidiyordu. Süit **altı ayrı yerde** düştü: testler ve betikler
+aşamaların çıktısını **ayrıştırıyor**, ve `python -c "print(GNINA_ETKIN)"`
+gibi tek satırlık bir çıktının başına uyari girince değer okunamaz oldu.
+İkisi de `stderr`'e alındı: **stdout veridir, stderr tavsiyedir.**
+
+#### Kusur 26 — `.gitignore` deseni yayın klasörünü de yutuyordu
+
+`egfr/` deseni Git'te **her derinlikte** eşleşir, yani yeni açılan
+`docs/egfr/` de yok sayılıyordu. Kapak sayfası EGFR'ye link verirken o
+sayfa depoya hiç girmeyecekti: canlıda **404**, `git status` ise
+tertemiz. 16 Aralık'taki 23 numaralı kusurun aynı ailesi — o zaman isim
+listesinden desene geçmiştik, bu sefer deseni **köke sabitlemek**
+gerekti (`/egfr/`). `tests/satir_sonu_denetimi.py`'ye 3 denetim eklendi:
+kökteki `<hedef>/site/` yok sayılmalı, `docs/<hedef>/` **asla**.
+
+#### Kusur 27 — `kapak.py` dağıtım listesinde yoktu
+
+`tests/test_baslatici.py` yine yakaladı (20 numaralı kusur için
+yazılmıştı): `ARAYUZ_BASLAT.py`'nin `STAGE_FILES` listesine girmeyen yeni
+bir `src/` modülü Colab'a hiç kopyalanmıyor ve ilk import'ta çöküyor.
+
+**Dağıtım zip'i:** `docs/` depoya girince zip 119 KB'den 4.0 MB'ye
+çıkmıştı. `.gitattributes` ile `docs/ export-ignore` → 521 KB. O dosya
+yalnızca `git archive` içindir; satır sonu özniteliği **bilerek yok**.
+
+### 2.13 SENTRY İLK KEZ CANLI KOŞTU — ÜÇ SESSİZ KUSUR
+
+Belgede "bu entegrasyon canlı bir Sentry hesabına karşı denenmedi"
+yazıyordu. Denendi, ve 53 denetim geçerken **üç ayrı kusur** çıktı; üçü de
+sessizdi.
+
+**Kusur 28 — temizleyici olayın KENDİ kimliğini yiyordu.** Her olay
+Sentry'den `HTTP 400` ile geri dönüyordu, yani **hiçbir olay hiç
+ulaşmamıştı**. Sebep: `RE_ANAHTAR` (`\b[0-9a-f]{8,64}\b`) çalışma alanı
+anahtarını maskelemek için yazılmıştı, ama `event_id`, `trace_id`,
+`span_id` de tam olarak o biçimde — 32 haneli onaltılık. Olayın kimliği
+`<alan-anahtari>` olunca Sentry zarfı haklı olarak reddediyordu. 53
+denetim bunu yakalamadı çünkü hepsi **içerik** alanlarını sınıyordu.
+Düzeltme: `DOKUNULMAZ` anahtar kümesi.
+
+**Kusur 29 — sentry-sdk 3.x gizlilik varsayılanlarını TERSİNE çevirmiş.**
+`send_default_pii`, `include_local_variables`, `profiles_sample_rate`
+seçenekleri **kaldırılmış**; verilince init `TypeError` atıyor. Yerine
+`data_collection` sözlüğü gelmiş ve varsayılanları ölçtük:
+`user_info=True`, `stack_frame_variables=True`, `http_bodies=hepsi`,
+`frame_context_lines=5`. Yani "bilinmeyen seçeneği silelim" diye
+düzeltmek, modülün engellemek için var olduğu sızıntıyı **tam olarak**
+açar ve başarılı bir düzeltme gibi görünürdü. `_gizlilik_secenekleri()`
+sürümü okuyup açıkça kapatıyor; kapatamazsa **hiç başlatmıyor**
+(fail-closed).
+
+**Kusur 30 — `push_scope` 3.x'te kaldırılmış, `bildir()` sessizce
+çöküyordu.** Bağlam verilince `bildir()` `False` dönüyor, sunucu
+çökmüyor, ama hata **hiç bildirilmiyordu**. `new_scope`/`push_scope`
+hangisi varsa o kullanılıyor; başarısızlık artık durum metnine yazılıyor.
+
+**İki kat temizlik.** Yerel değişkenlerin gönderilmemesi yalnızca SDK
+seçeneklerine dayanıyordu. Bir sürüm yükseltmesi tam o varsayılanı
+sessizce çevirebiliyorsa tek katman yetmez: `_cikar_toplananlar()` artık
+SDK ne ayarlanmış olursa olsun çerçeve `vars`, kaynak satırları, çerez,
+`env`, istek gövdesi, `Authorization` başlığı ve `user` alanını
+**söküyor**.
+
+**Sonuç — ölçüldü:** `POST /api/.../envelope/ HTTP/1.1` **200**.
+Olay Sentry'ye ulaştı; ev dizini, çalışma alanı anahtarı ve yerel
+değişkenler gönderilen gövdede **yok**.
+
+### 2.14 YAYIN: onkosilico.me CANLI
+
+DNS doğrulandı (dört GitHub A kaydı da yerinde), depo public, Pages
+`main`/`docs` kaynağıyla **built**. Ama `docs/` **yoktu** — site boş
+yayınlanıyordu. Beş hedefin sitesi `docs/<hedef>/` altına üretildi ve
+`src/kapak.py` ile bir içindekiler sayfası eklendi.
+
+`kapak.py` ayrı bir modül, aşama değil: `07_yayinla.py` **tek** bir
+hedefin sitesini üretir ve öyle kalmalı — bir hedefi yayınlamak için
+ötekilerin koşmuş olması gerekmiyor. Kapak hiçbir skor hesaplamıyor,
+yalnızca listeliyor; sitesi üretilmemiş hedefe **link vermiyor**
+(olmayan bir sayfaya link, linki hiç vermemekten kötüdür).
+
+`CNAME` yayın **kökünde** (`docs/CNAME`); aşama 7 her hedef klasörüne de
+yazmıştı, onlar silindi — GitHub Pages özel alan adını yalnızca kökten
+okur.
+
+**Süit:** 18 süit, **1253 denetim**, hepsi geçiyor.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

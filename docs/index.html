@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnkoSilico — denizel doğal ürün sanal taraması</title>
+<meta name="description" content="Hedefi seçilebilir denizel doğal ürün
+sanal tarama boru hattı. Tamamlanmış koşumların sonuçları.">
+<style>
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,
+       "Segoe UI",Roboto,sans-serif; background:#fafafa; color:#1a1a1a; }
+@media (prefers-color-scheme: dark){ body{background:#15161a;color:#e8e8ea} }
+.kutu { max-width: 56rem; margin: 0 auto; }
+h1 { font-size: 2rem; margin:0 0 .25rem; letter-spacing:-.02em; }
+.alt { color:#666; margin:0 0 2rem; }
+@media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
+table { border-collapse: collapse; width:100%; font-size:.95rem; }
+th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left; }
+@media (prefers-color-scheme: dark){ th,td{border-bottom-color:#2a2b31} }
+th { font-weight:600; font-size:.8rem; text-transform:uppercase;
+     letter-spacing:.04em; color:#666; }
+@media (prefers-color-scheme: dark){ th{color:#9a9aa2} }
+td.sayi { text-align:right; font-variant-numeric: tabular-nums; }
+a { color:#0b66c3; text-decoration:none; }
+a:hover { text-decoration:underline; }
+@media (prefers-color-scheme: dark){ a{color:#5aa9f0} }
+.not { margin-top:2rem; padding:1rem 1.1rem; border-left:3px solid #d0d0d4;
+       background:#f2f2f4; font-size:.9rem; }
+@media (prefers-color-scheme: dark){
+  .not{background:#1d1e23;border-left-color:#3a3b42} }
+footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
+</style>
+</head>
+<body>
+<div class="kutu">
+<h1>OnkoSilico</h1>
+<p class="alt">Denizel doğal ürün sanal tarama boru hattı — tamamlanmış
+koşumlar</p>
+<p class="alt">onkosilico.me</p>
+
+<table>
+  <thead><tr>
+    <th>Hedef</th><th>Hastalık</th><th class="sayi">Aday</th>
+    <th>Referans ilaç eşiği</th><th class="sayi">Eşiği geçen</th>
+  </tr></thead>
+  <tbody>
+    <tr><td><a href="egfr/">EGFR</a></td><td>Glioblastoma (GBM)</td><td class="sayi">8</td><td>Erlotinib_control<br><span style="color:#777">-7.42 kcal/mol</span></td><td class="sayi">2 / 7</td></tr>
+    <tr><td><a href="vegfr2/">VEGFR2</a></td><td>anjiyogeneze bağımlı solid tümörler</td><td class="sayi">20</td><td>Axitinib_control<br><span style="color:#777">-9.74 kcal/mol</span></td><td class="sayi">0 / 19</td></tr>
+    <tr><td><a href="ache/">AChE</a></td><td>Alzheimer hastalığı</td><td class="sayi">21</td><td>Donepezil_control<br><span style="color:#777">-11.64 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
+    <tr><td><a href="maob/">MAO-B</a></td><td>Parkinson hastalığı</td><td class="sayi">21</td><td>Safinamide_control<br><span style="color:#777">-10.03 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
+    <tr><td><a href="met/">c-MET</a></td><td>MET-amplifiye glioblastoma; MET-değişimli NSCLC</td><td class="sayi">21</td><td>Crizotinib_control<br><span style="color:#777">-10.04 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
+  </tbody>
+</table>
+
+<div class="not">
+<strong>Bu sayılar ne demek değil.</strong> &quot;Eşiği geçen&quot;, adayın
+o hedefte klinik referans ilaçtan daha iyi bir Vina skoru aldığı anlamına
+gelir — <em>ilaç olacağı</em> anlamına gelmez. Docking skoru bir sıralama
+aracıdır, bağlanma serbest enerjisinin ölçümü değildir. Vina skorları
+farklı reseptörler arasında doğrudan kıyaslanamaz; her hedef yalnızca
+<em>kendi</em> referansıyla karşılaştırılır. Hiçbir sonuç deneysel
+doğrulama yerine geçmez.
+</div>
+
+<footer>
+Üretim: <code>python src/kapak.py</code> — 16.12.2026.
+Yöntem, sınırlar ve ham tablolar her hedefin kendi sayfasında.
+</footer>
+</div>
+</body>
+</html>

@@ -96,7 +96,7 @@ def main() -> None:
 
     gnina_yok = args.gnina_yok or not config.GNINA_ETKIN
 
-    C.banner("DENIZEL DOGAL URUN SANAL TARAMASI — TAM PIPELINE")
+    C.banner("ONKOSILICO — DENIZEL DOGAL URUN TARAMASI, TAM PIPELINE")
     print(f"  hedef    : {C.hedef_satiri()}")
     print(f"  asamalar : {todo}   smoke={args.smoke}")
     print(f"  platform : {config.platform_adi()}")

@@ -19,7 +19,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path("/content/drive/MyDrive/GBM_Marine_Screening")
+ROOT = Path("/content/drive/MyDrive/OnkoSilico")
 STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                "02_bbb_admet.py", "03_dl_screening.py", "04_docking.py",
                "05_rescoring.py", "06_consensus_ranking.py", "07_yayinla.py",
@@ -34,7 +34,7 @@ STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                # analizi). tests/test_baslatici.py bu modülü listede
                # bulamayınca DÜŞTÜ: listeye girmeyen yeni bir src modülü
                # Colab'a hiç kopyalanmıyor ve ilk import'ta çöküyor.
-               "capraz_hedef.py"]
+               "capraz_hedef.py", "kapak.py"]
 # alanlar.py EKSİKTİ ve bu sessiz bir çökmeydi: arayuz.py onu import ediyor,
 # yani Colab yolu ilk import'ta çökerdi. Testin src/ için yaptığı kapsama
 # denetimi app/ için yoktu; artık var.
@@ -95,7 +95,7 @@ except ImportError:
 
 # --- 3) Zip'i al: src/ ve app/ guncelle ------------------------------
 if COLAB:
-    print("\n>>> GBM_Marine_Screening_FIXED.zip dosyasini sec:")
+    print("\n>>> OnkoSilico_FIXED.zip dosyasini sec:")
     yuklenen = files.upload()
     zipler = [a for a in yuklenen if a.lower().endswith(".zip")]
     if not zipler:
@@ -167,7 +167,7 @@ if COLAB:
         print("\n   Zip'in icinde bulunanlar:")
         for uye in tum_uyeler[:50]:
             print(f"     {uye}")
-        sys.exit("\nArayuzlu GBM_Marine_Screening_FIXED.zip ile tekrar dene.")
+        sys.exit("\nArayuzlu OnkoSilico_FIXED.zip ile tekrar dene.")
 
     if IZ_RUN not in (ROOT / "src" / "run_all.py").read_text(errors="replace"):
         sys.exit("src/run_all.py ESKI surum. Yeni zip ile tekrar dene.")

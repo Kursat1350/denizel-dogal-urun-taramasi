@@ -271,7 +271,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     # diyordu; bu cikti "temiz" gibi okunuyordu.
     if args.kok:
         config.kok_sec(Path(args.kok))
-    elif not (os.environ.get("GBM_ROOT") or "").strip():
+    elif not (config.ortam_oku("ROOT") or "").strip():
         config.kok_sec(_BURASI.parent)
 
     alan_ad = [] if args.yalniz_onbellek else alan_adaylari(args.gun)

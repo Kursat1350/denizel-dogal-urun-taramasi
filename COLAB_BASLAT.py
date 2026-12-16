@@ -1,5 +1,5 @@
 # =====================================================================
-#  Denizel dogal urun sanal taramasi — TEK HUCRELIK KURULUM
+#  OnkoSilico — TEK HUCRELIK KURULUM
 #  Bu hucreyi bos bir Colab not defterine yapistir ve calistir.
 #  Drive'i baglar, klasorleri kurar, zip'i ister, yerine acar.
 # =====================================================================
@@ -9,7 +9,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path("/content/drive/MyDrive/GBM_Marine_Screening")
+ROOT = Path("/content/drive/MyDrive/OnkoSilico")
 # Asama klasorleri (interim/results/...) ARTIK BURADA ACILMIYOR: hedef
 # secilebilir oldugu icin her hedefin ciktisi kendi klasorune gidiyor
 # (<hedef>/results ...). Bunlari burada bos bos acmak, EGFR'yi eski duz
@@ -50,7 +50,7 @@ def missing_files():
 eksik = missing_files()
 if eksik:
     print(f"\nsrc/ icinde {len(eksik)} dosya eksik: {', '.join(eksik[:3])}...")
-    print(">>> GBM_Marine_Screening_FIXED.zip dosyasini SEC (Dosya Sec dugmesi):")
+    print(">>> OnkoSilico_FIXED.zip dosyasini SEC (Dosya Sec dugmesi):")
     yuklenen = files.upload()
     if not yuklenen:
         sys.exit("Hic dosya yuklenmedi. Hucreyi tekrar calistir.")
@@ -91,7 +91,7 @@ print("\n" + "=" * 66)
 eksik = missing_files()
 if eksik:
     print(f"!! HALA EKSIK ({len(eksik)}): {', '.join(eksik)}")
-    print("   Dogru zip'i (GBM_Marine_Screening_FIXED.zip) yukledigini kontrol et.")
+    print("   Dogru zip'i (OnkoSilico_FIXED.zip) yukledigini kontrol et.")
 else:
     print(f"src/ TAM — {len(STAGE_FILES)} dosya yerinde.")
 
@@ -121,7 +121,7 @@ else:
     print("HER SEY HAZIR.")
 print("\nSIRADAKI HUCRE (yeni hucre ac, bunu yapistir — 10-15 dk):")
 print()
-print("  %cd /content/drive/MyDrive/GBM_Marine_Screening")
+print("  %cd /content/drive/MyDrive/OnkoSilico")
 print("  !python src/run_all.py --from 0 --smoke")
 print()
 print("Duman testi gectikten SONRA tam kosu:")

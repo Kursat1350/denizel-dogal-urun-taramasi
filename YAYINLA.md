@@ -30,7 +30,7 @@ notebook'u ziyaretçiye açamaz).
 ```powershell
 git init
 git add .
-git commit -m "denizel dogal urun taramasi"
+git commit -m "OnkoSilico"
 git branch -M main
 git remote add origin https://github.com/KULLANICI/DEPO.git
 git push -u origin main
@@ -48,7 +48,7 @@ Depo adını her seferinde yazmak istemezsen üç yol var; Aşama 7 bu sırayla
 bakar:
 
 1. `--colab-depo KULLANICI/DEPO`
-2. `GBM_COLAB_DEPO` ortam değişkeni (arayüzden ve `run_all.py`'den geçen yol
+2. `ONKO_COLAB_DEPO` ortam değişkeni (arayüzden ve `run_all.py`'den geçen yol
    budur — bir kez ayarla, her koşumda şerit çıkar)
 3. proje kökündeki git deposunun `origin` adresi (yani depoyu `git remote
    add` ile bağladıysan **hiçbir şey vermek gerekmez**)
@@ -112,7 +112,7 @@ Bu, çıktı klasörüne `CNAME` dosyasını yazar. GitHub Pages özel alan adı
 **yalnızca** bu dosyadan okur; dosya yoksa ayarı Pages arayüzünde yapsan
 bile her yeni yayında sıfırlanır.
 
-Alan adını ortam değişkeniyle de verebilirsin: `GBM_ALAN_ADI=tarama.ornek.com`.
+Alan adını ortam değişkeniyle de verebilirsin: `ONKO_ALAN_ADI=tarama.ornek.com`.
 
 Adres `https://` ile, bir yol ya da port ile verilirse **dosya yazılmaz** ve
 sebebi çıktıda görünür. Bu bilerek böyle: bozuk bir `CNAME` dosyası sayfayı

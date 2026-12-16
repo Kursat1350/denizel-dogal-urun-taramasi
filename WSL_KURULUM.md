@@ -70,8 +70,8 @@ Ubuntu terminalinde:
 
 ```bash
 mkdir -p ~/GBM && cd ~/GBM
-cp /mnt/c/Users/<KULLANICI>/Downloads/GBM_Marine_Screening_FIXED.zip .
-unzip -o GBM_Marine_Screening_FIXED.zip -d .
+cp /mnt/c/Users/<KULLANICI>/Downloads/OnkoSilico_FIXED.zip .
+unzip -o OnkoSilico_FIXED.zip -d .
 ```
 
 ### 3. Tek komutla kur ve koştur
@@ -98,7 +98,7 @@ bulamazsa nereye koyacağını yazar.
 
 ## GNINA'sız mod ne demek
 
-`GBM_GNINA=0` (ya da `--gnina-yok`) verildiğinde:
+`ONKO_GNINA=0` (ya da `--gnina-yok`) verildiğinde:
 
 - 1.9 GB'lık GNINA binary'si **indirilmez**
 - CNN yeniden skorlama **yapılmaz**

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from google.colab import drive, files  # type: ignore
 
-ROOT = Path("/content/drive/MyDrive/GBM_Marine_Screening")
+ROOT = Path("/content/drive/MyDrive/OnkoSilico")
 STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                "02_bbb_admet.py", "03_dl_screening.py", "04_docking.py",
                "05_rescoring.py", "06_consensus_ranking.py", "07_yayinla.py",
@@ -66,7 +66,7 @@ except ImportError:
     pass
 
 # --- 3) zip'i al ve src/'yi GUNCELLE (eski dosyalar uzerine yazilir) --
-print("\n>>> GBM_Marine_Screening_FIXED.zip dosyasini sec:")
+print("\n>>> OnkoSilico_FIXED.zip dosyasini sec:")
 yuklenen = files.upload()
 zipler = [a for a in yuklenen if a.lower().endswith(".zip")]
 if not zipler:
@@ -113,12 +113,12 @@ if eksik:
     for uye in tum_uyeler[:40]:
         print(f"     {uye}")
     sys.exit("\nYanlis ya da eski zip secilmis olabilir. Dogru dosya: "
-             "GBM_Marine_Screening_FIXED.zip (119 KB civari).")
+             "OnkoSilico_FIXED.zip (500 KB civari).")
 
 # Icerik dogrulamasi: dosya adlari dogru olsa bile surum eski olabilir.
 if IZ not in (ROOT / "src" / "run_all.py").read_text(errors="replace"):
     sys.exit("src/run_all.py ESKI surum (kurulum adimi eksik). Yeni "
-             "GBM_Marine_Screening_FIXED.zip ile tekrar dene.")
+             "OnkoSilico_FIXED.zip ile tekrar dene.")
 print("  surum dogrulandi: run_all.py kurulumu da yapiyor")
 
 # --- 4) CMNPD var mi --------------------------------------------------
@@ -190,7 +190,7 @@ print(f"\n(toplam sure: {(time.time() - t_bas)/60:.1f} dakika)")
 print("\n" + "=" * 70)
 if rc == 0:
     print("DUMAN TESTI GECTI. Tam kosu icin yeni hucrede:")
-    print("  !cd /content/drive/MyDrive/GBM_Marine_Screening && "
+    print("  !cd /content/drive/MyDrive/OnkoSilico && "
           "python src/run_all.py --from 0\n"
       "Baska bir reseptor: python src/run_all.py --hedef vegfr2 "
       "(liste: python src/hedefler.py)")

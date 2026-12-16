@@ -364,7 +364,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.kok:
         config.kok_sec(Path(args.kok))
-    elif not (os.environ.get("GBM_ROOT") or "").strip():
+    elif not (config.ortam_oku("ROOT") or "").strip():
         config.kok_sec(Path(__file__).resolve().parent.parent)
 
     kayitlar = kosulan_hedefler()

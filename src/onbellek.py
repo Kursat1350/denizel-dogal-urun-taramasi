@@ -69,7 +69,7 @@ OZET_HANE = 16
 # Yerleşim
 # ---------------------------------------------------------------------------
 def _ortam() -> str:
-    return (os.environ.get("GBM_ONBELLEK") or "").strip()
+    return (config.ortam_oku("ONBELLEK") or "").strip()
 
 
 def etkin() -> bool:
@@ -93,7 +93,7 @@ def _ligand_paylasimi() -> bool:
     GBM_ONBELLEK_LIGAND=1 ile paylaşımı AÇIKÇA açabilir. O zaman aynı
     dosyayı yükleyen iki araştırmacı 3B üretimini bir kez öder.
     """
-    v = (os.environ.get("GBM_ONBELLEK_LIGAND") or "").strip().lower()
+    v = (config.ortam_oku("ONBELLEK_LIGAND") or "").strip().lower()
     return v in ("1", "acik", "açık", "evet", "paylas", "paylaş")
 
 

@@ -1,4 +1,17 @@
-# Denizel Doğal Ürün Sanal Tarama Pipeline'ı
+# OnkoSilico
+
+**Denizel doğal ürün sanal tarama pipeline'ı** — <https://onkosilico.me>
+
+> ### Ad değişikliği — 17 Aralık 2026
+> Proje **OnkoSilico** adını aldı. Ortam değişkenleri `GBM_*` yerine
+> `ONKO_*` (`ONKO_ROOT`, `ONKO_HEDEF`, …). **Eski adlar çalışmaya devam
+> ediyor**, yalnızca bir kez uyarı basılıyor — kabuk profilinde ya da
+> Colab hücresinde yazılı kalmış olabilir diye. Varsayılan proje klasörü
+> de `~/GBM_Marine_Screening` yerine `~/OnkoSilico`; eski adlı klasörün
+> durduğunu fark ederse pipeline bunu söylüyor ve klasörü **kendiliğinden
+> taşımıyor**.
+
+
 
 [![testler](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml/badge.svg)](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml)
 
@@ -24,13 +37,13 @@
 
 
 
-> **CMNPD dosyasını buraya koy:** `/content/drive/MyDrive/GBM_Marine_Screening/input/` — [cmnpd.org](https://www.cmnpd.org/) → Downloads'tan indirdiğin tek dosya (`.sdf`, `.sdf.gz`, `.csv`, `.csv.gz`, `.tsv`, `.smi` veya `.zip`); SMILES kolonu otomatik bulunur.
+> **CMNPD dosyasını buraya koy:** `/content/drive/MyDrive/OnkoSilico/input/` — [cmnpd.org](https://www.cmnpd.org/) → Downloads'tan indirdiğin tek dosya (`.sdf`, `.sdf.gz`, `.csv`, `.csv.gz`, `.tsv`, `.smi` veya `.zip`); SMILES kolonu otomatik bulunur.
 >
 > `input/` içinde başka tablolar da varsa (ör. `--external-admet` ile verilen ADMETlab çıktısı) dosya adında `cmnpd` geçen tercih edilir; `admet`, `swissadme`, `bbb_` gibi adlar kütüphane sayılmaz (`config.INPUT_EXCLUDE_PATTERNS`). Kesin olmak için: `python src/01_data_prep.py --input-file input/<dosya>`.
 
 | | |
 |---|---|
-| Hedef | **Seçilebilir** — `--hedef <anahtar\|CHEMBL../PDB\|*.json>` ya da `GBM_HEDEF` (bkz. [HEDEFLER.md](HEDEFLER.md)) |
+| Hedef | **Seçilebilir** — `--hedef <anahtar\|CHEMBL../PDB\|*.json>` ya da `ONKO_HEDEF` (bkz. [HEDEFLER.md](HEDEFLER.md)) |
 | Varsayılan hedef | Glioblastoma (GBM) / insan EGFR kinaz alanı — ChEMBL `CHEMBL203`, PDB `1M17` (2.6 Å, tek zincir) |
 | Varsayılan referans ligand | `AQ4` = Erlotinib (ko-kristal; redocking ve etkileşim referansı) |
 | Gömülü katalog | `egfr`, `vegfr2`, `braf`, `abl1`, `ache`, `maob`, `cdk2`, `parp1`, `ca2` |
@@ -65,10 +78,11 @@
 
 ---
 
+
 ## 1. Kurulum (Drive'a yerleştirme)
 
 ```
-/content/drive/MyDrive/GBM_Marine_Screening/
+/content/drive/MyDrive/OnkoSilico/
 ├── src/              <- bu paketteki .py dosyalarının TAMAMI buraya
 ├── input/            <- CMNPD dosyası buraya (hedeften bağımsız, paylaşılır)
 ├── bin/              <- vina / gnina (paylaşılır)
@@ -76,12 +90,12 @@
     └── interim/  results/  models/  docking/  figures/  logs/  site/
 ```
 
-Not defterini aç: `notebooks/GBM_Marine_Screening_Colab.ipynb` → Colab'da `Runtime → Change runtime type → T4 GPU` → hücreleri sırayla çalıştır. İlk hücre `src/` dosyaları eksikse zip yükleme imkânı sunar.
+Not defterini aç: `notebooks/OnkoSilico_Colab.ipynb` → Colab'da `Runtime → Change runtime type → T4 GPU` → hücreleri sırayla çalıştır. İlk hücre `src/` dosyaları eksikse zip yükleme imkânı sunar.
 
 Terminal/alternatif kullanım:
 
 ```bash
-export GBM_ROOT=/content/drive/MyDrive/GBM_Marine_Screening
+export ONKO_ROOT=/content/drive/MyDrive/OnkoSilico
 python src/00_setup.py --install-deps     # paketler + Vina/GNINA binary
 python src/run_all.py                     # 1 -> 7 tüm pipeline (AŞAMA 0 DAHİL DEĞİL)
 python src/run_all.py --from 0            # 0 -> 7 (kurulum da dahil)
@@ -91,10 +105,10 @@ python src/run_all.py --from 0 --gnina-yok  # GPU'suz: 1.9 GB indirme yok
 
 python src/hedefler.py                    # gömülü hedef katalogu
 python src/run_all.py --hedef vegfr2      # başka bir reseptör
-export GBM_HEDEF=vegfr2                   # bayrak geçilmeyen her yerde
+export ONKO_HEDEF=vegfr2                   # bayrak geçilmeyen her yerde
 ```
 
-`--gnina-yok` (ya da `GBM_GNINA=0`) ne yapar: GNINA binary'si indirilmez, CNN
+`--gnina-yok` (ya da `ONKO_GNINA=0`) ne yapar: GNINA binary'si indirilmez, CNN
 yeniden skorlama yapılmaz. **AŞAMA 5 atlanmaz** — PLIP etkileşim analizi salt
 CPU'dur ve koşar. AŞAMA 6 konsensüsü mevcut bileşenlerle kurar, AŞAMA 7
 yayınlanan sayfaya eksikliği sebebiyle birlikte yazar.
@@ -219,7 +233,7 @@ Eksik bileşen otomatik dışarıda bırakılır (hangi bileşenlerin kullanıld
 **İkinci katman:** sayfanın en üstündeki ince şerit → `notebooks/KENDI_MOLEKULUNU_DENE.ipynb`. Ziyaretçi kendi SMILES listesiyle **aynı boru hattını kendi ücretsiz Colab kotasında** koşturur; Erlotinib pozitif kontrol olarak otomatik eklenir, sonunda kendi `site/` klasörünü zip olarak indirir. Yayınlayan tarafta sunucu, kuyruk ya da fatura **yoktur**.
 
 ```bash
-python src/07_yayinla.py --colab-depo KULLANICI/DEPO   # ya da GBM_COLAB_DEPO
+python src/07_yayinla.py --colab-depo KULLANICI/DEPO   # ya da ONKO_COLAB_DEPO
 ```
 
 Depo adı çözülemezse şerit **eklenmez** (ölü bağlantı yayınlamaktansa). Adım adım: `YAYINLA.md`.
@@ -292,7 +306,7 @@ bırakıldı).
 python tests/hepsini_kostur.py
 ```
 
-Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 18 süit, 1222 denetim
+Vina, GNINA, GPU ya da ChEMBL indirmesi **gerekmez**; 18 süit, 1253 denetim
 (~2,5 dakika). Sınanan şey kodun mantığı: özet JSON sözleşmesi, dosya adı
 çakışmaları, PDB atom adlarının tekilliği, arayüz butonlarının hangi aşamaları
 başlattığı, zip üye adları, zaman aşımı ve süreç ağacının öldürülmesi, çok

@@ -1,4 +1,4 @@
-# Düzeltme kaydı — denizel doğal ürün sanal tarama pipeline'ı
+# Düzeltme kaydı — OnkoSilico
 
 Bulunan hataların tamamı düzeltildi. Her madde: **ne bozuktu → ne yapıldı → nasıl doğrulandı.**
 

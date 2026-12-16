@@ -428,10 +428,16 @@ ok("GBM_ROOT hala alana ait", ort["GBM_ROOT"] == str(a.kok))
 # kullandigindan BASKA (ve her zaman bos) bir dizine bakip kartta
 # "0 girdi" yaziyordu. Sunucu artik kendi ortamina da yaziyor.
 _ar = (PROJE / "app" / "arayuz.py").read_text(encoding="utf-8")
-ok("sunucu kendi ortamina GBM_ONBELLEK yaziyor",
-   'os.environ["GBM_ONBELLEK"] = str(AL.PAYLASILAN_ONBELLEK)' in _ar)
-ok("operatorun verdigi GBM_ONBELLEK EZILMIYOR",
-   'if not (os.environ.get("GBM_ONBELLEK") or "").strip():' in _ar)
+ok("sunucu kendi ortamina ONKO_ONBELLEK yaziyor",
+   'os.environ["ONKO_ONBELLEK"] = str(AL.PAYLASILAN_ONBELLEK)' in _ar)
+# NOT: okuma artik config.ortam_oku() uzerinden; o da once ONKO_ONBELLEK'e,
+# sonra eski GBM_ONBELLEK'e bakiyor. Yani operator hangi oneki kullanirsa
+# kullansin verdigi deger EZILMIYOR.
+ok("operatorun verdigi onbellek adresi EZILMIYOR",
+   'if not (config.ortam_oku("ONBELLEK") or "").strip():' in _ar)
+ok("eski GBM_ ONEKI hala okunuyor (geri uyumluluk)",
+   'os.environ.get("GBM_" + ad)' in
+   (PROJE / "src" / "config.py").read_text(encoding="utf-8"))
 with AL.alan_baglami(a):
     ok("alan baglaminda bile onbellek PAYLASILAN dizin",
        O.kok() == PAYLASIM and str(a.kok) not in str(O.kok()), str(O.kok()))

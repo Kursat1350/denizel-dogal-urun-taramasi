@@ -36,7 +36,7 @@ isteyince B ya da C'ye geç — kod aynı, değişen sadece nerede koştuğu.
 1. Colab'da **Runtime → Change runtime type → T4 GPU → Save**
    (runtime değiştirmek paketleri siler, o yüzden **önce** bu).
 2. Boş bir hücreye `ARAYUZ_BASLAT.py` dosyasının içeriğini yapıştır, çalıştır.
-3. Drive'a izin ver, `GBM_Marine_Screening_FIXED.zip` dosyasını seç.
+3. Drive'a izin ver, `OnkoSilico_FIXED.zip` dosyasını seç.
 4. Hücre şu satırı basar:
 
    ```
@@ -58,7 +58,7 @@ bir bağlantı üretir (giriş bilgileri aynı kalır).
 ```bash
 docker build -t gbm-arayuz -f app/Dockerfile .
 docker run -d --restart unless-stopped -p 7860:7860 \
-    -v /veri/GBM_Marine_Screening:/veri -e GBM_ROOT=/veri \
+    -v /veri/OnkoSilico:/veri -e ONKO_ROOT=/veri \
     --gpus all gbm-arayuz
 ```
 
@@ -72,14 +72,14 @@ Docker'sız, doğrudan:
 
 ```bash
 pip install -r app/requirements.txt
-GBM_ROOT=/veri/GBM_Marine_Screening python app/arayuz.py --adres 0.0.0.0
+ONKO_ROOT=/veri/OnkoSilico python app/arayuz.py --adres 0.0.0.0
 ```
 
 ### Bayraklar
 
 | Bayrak | Ne yapar |
 |---|---|
-| `--kok <yol>` | proje klasörü (`GBM_ROOT`) |
+| `--kok <yol>` | proje klasörü (`ONKO_ROOT`) |
 | `--port 7860` | dinlenecek port |
 | `--adres 0.0.0.0` | aynı ağdaki herkes erişsin |
 | `--paylas` | geçici herkese açık bağlantı (`*.gradio.live`) |
@@ -125,7 +125,7 @@ başka bir şifre ver.
 1. Yeni Space → **Docker** → boş şablon.
 2. Depoya `src/`, `app/` ve `app/Dockerfile`'ı (kök dizine `Dockerfile` adıyla)
    koy. Space 7860 portunu kendisi yayınlar.
-3. Space ayarlarından kalıcı disk ekle ve `GBM_ROOT`'u oraya işaret et.
+3. Space ayarlarından kalıcı disk ekle ve `ONKO_ROOT`'u oraya işaret et.
 
 **Ücretsiz katmanın gerçeği:** 2 vCPU, GPU yok, 48 saat hareketsizlikten sonra
 uyku. Bu, sonuçları göstermek ve duman testi koşturmak için yeterlidir; tam
@@ -221,7 +221,7 @@ Sayfanın en üstündeki **👤 Çalışma alanın** panelinde 16 haneli bir
 tarayıcıda saklanır; sayfayı kapatıp açsan da, sunucu yeniden başlasa da
 aynı alana dönersin.
 
-Alan = kendi `GBM_ROOT`'u olan klasör (`alanlar/<anahtar>/`). İçinde senin
+Alan = kendi `ONKO_ROOT`'u olan klasör (`alanlar/<anahtar>/`). İçinde senin
 yüklediğin ligandlar, ara dosyalar, modeller, sonuçlar ve günlükler durur.
 Bunun pratik karşılığı:
 
@@ -255,7 +255,7 @@ olan işi bir kez yapar ve paylaşır:
 
 Önbellek **sunucu kökünde** durur (`onbellek/`), `bin/` gibi. Günlükte
 `ONBELLEK <grup>` satırı, bir işin o an mı hesaplandığını yoksa paylaşılan
-bir girdiden mi geldiğini söyler. Kapatmak için `GBM_ONBELLEK=0`.
+bir girdiden mi geldiğini söyler. Kapatmak için `ONKO_ONBELLEK=0`.
 
 **Kullanıcıya ait hiçbir dosya önbelleğe girmez.** Bileşik kütüphanesinden
 türeyen her şey (`cmnpd_*`, `bbb_filtered_*`, `dl_selected_candidates`,
@@ -285,7 +285,7 @@ Yalnızca **açık** kütüphanelerle çalışılan bir kurulumda operatör payl
 açabilir:
 
 ```
-GBM_ONBELLEK_LIGAND=1
+ONKO_ONBELLEK_LIGAND=1
 ```
 
 O zaman aynı dosyayı yükleyen iki araştırmacı 3B üretimini bir kez öder
@@ -334,7 +334,7 @@ duruyor, o log'a bakan kişi hatayı bilmiyorsa aramıyor.
 Sunucu her açılışta durumunu basıyor:
 
 ```
-  hata bildirimi : KAPALI (GBM_SENTRY_DSN tanimli degil) -- cokme
+  hata bildirimi : KAPALI (ONKO_SENTRY_DSN tanimli degil) -- cokme
                    ayrintilari yalnizca sunucu log'unda kalir
 ```
 
@@ -347,8 +347,8 @@ Açmak — **sunucuyu işleten kişinin kararı, kullanıcının değil:**
 
 ```bash
 pip install sentry-sdk
-export GBM_SENTRY_DSN="https://...@...ingest.sentry.io/..."
-export GBM_SENTRY_ORTAM="uretim"      # isteğe bağlı, varsayılan "yerel"
+export ONKO_SENTRY_DSN="https://...@...ingest.sentry.io/..."
+export ONKO_SENTRY_ORTAM="uretim"      # isteğe bağlı, varsayılan "yerel"
 ```
 
 Student Pack'teki Sentry teklifi bu iş için fazlasıyla yeterli.
@@ -356,7 +356,7 @@ Student Pack'teki Sentry teklifi bu iş için fazlasıyla yeterli.
 **Gereken tek şey DSN.** Sentry'nin "agent handoff" akışı (tek kullanımlık
 `sntryh_...` kodu + `curl -fsSL https://cli.sentry.dev/install | SENTRY_HANDOFF=... bash`)
 bu proje için **gerekmiyor**: `app/hata_bildirimi.py` yalnızca
-`GBM_SENTRY_DSN` okuyor, Sentry CLI'ye ya da hesaba bağlanmıyor. DSN'i
+`ONKO_SENTRY_DSN` okuyor, Sentry CLI'ye ya da hesaba bağlanmıyor. DSN'i
 Sentry'de **Settings → Projects → <proje> → Client Keys (DSN)** altından
 kopyalaman yeterli.
 
@@ -390,7 +390,7 @@ temizlenmiştir" diye göndermek bu modülün varlık sebebine aykırı.
 log kayıtları. Bir aşamanın sıfırdan farklı bir çıkış koduyla bitmesi bir
 istisna değil, o yüzden Sentry'ye **gitmez** — o zaten koşu log'unda ve
 arayüzde görünüyor. Bu entegrasyon canlı bir Sentry hesabına karşı
-denenmedi; `GBM_SENTRY_DSN` olmadan kapalı olduğu, açıldığında ne
+denenmedi; `ONKO_SENTRY_DSN` olmadan kapalı olduğu, açıldığında ne
 göndermediği ve kurulu değilken çökmediği 53 denetimle sınanıyor
 (`tests/test_hata_bildirimi.py`).
 
@@ -447,7 +447,7 @@ tamamlanmış koşumu varsa `consensus_ranking.csv` dosyasına
 `yan_hedef_uyari` ve `yan_hedef_liste` kolonları eklenir, yayınlanan
 sitede satırlar ⚠ ile işaretlenir ve **"Yan hedef uyarısı olanları gizle"**
 onay kutusuyla tek tıkla süzülür. Hangi yan hedeflere bakılacağı
-`GBM_YAN_HEDEF` ile değiştirilebilir (varsayılan `ache,maob`);
+`ONKO_YAN_HEDEF` ile değiştirilebilir (varsayılan `ache,maob`);
 `python src/06_consensus_ranking.py --yan-hedef-yok` ile kapatılır.
 
 > **Dürüst sınır.** Vina afiniteleri **farklı reseptörler arasında doğrudan

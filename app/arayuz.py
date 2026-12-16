@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-arayuz.py — denizel dogal urun sanal taramasi: web arayuzu.
+arayuz.py — OnkoSilico: web arayuzu.
 
 Colab hucresine kod yapistirmak yerine bir sayfa acip tusa basmak icin.
 
@@ -941,13 +941,14 @@ Huni, her asamada molekul sayisini dusurur ve her asama bir sonrakine girdi veri
 def arayuz_kur() -> "gr.Blocks":
     asama_secenekleri = [f"{n} — {ad}" for n, ad in IY.ASAMA_ADLARI.items()]
 
-    with gr.Blocks(title="Denizel Dogal Urun Sanal Taramasi",
+    with gr.Blocks(title="OnkoSilico",
                    css=CSS, theme=gr.themes.Soft()) as demo:
         # sanitize_html=False: basliklarda ve notlarda kendi CSS siniflarimizi
         # kullaniyoruz. Bu metinlerin degisken kisimlari kaynagında
         # html.escape'ten geciyor (bkz. durum_metni / ilerleme_html).
         gr.Markdown(
-            "<div class='gbm-baslik'>Denizel dogal urun sanal taramasi</div>"
+            "<div class='gbm-baslik'>OnkoSilico</div>"
+            "<div class='gbm-alt'>Denizel dogal urun sanal taramasi</div>"
             "<div class='gbm-alt'>CMNPD kutuphanesi → ADMET/BBB elemesi → "
             "D-MPNN → AutoDock Vina → GNINA/PLIP → konsensus siralama. "
             "Hedef protein asagidan secilir (varsayilan: "
@@ -1255,7 +1256,7 @@ def arayuz_kur() -> "gr.Blocks":
 
 def main() -> None:
     ap = argparse.ArgumentParser(
-        description="Denizel dogal urun sanal tarama arayuzu")
+        description="OnkoSilico — denizel dogal urun sanal tarama arayuzu")
     ap.add_argument("--kok", default=None,
                     help="proje klasoru (GBM_ROOT); varsayilan: config.py")
     ap.add_argument("--hedef", default=None,
@@ -1323,13 +1324,13 @@ def main() -> None:
     print(f"  proje klasoru: {config.PROJECT_ROOT}")
     print(f"  calisma alanlari: {AL.ALANLAR_DIZIN}")
     print(f"  paylasilan bin  : {AL.PAYLASILAN_BIN}")
-    if not (os.environ.get("GBM_ONBELLEK") or "").strip():
-        os.environ["GBM_ONBELLEK"] = str(AL.PAYLASILAN_ONBELLEK)
+    if not (config.ortam_oku("ONBELLEK") or "").strip():
+        os.environ["ONKO_ONBELLEK"] = str(AL.PAYLASILAN_ONBELLEK)
     if OB.etkin():
         print(f"  paylasilan onbellek: {OB.kok()} "
-              f"(hedefe bagli hesaplar; GBM_ONBELLEK=0 kapatir)")
+              f"(hedefe bagli hesaplar; ONKO_ONBELLEK=0 kapatir)")
         print(f"  ligand turevi onbellek: "
-              + ("PAYLASILIYOR (GBM_ONBELLEK_LIGAND acik)"
+              + ("PAYLASILIYOR (ONKO_ONBELLEK_LIGAND acik)"
                  if OB._ligand_paylasimi() else
                  "her alanin KENDI dizininde (kullanici molekulleri "
                  "paylasilmaz)"))

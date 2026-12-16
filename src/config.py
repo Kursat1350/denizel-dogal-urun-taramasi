@@ -1,5 +1,5 @@
 """
-config.py — denizel doğal ürün sanal taraması: tüm ayarlar tek yerde.
+config.py — OnkoSilico: tüm ayarlar tek yerde.
 
 HEDEF ARTIK SEÇİLEBİLİR. Varsayılan hâlâ EGFR/GBM'dir (projenin doğrulanmış
 hedefi), ama istenen her reseptörle koşulabilir:
@@ -16,8 +16,8 @@ Varsayılan hedef:
   Ligand kaynağı: CMNPD (https://www.cmnpd.org/ -> Downloads)
 
 Ortam değişkeni ile kök dizin değiştirilebilir:
-  export GBM_ROOT=/content/drive/MyDrive/GBM_Marine_Screening
-  export GBM_ROOT=~/GBM_Marine_Screening        # yerel / WSL2
+  export GBM_ROOT=/content/drive/MyDrive/OnkoSilico
+  export GBM_ROOT=~/OnkoSilico        # yerel / WSL2
 GNINA'sız (GPU'suz) mod:
   export GBM_GNINA=0
 
@@ -85,9 +85,77 @@ def platform_adi() -> str:
 # ----------------------------------------------------------------------------
 # GBM_ROOT verilmemişse: Colab'da Drive, başka her yerde ev dizini. Eskiden
 # yerel bir koşum /content/drive/... altına yazmaya çalışıp çöküyordu.
-_VARSAYILAN_KOK = ("/content/drive/MyDrive/GBM_Marine_Screening" if IS_COLAB
-                   else str(Path.home() / "GBM_Marine_Screening"))
-PROJECT_ROOT = Path(os.environ.get("GBM_ROOT", _VARSAYILAN_KOK)).expanduser()
+# ORTAM DEGISKENI ADLARI -- ONKO_ yeni, GBM_ eski ama CALISIR.
+# Proje 17 Aralik 2026'da OnkoSilico adini aldi; degiskenler de ONKO_
+# onekine gecti. GBM_ oneki SILINMEDI, cunku kullanicinin kendi kabuk
+# profilinde, WSL betiklerinde ve Colab hucrelerinde yazili duruyor
+# olabilir. Sessizce calismayi birakan bir ortam degiskeni, hatasiz ama
+# YANLIS bir kosuma yol acar: ornegin GBM_ROOT yok sayilinca ev dizinine
+# yazmaya baslanir ve eski sonuclar 'kayboldu' gibi gorunur. O yuzden
+# eski ad okunuyor ama BIR KEZ uyari basiliyor.
+_ESKI_ONEK_UYARILDI: set = set()
+
+
+def ortam_oku(ad: str, varsayilan: Optional[str] = None) -> Optional[str]:
+    """ONKO_<ad>'i oku; tanimli degilse eski GBM_<ad>'e dus.
+
+    `ad` onek ICERMEZ: ortam_oku('ROOT') -> once ONKO_ROOT, sonra
+    GBM_ROOT. Tanimli olmak ile bos olmak ayri seyler; bos string de bir
+    degerdir ve varsayilani EZER (eski os.environ.get davranisi buydu).
+    """
+    yeni = os.environ.get("ONKO_" + ad)
+    if yeni is not None:
+        return yeni
+    eski = os.environ.get("GBM_" + ad)
+    if eski is not None:
+        if ad not in _ESKI_ONEK_UYARILDI:
+            _ESKI_ONEK_UYARILDI.add(ad)
+            # stderr: stdout VERIDIR, ayristirilir (bkz. asagidaki not).
+            print(f"  [eski ad] GBM_{ad} okundu. Yeni adi ONKO_{ad}; "
+                  "eski ad calismaya devam ediyor.", file=_sys.stderr)
+        return eski
+    return varsayilan
+
+
+_VARSAYILAN_KOK = ("/content/drive/MyDrive/OnkoSilico" if IS_COLAB
+                   else str(Path.home() / "OnkoSilico"))
+PROJECT_ROOT = Path(ortam_oku("ROOT", _VARSAYILAN_KOK)).expanduser()
+
+# ESKI KOK ADI -- 17 Aralik 2026'da varsayilan klasor adi
+# GBM_Marine_Screening'den OnkoSilico'ya dondu. Bir kullanicinin butun
+# kosumlari eski klasorde duruyorsa, yeni ad SESSIZCE bos bir kok acar:
+# hata yok, ama "sonuclarim kayboldu" denir. Tam da bu durumda -- yeni
+# kok yok, eskisi var ve kullanici kok adresini kendisi VERMEMIS -- bir
+# kez soyluyoruz. Klasoru kendiliginden tasimiyoruz: 700 ligandlik bir
+# kosumu izinsiz tasimak, bulamamaktan daha kotu olabilir.
+_ESKI_KOK_ADI = "GBM_Marine_Screening"
+
+
+def _eski_kok_uyarisi() -> str:
+    """Eski adli kok duruyorsa aciklayici metni dondur, yoksa bos."""
+    if ortam_oku("ROOT") is not None:
+        return ""                      # kullanici kokunu kendi verdi
+    if PROJECT_ROOT.exists():
+        return ""                      # yeni kok zaten duruyor
+    eski = PROJECT_ROOT.parent / _ESKI_KOK_ADI
+    if not eski.exists():
+        return ""
+    return (f"  [ad degisti] Varsayilan kok artik '{PROJECT_ROOT}'. "
+            f"Eski adli klasor duruyor:\n"
+            f"    {eski}\n"
+            f"  Eski kosumlari kullanmak icin ya klasoru yeniden adlandir "
+            f"ya da ONKO_ROOT ile adresi ver:\n"
+            f"    export ONKO_ROOT=\"{eski}\"")
+
+
+_UYARI = _eski_kok_uyarisi()
+if _UYARI:
+    # NEDEN stderr: 17 Aralik 2026'da bu iki uyari stdout'a basiliyordu ve
+    # suit alti ayri yerde dustu -- cunku testler (ve betikler) asamalarin
+    # ciktisini AYRISTIRIYOR; "print(GNINA_ETKIN)" gibi tek satirlik bir
+    # ciktinin basina uyari girince deger okunamaz oldu. Tavsiye metni
+    # stderr'e gider, stdout veri olarak kalir.
+    print(_UYARI, file=_sys.stderr)
 
 # Hedeften BAĞIMSIZ olan iki klasör paylaşılır:
 #   input/ bileşik kütüphanesi (hangi reseptöre bakıldığıyla ilgisi yok)
@@ -99,7 +167,7 @@ INPUT_DIR = PROJECT_ROOT / "input"        # <-- bileşik dosyasını BURAYA koy
 # GBM_ROOT'u) var, ama vina/gnina ikilileri kullanıcıya göre değişmez.
 # Paylaşılmazsa GNINA 1.9 GB olarak her alan için yeniden inerdi. GBM_BIN
 # verilmezse davranış eskisi gibidir (PROJECT_ROOT/bin).
-_BIN_ORTAM = (os.environ.get("GBM_BIN") or "").strip()
+_BIN_ORTAM = (ortam_oku("BIN") or "").strip()
 BIN_DIR = (Path(_BIN_ORTAM).expanduser() if _BIN_ORTAM
            else PROJECT_ROOT / "bin")     # vina / gnina binary (kalıcı)
 
@@ -197,7 +265,7 @@ def hedef_sec(istek: Optional[str] = None, *, sessiz: bool = True
     global KEY_POCKET_RESIDUES, BBB_GEREKLI, KAPI_MODU
 
     if istek is None:
-        istek = (os.environ.get("GBM_HEDEF") or "").strip() or None
+        istek = (ortam_oku("HEDEF") or "").strip() or None
     HEDEF = hedefler.coz(istek)
 
     HEDEF_KOK = _duzen_koku(HEDEF.anahtar)
@@ -574,7 +642,7 @@ KULLANICI_BASINA_EN_AZ_YERLESTIRME = 5
 
 # Alt sürece GBM_BUTCE ile geçirilir. 0 / verilmemiş = bütçe YOK (komut
 # satırından koşan tek kullanıcı; eski davranış birebir korunur).
-_BUTCE_ORTAM = (os.environ.get("GBM_BUTCE") or "").strip()
+_BUTCE_ORTAM = (ortam_oku("BUTCE") or "").strip()
 AKTIF_BUTCE = int(_BUTCE_ORTAM) if _BUTCE_ORTAM.isdigit() else 0
 
 
@@ -739,7 +807,7 @@ GNINA_YEDEK_SURUMLER = [
 # Bilimsel olarak bu bir eksiltmedir, gizlenmez: Vina + redocking
 # dogrulamasi (RMSD 1.480 A) ile biten bir tarama basli basina gecerlidir,
 # GNINA bir IYILESTIRMEDIR, on kosul degil.
-GNINA_ETKIN = os.environ.get("GBM_GNINA", "1").strip() not in ("0", "hayir",
+GNINA_ETKIN = (ortam_oku("GNINA", "1") or "1").strip() not in ("0", "hayir",
                                                                "no", "false")
 GNINA_CNN_SCORING = "rescore"    # score_only ile birlikte CNN yeniden skorlama
 GNINA_CNN_MODEL = "default"      # "crossdock_default2018_ensemble" vb.
@@ -789,7 +857,7 @@ def yan_hedefler() -> List[str]:
     Ana hedef aynı zamanda yan hedef listesindeyse (ör. AChE taraması),
     molekülün kendi hedefine bağlanması "yan etki" olarak işaretlenirdi.
     """
-    ortam = (os.environ.get("GBM_YAN_HEDEF") or "").strip()
+    ortam = (ortam_oku("YAN_HEDEF") or "").strip()
     if ortam:
         liste = [h.strip() for h in ortam.split(",") if h.strip()]
     else:
@@ -811,8 +879,8 @@ def yan_hedefler() -> List[str]:
 #   3) proje kökündeki git deposunun `origin` adresi
 # Hiçbiri yoksa şerit SAYFAYA EKLENMEZ (ölü bağlantı yayınlamaktan iyidir) ve
 # konsolda nasıl verileceği yazar.
-COLAB_DEPO = (os.environ.get("GBM_COLAB_DEPO") or "").strip() or None
-COLAB_DAL = (os.environ.get("GBM_COLAB_DAL") or "main").strip() or "main"
+COLAB_DEPO = (ortam_oku("COLAB_DEPO") or "").strip() or None
+COLAB_DAL = (ortam_oku("COLAB_DAL") or "main").strip() or "main"
 COLAB_NOTEBOOK = "notebooks/KENDI_MOLEKULUNU_DENE.ipynb"
 # Ziyaretçi notebook'u içinde deponun yazılı olduğu satırın anahtarı. AŞAMA 7
 # depo adını çözdüğünde bu satırı notebook'a da yazar; iki yerde elle

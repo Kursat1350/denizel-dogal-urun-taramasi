@@ -21,16 +21,22 @@ input/
 */logs/
 */site/
 
-egfr/
-met/
-vegfr2/
-braf/
-abl1/
-ache/
-maob/
-cdk2/
-parp1/
-ca2/
+# ÖLÇÜLEN İKİNCİ TUZAK (17 Aralık 2026): bu adlar `/` ile BAŞLAMALI.
+# Git'te `egfr/` deseni HER derinlikte eşleşir, yani yayın klasörü
+# `docs/egfr/` de yok sayılıyordu: kapak sayfası EGFR'ye link verirken
+# o sayfa depoya hiç girmemiş olacaktı — site canlıda 404 verirdi ve
+# `git status` temiz göründüğü için fark edilmezdi. `/egfr/` yalnızca
+# depo kökündeki klasörü yok sayar.
+/egfr/
+/met/
+/vegfr2/
+/braf/
+/abl1/
+/ache/
+/maob/
+/cdk2/
+/parp1/
+/ca2/
 
 # --- İkili dosyalar (AŞAMA 0 indirir) ----------------------------------
 bin/

@@ -151,13 +151,21 @@ ok("gerekcesi yazili", "yerel degisken" in KAYNAK.lower())
 
 # ---------------------------------------------------------------- 7
 bolum("7) init ayarlari: ne gonderilmeyecegi kodda zorlanmis")
+# NOT: PII / yerel degisken / profil anahtarlari artik dogrudan
+# init cagrisinda DEGIL, _gizlilik_secenekleri()'nde duruyor -- cunku
+# sentry-sdk 3.x o anahtarlarin adlarini degistirdi (asagidaki "CANLI
+# SINAMA" bolumune bak). Burada SOZLUKLERI siniyoruz, metni degil.
 for parca, ad in (
-        ("send_default_pii=False", "PII kapali"),
-        ("include_local_variables=False", "yerel degiskenler kapali"),
         ("before_send=_once_gonder", "her olay temizlikten geciyor"),
-        ("traces_sample_rate=0.0", "performans izleme kapali"),
-        ("profiles_sample_rate=0.0", "profilleme kapali")):
+        ("traces_sample_rate=0.0", "performans izleme kapali")):
     ok(ad, parca in KAYNAK, parca)
+ok("PII kapali (2.x anahtari)", HB.GIZLILIK_2X["send_default_pii"] is False)
+ok("yerel degiskenler kapali (2.x anahtari)",
+   HB.GIZLILIK_2X["include_local_variables"] is False)
+ok("profilleme kapali (2.x anahtari)",
+   HB.GIZLILIK_2X["profiles_sample_rate"] == 0.0)
+ok("profilleme kapali (3.x karsiligi)",
+   HB.VERI_TOPLAMA_KAPALI["frame_context_lines"] == 0)
 
 # ---------------------------------------------------------------- 8
 bolum("8) DSN var, sentry-sdk yok -> GORUNUR not, cokme yok")
@@ -196,6 +204,112 @@ ok("bildir() kendi hatasini yutuyor (sunucu cokmemeli)",
    "sunucu cokmemeli" in KAYNAK)
 ok("RE_ANAHTAR kopyalanma gerekcesi yazili",
    "KOPYALANIYOR" in KAYNAK)
+
+# =====================================================================
+bolum("CANLI SINAMADA BULUNAN UC KUSUR (17 Aralik 2026)")
+# Bu bolumun tamami, modul ILK KEZ gercek bir Sentry hesabina karsi
+# kosturulunca ortaya cikti. Oncesinde 53 denetim geciyordu ve belgede
+# "canli bir hesaba karsi denenmedi" yaziyordu; denenince uc ayri kusur
+# cikti ve ucu de sessizdi.
+
+# --- Kusur A: temizleyici olayin KENDI kimligini yiyordu -------------
+# Her olay HTTP 400 ile geri donuyordu, yani HICBIR olay ulasmiyordu.
+_olay = {
+    "event_id": "9f8e7d6c5b4a39281716151413121110",
+    "contexts": {"trace": {"trace_id": "aabbccddeeff00112233445566778899",
+                           "span_id": "1122334455667788"}},
+    "extra": {"alan_anahtari": "a1b2c3d4e5f6a7b8"},
+}
+_t = HB._derin_temizle(_olay)
+ok("event_id KORUNUYOR (maskelenirse Sentry 400 doner)",
+   _t["event_id"] == "9f8e7d6c5b4a39281716151413121110",
+   f"geldi: {_t['event_id']!r}")
+ok("trace_id korunuyor",
+   _t["contexts"]["trace"]["trace_id"] == "aabbccddeeff00112233445566778899")
+ok("span_id korunuyor",
+   _t["contexts"]["trace"]["span_id"] == "1122334455667788")
+ok("ama alan anahtari HALA maskeleniyor",
+   _t["extra"]["alan_anahtari"] == HB.ANAHTAR_YERINE,
+   f"geldi: {_t['extra']['alan_anahtari']!r}")
+ok("DOKUNULMAZ listesi kimlik alanlarini sayiyor",
+   {"event_id", "trace_id", "span_id"} <= set(HB.DOKUNULMAZ))
+ok("kusurun gerekcesi kodda yazili", "HTTP 400" in KAYNAK)
+
+# --- Kusur B: SDK 3.x gizlilik varsayilanlarini TERSINE cevirdi ------
+try:
+    import sentry_sdk as _sdk  # noqa: F401
+    _SDK_VAR = True
+except ImportError:
+    _SDK_VAR = False
+
+_giz, _hata = HB._gizlilik_secenekleri()
+if not _SDK_VAR:
+    # sentry-sdk kurulu degil: FAIL-CLOSED yolu sinaniyor. Bos bir
+    # secenek sozlugu dondurup "2.x'tir herhalde" demek, PII'yi varsayilan
+    # olarak ACIK birakirdi -- asil tehlike o.
+    ok("sentry-sdk yokken gizlilik KURULAMIYOR diyor", bool(_hata), _hata)
+    ok("sentry-sdk yokken bos secenekle devam ETMIYOR", _giz == {})
+    ok("fail-closed gerekcesi kodda yazili", "fail-closed" in KAYNAK)
+    ok("surum farki kodda belgelenmis", "TERSINE" in KAYNAK)
+    ok("3.x kilidi yine de tanimli",
+       HB.VERI_TOPLAMA_KAPALI["stack_frame_variables"] is False)
+elif "data_collection" in _giz:                    # sentry-sdk 3.x
+    _dc = _giz["data_collection"]
+    ok("3.x: yerel degiskenler KAPALI",
+       _dc.get("stack_frame_variables") is False)
+    ok("3.x: user_info (PII) KAPALI", _dc.get("user_info") is False)
+    ok("3.x: kaynak kod satiri gonderilmiyor",
+       _dc.get("frame_context_lines") == 0)
+    ok("3.x: HTTP govdesi gonderilmiyor", _dc.get("http_bodies") == [])
+    ok("3.x: cerez KAPALI", _dc.get("cookies", {}).get("mode") == "off")
+else:                                              # sentry-sdk 2.x
+    ok("2.x: send_default_pii False", _giz.get("send_default_pii") is False)
+    ok("2.x: include_local_variables False",
+       _giz.get("include_local_variables") is False)
+    ok("2.x: profil ornekleme 0", _giz.get("profiles_sample_rate") == 0.0)
+    ok("2.x: data_collection anahtari gonderilmiyor",
+       "data_collection" not in _giz)
+    ok("2.x yolu 3.x anahtarlarini karistirmiyor",
+       "stack_frame_variables" not in _giz)
+ok("bilinmeyen secenegi 'silip gecme' yolu YOK -- surum okunuyor",
+   "DEFAULT_OPTIONS" in KAYNAK and "fail-closed" in KAYNAK)
+ok("3.x kilidinde acik kalan kategori yok",
+   not [k for k, v in HB.VERI_TOPLAMA_KAPALI.items() if v is True])
+ok("3.x varsayilanlarinin TERS oldugu kodda yazili",
+   "TERSINE" in KAYNAK and "stack_frame_variables" in KAYNAK)
+
+# --- Kusur C: push_scope 3.x'te kaldirildi, bildir() sessizce coktu --
+ok("bildir() tek bir kapsam adina baglanmiyor",
+   "new_scope" in KAYNAK and "push_scope" in KAYNAK)
+ok("bildir() basarisizligi artik SESSIZ degil",
+   "GONDERIM BASARISIZ" in KAYNAK)
+
+# --- Ikinci katman: SDK ne derse desin, bunlar olaydan sokuluyor -----
+_ham = {
+    "exception": {"values": [{"stacktrace": {"frames": [{
+        "filename": "x.py",
+        "vars": {"smiles": "CCO"},
+        "context_line": "gizli = 1",
+        "pre_context": ["a"], "post_context": ["b"],
+    }]}}]},
+    "request": {"cookies": {"session": "s"}, "env": {"REMOTE_ADDR": "1.2.3.4"},
+                "data": {"x": 1}, "headers": {"Authorization": "Bearer x"}},
+    "user": {"id": 5, "ip_address": "1.2.3.4"},
+}
+_c = HB._cikar_toplananlar(_ham)
+_cerceve = _c["exception"]["values"][0]["stacktrace"]["frames"][0]
+ok("cerceve 'vars' sokuldu", "vars" not in _cerceve)
+ok("context_line sokuldu", "context_line" not in _cerceve)
+ok("pre/post_context sokuldu",
+   "pre_context" not in _cerceve and "post_context" not in _cerceve)
+ok("filename KALDI (yigin izi okunabilir kalmali)",
+   _cerceve.get("filename") == "x.py")
+ok("cerez sokuldu", "cookies" not in _c["request"])
+ok("env (IP) sokuldu", "env" not in _c["request"])
+ok("istek govdesi sokuldu", "data" not in _c["request"])
+ok("Authorization basligi sokuldu", "headers" not in _c["request"])
+ok("user alani tamamen sokuldu", "user" not in _c)
+ok("iki kat olmasinin gerekcesi yazili", "tek katman yetmez" in KAYNAK)
 
 print()
 print("=" * 70)

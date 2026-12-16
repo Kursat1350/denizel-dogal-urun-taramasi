@@ -85,7 +85,7 @@ jobs:
       # uretiliyor ki test_baslatici.py atlanmasin: o test, zip'ten kuran
       # birinin eksik dosyayla karsilasmayacagini sinayan TEK test.
       - name: Dagitim zip'ini uret
-        run: git archive --format=zip -o GBM_Marine_Screening_FIXED.zip HEAD
+        run: git archive --format=zip -o OnkoSilico_FIXED.zip HEAD
 
       - name: Tum suit
         run: python tests/hepsini_kostur.py
@@ -121,7 +121,7 @@ jobs:
           python -m pip install numpy pandas rdkit matplotlib "gradio>=4.44" coverage
 
       - name: Dagitim zip'ini uret
-        run: git archive --format=zip -o GBM_Marine_Screening_FIXED.zip HEAD
+        run: git archive --format=zip -o OnkoSilico_FIXED.zip HEAD
 
       # --kapsam her suite'i "coverage run --parallel-mode" altinda kosturur,
       # sonunda birlestirip coverage.xml uretir. Kapsam bir OLCUM, bir gecme
