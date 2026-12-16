@@ -6,7 +6,23 @@ input/
 # --- Hedef başına çıktı klasörleri -------------------------------------
 # Her hedef kendi klasörünü açar: interim, results, models, docking,
 # figures, logs, site. Hiçbiri depoya girmez; koşumda yeniden üretilir.
+#
+# ÖLÇÜLEN TUZAK (16 Aralık 2026): bu liste hedefleri TEK TEK sayıyordu.
+# Kataloğa c-MET eklendi, bu listeye eklenmedi ve ilk gerçek koşumdan
+# sonra `git add -A` yüzlerce megabayt PDBQT/PLIP çıktısını SESSİZCE
+# indeksledi. Aşağıdaki desenler hedefin ADINA bakmıyor, boru hattının
+# ÜRETTİĞİ klasör adlarına bakıyor: yeni bir hedef eklendiğinde burayı
+# güncellemek gerekmiyor. İsim listesi yine de duruyor (niyeti belgeliyor).
+*/interim/
+*/results/
+*/models/
+*/docking/
+*/figures/
+*/logs/
+*/site/
+
 egfr/
+met/
 vegfr2/
 braf/
 abl1/

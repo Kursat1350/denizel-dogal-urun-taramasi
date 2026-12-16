@@ -159,6 +159,41 @@ def main(argv: list[str]) -> int:
         print("        Bu dosyalar LF olmali. CRLF'ye donen bir dosya tek")
         print("        commit'te butun satirlari degismis gosterir.")
 
+    # -----------------------------------------------------------------
+    # 7) Katalogdaki HER hedefin cikti klasoru .gitignore'da mi?
+    # -----------------------------------------------------------------
+    # OLCULEN TUZAK (16 Aralik 2026): .gitignore hedefleri TEK TEK
+    # sayiyordu. Kataloga c-MET eklendi, listeye eklenmedi ve ilk gercek
+    # kosumdan sonra `git add -A` yuzlerce megabayt PDBQT/PLIP ciktisini
+    # SESSIZCE indeksledi. Bir kez fark edilmeseydi depoya girerdi.
+    print()
+    print("-" * 70)
+    print("  7) Katalogdaki her hedefin ciktisi yok sayiliyor mu")
+    print("-" * 70)
+    try:
+        sys.path.insert(0, str(kok / "src"))
+        import hedefler as _HD
+        anahtarlar = sorted(_HD.KATALOG)
+    except Exception as exc:  # noqa: BLE001
+        ok("hedef katalogu okunabildi", False, f"{type(exc).__name__}: {exc}")
+        anahtarlar = []
+    kacan = []
+    for _a in anahtarlar:
+        # results/ bir ORNEK; boru hattinin urettigi her alt klasor ayni
+        # desene giriyor. Biri kaciyorsa hepsini tek tek sinamaya gerek yok.
+        sonuc = subprocess.run(
+            ["git", "check-ignore", "-q", f"{_a}/results/ornek.csv"],
+            cwd=kok, capture_output=True)
+        if sonuc.returncode != 0:
+            kacan.append(_a)
+    if anahtarlar:
+        ok(f"{len(anahtarlar)} hedefin tamami .gitignore kapsaminda",
+           not kacan, f"kacan: {kacan or 'yok'}")
+        if kacan:
+            print("        Bu hedeflerin kosum ciktisi (yuzlerce MB PDBQT,")
+            print("        PLIP raporu, model dosyasi) `git add -A` ile")
+            print("        SESSIZCE indekse girer. .gitignore'a bak.")
+
     print()
     print("=" * 70)
     print(f"  GECEN: {GECEN}   KALAN: {KALAN}")

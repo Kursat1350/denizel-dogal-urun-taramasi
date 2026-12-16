@@ -214,7 +214,56 @@ def receptor_to_pdbqt(rec_h: Path, out_pdbqt: Path) -> str:
     obabel = C.find_binary("obabel")
     C.run_cmd([obabel, str(rec_h), "-O", str(out_pdbqt), "-xr",
                "--partialcharge", "gasteiger"], timeout=1800)
+    atilan = pdbqt_etiket_temizle(out_pdbqt)
+    if atilan:
+        ayrinti = ", ".join(f"{k}x{v}" for k, v in sorted(atilan.items()))
+        print(f"    [duzeltme] Vina'nin kabul etmedigi {sum(atilan.values())} "
+              f"satir reseptor PDBQT'sinden atildi: {ayrinti}")
+        # Arac adina yaziliyor ki ozet JSON'da da gorunsun: dosyadan satir
+        # silindigini yalnizca konsola basmak, log kaybolunca iz birakmaz.
+        return f"openbabel -xr (gasteiger; atilan satir: {ayrinti})"
     return "openbabel -xr (gasteiger)"
+
+
+# Vina 1.2.5'in RIGID RESEPTORDE kabul ettigi satir etiketleri.
+# OLCULEN KUSUR (c-MET / 2WGJ, 16 Aralik 2026): meeko mk_prepare_receptor
+# RuntimeError verince yedek yol OpenBabel -xr'ye dustu. OpenBabel ciktiya
+# COMPND ve AUTHOR basligi yaziyor; Vina bunu gorunce
+#     PDBQT parsing error: Unknown or inappropriate tag found in rigid receptor.
+#     > COMPND    .../receptor_clean.pdb
+# deyip CIKIYOR. Yani yedek yol, tam da ihtiyac duyuldugu makinede
+# (meeko'nun calismadigi makinede) yerlestirmeyi HER ZAMAN dusuruyordu.
+# VEGFR2'de gorulmedi cunku orada meeko calisti ve ATOM'dan baska satir
+# yazmadi -- kusur yalnizca yedek yolda, yani en az test edilen yolda.
+PDBQT_GECERLI_ETIKET = frozenset({
+    "ATOM", "HETATM", "TER", "END", "ENDMDL", "MODEL", "REMARK",
+    "ROOT", "ENDROOT", "BRANCH", "ENDBRANCH", "TORSDOF", "TITLE",
+})
+
+
+def pdbqt_etiket_temizle(yol: Path) -> Dict[str, int]:
+    """PDBQT'den Vina'nin tanimadigi satirlari at. Atilanlari sayarak dondur.
+
+    Satirlar SESSIZCE atilmiyor: hangi etiketten kac satir atildigi hem
+    donduruluyor hem de ozet JSON'a yaziliyor. Bir dosyadan satir silip
+    bunu soylememek, sonraki kisiye gorunmeyen bir degisiklik birakmaktir.
+    """
+    try:
+        satirlar = yol.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return {}
+    tutulan: List[str] = []
+    atilan: Dict[str, int] = {}
+    for satir in satirlar:
+        etiket = satir[:6].strip().upper()
+        if not satir.strip() or etiket in PDBQT_GECERLI_ETIKET:
+            tutulan.append(satir)
+        else:
+            atilan[etiket] = atilan.get(etiket, 0) + 1
+    if atilan:
+        yol.write_text("\n".join(tutulan) + "\n", encoding="utf-8",
+                       newline="\n")
+    return atilan
 
 
 # ---------------------------------------------------------------------------

@@ -1039,7 +1039,74 @@ girmek zorunludur; `tests/test_arayuz.py` artık bunu da sınıyor.
 
 **Süit:** 17 → **18 süit, 1200 denetim**, hepsi geçiyor.
 
+### 2.9 ÜÇ HEDEFLİ GERÇEK KOŞUM (16 Aralık 2026) — EGFR + VEGFR2 + c-MET
+
+İlk kez üç hedef gerçek veriyle koşturuldu ve çapraz hedef analizi gerçek
+sonuçlar üzerinde çalıştırıldı. **Koşum sentetik değil.**
+
+| hedef | yerleştirilen | referans eşiği | eşiği geçen aday |
+|---|---:|---|---:|
+| EGFR | 8 | Erlotinib −7.42 | **2 / 7** |
+| VEGFR2 | 20 | Axitinib −9.74 | **0 / 19** |
+| c-MET | 21 | Crizotinib −10.04 | **0 / 20** |
+
+Ortam: WSL1/Ubuntu, venv `/home/Ersinzade/venv`, GNINA **yok** (GPU yok),
+chemprop **yok** → üç hedefte de `rf_morgan_fallback`. Üçü aynı koşullarda
+koştuğu için birbirleriyle kıyaslanabilir. EGFR aşama 1-5'i 10 Aralık'taki
+koşumdan geldi; yalnızca 6-7 yeni kodla yeniden koşturuldu.
+
+**Çapraz hedef kesişimi (gerçek veri):** en az iki hedefte ortak **4 aday**
+(CMNPD14887, CMNPD26, CMNPD3734, CMNPD4199), **üç hedefte birden ortak 0**,
+bulunduğu her hedefte referansı geçen **0**.
+
+Bu boş sonuç bir kusur değil, kapıların farklı olmasının doğal sonucu: EGFR
+ve c-MET **BBB** kapısı, VEGFR2 **ilaç-benzerliği** kapısı kullanıyor, ayrıca
+her hedefin RF modeli kendi ChEMBL verisiyle eğitiliyor. Aday havuzları bu
+yüzden ayrışıyor. Arayüz ve CLI bunu düz bir dille söylüyor.
+
+**VEGFR2 sonucu referans eşiğinin ne işe yaradığını tek başına gösteriyor.**
+Eşik olmasaydı "CMNPD283, 1. sıra, −7.8 kcal/mol" satırına bakan biri bir şey
+bulduğunu sanabilirdi. Eşikle birlikte rapor açıkça diyor ki: **onaylı ilaca
+ulaşan aday yok** (en iyisi aksitinibden 1.93 kcal/mol geride).
+
+#### Kusur 22 — OpenBabel yedek yolu Vina'nın okuyamadığı reseptör üretiyor
+
+c-MET'te meeko `mk_prepare_receptor` RuntimeError verdi, kod yedek yola
+(OpenBabel `-xr`) düştü. OpenBabel çıktıya `COMPND` ve `AUTHOR` başlığı
+yazıyor; Vina 1.2.5 bunu görür görmez çıkıyor:
+
+```
+PDBQT parsing error: Unknown or inappropriate tag found in rigid receptor.
+ > COMPND    .../met/docking/receptor_clean.pdb
+```
+
+**Kusurun önemi yerinde değil, yerleştiğinde:** yedek yol tam da ihtiyaç
+duyulduğu makinede — meeko'nun çalışmadığı makinede — yerleştirmeyi HER ZAMAN
+düşürüyordu. VEGFR2'de hiç görünmedi çünkü orada meeko çalıştı. En az koşulan
+yol, en az sınanan yoldu.
+
+Düzeltme: `pdbqt_etiket_temizle()` Vina'nın tanımadığı satırları atıyor ve
+**hangi etiketten kaç satır attığını hem konsola hem özet JSON'a yazıyor** —
+dosyadan satır silip bunu söylememek, sonraki kişiye görünmeyen bir değişiklik
+bırakmaktır. 2797 ATOM satırının hepsi korunuyor. 14 denetimlik regresyon
+testi `tests/test_asama45.py`'de.
+
+#### Kusur sayılmayan ama kaydı gereken: venv PATH'i
+
+İlk denememde aşama 4 `'obabel' bulunamadi. Colab kurulum hucresini (00_setup)
+calistir.` diye düştü. **Araçlar kuruluydu** (`obabel`, `pdb2pqr`,
+`mk_prepare_receptor.py`, 9 Aralık'tan beri venv'de); ben venv'i
+etkinleştirmeden `venv/bin/python` çağırdığım için venv'in `bin`'i PATH'e
+girmedi ve `shutil.which` bulamadı. **Hata mesajı yanıltıcı:** kurulum eksik
+değildi, PATH eksikti. Mesajın "venv etkin mi?" ihtimalini de söylemesi
+gerekiyor — açık iş olarak §2.5'e yazıldı.
+
+**Süit:** 18 süit, **1216 denetim**, hepsi geçiyor.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
+
+* **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
+* **AChE / MAO-B koşulmadı**, dolayısıyla off-target işaretlemesi gerçek veriyle hiç denenmedi. Üç hedefli koşumda `yan_hedef.bakilan` boş kaldı ve sitede süzgeç kutusu (doğru biçimde) hiç çizilmedi. Bu iki hedefin koşulması off-target özelliğini gerçek veriyle sınayacak tek yol.
 
 1. ~~**AŞAMA 3, 3B varlığını gözetmeli.**~~ **KAPANDI (10 Aralık 2026).**
    Seçim yalnızca skora bakıyor ve `bbb_filtered_cmnpd.csv` üzerinden
