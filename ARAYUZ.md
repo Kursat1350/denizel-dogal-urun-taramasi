@@ -353,6 +353,25 @@ export GBM_SENTRY_ORTAM="uretim"      # isteğe bağlı, varsayılan "yerel"
 
 Student Pack'teki Sentry teklifi bu iş için fazlasıyla yeterli.
 
+**Gereken tek şey DSN.** Sentry'nin "agent handoff" akışı (tek kullanımlık
+`sntryh_...` kodu + `curl -fsSL https://cli.sentry.dev/install | SENTRY_HANDOFF=... bash`)
+bu proje için **gerekmiyor**: `app/hata_bildirimi.py` yalnızca
+`GBM_SENTRY_DSN` okuyor, Sentry CLI'ye ya da hesaba bağlanmıyor. DSN'i
+Sentry'de **Settings → Projects → <proje> → Client Keys (DSN)** altından
+kopyalaman yeterli.
+
+Bu yol ayrıca daha güvenli, iki sebeple:
+
+1. O komut, uzaktaki bir betiği **incelemeden doğrudan kabuğa boşaltıyor**
+   (`| bash`). Sentry'den geldiği için büyük ihtimalle temizdir, ama
+   "büyük ihtimalle" bir betiğin ne yapacağını bilmekle aynı şey değil.
+2. Handoff kodu **hesaba giriş yetkisi** taşır; DSN taşımaz. DSN zaten
+   istemci tarafında bulunmak üzere tasarlanmıştır — sızarsa birileri
+   projene **sahte hata gönderebilir**, ama hesabını okuyamaz. Yanlışlıkla
+   bir log'a ya da commit'e düşerse aradaki fark budur.
+
+DSN'i yine de depoya yazma: ortam değişkeni olarak ver.
+
 **Açıkken bile gönderilMEYENLER** — `app/hata_bildirimi.py` bunu kodda
 zorluyor, ayara bırakmıyor:
 

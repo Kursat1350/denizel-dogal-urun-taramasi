@@ -138,6 +138,67 @@ dakikada çıkar; çıkmadan işaretlenemez, bu normal.
 **Kontrol:** `https://tarama.ornek.com` açılıyor ve adres çubuğunda kilit
 görünüyorsa tamam.
 
+### 3c. Bu projenin alan adı: `onkosilico.me`
+
+16 Aralık 2026'da Namecheap'ten (Student Pack'in `.me` hakkıyla) alındı.
+Aşağıdaki değerler **GitHub'ın kendi belgesinden** okundu, hafızadan
+yazılmadı: *"Managing a custom domain for your GitHub Pages site"*,
+16 Aralık 2026. Yine de girmeden önce o sayfayı bir kez aç — yanlış bir
+IP sayfayı **sessizce** düşürür.
+
+**SIRA ÖNEMLİ.** Önce GitHub tarafında alan adını tanımla, sonra DNS'i
+ayarla. Tersi sırada, DNS bir süre GitHub'ı gösterirken depoda tanımlı
+olmaz; GitHub bu aralıkta **başka birinin** o adı kendi deposuna
+bağlayabileceğini söylüyor (alt alan adı devralma). Bu yüzden:
+
+1. `python src/07_yayinla.py --alan-adi onkosilico.me` ile `CNAME` yaz,
+   yayınla.
+2. Settings → Pages → Custom domain → `onkosilico.me`, kaydet.
+3. **Sonra** Namecheap'te DNS kayıtlarını gir.
+4. 24 saat içinde Enforce HTTPS işaretlenebilir hale gelir.
+
+**Çıplak alan adı için** (`onkosilico.me`), Namecheap → Advanced DNS:
+
+| Tür | Host | Değer |
+|---|---|---|
+| A | `@` | `185.199.108.153` |
+| A | `@` | `185.199.109.153` |
+| A | `@` | `185.199.110.153` |
+| A | `@` | `185.199.111.153` |
+| AAAA | `@` | `2606:50c0:8000::153` |
+| AAAA | `@` | `2606:50c0:8001::153` |
+| AAAA | `@` | `2606:50c0:8002::153` |
+| AAAA | `@` | `2606:50c0:8003::153` |
+| CNAME | `www` | `KULLANICI.github.io` |
+
+`KULLANICI.github.io` **depo adı olmadan** yazılır. Pages ayarlarında
+görünen `*.pages.github.io` adresi buraya **yazılmaz**.
+
+AAAA kayıtları IPv6 için; GitHub bunları eklersen A kayıtlarını da
+**bırakmanı** öneriyor, yerine koymanı değil.
+
+**Namecheap'in kendi eklediği varsayılan kayıtları sil.** Yeni alan
+adlarında genelde bir park sayfasına giden `@` ve `www` kaydı bulunur;
+kalırsa GitHub'ınkiyle çakışır. Joker kayıt (`*`) da olmamalı.
+
+**Beklemeyi hesaba kat:** DNS yayılması 24 saati bulabilir, Enforce HTTPS
+seçeneğinin çıkması da öyle. İlk birkaç saatte sertifika hatası görmek
+normal; tekrar tekrar ayar değiştirmek süreci uzatır.
+
+**Doğrulama (Windows, PowerShell):**
+
+```powershell
+Resolve-DnsName onkosilico.me -Type A
+```
+
+`dig` Windows'ta kurulu gelmez; Git Bash'te varsa `dig onkosilico.me +noall +answer`
+da olur.
+
+**Not — Pages henüz açık değil.** 16 Aralık 2026 itibarıyla depo **özel**
+(`private`) ve Pages hiç etkinleştirilmemiş (API `404` dönüyor). Yani bu
+adım hazır ama **başlamadı**. Pages'i açmak siteyi **herkese açık** hale
+getirir; bu senin kararın, kod tarafında yapılacak bir şey kalmadı.
+
 ## 4. Yayınlamadan önce 60 saniyelik kontrol
 
 1. `docs/index.html`'i (ya da `<hedef>/site/index.html`) **çift tıkla,

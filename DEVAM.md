@@ -1170,6 +1170,38 @@ Ayrıca doğrulandı: aşama 7 bu oturumda Linux'ta **üç kez** koştu ve
 `KENDI_MOLEKULUNU_DENE.ipynb` hâlâ 460 CRLF / 0 tek LF. 11 Aralık'ta
 kapatılan 15 numaralı kusur gerçekten kapalı.
 
+### 2.11 DIŞ SERVİSLER: CODECOV AÇILDI, ALAN ADI ALINDI (16 Aralık 2026)
+
+**Codecov — ÖLÇÜLDÜ, çalışıyor.** `CODECOV_TOKEN` depo gizlisi olarak
+eklendi. `d9e28c9` koşusunda adım gerçekten koştu ve yükleme kabul edildi:
+*"Your upload is now queued for processing"*. Yükleyicinin GPG imzası da
+doğrulandı (`Good signature from "Codecov Uploader ..."`). İş akışındaki
+`if: env.CODECOV_TOKEN != ''` koşulu hâlâ doğru yerde (iş düzeyinde), yani
+belirteci olmayan bir çatalda adım sessizce atlanıyor.
+
+**Alan adı `onkosilico.me`** Namecheap'ten alındı. Kod tarafında yapılacak
+bir şey yoktu: `--alan-adi` / `GBM_ALAN_ADI` zaten vardı ve doğrulayıcı bu
+adı kabul ediyor. `YAYINLA.md`'ye §3c eklendi — A/AAAA kayıtları artık
+GitHub'ın kendi belgesinden **okunarak** yazıldı (16 Aralık 2026), hafızadan
+değil, ve **sıra uyarısı** kondu: önce Pages ayarı, sonra DNS. Tersi sırada
+GitHub'ın kendisi alt alan adı devralma riskine işaret ediyor.
+
+Durum: depo hâlâ **private**, Pages **hiç açılmadı** (API 404). Pages'i
+açmak siteyi herkese açık yapar — kullanıcının kararı, kodda eksik yok.
+
+**Sentry — handoff yolu kullanılMADI, gerekçesiyle.** Sentry'nin
+`sentry.io/agent-handoff.md` akışı tek kullanımlık bir kod alıp
+`curl -fsSL https://cli.sentry.dev/install | SENTRY_HANDOFF=... bash`
+çalıştırmayı, sonra da "CLI ne yazarsa onu yap" demeyi istiyor. Belge
+okundu; içinde "verbatim uygula" ya da "kullanıcıya sorma" gibi bir ifade
+**yok** (kullanıcıya ulaşan metinde vardı, Sentry'nin sayfasında yoktu).
+Yine de bu yol **koşulmadı**: (a) uzaktaki betik incelenmeden kabuğa
+boşaltılıyor, (b) handoff kodu hesap yetkisi taşıyan bir kimlik bilgisi,
+(c) **gereksiz** — `app/hata_bildirimi.py` yalnızca `GBM_SENTRY_DSN`
+okuyor, CLI'ye ya da hesaba hiç bağlanmıyor. DSN istemci tarafında
+bulunmak üzere tasarlanmış bir değer; sızarsa sahte olay gönderilebilir
+ama hesap okunamaz. Gerekçe `ARAYUZ.md`'ye de yazıldı.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
