@@ -1,37 +1,61 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 9 Aralık 2026
+**Tarih:** 17 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Proje:** OnkoSilico — hedefi seçilebilir denizel doğal ürün sanal tarama
 boru hattı
-**Durum:** kod tamam ve testli; gerçek veriyle AŞAMA 1 koştu; tam koşum ve
-yayın henüz yapılmadı.
+**Adres:** <https://onkosilico.me> — canlı
+**Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
+**Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
+**koştu**, sonuçlar yayında. 18 test süiti, 1253 denetim, hepsi geçiyor.
+Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
+**Düzeltilen gerçek kusur:** 30 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+2.x bölümleri).
 
 ---
 
 ## 0. YENİ OTURUMA NE GÖTÜRMELİSİN
 
-Bu üç şeyi yeni oturuma ekle (dosya olarak at):
+## HİÇBİR ŞEY GÖTÜRMENE GEREK YOK
 
-1. **`OnkoSilico_FIXED.zip`** — projenin tamamı, **45 dosya**
-   (bu belge de içinde). Kodun tek güncel kopyası budur.
-2. **`CMNPD-export.sdf`** ve **`CMNPD-export (1).sdf`** — senin indirdiğin
-   bileşik kütüphanesi (ikisi birlikte 4269 bileşik). Bunlar zip'in içinde
-   **yok**: hem 11.6 MB hem de CMNPD'nin yeniden dağıtım koşulları belirsiz.
-3. **Bu dosya (`DEVAM.md`).**
+**Dosya atmana, zip hazırlamana, bir şey kopyalamana gerek yok.** Bu bölüm
+eskiden öyle söylüyordu çünkü proje geçici bir klasörde duruyordu. Artık
+durmuyor.
 
-> **ÇÖZÜLDÜ (9 Aralık 2026):** proje artık geçici klasörde değil. Kalıcı yeri:
-> `C:\Users\Arat\Documents\denizel-tarama`. Zip buraya açıldı (45 dosya
-> doğrulandı), `CMNPD-export.sdf` ve `CMNPD-export (1).sdf` dosyaları
-> `input/` içine kopyalandı (11.1 MB). Oturum silinse bile dosyalar kalır.
+Projenin tamamı şurada ve kalıcı:
 
-### Yeni oturumda ilk mesaj olarak şunu yaz
+```
+C:\Users\Arat\Documents\denizel-tarama
+```
 
-> Bu projeye kaldığım yerden devam ediyoruz. Ekteki `OnkoSilico_FIXED.zip`
-> dosyasını `<klasör yolu>` içine aç, `CMNPD-export.sdf` ve
-> `CMNPD-export (1).sdf` dosyalarını da `input/` klasörüne koy. `DEVAM.md`
-> dosyasındaki durumu oku ve "SIRADAKİ İŞLER" bölümünün 1. maddesinden
-> devam et. Türkçe yaz, bir sınırı veya çalıştırmadığın bir şeyi asla
-> gizlemeden söyle.
+Aynı klasörde açılan **her yeni oturum bütün dosyaları zaten görüyor.**
+Kodun da, sonuçların da, bu belgenin de tek ve güncel kopyası orada. Üstelik
+her şey git'e kaydedilmiş durumda; yani bir oturum kapansa bile hiçbir şey
+kaybolmaz. (Git, dosyaların her sürümünü saklayan kayıt sistemi.)
+
+Konuşmanın *içinde* duran ve kaybolabilecek tek şey yoktur: anlattığım her
+şey ya bu belgede, ya `DUZELTMELER.md` içinde, ya da kodun kendi
+yorumlarında yazılı.
+
+### Yeni oturumda ilk mesaj olarak şu yeter
+
+> `DEVAM.md` dosyasını oku, kaldığımız yerden devam ediyoruz.
+
+Belirli bir iş için konuşacaksan, o işi de ekle. Örnek:
+
+> `DEVAM.md` dosyasını oku. Arayüzdeki şu tuş çalışmıyor, bakar mısın?
+
+**Neden bu kadar kısa olması önemli:** bir oturumda her soruya cevap
+verirken o oturumun bütün geçmişi baştan okunuyor. Uzun bir oturumda kısa
+soru sormak bile pahalıdır. Yeni oturum + tek dosya okumak, günlerce
+sürmüş bir konuşmayı taşımaktan kat kat ucuzdur. Kısa sorular için yeni
+oturum aç; uzun süren işler için tek oturumda kal.
+
+**`input/` klasörü hakkında:** içinde tek bir dosya var —
+`CMNPD-birlesik-4269.sdf` (4269 bileşik, 11.6 MB). Bu, senin indirdiğin iki
+ayrı dışa aktarma dosyasının birleştirilmiş hâli. Bilerek git'e
+kaydedilmiyor — hem büyükler hem de CMNPD'nin yeniden dağıtım koşulları
+belirsiz. Klasörde duruyorlar ve silinmedikçe bir yere gitmezler. Yani
+bunları da yeniden atmana gerek yok; yalnızca klasörü **silme**.
 
 ---
 
@@ -1582,42 +1606,45 @@ __pycache__/ .venv/ tests/_son_kosu/ *.zip
 
 ---
 
-## 4. SIRADAKİ İŞLER (sırayla)
+## 4. SIRADAKİ İŞLER (17 Aralık 2026 itibarıyla)
 
-1. ~~**GitHub deposuna erişimi ver ve 45 dosyayı push et.**~~ **BİTTİ**
-   (9 Aralık 2026, commit `560dc58`, 46 dosya, doğrulandı — bkz. 3.1)
-2. **Tam koşum — artık YEREL WSL1'de yapılabiliyor.** Codespaces ve öğrenci
-   paketi beklemeye gerek yok: Ubuntu 26.04 + Vina 1.2.5 bu makinede koşuyor
-   ve protokol doğrulaması geçti (bkz. 5.1).
-   ```bash
-   export PATH="$HOME/venv/bin:$PATH"
-   export GBM_ROOT=/mnt/c/Users/Arat/Documents/denizel-tarama
-   cd "$GBM_ROOT"
-   python src/01_data_prep.py --hedef egfr      # ChEMBL ayaktayken
-   python src/03_dl_screening.py --hedef egfr   # chemprop yok -> rf_morgan_fallback
-   python src/04_docking.py --hedef egfr        # ~3 saat (200 aday, 4 is)
-   python src/06_consensus_ranking.py --hedef egfr
-   python src/07_yayinla.py --hedef egfr
-   ```
-   AŞAMA 1-2'nin çıktıları `egfr/` içinde hazır; yeniden hesaplanmasına
-   gerek yok. GPU olmadığı için AŞAMA 5 (GNINA) atlanır.
-   **Tek engel: ChEMBL kesintisi** — AŞAMA 3 oradan eğitim verisi çekiyor.
-   9 Aralık 2026 gecesi API kararsızdı (bazı uçlar 200, bazıları 500/timeout).
-3. **Sonuç sitesini yayına al.** `<hedef>/site/` → GitHub Pages. Ziyaretçi
-   linke girer, hiçbir şey indirmez, hesap açmaz. Depoyu public'e çevirmek
-   ya da öğrenci paketinin Pro'su ile private Pages kullanmak gerekiyor.
-   Komut: `python src/07_yayinla.py --colab-depo Kursat1350/denizel-dogal-urun-taramasi`
-4. **Ücretsiz domain** (öğrenci paketi, Namecheap `.me`/`.tech`) → Pages'e
-   özel alan adı bağla. Paylaştığın link `kullanici.github.io/...` değil
-   kendi adresin olur.
-5. **İsteğe bağlı: Hugging Face Spaces.** Ziyaretçinin *kendi molekülünü*
-   deneyebilmesi için sunucuda hesaplama şart; tarayıcıda docking koşamaz.
-   `app/Dockerfile` bunun için hazır (port 7860, `--acik`). Ücretsiz katman:
-   GPU yok (GNINA çalışmaz), tek molekül 1–3 dk, 48 saatte uyur, kalıcı disk
-   ücretli, ziyaretçinin girdiği SMILES sunucu günlüğüne düşer (sayfada
-   yazmak gerekir). Tüm kütüphane taraması orada koşamaz.
-6. **İsteğe bağlı: GNINA için GPU.** Öğrenci paketindeki Azure kredisiyle
-   kısa süreli GPU makinesi. Zorunlu değil.
+9 Aralık'ta yazılan altı maddenin **dördü bitti.** Bitenleri silmiyorum ama
+kısaltıyorum; ayrıntıları 2.9–2.14 bölümlerinde.
+
+1. ~~GitHub deposuna push.~~ **BİTTİ** (9 Aralık, bkz. 3.1)
+2. ~~Tam koşum.~~ **BİTTİ** — beş hedef baştan sona koştu (2.9, 2.10)
+3. ~~Sonuç sitesini yayına al.~~ **BİTTİ** — depo public, Pages açık (2.14)
+4. ~~Ücretsiz alan adı bağla.~~ **BİTTİ** — <https://onkosilico.me> canlı
+
+### Gerçekten açık kalanlar
+
+1. **Enforce HTTPS** henüz açılamadı. GitHub `"The certificate has not
+   finished being issued"` diyor; kendi belgesine göre 24 saati bulabilir.
+   `https://onkosilico.me` zaten çalışıyor (200), yalnızca `http://`
+   adresinden zorla yönlendirme kapalı. Settings → Pages → Enforce HTTPS.
+2. **Depo adı hâlâ `denizel-dogal-urun-taramasi`** — proje OnkoSilico
+   oldu, depo adı olmadı. Kullanıcıya soruldu, yanıt gelmedi; **kendiliğinden
+   değiştirilmeyecek.** Değişirse güncellenecek yerler: `README.md`'deki
+   rozet adresi ve bu belgedeki iki adres. GitHub eski adresi yönlendirir
+   ama Colab'ın `github/` yükleyicisi yönlendirmeyi izlemeyebilir.
+3. **Sadeleştirme önerisi (kullanıcı sordu, yanıt bekliyor).** Üç Colab
+   başlatıcısı (`COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`,
+   `ARAYUZ_BASLAT.py`) tek dosyada birleştirilip "kurulum mu / tarama mı /
+   arayüz mü?" diye sorabilir. Ayrıca aşama 7 doğrudan `docs/<hedef>/`
+   içine yazarsa `<hedef>/site/` taslak klasörü tamamen kalkar. Kullanıcı
+   bu üç başlatıcıyı ve iki site klasörünü haklı olarak kafa karıştırıcı
+   buldu — **tek arayüz ve tek site olduğu hâlde üç ayrı şey gibi
+   görünüyor.**
+4. **İsteğe bağlı: Hugging Face Spaces.** Ziyaretçinin kendi molekülünü
+   sunucuda denemesi için. `app/Dockerfile` hazır (port 7860, `--acik`).
+   Ücretsiz katmanda GPU yok (GNINA çalışmaz), tek molekül 1–3 dk, 48
+   saatte uyur, ziyaretçinin girdiği SMILES sunucu günlüğüne düşer —
+   sayfada yazmak gerekir. Tüm kütüphane taraması orada koşamaz. Şu anda
+   bu işi `KENDI_MOLEKULUNU_DENE.ipynb` ziyaretçinin kendi Colab kotasında
+   yapıyor ve bizim sunucumuz yok; bu daha iyi bir çözüm.
+5. **İsteğe bağlı: GNINA için GPU.** Öğrenci paketindeki Azure kredisiyle
+   kısa süreli GPU makinesi. Zorunlu değil; beş hedefin hepsi GNINA'sız
+   koştu ve konsensüs skoru GNINA bileşenleri olmadan kuruldu.
 
 ---
 
@@ -1694,7 +1721,11 @@ doğrulaması (gen sembolü uyuşmazsa aşama durur), hedef başına klasör,
 çözümleme önbelleğinde hedef imzası, her çıkarımın ekrana + özet JSON'a +
 rapora yazılması.
 
-### Düzeltilen gerçek kusurlar: 13
+### Düzeltilen gerçek kusurlar: 13 (o oturumda; toplam 30)
+
+> **NOT (17 Aralık 2026):** Aşağısı 9 Aralık oturumunun özetidir ve
+> öyle kalsın — o günün kaydı. Sonraki kusurlar (14–30) 2.x bölümlerinde
+> ve `DUZELTMELER.md` içinde.
 `DUZELTMELER.md` içinde tek tek, "ne bozuktu → ne yapıldı → nasıl
 doğrulandı" biçiminde. Gerçek CMNPD verisiyle çıkan son üçü:
 * **G1:** CMNPD'nin kimlik alanı `COMPOUND_ID` tanınmıyordu → 4269 molekülün
