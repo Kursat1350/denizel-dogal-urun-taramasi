@@ -462,12 +462,28 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
     if yan and not yan.get("atlandi") and (yan.get("bakilan") or []):
         _bak = ", ".join(yan.get("bakilan") or [])
         _atl = ", ".join((yan.get("atlanan") or {}).keys())
-        satirlar.append(
-            f"Yan hedef (off-target) taraması: {_bak}. Adayların "
-            f"{int(yan.get('n_isaretli', 0))} / {int(yan.get('n_aday', 0))} "
-            "tanesi bu hedeflerin KENDİ referans ilacından daha iyi "
-            "bağlanıyor ve tabloda ⚠ ile işaretlendi. Hiçbiri silinmedi."
-            + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
+        _n_isaret = int(yan.get("n_isaretli", 0))
+        _n_aday = int(yan.get("n_aday", 0))
+        if _n_isaret:
+            satirlar.append(
+                f"Yan hedef (off-target) taraması: {_bak}. Adayların "
+                f"{_n_isaret} / {_n_aday} tanesi bu hedeflerin KENDİ referans "
+                "ilacından daha iyi bağlanıyor ve tabloda ⚠ ile işaretlendi. "
+                "Hiçbiri silinmedi."
+                + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
+        else:
+            # SIFIR durumu ayri yazilmak ZORUNDA: "0 / 21 tanesi ... ⚠ ile
+            # isaretlendi" cumlesi, sayfada hic gorunmeyen bir isaretten
+            # soz ediyor ve okuyan "isaret kayip mi?" diye dusunuyor.
+            # Asil ayrim ise BAKILDI ile BAKILMADI arasinda: ikisi de bos
+            # tablo gosterir ama bilimsel degerleri bambaskadir.
+            satirlar.append(
+                f"Yan hedef (off-target) taraması: {_bak}. "
+                f"{_n_aday} adayın HİÇBİRİ bu yan hedeflerde kendi referans "
+                "ilacı kadar iyi bağlanmadı, yani uyarı işareti alan aday "
+                "yok. Bu, bakılmadığı anlamına GELMEZ: tarama koştu ve "
+                "sonucu temiz çıktı."
+                + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
         satirlar.append(
             "SINIR — Yan hedef bağlanması bir UYARIDIR, bir hüküm değil: "
             "seçicilik deneyle ölçülür. Vina skorları farklı reseptörler "

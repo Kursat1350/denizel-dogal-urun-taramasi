@@ -367,6 +367,24 @@ ok("suzgec ve satir isareti AYNI anahtara bakiyor",
 ok("JS suzgeci ref_delta < 0 kullaniyor", "r.ref_delta < 0" in K_A7)
 
 # ===========================================================================
+baslik("7b) BAKILDI-ama-temiz ile BAKILMADI ayri yaziliyor mu")
+# OLCULEN KUSUR (16 Aralik 2026, gercek bes hedefli kosumdan sonra):
+# sifir isaretli adayda site "Adaylarin 0 / 21 tanesi ... tabloda uyari
+# isaretiyle isaretlendi" diyordu. Sayfada hicbir isaret yok; okuyan
+# "isaret kayip mi?" diye dusunuyor. Daha onemlisi: BAKILDI-ve-temiz ile
+# BAKILMADI ikisi de bos tablo gosteriyor ama bilimsel degerleri
+# bambaska. Ikisi ayri cumle olmak ZORUNDA.
+ok("sifir durumu ayri yaziliyor", "HİÇBİRİ bu yan hedeflerde" in K_A7)
+ok("sifir durumu 'bakilmadi sanilmasin' diyor",
+   "bakılmadığı anlamına GELMEZ" in K_A7)
+ok("sifir durumu olmayan bir isaretten SOZ ETMIYOR",
+   "HİÇBİRİ bu yan hedeflerde" in K_A7
+   and "0 / " not in K_A7.split("HİÇBİRİ bu yan hedeflerde")[1][:200])
+ok("isaretli durum hala uyari isaretini aciklıyor",
+   "⚠ ile işaretlendi" in K_A7)
+ok("iki yol da ATLANDI'dan ayri", '"atlandi"' in K_A7)
+
+# ===========================================================================
 baslik("8) Dürüst sinirlar yazili mi")
 ok("capraz modulu reseptorler arasi kiyas sinirini yaziyor",
    "FARKLI RESEPTÖRLER ARASINDA" in K_CH)

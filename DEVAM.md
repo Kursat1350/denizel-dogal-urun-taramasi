@@ -1101,7 +1101,74 @@ girmedi ve `shutil.which` bulamadı. **Hata mesajı yanıltıcı:** kurulum eksi
 değildi, PATH eksikti. Mesajın "venv etkin mi?" ihtimalini de söylemesi
 gerekiyor — açık iş olarak §2.5'e yazıldı.
 
-**Süit:** 18 süit, **1216 denetim**, hepsi geçiyor.
+**Süit:** 18 süit, **1222 denetim**, hepsi geçiyor.
+
+### 2.10 BEŞ HEDEF: OFF-TARGET İLK KEZ GERÇEK VERİYLE KOŞTU (16 Aralık 2026)
+
+AChE ve MAO-B de koşturuldu; böylece yan hedef işaretlemesi ilk kez
+uydurma eşikle değil, **gerçek koşumla** çalıştı.
+
+| hedef | yerleştirilen | referans eşiği | eşiği geçen |
+|---|---:|---|---:|
+| EGFR | 8 | Erlotinib −7.42 | **2 / 7** |
+| VEGFR2 | 20 | Axitinib −9.74 | 0 / 19 |
+| c-MET | 21 | Crizotinib −10.04 | 0 / 20 |
+| AChE | 21 | Donepezil −11.64 | 0 / 20 |
+| MAO-B | 21 | Safinamide −10.03 | 0 / 20 |
+
+**Off-target sonucu: hiçbir adayda uyarı yok** — ve bu, bakılmadığı için
+değil. Tarama beş hedefte de koştu (`bakilan: ache, maob`), aday havuzları
+gerçekten kesişiyor (c-MET ∩ AChE = 6 ortak molekül, VEGFR2 ∩ MAO-B = 4),
+ama ortak moleküllerin yan hedefteki farkı **+2.2 ile +4.8 kcal/mol**
+arasında. Eşik +2.0'a gevşetilse bile hiçbiri işaretlenmiyor.
+
+MAO-B'ye en yakın iki molekül (CMNPD5348 +0.35, CMNPD17818 +0.45) ise
+EGFR/VEGFR2/c-MET aday listelerinde **yok**. Yani: ana hedef adaylarının
+kolinerjik ya da monoaminerjik yan etki sinyali bu koşumda görünmüyor.
+
+**ChEMBL kesintisi.** İlk deneme 13:19-13:26 arasında aşama 1'de düştü;
+hata bizde değildi, EBI'nin `/activity` ucu HTTP 500 dönüyordu ve kendi
+Django geri izlemesinde `could not translate host name
+"pgsql-dlvmpub2-001.ebi.ac.uk"` yazıyordu (API sunucusu kendi
+veritabanına ulaşamıyor). `/target` ucu çalışıyordu. 13:30'da düzeldi.
+Bugünkü EGFR/VEGFR2/c-MET koşumu 04:07-04:33'te veri indirmişti — birkaç
+saat farkla o da düşerdi. **Dış servis bağımlılığının gerçek sınırı bu**,
+ve `onbellek/chembl/` dizininin neden değerli olduğunun somut kanıtı.
+
+#### Kusur 24 — "bakıldı ama temiz" ile "bakılmadı" aynı cümleyle anlatılıyordu
+
+Sıfır işaretli adayda site şöyle diyordu: *"Adayların 0 / 21 tanesi ...
+tabloda ⚠ ile işaretlendi."* Sayfada hiçbir ⚠ yok; okuyan "işaret kayıp
+mı?" diye düşünüyor. Daha önemlisi **bakıldı-ve-temiz** ile **bakılmadı**
+ikisi de boş tablo gösteriyor ama bilimsel değerleri bambaşka. Artık sıfır
+durumu ayrı bir cümle: *"21 adayın HİÇBİRİ ... uyarı işareti alan aday
+yok. Bu, bakılmadığı anlamına GELMEZ: tarama koştu ve sonucu temiz
+çıktı."* 5 denetim eklendi.
+
+#### Beş hedefli kesişim
+
+En az iki hedefte ortak **18 aday**, üç hedefte **7**. Ama dikkat: üç
+hedefli isabetlerin **hepsi** `ache` ve `maob` ikilisini içeriyor. Bu
+polifarmakoloji değil, **paylaşılan BBB kapısının** sonucu — ikisi de aynı
+kapıyı kullandığı için aday havuzları doğal olarak örtüşüyor. Gerçek
+polifarmakoloji sinyali, farklı kapı kullanan hedefler arasında ortak
+çıkan moleküldür (ör. `met|vegfr2`: CMNPD14887, CMNPD3734, CMNPD4199).
+
+#### Kusur 23 — `.gitignore` hedefleri tek tek sayıyordu
+
+Kataloğa c-MET eklendi, `.gitignore`'a eklenmedi. İlk gerçek koşumdan sonra
+`git add -A` **yüzlerce megabayt** PDBQT/PLIP çıktısını sessizce indeksledi.
+Fark edilmeseydi depoya girerdi.
+
+Düzeltme iki katmanlı: (a) `.gitignore` artık hedefin **adına** değil, boru
+hattının **ürettiği klasör adlarına** bakıyor (`*/results/`, `*/docking/`,
+…), yani yeni hedef eklerken güncellemek gerekmiyor; (b)
+`tests/satir_sonu_denetimi.py` katalogdaki **her** hedefin çıktısının yok
+sayıldığını sınıyor — isim listesine güvenmek yerine ölçüyor.
+
+Ayrıca doğrulandı: aşama 7 bu oturumda Linux'ta **üç kez** koştu ve
+`KENDI_MOLEKULUNU_DENE.ipynb` hâlâ 460 CRLF / 0 tek LF. 11 Aralık'ta
+kapatılan 15 numaralı kusur gerçekten kapalı.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
