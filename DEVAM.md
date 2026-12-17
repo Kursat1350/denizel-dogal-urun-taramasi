@@ -1,6 +1,17 @@
 # DEVAM — yeni oturuma devir belgesi
 
 **Tarih:** 17 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
+birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
+**EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
+filtrelerin (Lipinski, Veber, QED ve Arat'ın bilmediği diğerleri) gözden
+geçirilip projeye eksiksiz konması — `DUZELTILECEKLER.md` A2. (2) **Tek
+deneyim:** Arat da dış kullanıcıdır; proje hiçbir zaman onun kendi
+kullanımı için olmadı, iki ayrı bakış açısına göre tasarlanmayacak — A18.
+**AMAÇ (Arat, 18 Aralık):** önce **glioblastoma için çalışan bir araç**; ileride
+filtre/hedef değişimiyle başka kanserler ve Parkinson/Alzheimer için de
+kullanılabilsin (A19). Çok hedefli ölçüm (yan hedef/çapraz hedef) yavaş
+olduğu için kullanıcı **isteğe bağlı** seçebilmeli (A20).
 **Proje:** OnkoSilico — hedefi seçilebilir denizel doğal ürün sanal tarama
 boru hattı
 **Adres:** <https://onkosilico.me> — canlı
@@ -8,7 +19,7 @@ boru hattı
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
 **koştu**, sonuçlar yayında. 18 test süiti, 1253 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
-**Düzeltilen gerçek kusur:** 30 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+**Düzeltilen gerçek kusur:** 31 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
 ---
@@ -1342,6 +1353,33 @@ okur.
 
 **Süit:** 18 süit, **1253 denetim**, hepsi geçiyor.
 
+### 2.15 YAN HEDEF TARAMASININ KAPSAMI (18 Aralık 2026) — kusur 31
+
+`DUZELTILECEKLER.md` A21'de yazılan şüphe **ölçülerek doğrulandı**: yan hedef
+(off-target) uyarısı, iki BAĞIMSIZ koşumun sonuç tablosunu ligand kimliğinden
+birleştiriyor; bir aday yan hedefin kendi elemesinden ve ML sıralamasından
+geçmediyse o hedefe hiç yerleştirilmemiştir. Eski kod bu adayı sessizce
+atlayıp **0 uyarıyla, yani temiz görünerek** tabloya sokuyordu.
+
+| ana hedef | aday | AChE'de ölçülen | MAO-B'de ölçülen |
+|---|---:|---:|---:|
+| EGFR | 7 | **0 / 7** | **0 / 7** |
+| VEGFR2 | 19 | 3 / 19 | 4 / 19 |
+| c-MET | 20 | 6 / 20 | 5 / 20 |
+
+Buna rağmen yayındaki EGFR sayfası *"Bu, bakılmadığı anlamına GELMEZ: tarama
+koştu ve sonucu temiz çıktı"* diyordu. Cümle 16 Aralık'ta tam da dürüst olmak
+için yazılmıştı; kapsam denetlenmediği için dürüstlüğün tersine dönmüştü.
+
+Düzeltme molekül başına durum ekliyor (`yan_hedef_durum`: `olculmedi`,
+`kismen_olculdu`, `olculdu_temiz`, `olculdu_uyari`), kapsamı yan hedef başına
+yazıyor ve sitede sıfır uyarı durumunu ikiye ayırıyor. Beş hedefin aşama 6'sı
+ve sitesi yeniden üretildi. **Kalan sınır:** ölçüm genişletilmedi, yalnızca
+dürüst anlatıldı — adayları yan hedeflere doğrudan yerleştirmek A20/A21'de
+açık iş olarak duruyor. Ayrıntı: `DUZELTMELER.md` kusur 31.
+
+**Süit:** 18 süit, **1272 denetim**, hepsi geçiyor.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
@@ -1757,3 +1795,16 @@ doğrulandı" biçiminde. Gerçek CMNPD verisiyle çıkan son üçü:
   aynı hatanın geri gelmesini engelleyen bir test ekle.
 * Teslim: her önemli değişiklikten sonra zip'i yeniden paketle, temiz bir
   çıkarmayla doğrula, kullanıcıya gönder.
+* **Kararları ve kodun ne yaptığını ATLAMADAN, ayrıntılı anlat.** Arat
+  yazılımcı değil ve değişiklikleri, kendi gözünden kaçanları ve benim
+  verdiğim kararları anlamak için soruyor. Projenin çekirdeği olan kısımlar
+  (ADMET/Lipinski/BBB kapısı, puanlama, hedef seçimi) tek cümleye
+  sıkıştırılmaz; terimler sade dille açıklanır. (18 Aralık 2026, Arat'ın
+  açık talebi.)
+* **Bulunan her eksik `DUZELTILECEKLER.md`'ye yazılır**, düzeltme istenmese de.
+* **Arat'ı dış kullanıcı say.** Proje hiçbir zaman Arat'ın kendi kullanımı
+  için olmadı; Arat ve dış kullanıcılar birebir aynı deneyimi yaşar. "Benim
+  koşumlarım / operatör / kullanıcı" diye ikili tasarım yapma. (Aynı düzeltme
+  §2.3'te 10 Aralık'ta da yapılmıştı; 18 Aralık'ta tekrar geldi.)
+* **Her eşik ve filtre kaynaklı olsun, hiçbiri molekülü sessizce
+  kaybettirmesin.**

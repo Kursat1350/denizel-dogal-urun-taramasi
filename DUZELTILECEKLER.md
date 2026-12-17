@@ -1,0 +1,498 @@
+# DÜZELTİLECEKLER — kalıcı not defteri
+
+**Bu dosya ne işe yarar:** Projede bulunan ama henüz kapatılmamış her eksik,
+hata ve karar burada durur. Arat istediği bir oturumda "şu maddeyi düzelt"
+diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
+
+## Kurallar (her oturum uyar)
+
+1. **Oturum başında** `DEVAM.md` ile birlikte bu dosya da okunur.
+2. **Yeni bir eksik, hata ya da kendi aldığım karar** fark edilince, düzeltme
+   istenmese bile buraya yazılır. Hiçbir şey sadece konuşmada kalmaz.
+3. **Kapanan madde silinmez**: "KAPANDI (tarih)" ve ne yapıldığı yazılır,
+   "Kapananlar" bölümüne taşınır.
+4. Her madde sade dille yazılır: ne sorun, neden önemli, ne yapılacak.
+6. **Arat = dış kullanıcı.** Bu proje hiçbir zaman Arat'ın kendi kullanımı için
+   olmadı ve olmayacak. Arat ile dış kullanıcılar **birebir aynı deneyimi**
+   yaşar. "Arat için ayrı yol / operatör için ayrı yol / benim koşumlarım için
+   ayrı davranış" tasarlanmaz (bkz. A18). Bir özellik yalnızca dış kullanıcıya
+   yetmiyorsa Arat'a da yetmiyordur.
+7. **Her eşik ve filtrenin kaynağı gösterilir** (hangi makale/kural, hangi sayı).
+   Kaynağı gösterilemeyen bir eşik eşik sayılmaz. Hiçbir filtre bir molekülü
+   sessizce kaybettirmez: ne olduysa molekül başına görünür.
+5. Kodu değiştiren her karar Arat'a **atlanmadan, ayrıntılı** anlatılır.
+   (Arat 18 Aralık 2026'da bunu açıkça istedi: özellikle ADMET/Lipinski gibi
+   projenin çekirdeğini ilgilendiren kısımlar tek cümleye sıkıştırılmaz.)
+
+Öncelik: **YÜKSEK** = amaca doğrudan dokunuyor, **ORTA** = sonucu etkileyebilir,
+**DÜŞÜK** = kolaylık / isteğe bağlı.
+
+---
+
+## A. AÇIK MADDELER
+
+### A1. AChE ve MAO-B sitede ana hedef gibi görünüyor — YÜKSEK
+- **Sorun:** Bu iki hedef (Alzheimer ve Parkinson ilaç hedefleri) şu an
+  yalnızca glioblastoma adaylarının **yan etki kontrolü** için var. Ama 17
+  Aralık'ta site yayınlanırken beş hedefin hepsi kapak sayfasına eşit
+  listelendi; site amaçtan sapmış görünüyor. (Arat bunu sormadı, ben
+  açıklarken bulundu; ilk günden bu listede.)
+- **Arat'ın açıklaması (18 Aralık 2026):** İlk amaç **glioblastoma için çalışan
+  bir araç**. İleride filtreler ekleyip çıkararak başka kanserler ve
+  Parkinson/Alzheimer için de kullanılabilsin. Yani AChE ve MAO-B
+  **silinmeyecek**; bugün "yan hedef", ileride başka bir hastalık
+  profilinin "ana hedefi" olabilir (bkz. A19).
+- **Ne yapılacak (Arat seçecek):** (1) kapakta "Ana hedefler" ve "Güvenlik
+  taraması (yan hedefler)" diye ayırmak [önerilen], (2) kapaktan kaldırmak,
+  (3) katalogdan çıkarmak [önerilmez].
+- **Dokunulacak yerler:** `src/kapak.py`, `docs/` yeniden üretimi.
+- **Durum:** Arat'ın seçimini bekliyor. Canlı kapak sayfasına henüz bakılmadı.
+
+### A2. ADMET VE FİLTRE KAPSAMI — EN ÖNEMLİ İKİ İŞTEN BİRİ — YÜKSEK
+- **Arat'ın talebi (18 Aralık 2026):** "Projedeki en önemli kısımlardan biri."
+  Lipinski, Veber, QED gibi bilinen filtrelerin **ve Arat'ın bilmediği, bu
+  projeye uygun TÜM filtrelerin** gözden geçirilmesi; hiçbirinin eksik
+  kalmaması ve hepsinin projede gerçekten çalışması.
+- **Bugün olan (DEVAM.md'ye dayanıyor; kod satır satır doğrulanmadı):**
+  `02_bbb_admet.py` kan-beyin bariyeri (BBB) kural kapısı + ML BBB modeli
+  (B3DB, 7742 molekül, ROC-AUC 0.9125) + CNS-MPO puanı uyguluyor; beyin dışı
+  kapıda Lipinski + Veber + QED. Dosya adındaki "ADMET" bundan geniş görünüyor:
+  **emilim, metabolizma, atılım ve toksisite tahmini yok.**
+- **Gözden geçirilecek filtre aileleri (hiçbiri atlanmasın):**
+  1. *İlaç benzerliği kuralları:* Lipinski (beşler kuralı), Veber, QED (var);
+     Ghose, Egan, Muegge (aynı soruya farklı ölçütlerle bakan ek kural setleri).
+     Başlangıç molekülü kuralları: lead-likeness, "üçler kuralı" (Rule of 3).
+  2. *Yanlış alarm yapıları:* PAINS (deneylerde sahte "etkili" görünen
+     yapılar), Brenk ve NIH uyarıları (reaktif, kararsız, istenmeyen
+     gruplar). Doğal ürünlerde sık görülür; adayların "gerçek" olup olmadığını
+     bunlar söyler. RDKit'in içinde hazır katalogları var.
+  3. *Kan-beyin bariyeri (beyin tümörü için en kritik aile):* BBB kuralları,
+     CNS-MPO (şu an "MPO4" sürümü kullanılıyor, tam sürüm mü olmalı kontrol
+     edilecek), BBB Score, **P-gp (dışarı atma pompası)**: molekül bariyeri
+     geçse bile beyin hücresi onu geri atabilir. Bu şu an hiç bakılmıyor.
+  4. *Emilim:* TPSA, bağırsak emilimi (HIA), Caco-2 geçirgenliği, suda
+     çözünürlük (logS).
+  5. *Dağılım:* plazma proteinine bağlanma, dağılım hacmi.
+  6. *Metabolizma:* CYP450 enzimlerinde (CYP3A4, 2D6, 2C9, 2C19, 1A2) yıkılma
+     ve ilaç etkileşimi.
+  7. *Atılım:* klerens, yarı ömür.
+  8. *Toksisite:* hERG (kalp ritmi), karaciğer toksisitesi (DILI), Ames
+     (genetik hasar), kardiyotoksisite, akut toksisite.
+  9. *Doğal ürüne özel:* sentetik ulaşılabilirlik (SA skoru), doğal ürün
+     benzerliği (NP-likeness). Doğal ürünler çoğu zaman Lipinski'yi aşar;
+     kural doğal ürünler için körlemesine uygulanırsa iyi adaylar haksız yere
+     kaybolur. Bu kuralın doğal ürünlerde ne kadar güvenilir olduğu
+     araştırılıp yazılmalı.
+- **Nasıl yapılacak (sırayla):**
+  1. Kodu aç; **şu an tam olarak hangi filtrelerin hangi sınır değerlerle
+     çalıştığını** Arat'a sade dille anlat (A3 ile birlikte).
+  2. Yukarıdaki her aile için bir karar tablosu hazırla: ne işe yarar, eşiğin
+     kaynağı, doğal ürünlerde güvenilir mi, **eler mi yoksa etiketler mi**,
+     hesaplaması RDKit ile mi yoksa ek bir model gerektiriyor mu. Arat
+     onaylar.
+  3. Onaylananları **tek bir ortak kapıda** uygula (her hedef ve her kullanıcı
+     için aynı kapı; bkz. A18).
+  4. Her molekül için hangi filtreden geçti, hangisine takıldı ve neden
+     raporda ve sitede görünsün. Hiçbir filtre bir molekülü sessizce
+     kaybettirmesin.
+  5. Test ekle; filtre eklenince kaç molekülün etkilendiğini gerçek veriyle
+     **ölç** ve yaz (eskiden %52 geçiş vardı, yeni filtrelerle ne olur).
+  6. Sonuçları bütün hedefler için yeniden üret.
+- **Bilinen risk:** Çok filtre eklemek adayı sıfıra indirebilir. Bu yüzden her
+  filtrenin eler/etiketler kararı ve eşik kaynağı açıkça yazılacak.
+
+### A18. TEK DENEYİM İLKESİ — EN ÖNEMLİ İKİ İŞTEN BİRİ — YÜKSEK
+- **Arat'ın talebi (18 Aralık 2026):** Proje hiçbir zaman Arat'ın kendi
+  kullanımı için olmadı. Arat ve dış kullanıcılar **tamamen aynı deneyimi**
+  paylaşsın. Arat'ı dış kullanıcı say. İlke daha önce de söylenmişti
+  (DEVAM.md §2.3, 10 Aralık): **aynı düzeltme ikinci kez geliyor**, yani
+  davranış hâlâ iki ayrı bakış açısına göre kurulu.
+- **DEVAM.md'den çıkarılan, iki bakış açısını gösteren yerler (bu liste bir
+  başlangıçtır, tam denetim yapılmadı):**
+  1. **İki ayrı ürün yüzü:** Yayındaki site beş hedefin **benim CMNPD tarama
+     sonuçlarımı** gösteriyor; dış kullanıcı ise arayüz/notebook ile kendi
+     molekülünü deniyor. Kapakta "sonuçlarımız" sunumu var, kullanıcı kendi
+     sonucunu orada hiç görmüyor.
+  2. **İki kip:** Girdi 50'den az ise "kontrol" (hepsi yerleştirilir), fazla
+     ise "tarama" (yalnızca üst dilim). Kullanıcı hangi kipte olduğunu girdi
+     sayısıyla dolaylı belirliyor; aynı araç iki ayrı mantıkla çalışıyor.
+  3. **Kapı iki ayrı davranıyor:** Büyük girdide kapı eler, küçük girdide
+     molekülü etiketler ("tamamlama"). Aynı molekül, kaç molekülle birlikte
+     geldiğine göre farklı muamele görüyor.
+  4. **"Operatör" kavramı:** Ortam değişkenleri, bütçeyi kapatma
+     (`--butce 0`), paylaşımlı önbellek bayrağı (`ONKO_ONBELLEK_LIGAND`),
+     temizlik betiği yalnızca sunucuyu kuran kişiye açık. Arat için ayrı bir
+     "yönetici" yolu tasarlanmış durumda.
+  5. **Üç giriş yolu:** WSL komut satırı (benim ilk koşumlarımın yolu),
+     Gradio arayüzü, Colab notebook. Deneyim her birinde aynı mı kontrol
+     edilmedi.
+  6. **Hedefler arası fark:** VEGFR2'de kapı farklı (A3). Aynı kullanıcı için
+     hedef değişince kural değişiyor.
+  7. **Sonuç tarafı:** Beş hedefin gerçek koşumları yalnızca benim yaptığım
+     koşumlar. Kullanıcının koşumu aynı rapor biçimini, aynı eşiği (referans
+     ilaç), aynı yan hedef uyarısını üretiyor mu doğrulanmadı.
+- **Nasıl yapılacak:**
+  1. **Denetim:** Yukarıdaki yedi yeri ve başka farklılıkları kodda tek tek
+     bul; her biri için "kullanıcı bunu görüyor mu, anlıyor mu, neden
+     farklı?" sorusunu yaz ve Arat'a sade dille anlat.
+  2. **Karar listesi:** Her farklılık için ya birleştirilir ya da gerekçesi
+     ve kullanıcıya görünen açıklamasıyla bırakılır. Arat onaylar.
+  3. **Uçtan uca deneme:** Arat'ın (dış kullanıcının) yapacağı yolun aynısıyla
+     — siteyi aç, kendi molekülünü ver, sonucu oku — baştan sona gerçek bir
+     koşum yap; her adımda neyin farklı göründüğünü yaz.
+  4. Site kapağında "bizim sonuçlarımız" çerçevesi yerine "bu araçla şu
+     örnek koşum yapıldı" çerçevesi (A1 ile birlikte).
+  5. Yeni özellik eklenirken önce "dış kullanıcı bunu nasıl görecek?" sorusu
+     yazılı yanıtlanır (kural 6).
+
+### A19. Hastalık profili: önce glioblastoma, sonra genişleme — YÜKSEK
+- **Arat'ın talebi (18 Aralık 2026):** Önce **çalışan bir glioblastoma aracı**.
+  Sonra filtreler ve hedefler değiştirilerek başka kanserler, Parkinson ve
+  Alzheimer için de kullanılabilsin. (Projedeki `GBM_` ön eki glioblastoma
+  multiforme'nin kısaltması.)
+- **Bugün:** Katalogda hedefler var (9 hedef + c-MET) ama hiçbirinin "ana mı,
+  yan hedef mi" rolü yok; kapı da hedefe göre (beyin / beyin dışı) değişiyor.
+  Hangi hedefin glioblastoma için seçildiğinin **bilimsel gerekçesi ve
+  kaynağı** belgelerde yok (EGFR, VEGFR2, c-MET seçimi nasıl yapıldı?).
+- **Ne yapılacak:**
+  1. **Şimdi:** Glioblastoma için ana hedef listesini, gerekçesini ve kaynağını
+     yaz; Arat onaylasın. Eksik önemli hedef var mı birlikte gözden geçir.
+  2. **Şimdi:** Yeni bir tasarım yapılmaz ama glioblastoma işi genişlemenin
+     önünü kapatmaz: hedef rolü (ana / yan hedef) ve filtre seti, kodun
+     içine gömülmek yerine bir "profil" olarak ayrı tutulur.
+  3. **Sonra:** Her hastalık profili = hedefler + filtre seti + referans
+     ilaçlar. Yeni hastalık eklemek yalnızca yeni bir profil yazmak olsun.
+- **Öncelik:** Önce 1. adım ve A2/A18/A3. Genişleme, çalışan glioblastoma
+  aracından sonra.
+
+### A20. Çok hedefli ölçüm İSTEĞE BAĞLI olmalı (süre ve işlem gücü) — YÜKSEK
+- **Arat'ın talebi (18 Aralık 2026):** Bir ligandın birden fazla reseptörle
+  bağlanmasını ölçen özellik (yan hedef uyarısı, çapraz hedef kesişimi) çok
+  işlem gücü harcar ve süreyi uzatır; kullanıcı bu ölçümü isteyip
+  istemediğini **seçebilmeli**.
+- **Tahmin doğru görünüyor (DEVAM.md'den):** Her ek hedef, o hedef için
+  ayrı bir yerleştirme koşusu demek. Ölçülen: ligand başına ~87,5 s
+  (4 paralel iş, i7-5500U). 20 aday ≈ 29 dk, yani **her ek hedef yaklaşık
+  yarım saat** ekler; AChE ve MAO-B birlikte bir saate yakın.
+- **Ne yapılacak:**
+  1. Arayüzde ve komut satırında açık/kapalı seçim; **varsayılan: kapalı**
+     (Arat onaylasın).
+  2. Hangi hedeflerin taranacağı seçilebilsin.
+  3. Başlamadan önce **süre tahmini** gösterilsin (yerleştirme kipinde
+     olduğu gibi), kullanıcı bilerek karar versin.
+  4. Kapalıysa rapor ve site "yan hedef taraması yapılmadı" desin;
+     "temiz" demesin (bkz. A21).
+  5. Yerleştirme bütçesiyle (kalabalıkta kısma) birlikte nasıl
+     davranacağı yazılsın. Herkes için aynı (A18).
+
+### A21. Yan hedef taraması yalnızca kesişen moleküllerde ölçüyor — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
+- **KAPANAN KISIM (dürüst anlatım):** Ölçümün kapsamı artık molekül başına
+  görünüyor ve site yanlış cümleyi kurmuyor. Ayrıntı: `DUZELTMELER.md` kusur 31.
+  Beş hedefin aşama 6'sı ve sitesi yeniden üretildi; EGFR sayfası artık
+  "BAKILMADI", c-MET sayfası "Ölçülebilen 7 / 21 ... Kalan 14 aday ölçülmedi"
+  diyor. Testler: `tests/test_capraz_hedef.py` (107 denetim).
+- **AÇIK KALAN KISIM (gerçekten ölçmek):** Adayları yan hedeflere **doğrudan
+  yerleştirmek** yapılmadı. Bugünkü durum hâlâ şu: EGFR'de 8/8, VEGFR2'de
+  16/20, c-MET'te 14/21 aday yan hedefte ölçülmemiş durumda. Bu iş A20 ile
+  birlikte yapılacak (isteğe bağlı, süre tahminli).
+- **Sorun (DEVAM.md §2.10'a göre; kod doğrulanmadı):** Yan hedef uyarısı,
+  farklı hedeflerin **kendi koşularından çıkan** sonuç tablolarını ligand
+  kimliğinden birleştirerek çalışıyor. Bir aday AChE koşusunun havuzunda
+  yoksa AChE'ye hiç yerleştirilmemiştir ve ölçüm de yoktur. Gerçek koşumda
+  c-MET ile AChE'nin yalnızca **6 ortak molekülü** vardı. Yani "0 uyarı"
+  sonucu, adayların büyük çoğunluğu için "ölçüldü ve temiz" değil
+  **"hiç ölçülmedi"** anlamına gelebilir.
+- **Neden önemli:** Kusur 24'te sitenin sıfır uyarı durumunu "bu, bakılmadığı
+  anlamına GELMEZ: tarama koştu ve sonucu temiz çıktı" diye yazdığını
+  belirtmiştik. Ölçüm yalnızca kesişen moleküllere yapıldıysa bu cümle
+  yanıltıcıdır.
+- **DOĞRULANDI — ÖLÇÜLDÜ (18 Aralık 2026).** Şüphe doğru çıktı; dahası
+  tahmin edilenden kötü. `src/capraz_hedef.py:302` satırı: bir ligand yan
+  hedefin sonuç tablosunda yoksa `continue` ile **sessizce atlanıyor** ve o
+  ligand 0 uyarıyla, yani "temiz" görünerek tabloya giriyor. Kodda bu ligand
+  için "ölçülmedi" diye bir değer yok. `yan_hedef_bakilan` kolonu yalnızca
+  kaç yan hedefin **tablosunun** bulunduğunu sayıyor, o ligandın o tabloda
+  **olup olmadığını** değil.
+
+  Gerçek koşum verisiyle ölçüm (`<hedef>/results/consensus_ranking.csv`):
+
+  | ana hedef | aday | AChE'de ölçülen | MAO-B'de ölçülen | tabloda yazan uyarı |
+  |---|---:|---:|---:|---:|
+  | EGFR | 7 | **0 / 7** | **0 / 7** | 0 |
+  | VEGFR2 | 19 | 3 / 19 | 4 / 19 | 0 |
+  | c-MET | 20 | 6 / 20 | 5 / 20 | 0 |
+
+  **EGFR'de hiçbir aday yan hedefte ölçülmemiş**, buna rağmen yayındaki
+  `docs/egfr/index.html` sayfasında şu cümle duruyor (doğrulandı, canlı
+  dosyadan okundu): *"Bu, bakılmadığı anlamına GELMEZ: tarama koştu ve
+  sonucu temiz çıktı."* Bu cümle EGFR için **yanlış**; VEGFR2 ve c-MET için
+  adayların %70-80'i hakkında yanlış. Kusur 24'te sıfır durumunu dürüst
+  anlatmak için yazılan cümle, ölçümün kapsamı denetlenmediği için
+  dürüstlüğün tersine dönmüş durumda.
+- **Ne yapılacak:**
+  1. ~~Kodu aç ve gerçekte hangi adayların hangi yan hedefe yerleştirildiğini
+     doğrula~~ **YAPILDI (18 Aralık 2026)** — yukarıdaki ölçüm.
+  2. İki yol vardı: (a) her nihai adayı seçilen yan hedeflere **doğrudan**
+     yerleştirmek (aday sayısı × yan hedef sayısı kadar ek süre; A20'deki
+     isteğe bağlı seçenekle birlikte) — **HÂLÂ AÇIK**, (b) mevcut yöntemi
+     korumak ama her aday için "ölçüldü / ölçülmedi" ayrımını açıkça
+     göstermek ve site metnini düzeltmek — **YAPILDI (18 Aralık 2026)**.
+     Arat (b)'yi önce yapmayı onayladı; yayında yanlış bir cümle duruyordu.
+  3. ~~Her adayda yan hedef durumu üç değerden biri olsun~~ **YAPILDI** —
+     dört değer oldu, çünkü "bir kısmında ölçüldü" hâli de ayrı bir
+     durumdur: `olculmedi`, `kismen_olculdu`, `olculdu_temiz`,
+     `olculdu_uyari`.
+
+### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — YÜKSEK
+- **Sorun:** Amaç beyin tümörü olduğu halde VEGFR2 koşumunda bariyer kapısı
+  değil Lipinski+Veber+QED kapısı kullanıldı (§2.9). VEGFR2 adaylarının
+  beyne geçip geçemediği hiç ölçülmedi. EGFR ve c-MET'te BBB kapısı var,
+  yani üç ana hedef aynı ölçütle karşılaştırılmıyor.
+- **Ne yapılacak:** Neden böyle ayarlandığını koddan bul ve Arat'a anlat;
+  sonra VEGFR2'yi BBB kapısıyla yeniden koştur ya da farkı sitede açıkça yaz.
+  Hedef kataloğundaki "CNS hedefi mi?" işaretini kontrol et.
+
+### A4. Proje amacı ("önce glioblastoma") belgelerde açık yazılı değil — ORTA
+- **Sorun:** Bir sonraki oturum bu çerçeveyi bilmediği için A1'deki gibi bir
+  sapma tekrar edebilir. Hedef kataloğu (HEDEFLER.md) braf, abl1, cdk2, parp1,
+  ca2 gibi beyin tümörüyle doğrudan ilgisi olmayan hedefler de içeriyor.
+- **Ne yapılacak:** `README.md` ve `DEVAM.md` başına amaç cümlesini ve hangi
+  hedefin "ana", hangisinin "yan hedef" olduğunu yaz. Kataloğa her hedef için
+  bir "rol" alanı eklemek düşünülebilir.
+
+### A5. ML modeli planlanan türden değil — ORTA
+- **Sorun:** Üç aşama-3 koşumunun hepsinde `chemprop` kurulu olmadığı için
+  yedek Random Forest modeli çalıştı (D-MPNN hiç koşmadı). Test R² 0.614.
+  "Eğitim atlandı" yolu gerçek bir D-MPNN ile canlı denenmedi.
+- **Ne yapılacak:** chemprop/torch'u WSL venv'ine kur ve bir hedefi yeniden
+  koştur; sonuçları karşılaştır. Ya da yedek modelin kalıcı olduğunu
+  belgelere dürüstçe yaz.
+
+### A6. GNINA (aşama 5) hiç koşmadı — ORTA
+- **Sorun:** GPU yok, bu yüzden ikinci puanlama yapılamadı; birleşik sıralama
+  GNINA bileşensiz kuruldu. Öğrenci paketinde GPU veren teklif doğrulanamadı.
+- **Ne yapılacak:** İsteğe bağlı: kısa süreli GPU makinesi (ör. Azure kredisi).
+  Yapılmazsa sitede "ikinci puanlama yok" sınırı açıkça yazılı kalmalı.
+
+### A7. Yerleştirme zaman aşımı en iyi adayları kaybettiriyor — ORTA
+- **Sorun:** ML'in sevdiği büyük/esnek moleküller Vina'da 600 s sınırını
+  aşıyor (20 adayın 4'ü). 3B konformer kaybı kapandı ama bu kısım açık.
+- **Ne yapılacak:** `--vina-timeout` ve `--embed-timeout` artırmayı ölç; kaybı
+  telafi için daha fazla aday seçmeyi değerlendir.
+
+### A8. Hata mesajı yanlış yeri suçluyor (`find_binary`) — DÜŞÜK
+- **Sorun:** "Kurulum hücresini çalıştır" diyor; asıl sebep çoğu zaman venv'in
+  etkin olmaması. (§2.9, §2.5)
+- **Ne yapılacak:** Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu
+  söylesin. Regresyon testi ekle.
+
+### A9. Üç Colab başlatıcısı + iki site klasörü kafa karıştırıyor — DÜŞÜK
+- **Sorun:** `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` ve hem
+  `<hedef>/site/` hem `docs/<hedef>/` var; tek araç ve tek site olduğu halde
+  üç ayrı şey gibi görünüyor.
+- **Ne yapılacak:** Başlatıcıları tek dosyada birleştir; aşama 7 doğrudan
+  `docs/<hedef>/` içine yazsın. (Arat'ın onayı bekleniyor.)
+
+### A10. Enforce HTTPS açılmadı — DÜŞÜK (Arat'ın işi)
+- `https://onkosilico.me` çalışıyor; yalnızca `http://`'den zorla
+  yönlendirme kapalı. Settings → Pages → Enforce HTTPS (sertifika
+  verilince, 24 saati bulabilir).
+
+### A11. Depo adı eski — DÜŞÜK
+- Depo `denizel-dogal-urun-taramasi`; proje OnkoSilico oldu. Arat'a soruldu,
+  yanıt gelmedi. **Kendiliğinden değiştirilmeyecek.** Değişirse `README.md`
+  rozet adresi ve DEVAM.md'deki iki adres güncellenir; Colab `github/`
+  yükleyicisi yönlendirmeyi izlemeyebilir.
+
+### A12. Bütçe payı sonradan yeniden hesaplanmıyor — DÜŞÜK
+- Koşan istek payını geri vermiyor, yeni gelen önündekinin payından
+  faydalanamıyor. Tahmin edilebilirlik için bilinçli. (§2.5-6)
+
+### A13. Tam kipte açlık (starvation) mümkün — DÜŞÜK
+- Sunucu hiç boşalmazsa Tam kipli istek hiç başlamayabilir. Ekranda yazıyor,
+  DURDUR çalışıyor. İstenirse bekleme üst sınırı eklenebilir. (§2.5-7)
+
+### A14. Eski alanları silen zamanlayıcı yok — DÜŞÜK
+- `app/temizlik.py` yalnızca rapor verir; düzenli çağıran bir cron/zamanlayıcı
+  operatörün işi. Bilinçli: kendiliğinden silmek yedeksiz veriyi siler.
+
+### A15. `yerel_kur.sh` yalnızca sözdizimi denetlendi — DÜŞÜK
+- Davranışı (apt, Vina/GNINA kurulumu) Codespaces/WSL2'de sınanmadı.
+
+### A16. GitHub bağlantısı (`plugin:github:github`) bozuk — DÜŞÜK
+- "Authorization header is badly formatted". Push'u engellemiyor ama
+  Claude'un bazı GitHub araçları kullanılamıyor.
+
+### A17. Hugging Face Spaces (isteğe bağlı) — DÜŞÜK
+- Ziyaretçinin kendi molekülünü sunucuda denemesi için. Şu an
+  `KENDI_MOLEKULUNU_DENE.ipynb` bu işi ziyaretçinin kendi Colab'ında
+  yapıyor; daha iyi bir çözüm olabilir. Ücretsiz katmanda GPU yok.
+
+---
+
+## B. KAPANANLAR
+
+30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
+`DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
+tarihle eklenir.
+
+---
+
+## C. KAYIT
+
+- **18 Aralık 2026:** Dosya kuruldu. A1 (Arat'ın sorusu: site neden Alzheimer
+  ve Parkinson'a da bakıyor), A2 ve A3 (Arat'ın ADMET/Lipinski sorusu),
+  A4 ve kural 5 aynı oturumda eklendi. A5–A17 DEVAM.md §2.5, §2.9, §3.1,
+  §4'ten buraya toplandı.
+- **18 Aralık 2026 (A2 adım 1-2):** Kod okundu; şu an gerçekten hangi
+  filtrelerin hangi eşiklerle çalıştığı çıkarıldı ve Arat'a anlatıldı.
+  Ardından **A2-T karar tablosu** eklendi: her aday kural gerçek kütüphanede
+  (4268 molekül) tek tek ölçüldü. Kod DEĞİŞMEDİ; tablo Arat'ın onayını
+  bekliyor.
+- **18 Aralık 2026 (A21):** Şüphe ölçülerek doğrulandı ve dürüst anlatım
+  kısmı KAPATILDI (kusur 31). Arat önce bu kısmı istedi, çünkü yayındaki
+  EGFR sayfası hiç ölçülmemiş adaylar için "tarama koştu ve sonucu temiz
+  çıktı" diyordu. Gerçekten ölçme kısmı A20 ile birlikte açık kaldı.
+- **18 Aralık 2026 (gece):** A2 genişletildi (tüm filtre aileleri, eler/etiketler
+  karar tablosu, ölçüm şartı) ve A18 (tek deneyim ilkesi) eklendi; Arat ikisini
+  "en önemli iki iş" olarak işaretledi. Kural 6 ve 7 eklendi. Henüz kod
+  değişmedi, yalnızca kayıt.
+
+---
+
+## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
+
+**Bu tablo ne:** A2'nin istediği karar tablosu. Her filtre için: ne işe yarar,
+eşiği nereden geliyor, denizel doğal ürünlerde güvenilir mi, **elemeli mi yoksa
+yalnızca etiketlemeli mi**, hesabı RDKit ile mi yapılır yoksa ayrı bir model mi
+gerekir. **Arat onaylamadan hiçbiri koda girmez.**
+
+### Önce ölçüm — tahmin değil
+
+Gerçek kütüphane (`input/CMNPD-birlesik-4269.sdf`, 4268 okunabilir molekül)
+üzerinde her aday kural **tek tek koşturuldu** (18 Aralık 2026, RDKit 2026.09.3).
+Her satır, o kuralı TEK BAŞINA uygulasak kaç molekülün geçeceğini gösterir:
+
+| kural | geçen | oran |
+|---|---:|---:|
+| Lipinski (≤1 ihlal) | 3409 | %79.9 |
+| Veber | 3153 | %73.9 |
+| **MEVCUT BBB kural kapısı** | **2701** | **%63.3** |
+| Egan | 2882 | %67.5 |
+| Muegge | 2227 | %52.2 |
+| QED ≥ 0.50 | 1654 | %38.8 |
+| **Ghose** | **1284** | **%30.1** |
+| lead-likeness | 367 | %8.6 |
+| üçler kuralı (Rule of 3) | 134 | %3.1 |
+| SA skoru ≤ 6 (sentezlenebilir) | 3621 | %84.8 |
+| NP skoru ≥ 1 (doğal ürün benzeri) | 3779 | %88.5 |
+| PAINS bayraklı | 229 | %5.4 |
+| **Brenk bayraklı** | **3815** | **%89.4** |
+| NIH bayraklı | 1878 | %44.0 |
+
+**Bu ölçümün tek başına söylediği en önemli şey:** Brenk molekullerin
+**%89.4'ünü** işaretliyor, NIH **%44'ünü**. Bu iki katalog ELEME olarak
+kullanılırsa kütüphanenin neredeyse tamamı gider. Kodun bugün bunları yalnızca
+bayrak olarak tutması doğru bir karardı ve ölçüm bunu doğruluyor. Aynı şekilde
+lead-likeness (%8.6) ve üçler kuralı (%3.1) doğal ürün kütüphanesinde eleme
+olarak kullanılamaz — zaten amaçları o değil, **fragman/başlangıç molekülü**
+kütüphaneleri içindir.
+
+Ölçüm notu (gizlenmiyor): bu sayılar SDF'ten okunan **ham** moleküllerle
+hesaplandı, boru hattının standartlaştırmasından geçirilmeden. Standartlaştırma
+tuz/yük temizliği yaptığı için gerçek koşumda sayılar birkaç molekül oynayabilir.
+Mevcut BBB kapısının burada %63.3 çıkması, 9 Aralık koşumundaki %64 (4206→2691)
+ile uyumlu.
+
+### Karar tablosu
+
+**E = elemeli (kapı), T = yalnızca etiketlemeli, ? = Arat karar verecek**
+
+#### 1. İlaç benzerliği kuralları
+
+| filtre | ne işe yarar | eşik | kaynak | doğal üründe güvenilir mi | öneri | hesap |
+|---|---|---|---|---|---|---|
+| Lipinski | ağızdan alınan ilaçlarda emilim tahmini | MW≤500, logP≤5, HBD≤5, HBA≤10; ≤1 ihlal | Lipinski 1997 | **Kısmen.** Doğal ürünler kuralı sık aşar; bilerek "1 ihlale izin" veriliyor | **T** (şu an CNS dışı hedeflerde E) | RDKit |
+| Veber | bağırsaktan geçiş; esnekliği cezalandırır | RotB≤10, TPSA≤140 | Veber 2002 | Kısmen (makrosiklikler haksız düşer) | T | RDKit |
+| Ghose | Lipinski'nin daha dar hâli | MW 160–480, logP −0.4–5.6, MR 40–130, ağır atom 20–70 | Ghose 1999 | **Hayır.** Yalnız başına %70 eler | **T** | RDKit |
+| Egan | emilim (TPSA + logP ikilisi) | TPSA≤131.6, logP≤5.88 | Egan 2000 | Kısmen | T | RDKit |
+| Muegge | ilaç/ilaç-olmayan ayrımı | MW 200–600, logP −2–5, TPSA≤150, halka≤7, RotB≤15, HBD≤5, HBA≤10 | Muegge 2001 | Kısmen | T | RDKit |
+| QED | tek sayıya sıkıştırılmış ilaç benzerliği (0–1) | eşik yok; skor | Bickerton 2012 | Skor olarak evet, eşik olarak hayır | **T** (şu an CNS dışı hedefte sıralama skoru) | RDKit (var) |
+| lead-likeness | optimizasyona başlangıç molekülü | MW 250–350, logP≤3.5, RotB≤7 | Teague 1999 | **Hayır** (%8.6) | **T**, hatta hiç eklenmeyebilir | RDKit |
+| üçler kuralı | fragman taraması içindir | MW≤300, logP≤3, HBD≤3, HBA≤3, RotB≤3 | Congreve 2003 | **Hayır** (%3.1) — bu proje fragman taraması değil | **eklenmesin** | RDKit |
+
+#### 2. Yanlış alarm yapıları
+
+| filtre | ne işe yarar | kaynak | doğal üründe | öneri | hesap |
+|---|---|---|---|---|---|
+| PAINS | deneyde sahte "etkili" görünen yapılar | Baell 2010 | %5.4 — makul | **T** (bugün zaten T) | RDKit (var) |
+| Brenk | reaktif / kararsız / istenmeyen gruplar | Brenk 2008 | **%89.4** — eleme olarak kullanılamaz | **T** (bugün zaten T) | RDKit (var) |
+| NIH | NIH'in istenmeyen yapı listesi | NIH/Doveston | %44 | **T** | RDKit (katalog var, kodda kullanılmıyor) |
+
+#### 3. Kan-beyin bariyeri (beyin tümörü için en kritik aile)
+
+| filtre | durum | öneri | hesap |
+|---|---|---|---|
+| BBB kural kapısı | **VAR, eliyor** (MW≤600, TPSA≤120, HBD≤5, HBA≤12, logP −1–6, RotB≤12, yük ≤1) | **E** kalsın; eşiklerin kaynağı belgelenmeli — şu an `config.py`'de kaynaksız | RDKit (var) |
+| ML BBB modeli | **VAR, eliyor** (B3DB 7742 molekül, ROC-AUC 0.9125, p≥0.50) | **E** kalsın | kendi modelimiz (var) |
+| CNS-MPO | **VAR** ama 4 parametreli kısaltılmış sürüm (MW, logP, TPSA, HBD); tam sürüm ClogD(7.4) + en bazik pKa ister | T (skor); tam sürüm açık kaynakla hesaplanamıyor, bu sınır sitede yazılı kalmalı | RDKit (var) |
+| BBB Score | ikinci bir bariyer skoru (aromatik halka, HBA, MWHBN, pKa, TPSA) | **?** — pKa gerektirdiği için 4 parametreli MPO ile aynı sınıra takılır; araştırılmalı | kısmen RDKit |
+| **P-gp (dışarı atma pompası)** | molekül bariyeri geçse de hücre onu geri atar — **beyin tümöründe en önemli eksik** | **T** (sonra E tartışılır) | **ek model gerekir** (ChEMBL/açık veri ile eğitmek, BBB modeli gibi) |
+
+#### 4-8. Emilim, dağılım, metabolizma, atılım, toksisite
+
+Bu ailelerin **hiçbiri** şu an projede yok. Hiçbiri salt sayı karşılaştırması
+değil; her biri eğitilmiş bir model ister (BBB modelinde yaptığımız iş, her
+özellik için bir kez daha).
+
+| özellik | neyi söyler | öneri | maliyet |
+|---|---|---|---|
+| TPSA | emilimin kaba göstergesi | zaten var, T | yok |
+| HIA / Caco-2 | bağırsaktan emilim | T | ek model |
+| logS (çözünürlük) | deneyde çözünebilir mi | T | RDKit ESOL yaklaşık; ya da ek model |
+| plazma proteinine bağlanma, dağılım hacmi | kanda ne kadar serbest kalır | T | ek model |
+| CYP3A4/2D6/2C9/2C19/1A2 | karaciğerde yıkılma, ilaç etkileşimi | T | ek model (5 ayrı model) |
+| klerens, yarı ömür | vücuttan atılma hızı | T | ek model |
+| **hERG** | kalp ritim bozukluğu riski — en kritik toksisite | **T, öncelikli** | ek model |
+| DILI (karaciğer), Ames (genetik hasar), akut toksisite | güvenlik | T | ek model |
+
+**Dürüst sınır:** bu kadar modeli eğitmek, BBB modelini eğitmekten 10 kat fazla
+iş demek ve her birinin kendi veri seti, kendi doğrulaması, kendi model kartı
+olur. Gerçekçi yol ikiye ayrılıyor:
+* (a) **Kendi modellerimizi eğitmek** — yalnızca hERG ve P-gp ile başlamak
+  (ikisi de beyin tümörü için doğrudan anlamlı), diğerlerini açıkça "yok" diye
+  yazmak.
+* (b) **Dışarıdan almak** — `--external-admet` zaten var; SwissADME/ADMETlab
+  CSV'si bütün bu sütunları getiriyor. Ama kullanıcının başka bir siteye gidip
+  dosya indirmesini gerektiriyor, yani A18'in "tek deneyim" ilkesine ters.
+
+#### 9. Doğal ürüne özel
+
+| filtre | ne işe yarar | ölçüldü | öneri | hesap |
+|---|---|---|---|---|
+| SA skoru (sentetik ulaşılabilirlik) | molekülü laboratuvarda yapmak ne kadar zor (1 kolay – 10 çok zor) | %84.8'i ≤6 | **T** — doğal ürün zaten doğadan elde edilebilir, sentez zorluğu eleme sebebi değil | RDKit Contrib (**ölçüldü, çalışıyor**) |
+| NP-likeness | molekül ne kadar "doğal ürün" görünümlü | %88.5'i ≥1 | **T** — kütüphanemizin doğal ürün olduğunu doğrulayan sağlık kontrolü | RDKit Contrib (**ölçüldü, çalışıyor**) |
+
+### Bu tablodan çıkan öneri (Arat onaylayacak)
+
+1. **Eleyen kapı değişmesin:** yalnızca BBB kural kapısı + ML BBB modeli elesin
+   (CNS hedeflerinde), CNS dışı hedeflerde Lipinski+Veber elesin. Ölçüm, başka
+   her kuralın eleme olarak kütüphaneyi mahvettiğini gösteriyor.
+2. **Geri kalan her şey ETİKET olsun:** Ghose, Egan, Muegge, QED, lead-likeness,
+   PAINS, Brenk, NIH, SA, NP — hepsi her molekül için hesaplansın, tabloya ve
+   siteye molekül başına yazılsın, **hiçbiri molekülü kaybettirmesin**.
+   Araştırmacı "bu aday Brenk uyarısı taşıyor" bilgisini görsün ama kararı
+   kendisi versin.
+3. **İki gerçek eksik ayrı iş olarak açılsın:** P-gp ve hERG. İkisi de beyin
+   tümörü için doğrudan anlamlı ve ikisi de ek model gerektiriyor.
+4. **Her eşiğin kaynağı koda yazılsın.** Bugün `config.BBB_RULES` içindeki yedi
+   sayının hiçbirinin yanında kaynak yok (kural 7'ye aykırı).
+
+**UYARI — bu tablodaki makale künyeleri (yıl/yazar) hafızadan yazıldı.** Koda
+girmeden önce her birinin makalesi doğrulanacak; doğrulanamayan eşik koda
+girmez (kural 7).
+- **18 Aralık 2026 (gece, 2):** Arat amacı netleştirdi: ilk amaç glioblastoma
+  için çalışan araç; sonra filtre/hedef değişimiyle başka kanserler ve
+  Parkinson/Alzheimer. A1 yeniden yazıldı; A19 (hastalık profili), A20
+  (çok hedefli ölçüm isteğe bağlı) ve A21 (yan hedef ölçümü yalnızca kesişen
+  moleküllerde olabilir) eklendi. Kod değişmedi.

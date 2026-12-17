@@ -1306,3 +1306,56 @@ ayrıştığı ve çağırdığı bayrakların (`--input-file`, `--top-n`, `--sk
 `--colab-yok`) aşamalarda gerçekten var olduğu doğrulandı, ama uçtan uca bir
 Colab koşumu yapılmadı. İlk gerçek koşum `YAYINLA.md`'deki 60 saniyelik
 kontrol listesiyle yapılmalı.
+
+
+---
+
+## KUSUR 31 — "ÖLÇÜLMEDİ" ile "ÖLÇÜLDÜ VE TEMİZ" aynı görünüyordu (18 Aralık 2026)
+
+**Ne bozuktu, kullanıcı ne görürdü.** Yayındaki EGFR sayfası yan hedef
+(off-target) taraması için şunu yazıyordu: *"Bu, bakılmadığı anlamına GELMEZ:
+tarama koştu ve sonucu temiz çıktı."* Ölçtüm: o koşumda adayların **0 / 7'si**
+AChE ya da MAO-B'de ölçülmüştü. Yani cümle tam tersini söylüyordu. Araştırmacı,
+hiç bakılmamış bir yan etki profiline bakıp "temiz" sanıyordu.
+
+**Teknik sebep.** `src/capraz_hedef.py`'deki `yan_hedef_isaretle`, iki
+BAĞIMSIZ koşumun sonuç tablosunu ligand kimliğinden birleştiriyor. Bir adayın
+yan hedefin tablosunda bulunması için o yan hedefin kendi elemesinden geçmiş,
+kendi ML sıralamasında üst dilime girmiş ve o hedefe yerleştirilmiş olması
+gerekiyor — bu tesadüfe kalıyor. Tabloda bulunmayan ligand `continue` ile
+atlanıyor ve **0 uyarıyla, yani temiz görünerek** tabloya giriyordu. Koddaki
+`yan_hedef_bakilan` kolonu yalnızca kaç yan hedefin TABLOSUNUN bulunduğunu
+sayıyordu; bu molekülün o tablolarda OLUP OLMADIĞINI değil. Kusur tam olarak
+bu ikisinin karıştırılmasıydı.
+
+**Ölçülen hali (gerçek koşum verisi):**
+
+| ana hedef | aday | AChE'de ölçülen | MAO-B'de ölçülen | tabloda yazan uyarı |
+|---|---:|---:|---:|---:|
+| EGFR | 7 | 0 / 7 | 0 / 7 | 0 |
+| VEGFR2 | 19 | 3 / 19 | 4 / 19 | 0 |
+| c-MET | 20 | 6 / 20 | 5 / 20 | 0 |
+
+**Ne yapıldı.** Ölçüm artık molekül başına kaydediliyor. Yeni kolonlar:
+`yan_hedef_olculen` (bu ligand kaç yan hedefte gerçekten ölçüldü),
+`yan_hedef_olculmeyen` (ölçülmediği hedeflerin adı) ve `yan_hedef_durum` —
+dört değerden biri: `olculmedi`, `kismen_olculdu`, `olculdu_temiz`,
+`olculdu_uyari`. Aşama 6 bu kolonları CSV'ye ve özet JSON'a yazıyor, kapsamı
+yan hedef başına ekrana basıyor ve ölçülmeyen aday varsa uyarıyor. Aşama 7
+sitede her koşumda bir **KAPSAM** cümlesi yazıyor, tabloya "Yan hedef taraması"
+kolonu koyuyor ve sıfır uyarı durumunu ikiye ayırıyor: hiç ölçülmemişse
+*"'temiz çıktı' DEĞİL, 'BAKILMADI' demektir"*, kısmen ölçülmüşse ölçülen sayıyı
+verip kalanı için *"'temiz' değil 'bilinmiyor'"* diyor.
+
+**Nasıl doğrulandı.** `tests/test_capraz_hedef.py`'ye davranış testleri eklendi:
+yan hedefin tablosunda bulunmayan ligandın `olculmedi` olduğu, ölçülüp temiz
+çıkanın `olculdu_temiz` olduğu ve ikisinin karışmadığı sınanıyor; ayrıca eski
+yanlış cümlenin "hiç ölçülmedi" dalında BULUNMADIĞI denetleniyor. Beş hedefin
+aşama 6'sı ve sitesi yeniden üretildi: EGFR sayfası artık "BAKILMADI", c-MET
+sayfası "Ölçülebilen 7 / 21 adayın hiçbiri ... Kalan 14 aday ölçülmedi" diyor.
+Süit: 18 süit, 1272 denetim, hepsi geçiyor.
+
+**Kalan sınır (gizlenmiyor).** Bu düzeltme ölçümü DÜRÜST anlatıyor, ölçümü
+genişletmiyor. Adayları yan hedeflere gerçekten yerleştirmek ayrı bir iş ve
+süre maliyeti var: `DUZELTILECEKLER.md` A20 (isteğe bağlı çok hedefli ölçüm)
+ve A21.

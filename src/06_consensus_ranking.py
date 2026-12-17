@@ -61,7 +61,10 @@ REPORT_COLS = [
     # Referans (pozitif kontrol) eşiği: mutlak, her N'de geçerli.
     "ref_vina", "ref_delta", "ref_ustunde",
     # Yan hedef (off-target) işareti. Satır SİLİNMEZ, yalnızca işaretlenir.
-    "yan_hedef_uyari", "yan_hedef_liste",
+    # `yan_hedef_durum` ZORUNLU: "işaret yok" iki ayrı şey demek olabiliyor
+    # ("ölçüldü ve temiz" / "hiç ölçülmedi"), bkz. kusur 31.
+    "yan_hedef_uyari", "yan_hedef_liste", "yan_hedef_durum",
+    "yan_hedef_olculen", "yan_hedef_olculmeyen",
 ]
 
 
@@ -686,9 +689,30 @@ def main() -> None:
                     ok=bool(yan_ozet["bakilan"]))
             for _h, _sebep in (yan_ozet.get("atlanan") or {}).items():
                 C.check(f"  {_h}", f"atlandi -- {_sebep}", ok=False)
+            # KAPSAM once yazilir: "0 isaret" cumlesi tek basina yaniltici.
+            # Bir aday yan hedefin havuzuna hic girmediyse o aday icin
+            # olcum YOKTUR; eski kod onu sessizce temiz sayiyordu (kusur 31).
+            C.check("yan hedefte HIC olculmeyen aday",
+                    f"{yan_ozet.get('n_hic_olculmeyen', 0)} / "
+                    f"{yan_ozet['n_aday']} (bunlar icin 'temiz' DENMEZ)",
+                    ok=yan_ozet.get("n_hic_olculmeyen", 0) == 0)
+            C.check("kismen olculen aday",
+                    f"{yan_ozet.get('n_kismen_olculen', 0)} / "
+                    f"{yan_ozet['n_aday']}")
+            for _h, _n in (yan_ozet.get("olcum_kapsami") or {}).items():
+                C.check(f"  {_h} kapsami",
+                        f"{_n} / {yan_ozet['n_aday']} aday olculdu",
+                        ok=_n > 0)
             C.check("yan hedefte de siki baglanan aday",
                     f"{yan_ozet['n_isaretli']} / {yan_ozet['n_aday']} "
                     "(ISARETLENDI, silinmedi)")
+            if yan_ozet.get("n_hic_olculmeyen"):
+                C.warn("Olculmeyen adaylar 'temiz' DEGIL, 'bilinmiyor'. Yan "
+                       "hedef taramasi iki BAGIMSIZ kosumu birlestiriyor; bir "
+                       "aday yan hedefin kendi elemesinden ve ML siralamasindan "
+                       "gecmediyse o hedefe hic yerlestirilmemistir. Gercekten "
+                       "olcmek icin adaylari yan hedeflere dogrudan yerlestirmek "
+                       "gerekir (DUZELTILECEKLER.md A20/A21).")
             if yan_ozet["n_isaretli"]:
                 C.warn("Isaretli adaylar ELENMEDI. Yan hedef baglanmasi bir "
                        "UYARIDIR, bir hukum degil: ayni cebe baglanan iki "

@@ -87,6 +87,10 @@ KOLONLAR = [
     ("gnina_CNNaffinity", "CNNaffinity", 2),
     ("bbb_prob", "BBB olasılık", 2),
     # Yan hedef (off-target) isareti. Satir SILINMEZ: uyari bir hukum degil.
+    # `yan_hedef_durum` BOS BIRAKILAMAZ: isaretsiz bir satir "olculdu ve
+    # temiz" de olabilir "hic olculmedi" de, ve ikisi bambaska seyler
+    # (kusur 31). Okuyan hangisi oldugunu molekul basina gormeli.
+    ("yan_hedef_durum", "Yan hedef taraması", None),
     ("yan_hedef_liste", "Yan hedef uyarısı", None),
     ("key_residue_hits", "Anahtar kalıntı teması", 0),
     ("MW", "MA", 1),
@@ -384,12 +388,27 @@ def koken_bilgisi() -> Dict[str, Any]:
     }
 
 
+# Yan hedef durumunun makine degeri -> sayfada okunacak Turkce karsiligi.
+# Kod icinde makine degeri kalmali (suzgec ve testler ona bakiyor), ama
+# sayfada "olculmedi" yazmak kullaniciya hicbir sey anlatmaz.
+YAN_DURUM_METNI = {
+    "olculmedi": "ölçülmedi",
+    "kismen_olculdu": "kısmen ölçüldü",
+    "olculdu_temiz": "ölçüldü — temiz",
+    "olculdu_uyari": "ölçüldü — UYARI",
+}
+
+
 def veriyi_oku(tablo: Path) -> Dict[str, Any]:
     df = pd.read_csv(tablo)
     kolonlar = [(k, b, d) for k, b, d in KOLONLAR if k in df.columns]
     kayitlar: List[Dict[str, Any]] = []
     for _, satir in df.iterrows():
-        kayitlar.append({k: _temiz(satir[k]) for k, _, _ in kolonlar})
+        kayit = {k: _temiz(satir[k]) for k, _, _ in kolonlar}
+        if "yan_hedef_durum" in kayit:
+            kayit["yan_hedef_durum"] = YAN_DURUM_METNI.get(
+                str(kayit["yan_hedef_durum"]), kayit["yan_hedef_durum"])
+        kayitlar.append(kayit)
     return {
         "kolonlar": [{"anahtar": k, "baslik": b, "ondalik": d}
                      for k, b, d in kolonlar],
@@ -464,6 +483,29 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         _atl = ", ".join((yan.get("atlanan") or {}).keys())
         _n_isaret = int(yan.get("n_isaretli", 0))
         _n_aday = int(yan.get("n_aday", 0))
+        _n_hic = int(yan.get("n_hic_olculmeyen", 0))
+        _n_kismen = int(yan.get("n_kismen_olculen", 0))
+        _kapsam = yan.get("olcum_kapsami") or {}
+        # KAPSAM CUMLESI HER ZAMAN YAZILIR (kusur 31). Yan hedef taramasi
+        # iki BAGIMSIZ kosumu ligand kimliginden birlestiriyor; bir aday
+        # yan hedefin kendi elemesinden ve ML siralamasindan gecmediyse o
+        # hedefe HIC yerlestirilmemistir. Eski metin bu adaylari da
+        # "tarama kostu ve temiz cikti" diye anlatiyordu.
+        if _kapsam:
+            _dokum = ", ".join(f"{h}: {n} / {_n_aday}"
+                               for h, n in _kapsam.items())
+            satirlar.append(
+                "KAPSAM — Yan hedef taraması her adayı ölçmez: bir aday, yan "
+                "hedefin KENDİ elemesinden ve kendi sıralamasından geçip o "
+                "hedefe de yerleştirilmişse ölçülebilir. Bu koşumda ölçülen "
+                f"aday sayısı — {_dokum}. "
+                + (f"Adayların {_n_hic} / {_n_aday} tanesi hiçbir yan hedefte "
+                   "ölçülmedi; bu adaylar için 'temiz' DENEMEZ, doğru söz "
+                   "'bilinmiyor'. " if _n_hic else "")
+                + (f"{_n_kismen} aday yalnızca bir kısmında ölçüldü. "
+                   if _n_kismen else "")
+                + "Her adayın kendi durumu tabloda 'Yan hedef taraması' "
+                  "kolonunda yazıyor.")
         if _n_isaret:
             satirlar.append(
                 f"Yan hedef (off-target) taraması: {_bak}. Adayların "
@@ -477,13 +519,33 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             # soz ediyor ve okuyan "isaret kayip mi?" diye dusunuyor.
             # Asil ayrim ise BAKILDI ile BAKILMADI arasinda: ikisi de bos
             # tablo gosterir ama bilimsel degerleri bambaskadir.
-            satirlar.append(
-                f"Yan hedef (off-target) taraması: {_bak}. "
-                f"{_n_aday} adayın HİÇBİRİ bu yan hedeflerde kendi referans "
-                "ilacı kadar iyi bağlanmadı, yani uyarı işareti alan aday "
-                "yok. Bu, bakılmadığı anlamına GELMEZ: tarama koştu ve "
-                "sonucu temiz çıktı."
-                + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
+            #
+            # KUSUR 31 (18 Aralik 2026): burasi eskiden kosulsuz olarak
+            # "Bu, bakilmadigi anlamina GELMEZ: tarama kostu ve sonucu
+            # temiz cikti" diyordu. Olculdu: EGFR'de adaylarin 0/7'si yan
+            # hedefte olculmustu, yani cumle TAM TERSINI soyluyordu. Artik
+            # gercekten olculen aday sayisina gore uc ayri cumle var.
+            _n_olculen = _n_aday - _n_hic
+            if _n_olculen == 0:
+                satirlar.append(
+                    f"Yan hedef (off-target) taraması: {_bak}. Bu koşumda "
+                    f"adayların HİÇBİRİ ({0} / {_n_aday}) bu yan hedeflerde "
+                    "ölçülemedi, çünkü hiçbiri yan hedeflerin kendi aday "
+                    "havuzuna girmedi. Yani uyarı işareti olmaması "
+                    "'temiz çıktı' DEĞİL, 'BAKILMADI' demektir. Bu adayların "
+                    "yan etki profili hakkında bu sayfa hiçbir şey söylemiyor."
+                    + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
+            else:
+                satirlar.append(
+                    f"Yan hedef (off-target) taraması: {_bak}. Ölçülebilen "
+                    f"{_n_olculen} / {_n_aday} adayın hiçbiri bu yan "
+                    "hedeflerde kendi referans ilacı kadar iyi bağlanmadı, "
+                    "yani uyarı işareti alan aday yok. Ölçülenler için bu, "
+                    "bakılmadığı anlamına GELMEZ: tarama koştu ve sonucu "
+                    "temiz çıktı."
+                    + (f" Kalan {_n_hic} aday ölçülmedi; onlar için sonuç "
+                       "'temiz' değil 'bilinmiyor'." if _n_hic else "")
+                    + (f" Bakılamayan yan hedef: {_atl}." if _atl else ""))
         satirlar.append(
             "SINIR — Yan hedef bağlanması bir UYARIDIR, bir hüküm değil: "
             "seçicilik deneyle ölçülür. Vina skorları farklı reseptörler "
@@ -1119,7 +1181,8 @@ def main() -> None:
     # allow_nan=False: NaN sizarsa SESSIZCE gecersiz JSON uretmek yerine
     # burada patlasin (tarayicida JSON.parse hatasi olarak gormek beterdi).
     gomulu = json.dumps(paket, ensure_ascii=False, allow_nan=False)
-    (cikti / "veri.json").write_text(gomulu, encoding="utf-8")
+    with open(cikti / "veri.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write(gomulu)
     C.check("veri.json", f"{len((cikti / 'veri.json').read_bytes())/1000:.1f} kB")
 
     C.step("3) index.html")
@@ -1149,7 +1212,15 @@ def main() -> None:
              # </script> gomulu JSON icinde gecerse HTML ayristiricisi
              # script'i ERKEN kapatir ve sayfa bozulur.
              .replace("__VERI__", gomulu.replace("</", "<\\/")))
-    (cikti / "index.html").write_text(sayfa, encoding="utf-8")
+    # SATIR SONU: newline="\n" ACIKCA veriliyor. `write_text` platformun
+    # varsayilanini yazar; Windows'ta ayni kod CRLF uretiyordu. Uretilen
+    # site dosyasi HANGI MAKINEDE kosuldugundan BAGIMSIZ ayni olmali,
+    # yoksa `docs/` depoya girdigi icin tek commit butun satirlari
+    # degismis gosterir (kusur 15'in ayni ailesi; 18 Aralik 2026'da bes
+    # hedefin sitesi Windows'ta yeniden uretilince tam bu oldu ve
+    # tests/satir_sonu_denetimi.py yakaladi).
+    with open(cikti / "index.html", "w", encoding="utf-8", newline="\n") as f:
+        f.write(sayfa)
     C.check("index.html", f"{len(sayfa)/1000:.1f} kB")
 
     # .nojekyll: GitHub Pages varsayilan olarak Jekyll'den geciriyor ve

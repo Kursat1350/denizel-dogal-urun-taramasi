@@ -324,6 +324,52 @@ ok("ozet sayisi dogru", int(yoz["n_isaretli"]) == 1)
 ok("bakilan yan hedef sayisi kolonu var",
    int(isaretli["yan_hedef_bakilan"].iloc[0]) == 1)
 
+# -------------------------------------------------------------------------
+# KUSUR 31 — "OLCULMEDI" ile "OLCULDU VE TEMIZ" AYRI OLMAK ZORUNDA
+# -------------------------------------------------------------------------
+# Eski kod, yan hedefin tablosunda BULUNMAYAN ligandi sessizce atliyor ve
+# ligand 0 uyariyla (yani TEMIZ gibi) tabloya giriyordu. Gercek kosumda
+# olculdu: EGFR'nin 7 adayindan 0'i AChE/MAO-B'de olculmustu, buna ragmen
+# site "tarama kostu ve sonucu temiz cikti" diyordu.
+#
+# Duzenekteki ache tablosunda L1 ve L3 var, L2 YOK. Yani:
+#   L1 -> olculdu, esigi gecti   -> olculdu_uyari
+#   L3 -> olculdu, esigi gecmedi -> olculdu_temiz
+#   L2 -> HIC olculmedi          -> olculmedi      (eskiden "temiz" idi)
+_d = isaretli.set_index(isaretli["ligand_id"].astype(str))["yan_hedef_durum"]
+ok("olculup esigi gecen aday 'olculdu_uyari'", _d.loc["L1"] == "olculdu_uyari",
+   str(_d.loc["L1"]))
+ok("olculup temiz cikan aday 'olculdu_temiz'", _d.loc["L3"] == "olculdu_temiz",
+   str(_d.loc["L3"]))
+ok("YAN HEDEFTE HIC BULUNMAYAN aday 'olculmedi'", _d.loc["L2"] == "olculmedi",
+   f"{_d.loc['L2']} -- kusur 31: eskiden sessizce 'temiz' sayiliyordu")
+_o = isaretli.set_index(isaretli["ligand_id"].astype(str))["yan_hedef_olculen"]
+ok("olculen yan hedef sayisi molekul basina", int(_o.loc["L1"]) == 1
+   and int(_o.loc["L2"]) == 0, f"L1={_o.loc['L1']} L2={_o.loc['L2']}")
+ok("olculmeyen yan hedefin ADI yaziyor",
+   isaretli.set_index(isaretli["ligand_id"].astype(str))
+   ["yan_hedef_olculmeyen"].loc["L2"] == "ache",
+   "hangi hedefte olculmedigi gorunmeli")
+ok("ozette HIC olculmeyen aday sayisi var", int(yoz["n_hic_olculmeyen"]) == 1,
+   str(yoz.get("n_hic_olculmeyen")))
+ok("ozette yan hedef basina kapsam var",
+   yoz["olcum_kapsami"] == {"ache": 2}, str(yoz.get("olcum_kapsami")))
+ok("uyari sayisi ile kapsam KARISTIRILMIYOR",
+   int(yoz["n_isaretli"]) == 1 and int(yoz["n_hic_olculmeyen"]) == 1,
+   "ikisi ayri sayi: biri 'isaret var mi', digeri 'bakildi mi'")
+
+# Hicbir adayin olculmedigi hal: tek basina en tehlikeli durum, cunku
+# tablo tertemiz gorunur ama hicbir sey olculmemistir.
+_tablo("cdk2", [{"ligand_id": "YOK1", "vina_affinity": -9.0,
+                  "consensus_rank": 1}], ref=-10.0)
+_hic, _hicoz = CH.yan_hedef_isaretle(_ana, ["cdk2"])
+ok("hicbiri olculmediyse HEPSI 'olculmedi'",
+   set(_hic["yan_hedef_durum"]) == {"olculmedi"},
+   str(set(_hic["yan_hedef_durum"])))
+ok("ve ozet bunu sayiyla soyluyor",
+   int(_hicoz["n_hic_olculmeyen"]) == len(_ana) and int(_hicoz["n_isaretli"]) == 0,
+   f"{_hicoz['n_hic_olculmeyen']} / {len(_ana)}")
+
 # Esik gevsetilince daha cok aday isaretlenir
 _, yoz2 = CH.yan_hedef_isaretle(_ana, ["ache"], esik=3.0)
 ok("esik gevseyince daha cok aday isaretleniyor",
@@ -374,15 +420,37 @@ baslik("7b) BAKILDI-ama-temiz ile BAKILMADI ayri yaziliyor mu")
 # "isaret kayip mi?" diye dusunuyor. Daha onemlisi: BAKILDI-ve-temiz ile
 # BAKILMADI ikisi de bos tablo gosteriyor ama bilimsel degerleri
 # bambaska. Ikisi ayri cumle olmak ZORUNDA.
-ok("sifir durumu ayri yaziliyor", "HİÇBİRİ bu yan hedeflerde" in K_A7)
+ok("sifir durumu ayri yaziliyor", "uyarı işareti alan aday yok" in K_A7
+   or "hiçbiri bu yan hedeflerde" in K_A7)
 ok("sifir durumu 'bakilmadi sanilmasin' diyor",
    "bakılmadığı anlamına GELMEZ" in K_A7)
-ok("sifir durumu olmayan bir isaretten SOZ ETMIYOR",
-   "HİÇBİRİ bu yan hedeflerde" in K_A7
-   and "0 / " not in K_A7.split("HİÇBİRİ bu yan hedeflerde")[1][:200])
 ok("isaretli durum hala uyari isaretini aciklıyor",
    "⚠ ile işaretlendi" in K_A7)
 ok("iki yol da ATLANDI'dan ayri", '"atlandi"' in K_A7)
+
+# KUSUR 31 (18 Aralik 2026) — yukaridaki "bakilmadigi anlamina GELMEZ"
+# cumlesi KOSULSUZ yaziliyordu. Gercek kosumda olculdu: EGFR'de adaylarin
+# 0/7'si yan hedefte olculmustu, yani cumle tam TERSINI soyluyordu. Artik
+# o cumle YALNIZCA gercekten olculen aday varsa yazilabilir.
+_sifir_dal = K_A7.split("if _n_olculen == 0:")
+ok("asama 7, gercekten olculen aday sayisini hesapliyor",
+   "_n_olculen = _n_aday - _n_hic" in K_A7)
+ok("hic olculmeyen hal icin AYRI dal var", len(_sifir_dal) == 2)
+ok("o dalda 'temiz' DEGIL 'BAKILMADI' yaziyor",
+   "'temiz çıktı' DEĞİL" in _sifir_dal[1][:700]
+   and "BAKILMADI" in _sifir_dal[1][:700])
+ok("'bakilmadigi anlamina GELMEZ' cumlesi o dalda YOK",
+   "bakılmadığı anlamına GELMEZ" not in _sifir_dal[1][:700],
+   "kusur 31: tam bu cumle olculmemis adaylar icin yaziliyordu")
+ok("kapsam cumlesi her kosumda yaziliyor", "KAPSAM — Yan hedef taraması" in K_A7)
+ok("kapsam cumlesi yan hedef BASINA sayi veriyor",
+   "_kapsam.items()" in K_A7)
+ok("asama 7 molekul basina durum kolonunu gosteriyor",
+   '("yan_hedef_durum"' in K_A7)
+ok("durum degeri sayfada TURKCE yaziliyor", "YAN_DURUM_METNI" in K_A7)
+ok("asama 6 durum kolonunu CSV'ye yaziyor", '"yan_hedef_durum"' in K_A6)
+ok("asama 6 HIC olculmeyen adayi ekrana basiyor",
+   "HIC olculmeyen" in K_A6)
 
 # ===========================================================================
 baslik("8) Dürüst sinirlar yazili mi")

@@ -275,16 +275,49 @@ def yan_hedef_isaretle(ana_df: pd.DataFrame, yan_hedefler: List[str],
     sebebi özette yazılır — uydurma bir eşikle "uyarı yok" demek,
     gerçekten bakmış olmaktan daha kötüdür.
 
+    ────────────────────────────────────────────────────────────────────
+    KUSUR 31 (18 Aralık 2026) — "ÖLÇÜLMEDİ" ile "TEMİZ" AYNI ŞEY DEĞİL
+    ────────────────────────────────────────────────────────────────────
+    Bu fonksiyon iki BAĞIMSIZ koşunun sonuç tablosunu ligand kimliğinden
+    birleştiriyor. Bir adayın yan hedefin tablosunda bulunması için o yan
+    hedefin KENDİ elemesinden geçmiş, KENDİ ML sıralamasında üst dilime
+    girmiş ve o hedefe yerleştirilmiş olması gerekiyor. Bu tesadüfe kalır.
+
+    Eski kod, tabloda bulunmayan ligandı `continue` ile atlıyordu; ligand
+    0 uyarıyla, yani TEMİZ görünerek tabloya giriyordu. Ölçülmemiş molekül
+    ile ölçülüp temiz çıkmış molekül birbirinden ayırt edilemiyordu.
+
+    ÖLÇÜLDÜ (gerçek koşum verisi, 18 Aralık 2026):
+      EGFR    7 aday -> AChE'de 0/7,  MAO-B'de 0/7  ölçüldü
+      VEGFR2 19 aday -> AChE'de 3/19, MAO-B'de 4/19 ölçüldü
+      c-MET  20 aday -> AChE'de 6/20, MAO-B'de 5/20 ölçüldü
+    Buna rağmen yayındaki EGFR sayfası "tarama koştu ve sonucu temiz çıktı"
+    diyordu. Cümle, dürüst olmak için yazılmıştı; kapsam denetlenmediği
+    için dürüstlüğün tersine dönmüştü.
+
     HİÇBİR SATIR SİLİNMEZ. Eklenen kolonlar:
-      yan_hedef_uyari   : kaç yan hedefte işaret var (0 = temiz)
-      yan_hedef_liste   : hangileri, farkıyla ("ache:-0.84|maob:-0.12")
-      yan_hedef_bakilan : gerçekten bakılabilen yan hedef sayısı
+      yan_hedef_uyari     : kaç yan hedefte işaret var (0 = işaret yok)
+      yan_hedef_liste     : hangileri, farkıyla ("ache:-0.84|maob:-0.12")
+      yan_hedef_bakilan   : tablosu bulunan yan hedef sayısı (KOŞUM düzeyi)
+      yan_hedef_olculen   : BU ligandın gerçekten ölçüldüğü yan hedef
+                            sayısı (MOLEKÜL düzeyi — asıl soru bu)
+      yan_hedef_olculmeyen: bu ligandın ölçülmediği yan hedefler
+      yan_hedef_durum     : olculmedi | kismen_olculdu | olculdu_temiz |
+                            olculdu_uyari
+
+    `yan_hedef_bakilan` tek başına YETMEZ: o yalnızca koşumun kaç yan
+    hedefe baktığını söyler, BU molekülün o hedeflerde ölçülüp
+    ölçülmediğini değil. Kusur tam olarak bu ikisinin karıştırılmasıydı.
     """
     df = ana_df.copy()
     ozet: Dict[str, Any] = {"yan_hedefler": list(yan_hedefler),
                             "esik": float(esik), "bakilan": [],
                             "atlanan": {}, "n_isaretli": 0}
     isaretler: Dict[str, List[str]] = {str(l): [] for l in df["ligand_id"]}
+    # Hangi ligand hangi yan hedefte GERCEKTEN olculdu: isaret var mi
+    # sorusundan AYRI tutuluyor, cunku "olculdu ve temiz" ile "hic
+    # olculmedi" ayni isaretsiz hali veriyor.
+    olculdu: Dict[str, List[str]] = {str(l): [] for l in df["ligand_id"]}
 
     for yan in yan_hedefler:
         try:
@@ -301,20 +334,60 @@ def yan_hedef_isaretle(ana_df: pd.DataFrame, yan_hedefler: List[str],
         eslesme = ydf.set_index(ydf["ligand_id"].astype(str))["ref_delta"]
         for lid in isaretler:
             if lid not in eslesme.index:
+                # Bu ligand yan hedefin havuzuna hic girmemis: OLCUM YOK.
+                # Atlamak serbest, ama atlandigi KAYDEDILMELI -- yoksa
+                # asagida "temiz" sayilir (kusur 31).
                 continue
             fark = eslesme.loc[lid]
             if hasattr(fark, "iloc"):              # aynı kimlik birden çok kez
                 fark = fark.iloc[0]
             if pd.isna(fark):
+                # Satir var ama ref_delta bos: olcu cubugu yok, yani bu
+                # ligand icin de olcum YAPILMAMIS sayilir.
                 continue
+            olculdu[lid].append(yan)
             if float(fark) <= esik:
                 isaretler[lid].append(f"{yan}:{float(fark):+.2f}")
 
-    df["yan_hedef_uyari"] = [len(isaretler[str(l)]) for l in df["ligand_id"]]
-    df["yan_hedef_liste"] = ["|".join(isaretler[str(l)]) for l in df["ligand_id"]]
-    df["yan_hedef_bakilan"] = len(ozet["bakilan"])
+    bakilan = list(ozet["bakilan"])
+    n_bakilan = len(bakilan)
+
+    def _durum(lid: str) -> str:
+        """Molekül başına yan hedef durumu. Dört değer, hepsi ayrı anlam.
+
+        Sira onemli: bir uyari varsa olcum kesinlikle yapilmistir, bu
+        yuzden uyari once bakilir.
+        """
+        if isaretler[lid]:
+            return "olculdu_uyari"
+        n_olc = len(olculdu[lid])
+        if n_olc == 0:
+            return "olculmedi"
+        if n_olc < n_bakilan:
+            return "kismen_olculdu"
+        return "olculdu_temiz"
+
+    kimlikler = [str(l) for l in df["ligand_id"]]
+    df["yan_hedef_uyari"] = [len(isaretler[l]) for l in kimlikler]
+    df["yan_hedef_liste"] = ["|".join(isaretler[l]) for l in kimlikler]
+    df["yan_hedef_bakilan"] = n_bakilan
+    df["yan_hedef_olculen"] = [len(olculdu[l]) for l in kimlikler]
+    df["yan_hedef_olculmeyen"] = [
+        "|".join([y for y in bakilan if y not in olculdu[l]]) for l in kimlikler]
+    df["yan_hedef_durum"] = [_durum(l) for l in kimlikler]
+
     ozet["n_isaretli"] = int((df["yan_hedef_uyari"] > 0).sum())
     ozet["n_aday"] = int(len(df))
+    # KOSUM duzeyinde kapsam: site ve rapor bu sayilari kullanarak
+    # "bakildi-temiz" ile "bakilmadi"yi AYRI cumlelerle anlatiyor.
+    ozet["n_hic_olculmeyen"] = int((df["yan_hedef_durum"] == "olculmedi").sum())
+    ozet["n_kismen_olculen"] = int((df["yan_hedef_durum"] == "kismen_olculdu").sum())
+    ozet["n_tam_olculen"] = int((df["yan_hedef_olculen"] == n_bakilan).sum()
+                                ) if n_bakilan else 0
+    # Yan hedef basina kac aday olculdu: hangi hedefin kapsamsiz kaldigi
+    # tek bir toplamda kaybolmasin.
+    ozet["olcum_kapsami"] = {
+        y: int(sum(1 for l in kimlikler if y in olculdu[l])) for y in bakilan}
     return df, ozet
 
 
@@ -432,6 +505,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     for h, sebep in ozet["atlanan"].items():
         print(f"  [ATLANDI] {h}: {sebep}")
     print(f"  isaretlenen aday  : {ozet['n_isaretli']} / {ozet['n_aday']}")
+    # KAPSAM, isaretten AYRI basiliyor: "0 isaret" cumlesi tek basina
+    # yaniltici (kusur 31). Once kac adayin gercekten olculdugu soyleniyor.
+    print(f"  HIC olculmeyen    : {ozet['n_hic_olculmeyen']} / {ozet['n_aday']}"
+          "  <- bu adaylar icin 'temiz' DENEMEZ")
+    print(f"  kismen olculen    : {ozet['n_kismen_olculen']} / {ozet['n_aday']}")
+    print(f"  tam olculen       : {ozet['n_tam_olculen']} / {ozet['n_aday']}")
+    for _y, _n in (ozet.get("olcum_kapsami") or {}).items():
+        print(f"    {_y}: {_n} / {ozet['n_aday']} aday olculdu")
     print("  (HICBIR SATIR SILINMEDI -- yalnizca isaretlendi)")
     if ozet["n_isaretli"]:
         g = out[out["yan_hedef_uyari"] > 0]
