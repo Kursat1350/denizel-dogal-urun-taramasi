@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""
+FİLTRELER — etiket filtrelerinin regresyon süiti (A2, 18 Aralık 2026).
+
+NE SABİTLİYOR:
+  1. Etiket filtrelerinin HİÇBİRİ molekül ELEMİYOR. Bu süitin asıl işi bu:
+     biri Brenk'i ya da NIH'i eleyen kapıya bağlarsa test kalır. Ölçüldü:
+     Brenk gerçek kütüphanenin %89.4'ünü işaretliyor, yani eleme olarak
+     bağlanması kütüphaneyi yok eder ve bu HİÇBİR hata vermeden olur.
+  2. Her eşiğin KAYNAĞI yazılı (DUZELTILECEKLER.md kural 7).
+  3. Ghose "number of atoms" ölçütünü HİDROJEN DAHİL sayıyor; ağır atom
+     sayısıyla karıştırmak kuralı sistematik olarak gevşetir.
+  4. Hesaplanamayan değer 0 ile KARIŞTIRILMIYOR (-1 / None = bakılamadı).
+  5. Bilerek eklenmeyen filtreler sebebiyle yazılı.
+
+Kullanım: python tests/test_filtreler.py <proje kökü>
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+GECEN, KALAN = 0, 0
+
+
+def ok(ad: str, kosul: bool, ek: str = "") -> None:
+    global GECEN, KALAN
+    if kosul:
+        GECEN += 1
+        print(f"  [OK ] {ad}" + (f"  -- {ek}" if ek else ""))
+    else:
+        KALAN += 1
+        print(f"  [YOK] {ad}" + (f"  -- {ek}" if ek else ""))
+
+
+def baslik(s: str) -> None:
+    print("\n" + "-" * 70)
+    print(f"  {s}")
+    print("-" * 70)
+
+
+PROJE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+sys.path.insert(0, str(PROJE / "src"))
+
+import filtreler as FL  # noqa: E402
+import common as C  # noqa: E402
+
+K_FL = (PROJE / "src" / "filtreler.py").read_text(encoding="utf-8")
+K_A2 = (PROJE / "src" / "02_bbb_admet.py").read_text(encoding="utf-8")
+K_A6 = (PROJE / "src" / "06_consensus_ranking.py").read_text(encoding="utf-8")
+K_A7 = (PROJE / "src" / "07_yayinla.py").read_text(encoding="utf-8")
+
+print("=" * 70)
+print("  FILTRELER (A2) — etiket filtreleri")
+print("=" * 70)
+
+# ===========================================================================
+baslik("1) HICBIRI ELEMIYOR — bu suitin asil isi")
+# Eleyen kapi AŞAMA 2'de ve YALNIZCA iki kolon: bbb_rule_ok (CNS) ya da
+# ilac_benzeri_ok (CNS disi). Baska hicbir etiket kolonu kapiya baglanamaz.
+ok("kapi kolonu yalnizca iki secenek",
+   'return "bbb_rule_ok" if BBB_GEREKLI else "ilac_benzeri_ok"'
+   in (PROJE / "src" / "config.py").read_text(encoding="utf-8"),
+   "config.kapi_kolonu()")
+for kolon in ("ghose_ok", "muegge_ok", "brenk", "nih", "sa_skoru",
+              "np_skoru", "pains"):
+    # Etiket kolonu `passed` maskesine girmemeli. `passed` yalnizca kapi
+    # kolonundan ve ML BBB olasiligindan kuruluyor.
+    ok(f"{kolon} eleme maskesine BAGLANMAMIS",
+       f'passed & df["{kolon}"]' not in K_A2
+       and f'm_rule & df["{kolon}"]' not in K_A2
+       and f'df["{kolon}"].astype(bool) &' not in K_A2)
+ok("eleme maskesi yalnizca kapi kolonu + ML BBB",
+   'm_rule = df[kapi_kolon].astype(bool) & ~is_ctrl' in K_A2)
+ok("asama 2 'hicbiri elemedi' cumlesini EKRANA basiyor",
+   "HICBIRI molekul elemedi" in K_A2)
+ok("filtreler modulu bunu bastan yaziyor",
+   "HİÇBİR FİLTRE MOLEKÜL ELEMEZ" in K_FL)
+
+# ===========================================================================
+baslik("2) Her esigin KAYNAGI yazili (kural 7)")
+tablo = FL.kaynak_tablosu()
+ok("kunye tablosu dolu", len(tablo) >= 9, f"{len(tablo)} filtre")
+kaynaksiz = [a for a, b in tablo.items() if not str(b.get("kaynak", "")).strip()]
+ok("KAYNAKSIZ filtre YOK", not kaynaksiz, str(kaynaksiz))
+for a, b in tablo.items():
+    ok(f"  {a}: ne ise yaradigi yazili",
+       bool(str(b.get("ne_ise_yarar", "")).strip()))
+ok("Ghose kaynaginda makale kunyesi var",
+   "Ghose A.K." in FL.GHOSE["kaynak"] and "1999" in FL.GHOSE["kaynak"])
+ok("Veber kaynaginda makale kunyesi var",
+   "Veber D.F." in FL.VEBER["kaynak"] and "2002" in FL.VEBER["kaynak"])
+ok("ikincil kaynak OLDUGU yaziyor (ChemAxon)",
+   "ChemAxon" in FL.GHOSE["kaynak"] and "ChemAxon" in FL.MUEGGE["kaynak"],
+   "sinir degerleri makaleden degil belgeden alindi, bu gizlenmiyor")
+ok("Veber'deki surum FARKI yazili",
+   "< 12" in FL.VEBER.get("not", "") or "12" in FL.VEBER.get("not", ""),
+   "ChemAxon <12 diyor, kod <=10 kullaniyor")
+
+# ===========================================================================
+baslik("3) Ghose: HIDROJEN DAHIL atom sayisi")
+ok("common.descriptors atom_sayisi uretiyor",
+   "atom_sayisi" in K_FL and "AddHs" in
+   (PROJE / "src" / "common.py").read_text(encoding="utf-8"))
+d_asp = C.descriptors("CC(=O)Oc1ccccc1C(=O)O")      # aspirin, C9H8O4
+ok("aspirin atom sayisi 21 (H dahil)", d_asp["atom_sayisi"] == 21,
+   str(d_asp["atom_sayisi"]))
+ok("agir atom sayisi 13 (ayri deger)", d_asp["HeavyAtoms"] == 13,
+   str(d_asp["HeavyAtoms"]))
+ok("ikisi KARISTIRILMAMIS", d_asp["atom_sayisi"] != d_asp["HeavyAtoms"])
+ok("aspirin karbon sayisi 9", d_asp["karbon_sayisi"] == 9,
+   str(d_asp["karbon_sayisi"]))
+ok("aspirin heteroatom sayisi 4 (O)", d_asp["heteroatom_sayisi"] == 4,
+   str(d_asp["heteroatom_sayisi"]))
+# Aspirin Ghose'un MW alt sinirinin (160) ustunde ama atom sayisi 21 > 20:
+# sinirda bir molekul, tam da sinir hatasini yakalayacak yerde.
+ok("aspirin Ghose sonucu hesaplanabiliyor",
+   FL.ghose_ok(d_asp) in (True, False), str(FL.ghose_ok(d_asp)))
+
+# Eksik tanimlayici: None donmeli, False DEGIL. False "kurali gecmedi"
+# demek; None "hesaplanamadi" demek ve ikisi ayri seyler.
+ok("eksik tanimlayicida Ghose None donuyor",
+   FL.ghose_ok({"MW": 300.0}) is None)
+ok("eksik tanimlayicida Muegge None donuyor",
+   FL.muegge_ok({"MW": 300.0}) is None)
+
+# ===========================================================================
+baslik("4) Muegge ve Ghose gercekten ayirt ediyor mu")
+# Cok buyuk ve cok yagli bir molekul: iki kurali da gecmemeli.
+d_buyuk = C.descriptors("CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC(=O)OCCCCCCCCCCCCCCCC")
+if d_buyuk:
+    ok("cok buyuk molekul Ghose'u GECMIYOR", FL.ghose_ok(d_buyuk) is False)
+    ok("cok buyuk molekul Muegge'yi GECMIYOR", FL.muegge_ok(d_buyuk) is False)
+# Kafein (MW 194): Muegge'nin ALT sinirinin (200) altinda kaliyor, yani
+# GECMEMELI. Ilk yazdigimda "geciyor" diye sinadim ve test dustu -- kod
+# dogruydu, benim beklentim yanlisti. Alt sinir da bir sinirdir: Muegge
+# cok kucuk molekulleri de ilac-disi sayar.
+d_kaf = C.descriptors("Cn1cnc2c1c(=O)n(C)c(=O)n2C")
+ok("kafein Muegge'yi GECMIYOR (MW 194 < 200 alt sinir)",
+   FL.muegge_ok(d_kaf) is False, f"MW={d_kaf['MW']:.0f}")
+# Naproksen (MW 230): alt sinirin ustunde, ilac benzeri -> gecmeli.
+d_nap = C.descriptors("COc1ccc2cc(ccc2c1)C(C)C(=O)O")
+ok("naproksen Muegge'yi geciyor", FL.muegge_ok(d_nap) is True,
+   f"MW={d_nap['MW']:.0f}")
+ok("naproksen Ghose'u da geciyor", FL.ghose_ok(d_nap) is True,
+   str(FL.ghose_ok(d_nap)))
+
+# ===========================================================================
+baslik("5) Yapisal uyarilar: 0 ile -1 KARISTIRILMIYOR")
+u = C.structural_alerts("CC(=O)Oc1ccccc1C(=O)O")
+ok("uc katalog da donuyor", set(u) == {"pains", "brenk", "nih"}, str(set(u)))
+ok("NIH katalogu EKLENDI", "nih" in u and u["nih"] >= 0, str(u))
+bozuk = C.structural_alerts("bu bir SMILES degil")
+ok("okunamayan molekulde -1 donuyor (0 DEGIL)",
+   all(v == -1 for v in bozuk.values()), str(bozuk))
+ok("fark kodda yaziyor",
+   "0 \"uyarı yok\", -1 \"bakılamadı\"" in
+   (PROJE / "src" / "common.py").read_text(encoding="utf-8"))
+
+# ===========================================================================
+baslik("6) Dogal urun skorlari")
+try:
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles("CC(=O)Oc1ccccc1C(=O)O")
+    s = FL.dogal_urun_skorlari(mol)
+    ok("SA skoru hesaplaniyor", isinstance(s["sa_skoru"], float), str(s))
+    ok("SA skoru 1-10 araliginda", 1.0 <= float(s["sa_skoru"]) <= 10.0,
+       str(s["sa_skoru"]))
+    ok("NP skoru hesaplaniyor", isinstance(s["np_skoru"], float), str(s))
+except ImportError:
+    ok("RDKit yok, skor testleri atlandi", True)
+ok("molekul None ise None donuyor",
+   FL.dogal_urun_skorlari(None) == {"sa_skoru": None, "np_skoru": None})
+
+# ===========================================================================
+baslik("7) Etiket ozeti molekul basina GORUNUR")
+ozet = FL.etiket_ozeti({"ghose_ok": False, "muegge_ok": True,
+                        "pains": 0, "brenk": 2, "nih": -1})
+ok("gecmeyen kural yaziliyor", "Ghose:gecmedi" in ozet, ozet)
+ok("gecen kural yaziliyor", "Muegge:gecti" in ozet, ozet)
+ok("uyari sayisi yaziliyor", "Brenk:2 uyari" in ozet, ozet)
+ok("sifir uyari YAZILMIYOR (gurultu olurdu)", "PAINS" not in ozet, ozet)
+ok("HESAPLANAMADI (-1) uyari gibi yazilmiyor", "NIH" not in ozet, ozet)
+
+# ===========================================================================
+baslik("8) Aşama 2/6/7 baglantilari")
+ok("asama 2 filtreler modulunu kullaniyor", "import filtreler as FL" in K_A2)
+ok("asama 2 etiketleri her molekule hesapliyor",
+   'd["ghose_ok"] = FL.ghose_ok(d)' in K_A2)
+ok("asama 2 kunyeyi ozete yaziyor", '"filtre_kunyesi": FL.kaynak_tablosu()' in K_A2)
+ok("asama 2 EKLENMEYENLERI de ozete yaziyor",
+   '"filtre_eklenmeyenler": FL.EKLENMEYENLER' in K_A2)
+ok("asama 6 etiket kolonlarini CSV'ye tasiyor",
+   '"ghose_ok"' in K_A6 and '"np_skoru"' in K_A6)
+ok("asama 6 etiketleri ADMET merge'inde aliyor",
+   '"brenk", "nih", "ghose_ok", "muegge_ok",' in K_A6)
+ok("asama 7 etiket kolonunu tabloda gosteriyor",
+   '("filtre_etiketleri"' in K_A7)
+ok("asama 7 ELEYEN/ETIKETLEYEN ayrimini yaziyor",
+   "ELEYEN ve ETİKETLEYEN ayrımı" in K_A7)
+ok("asama 7 kaynaklari sitede yaziyor",
+   "Filtre eşiklerinin kaynakları" in K_A7)
+ok("asama 7 EKLENMEYENLERI de yaziyor", "Bilerek EKLENMEYEN" in K_A7)
+# KUSUR (bu oturumda kendi kodumda cikti): eleyen kapiyi filtre
+# listesinden turetiyordum ve EGFR sayfasi "eleyen: Veber" diyordu.
+# Eleyen kapi KOSUMDAN okunmali.
+ok("eleyen kapi KOSUMDAN okunuyor, listeden degil",
+   'k.get("kapi_adi") or "—"' in K_A7
+   and 'if b.get("eler")]' not in K_A7,
+   "EGFR'de eleyen BBB kapisi, Veber degil")
+ok("Veber'in kapi bayragi KOSUMA bagli oldugu yazili",
+   FL.VEBER["kapi"] is False and "CNS DIŞI" in FL.VEBER.get("kapi_notu", ""))
+
+# ===========================================================================
+baslik("9) Eklenmeyenler sebebiyle yazili")
+ok("egan eklenmedi ve sebebi yazili", "egan" in FL.EKLENMEYENLER
+   and "doğrulanamadı" in FL.EKLENMEYENLER["egan"])
+ok("lead-likeness eklenmedi ve sebebi yazili",
+   "LogD" in FL.EKLENMEYENLER["lead_likeness"])
+ok("rule of 3 eklenmedi ve sebebi yazili",
+   "fragman" in FL.EKLENMEYENLER["rule_of_3"].lower())
+ok("P-gp acik is olarak yazili", "pgp" in FL.EKLENMEYENLER
+   and "A22" in FL.EKLENMEYENLER["pgp"])
+ok("hERG acik is olarak yazili", "herg" in FL.EKLENMEYENLER
+   and "A23" in FL.EKLENMEYENLER["herg"])
+ok("kalan ADMET ailesi 'YOK' diye yazili",
+   "YOK" in FL.EKLENMEYENLER["admet_kalan"])
+
+# ===========================================================================
+print("\n" + "=" * 70)
+print(f"  GECEN: {GECEN}   KALAN: {KALAN}")
+print("  SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
+print("=" * 70)
+sys.exit(0 if KALAN == 0 else 1)

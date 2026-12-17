@@ -55,6 +55,9 @@ REPORT_COLS = [
     "chemprop_pred", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
     "bbb_composite", "bbb_prob", "cns_mpo4_norm", "MW", "cLogP", "TPSA",
     "HBD", "HBA", "RotB", "QED", "lipinski_violations", "pains",
+    # Etiket filtreleri: HICBIRI ELEMEZ, hepsi rapora cikar (src/filtreler.py)
+    "brenk", "nih", "ghose_ok", "muegge_ok", "sa_skoru", "np_skoru",
+    "filtre_etiketleri",
     "n_hbond", "n_hydrophobic", "key_residue_hits", "key_residue_fraction",
     "consensus_z", "n_components_used", "components_used", "model_backend",
     "pass_mode",
@@ -149,6 +152,12 @@ def load_tables() -> pd.DataFrame:
         keep = [c for c in ("cmnpd_id", "source_name", "bbb_composite", "bbb_prob",
                             "cns_mpo4_norm", "MW", "cLogP", "TPSA", "HBD", "HBA",
                             "RotB", "QED", "lipinski_violations", "pains",
+                            # ETIKET FILTRELERI (ELEMEZ) -- aday basina
+                            # GORUNUR olmak zorunda: kullanici "bu aday
+                            # Brenk uyarisi tasiyor" bilgisini gormeli ama
+                            # karari kendisi vermeli (A2 karar tablosu).
+                            "brenk", "nih", "ghose_ok", "muegge_ok",
+                            "sa_skoru", "np_skoru", "filtre_etiketleri",
                             "scaffold", "pass_mode") if c in a.columns]
         a = a[keep].rename(columns={"cmnpd_id": "ligand_id"})
         a["ligand_id"] = a["ligand_id"].astype(str)

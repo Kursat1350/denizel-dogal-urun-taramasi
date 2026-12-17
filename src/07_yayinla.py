@@ -92,6 +92,12 @@ KOLONLAR = [
     # (kusur 31). Okuyan hangisi oldugunu molekul basina gormeli.
     ("yan_hedef_durum", "Yan hedef taraması", None),
     ("yan_hedef_liste", "Yan hedef uyarısı", None),
+    # Etiket filtreleri: HICBIRI molekul elemedi (bkz. src/filtreler.py).
+    # Aday basina GORUNUR olmalarinin sebebi kural 7: hicbir filtre bir
+    # molekulu sessizce kaybettirmez, ama etiketi de gizlenmez.
+    ("filtre_etiketleri", "Filtre etiketleri", None),
+    ("sa_skoru", "Sentez zorluğu (SA)", 2),
+    ("np_skoru", "Doğal ürün benzerliği (NP)", 2),
     ("key_residue_hits", "Anahtar kalıntı teması", 0),
     ("MW", "MA", 1),
     ("TPSA", "TPSA", 1),
@@ -312,6 +318,9 @@ def koken_bilgisi() -> Dict[str, Any]:
     """
     s0 = C.read_summary("00_setup")
     s1 = C.read_summary("01_data_prep")
+    # ASAMA 2'nin ozeti: filtre kunyesi (hangi filtre eledi/etiketledi ve
+    # esigin kaynagi) buradan okunuyor.
+    s2 = C.read_summary("02_bbb_admet")
     s3 = C.read_summary("03_dl_screening")
     s4 = C.read_summary("04_docking")
     s5 = C.read_summary("05_rescoring")
@@ -351,6 +360,12 @@ def koken_bilgisi() -> Dict[str, Any]:
         "kapi_modu": config.KAPI_MODU,
         "kapi_adi": config.kapi_adi(),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        # Filtre kunyesi ASAMA 2'nin ozetinden geliyor: sayfa, o kosumda
+        # GERCEKTEN calisan filtreleri yaziyor, kodun bugunku halini
+        # degil. Eski bir kosumun sayfasi yeniden uretilirse o kosumun
+        # kunyesi cikar.
+        "filtre_kunyesi": s2.get("filtre_kunyesi") or {},
+        "filtre_eklenmeyenler": s2.get("filtre_eklenmeyenler") or {},
         "kontrol_adi": (s6.get("control_name") or s4.get("control_name")
                         or config.kontrol_adi()),
         # Referans esigi: kontrolun NE OLDUGU ve adaylarin ona gore yeri.
@@ -585,6 +600,42 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             f"{k['etkilesim_profili']} poz; anahtar cep kalıntıları "
             f"({k.get('kalinti_kaynagi') or 'kaynak belirtilmedi'}): "
             + (", ".join(kalintilar) if kalintilar else "liste yok") + ".")
+
+    # FILTRE KUNYESI — hangi filtre ELEDI, hangisi yalnizca ETIKETLEDI,
+    # esigi nereden geliyor. Kaynagi gosterilemeyen esik esik sayilmaz
+    # (DUZELTILECEKLER.md kural 7). Metin src/filtreler.py'den okunuyor;
+    # tek kaynak orasi, yoksa uc yerde uc farkli metin olusur.
+    kunye = k.get("filtre_kunyesi") or {}
+    if kunye:
+        # ELEYEN kapi KOSUMDAN okunuyor, filtre listesinden DEGIL: hangi
+        # kuralin eledigi hedefe bagli (CNS'te BBB, CNS disinda
+        # Lipinski+Veber). Ilk yazdigimda listeden turetiyordum ve EGFR
+        # sayfasi "eleyen: Veber" diyordu -- yanlisti.
+        etiket = [b.get("ad", a) for a, b in kunye.items()
+                  if not b.get("eler")]
+        satirlar.append(
+            "Filtreler — ELEYEN ve ETİKETLEYEN ayrımı: bu koşumda molekül "
+            "elemesi YALNIZCA şu kapıdan geçti: "
+            + (k.get("kapi_adi") or "—")
+            + ". Şu filtreler hesaplandı ama HİÇBİR molekülü elemedi, "
+              "yalnızca etiketlendi: " + ", ".join(etiket) + ". Sebep "
+              "ölçümdür: denizel doğal ürün kütüphanesinin tamamında "
+              "(4268 molekül) Brenk uyarısı molekullerin %89,4'ünü, NIH "
+              "%44'ünü işaretliyor; bunlar eleme olarak kullanılsaydı "
+              "kütüphanenin neredeyse tamamı kaybolurdu. Her adayın hangi "
+              "etiketi taşıdığı tabloda 'Filtre etiketleri' kolonunda "
+              "yazıyor.")
+        satirlar.append(
+            "Filtre eşiklerinin kaynakları: "
+            + "; ".join(f"{b.get('ad', a)} — {b.get('kaynak')}"
+                        for a, b in kunye.items() if b.get("kaynak")) + ".")
+    eklenmeyen = k.get("filtre_eklenmeyenler") or {}
+    if eklenmeyen:
+        satirlar.append(
+            "SINIR — Bilerek EKLENMEYEN filtreler ve sebepleri: "
+            + " ".join(f"{a}: {s}" for a, s in eklenmeyen.items())
+            + " Bu liste, 'bakmadık' ile 'bakmamaya karar verdik, sebebi "
+              "şu' ayrımını görünür kılmak için yazılıyor.")
 
     # Hedefe bağlı sınır: BBB elemesi yalnızca CNS hedeflerinde uygulanır.
     if k.get("bbb_uygulandi") is False:

@@ -75,6 +75,8 @@ def plan(gecici: Path):
          "hata bildirimi (varsayilan kapali, veri sizmiyor)"),
         ("test_capraz_hedef.py", [str(KOK)],
          "referans ilac esigi, capraz hedef kesisimi, yan hedef isareti"),
+        ("test_filtreler.py", [str(KOK)],
+         "etiket filtreleri: hicbiri elemiyor, her esigin kaynagi yazili"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.

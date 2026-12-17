@@ -34,7 +34,11 @@ STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                # analizi). tests/test_baslatici.py bu modülü listede
                # bulamayınca DÜŞTÜ: listeye girmeyen yeni bir src modülü
                # Colab'a hiç kopyalanmıyor ve ilk import'ta çöküyor.
-               "capraz_hedef.py", "kapak.py"]
+               "capraz_hedef.py", "kapak.py",
+               # AŞAMA 2 bunu import eder (etiket filtreleri ve eşiklerin
+               # kaynakları). Aynı tuzak üçüncü kez: listeye girmeyen yeni
+               # bir src modülü Colab'a kopyalanmıyor.
+               "filtreler.py"]
 # alanlar.py EKSİKTİ ve bu sessiz bir çökmeydi: arayuz.py onu import ediyor,
 # yani Colab yolu ilk import'ta çökerdi. Testin src/ için yaptığı kapsama
 # denetimi app/ için yoktu; artık var.

@@ -1162,6 +1162,18 @@ def descriptors(smiles: str) -> Optional[Dict[str, float]]:
         "StereoCenters": int(rdMolDescriptors.CalcNumAtomStereoCenters(mol))
         if _can_count_stereo(mol) else -1,
     }
+    # Ghose ve Muegge kurallari icin gereken sayimlar (bkz. src/filtreler.py).
+    # DIKKAT: Ghose'un olcutu "number of atoms", yani HIDROJEN DAHIL tum
+    # atomlar. `GetNumHeavyAtoms` ile karistirmak kurali sistematik olarak
+    # gevsetir: hidrojenler sayilmayinca molekul alt sinira (20) daha kolay
+    # uyar. Bu yuzden hidrojenler ACIKCA ekleniyor.
+    molh = Chem.AddHs(mol)
+    d["atom_sayisi"] = int(molh.GetNumAtoms())
+    d["karbon_sayisi"] = int(sum(1 for a in mol.GetAtoms()
+                                 if a.GetSymbol() == "C"))
+    # Heteroatom = karbon ve hidrojen DISINDAKI atomlar (Muegge'nin olcutu).
+    d["heteroatom_sayisi"] = int(sum(1 for a in mol.GetAtoms()
+                                     if a.GetSymbol() not in ("C", "H")))
     return d
 
 
@@ -1258,24 +1270,36 @@ def rule_flags(desc: Dict[str, float]) -> Dict[str, Any]:
 
 
 def structural_alerts(smiles: str) -> Dict[str, int]:
-    """PAINS / Brenk uyarıları — doğal ürünlerde sık tetiklenir, FİLTRE DEĞİL, bayrak."""
+    """PAINS / Brenk / NIH uyarıları — doğal ürünlerde sık tetiklenir.
+
+    FİLTRE DEĞİL, BAYRAK. Ölçüldü (4268 molekül, 18 Aralık 2026): PAINS
+    %5.4, Brenk %89.4, NIH %44 işaretliyor. Brenk ya da NIH eleme olarak
+    kullanılsa denizel kütüphanenin neredeyse tamamı giderdi; gerekçe ve
+    kaynaklar `src/filtreler.py` içinde.
+
+    -1 = HESAPLANAMADI (molekül okunamadı ya da RDKit kataloğu yok).
+    0 ile karıştırılmamalı: 0 "uyarı yok", -1 "bakılamadı" demek.
+    """
+    bos = {"pains": -1, "brenk": -1, "nih": -1}
     try:
         from rdkit import Chem
         from rdkit.Chem import FilterCatalog
 
         mol = Chem.MolFromSmiles(smiles)
         if mol is None:
-            return {"pains": -1, "brenk": -1}
+            return dict(bos)
+        kataloglar = FilterCatalog.FilterCatalogParams.FilterCatalogs
         out = {}
-        for key, cat in (("pains", FilterCatalog.FilterCatalogParams.FilterCatalogs.PAINS),
-                         ("brenk", FilterCatalog.FilterCatalogParams.FilterCatalogs.BRENK)):
+        for key, cat in (("pains", kataloglar.PAINS),
+                         ("brenk", kataloglar.BRENK),
+                         ("nih", kataloglar.NIH)):
             params = FilterCatalog.FilterCatalogParams()
             params.AddCatalog(cat)
             catalog = FilterCatalog.FilterCatalog(params)
             out[key] = len(catalog.GetMatches(mol))
         return out
     except Exception:
-        return {"pains": -1, "brenk": -1}
+        return dict(bos)
 
 
 # ============================================================================

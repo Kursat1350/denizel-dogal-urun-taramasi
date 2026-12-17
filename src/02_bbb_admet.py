@@ -55,6 +55,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import filtreler as FL
 import ligand_defteri as LD
 import onbellek as OB
 
@@ -83,6 +84,19 @@ def compute_properties(df: pd.DataFrame) -> pd.DataFrame:
         d.update(C.cns_mpo4(d))
         d.update(C.rule_flags(d))
         d.update(C.structural_alerts(smi))
+        # ETIKET FILTRELERI (ELEMEZ, bkz. src/filtreler.py). Ayri modulde
+        # cunku her esigin KAYNAGI yaninda duruyor ve rapor/site o tek
+        # kaynaktan okuyor; ucu bir arada kalsin diye.
+        d["ghose_ok"] = FL.ghose_ok(d)
+        d["muegge_ok"] = FL.muegge_ok(d)
+        try:
+            from rdkit import Chem as _Chem  # noqa: PLC0415
+
+            d.update(FL.dogal_urun_skorlari(_Chem.MolFromSmiles(smi)))
+        except Exception:  # noqa: BLE001
+            d["sa_skoru"] = None
+            d["np_skoru"] = None
+        d["filtre_etiketleri"] = FL.etiket_ozeti(d)
         rows.append(d)
     props = pd.DataFrame(rows, index=df.index)
     if "MW" not in props.columns:
@@ -431,7 +445,37 @@ def main() -> None:
     C.check("ilac-benzerligi kapisini gecen",
             f"{int(df['ilac_benzeri_ok'].sum())} / {len(df)}")
     C.check("UYGULANAN kapi", config.kapi_adi())
-    C.check("PAINS bayrakli (filtrelenmedi)", int((df['pains'] > 0).sum()))
+
+    # ---- ETIKET FILTRELERI: HICBIRI ELEMEZ -------------------------------
+    # Olculdu (4268 molekullük gercek kutuphane, 18 Aralik 2026): Brenk
+    # molekullerin %89.4'unu, NIH %44'unu isaretliyor. Bunlar eleme olarak
+    # kullanilsa denizel kutuphane biterdi. Karar ve kaynaklar:
+    # src/filtreler.py; karar tablosu: DUZELTILECEKLER.md A2-T.
+    print("    --- etiket filtreleri (ELEMEZ, yalnizca isaretler) ---")
+    for _kol, _ad in (("ghose_ok", "Ghose uyumlu"),
+                      ("muegge_ok", "Muegge uyumlu")):
+        if _kol in df.columns:
+            _gecen = int(df[_kol].fillna(False).astype(bool).sum())
+            _bilinmeyen = int(df[_kol].isna().sum())
+            C.check(f"    {_ad}", f"{_gecen} / {len(df)}"
+                    + (f"  ({_bilinmeyen} hesaplanamadi)" if _bilinmeyen else ""))
+    for _kol, _ad in (("pains", "PAINS"), ("brenk", "Brenk"), ("nih", "NIH")):
+        if _kol in df.columns:
+            _s = pd.to_numeric(df[_kol], errors="coerce")
+            # -1 = HESAPLANAMADI; 0 ile karistirilmamali.
+            C.check(f"    {_ad} uyarisi olan", f"{int((_s > 0).sum())} / {len(df)}"
+                    + (f"  ({int((_s < 0).sum())} hesaplanamadi)"
+                       if int((_s < 0).sum()) else ""))
+    for _kol, _ad in (("sa_skoru", "SA skoru (sentez zorlugu) medyan"),
+                      ("np_skoru", "NP skoru (dogal urun benzerligi) medyan")):
+        if _kol in df.columns:
+            _s = pd.to_numeric(df[_kol], errors="coerce")
+            if _s.notna().any():
+                C.check(f"    {_ad}", f"{_s.median():.2f}")
+            else:
+                C.check(f"    {_ad}", "HESAPLANAMADI", ok=False)
+    print("    (bu satirlarin HICBIRI molekul elemedi; eleyen tek kapi "
+          f"yukarida: {config.kapi_adi()})")
 
     # ML BBB modeli yalnızca CNS hedeflerinde eğitilir: beyin dışı bir hedef
     # için BBB olasılığı bir eleme ölçütü DEĞİLDİR, model indirip eğitmek de
@@ -669,6 +713,17 @@ def main() -> None:
         "bbb_model_card": bbb_card,
         "prob_threshold": args.prob_threshold,
         "cns_mpo_note": "4 parametreli yuzey versiyonu (ClogD ve pKa dahil DEGIL)",
+        # FILTRE KUNYESI: hangi filtre calisti, esigi nereden geliyor,
+        # ELER mi ETIKETLER mi. Kaynagi gosterilemeyen esik esik sayilmaz
+        # (DUZELTILECEKLER.md kural 7), bu yuzden kaynak listesi ozete de
+        # yaziliyor -- rapor ve site buradan okuyor.
+        "filtre_kunyesi": FL.kaynak_tablosu(),
+        # Bilerek EKLENMEYENLER de yaziliyor: "bakmadik" ile "bakmamaya
+        # karar verdik, sebebi su" ayni sey degil (kusur 31'in dersi).
+        "filtre_eklenmeyenler": FL.EKLENMEYENLER,
+        "etiket_sayilari": {
+            k: int(pd.to_numeric(df[k], errors="coerce").gt(0).sum())
+            for k in ("pains", "brenk", "nih") if k in df.columns},
         "embed": embed_info,
         "outputs": {"all": str(out_all), "filtered_csv": str(kept_csv),
                     "filtered_sdf": str(config.INTERIM_DIR / 'bbb_filtered_cmnpd.sdf')},
