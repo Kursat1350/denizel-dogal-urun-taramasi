@@ -1359,3 +1359,41 @@ Süit: 18 süit, 1272 denetim, hepsi geçiyor.
 genişletmiyor. Adayları yan hedeflere gerçekten yerleştirmek ayrı bir iş ve
 süre maliyeti var: `DUZELTILECEKLER.md` A20 (isteğe bağlı çok hedefli ölçüm)
 ve A21.
+
+
+---
+
+## A2 — FİLTRELER: HESAPLANIYOR AMA ELEMİYOR (18 Aralık 2026)
+
+Bu bir kusur düzeltmesi değil, istenen bir gözden geçirmeydi; ama içinden bir
+kusur çıktı (32) ve bir de kendi hatam (yanlış ortamda koşum). İkisi de
+aşağıda.
+
+**Ne eklendi.** `src/filtreler.py`: Ghose, Muegge, NIH uyarıları, SA skoru
+(sentez zorluğu), NP skoru (doğal ürün benzerliği). Zaten olanlar (Lipinski,
+Veber, QED, PAINS, Brenk) aday başına rapora ve siteye çıkarıldı. Her eşiğin
+kaynağı yanında.
+
+**Hiçbiri elemiyor, ve bu ölçüme dayanıyor.** 4268 molekülde tek tek
+ölçüldü: Brenk %89.4'ü, NIH %44'ü işaretliyor. Eleme olarak bağlanması
+kütüphaneyi yok ederdi ve hiçbir hata vermezdi. Geçiş oranı ölçüldü: %52.5,
+yani değişmedi.
+
+**Kusur 32 — site eleyen kapıyı yanlış yerden okuyordu.** Filtre
+listesindeki `kapi` bayrağından türetiyordum; Veber'de True olduğu için EGFR
+sayfası "eleyen: Veber" diyordu. EGFR'de eleyen BBB kapısıdır. Hangi kuralın
+elediği koşuma bağlı olduğu için artık `kapi_adi` koşumdan okunuyor.
+`tests/test_filtreler.py` bunu sabitliyor.
+
+**Kendi hatam — yanlış ortamda koşum.** Aşama 2'yi önce Windows'ta
+koşturdum; ML BBB modeli yüklenemedi ve kapı 105 yerine 139 molekül geçirdi.
+WSL'de yeniden koşturuldu, sayılar özgün koşumla birebir örtüştü.
+
+**Doğrulama.** `tests/test_filtreler.py` (72 denetim). Süitin asıl işi:
+etiket kolonlarının eleme maskesine BAĞLANMADIĞINI sabitlemek. Ayrıca
+Ghose'un "atom sayısı" ölçütünün hidrojen dahil sayıldığı (ağır atomla
+karıştırmak kuralı gevşetir) ve hesaplanamayan değerin (-1 / None) 0 ile
+karıştırılmadığı sınanıyor. Süit: 19 süit, 1344 denetim.
+
+**Açık kalan.** ADMET'in A/M/E/T harfleri hâlâ yok; en öncelikli ikisi ayrı
+madde oldu: P-gp (A22) ve hERG (A23). Veber'in sınırındaki sürüm farkı A24.

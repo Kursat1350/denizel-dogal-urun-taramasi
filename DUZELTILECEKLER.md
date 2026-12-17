@@ -48,7 +48,26 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Dokunulacak yerler:** `src/kapak.py`, `docs/` yeniden üretimi.
 - **Durum:** Arat'ın seçimini bekliyor. Canlı kapak sayfasına henüz bakılmadı.
 
-### A2. ADMET VE FİLTRE KAPSAMI — EN ÖNEMLİ İKİ İŞTEN BİRİ — YÜKSEK
+### A2. ADMET VE FİLTRE KAPSAMI — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
+- **KAPANAN KISIM (ilaç benzerliği kuralları + yapısal uyarılar + doğal ürün
+  skorları):** Arat'ın onayladığı karar tablosu uygulandı. Yeni modül
+  `src/filtreler.py`; her eşiğin kaynağı yanında. Eklenen etiketler: Ghose,
+  Muegge, NIH uyarıları, SA skoru, NP skoru. Zaten olanlar (Lipinski, Veber,
+  QED, PAINS, Brenk) artık aday başına rapora ve siteye çıkıyor.
+  **Eleyen kapı DEĞİŞMEDİ** ve ölçüldü: geçiş oranı %52.5 olarak aynı kaldı,
+  yani yeni filtreler tek bir molekül bile kaybettirmedi. Testler:
+  `tests/test_filtreler.py` (72 denetim). Beş hedefin aşama 2/6/7'si WSL'de
+  yeniden koştu.
+- **BİLEREK EKLENMEYENLER (sebebiyle, kodda ve sitede yazılı):** Egan
+  (sayısal sınırı doğrulanamadı, özgün yöntem kutu değil elips),
+  lead-likeness (LogD gerektiriyor), üçler kuralı (fragman kuralı).
+- **AÇIK KALAN KISIM:** ADMET'in A/M/E/T harfleri — emilim (HIA, Caco-2,
+  logS), dağılım, metabolizma (CYP450), atılım, toksisite. Hepsi ayrı
+  eğitilmiş model istiyor. En öncelikli ikisi ayrı madde oldu: **A22 (P-gp)**
+  ve **A23 (hERG)**. Ayrıca BBB Score ve tam CNS-MPO hâlâ yok (ikisi de pKa
+  / LogD gerektiriyor).
+
+### A2-eski. Maddenin ilk hâli (kayıt için duruyor) — YÜKSEK
 - **Arat'ın talebi (18 Aralık 2026):** "Projedeki en önemli kısımlardan biri."
   Lipinski, Veber, QED gibi bilinen filtrelerin **ve Arat'ın bilmediği, bu
   projeye uygun TÜM filtrelerin** gözden geçirilmesi; hiçbirinin eksik
@@ -243,6 +262,37 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
      durumdur: `olculmedi`, `kismen_olculdu`, `olculdu_temiz`,
      `olculdu_uyari`.
 
+### A22. P-gp (dışarı atma pompası) bakılmıyor — YÜKSEK
+- **Sorun:** Bir molekül kan-beyin bariyerini geçse bile, beyin damar
+  hücresindeki P-glikoprotein pompası onu kanın içine geri atabilir. Beyin
+  tümörü hedefli bir araçta bu, BBB geçişinden sonraki en kritik soru ve
+  şu an hiç sorulmuyor: adayın beyinde kalıp kalmadığını bilmiyoruz.
+- **Neden kolay değil:** Salt sayı karşılaştırması değil; eğitilmiş bir model
+  gerekiyor (BBB modelinde yaptığımız işin aynısı: açık veri bul, iskelet
+  bölmeli eğit, model kartı yaz, ROC-AUC raporla).
+- **Ne yapılacak:** Açık P-gp substrat/inhibitör veri seti bul (ChEMBL ya da
+  yayınlanmış derlemeler), BBB modeliyle aynı yoldan eğit, sonucu ETİKET
+  olarak ekle (eleme değil, bkz. A2-T). Kaynağı ve kapsamı sitede yazsın.
+- **Kaynak:** `src/filtreler.py` → `EKLENMEYENLER["pgp"]`.
+
+### A23. hERG (kalp ritmi) toksisitesi bakılmıyor — YÜKSEK
+- **Sorun:** hERG kanalını bloke eden moleküller ölümcül kalp ritim
+  bozukluğuna yol açabilir; ilaç geliştirmede en sık eleme sebeplerinden
+  biridir. Projede hiçbir toksisite tahmini yok.
+- **Neden kolay değil:** A22 ile aynı — eğitilmiş model gerekiyor.
+- **Ne yapılacak:** Açık hERG veri setiyle model eğit, ETİKET olarak ekle.
+  Bir adayın hERG uyarısı taşıması onu listeden atmaz; araştırmacı görür.
+- **Kaynak:** `src/filtreler.py` → `EKLENMEYENLER["herg"]`.
+
+### A24. Veber kuralının sınırında sürüm farkı var — DÜŞÜK
+- **Sorun:** ChemAxon'un belgesi Veber'i "dönebilen bağ < 12" diye yazıyor;
+  bu projedeki kod ve yaygın kullanım "<= 10". İkisi farklı ve hangisinin
+  özgün makaledeki sınır olduğu doğrulanmadı (makale paywall).
+- **Etkisi:** Küçük ama gerçek: CNS dışı hedeflerde Veber eleyen kapının
+  parçası, yani bu sayı molekül kaybettirebilir.
+- **Ne yapılacak:** Veber 2002 makalesi okunup sınır doğrulansın. Kodda
+  `src/filtreler.py` → `VEBER["not"]` içinde uyarı olarak duruyor.
+
 ### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — YÜKSEK
 - **Sorun:** Amaç beyin tümörü olduğu halde VEGFR2 koşumunda bariyer kapısı
   değil Lipinski+Veber+QED kapısı kullanıldı (§2.9). VEGFR2 adaylarının
@@ -349,6 +399,12 @@ tarihle eklenir.
   Ardından **A2-T karar tablosu** eklendi: her aday kural gerçek kütüphanede
   (4268 molekül) tek tek ölçüldü. Kod DEĞİŞMEDİ; tablo Arat'ın onayını
   bekliyor.
+- **18 Aralık 2026 (A2 uygulaması):** Karar tablosu Arat tarafından
+  onaylandı ve uygulandı; `src/filtreler.py` eklendi. Eşik kaynakları
+  doğrulanmaya çalışıldı: Ghose ve Muegge'nin sayıları ChemAxon belgesinden
+  alındı (ikincil kaynak olduğu yazılı), SwissADME makalesi okundu ama
+  sayısal sınır VERMİYOR, Egan'ın sınırı doğrulanamadığı için eklenmedi.
+  Yeni açılan maddeler: A22 (P-gp), A23 (hERG), A24 (Veber sürüm farkı).
 - **18 Aralık 2026 (A21):** Şüphe ölçülerek doğrulandı ve dürüst anlatım
   kısmı KAPATILDI (kusur 31). Arat önce bu kısmı istedi, çünkü yayındaki
   EGFR sayfası hiç ölçülmemiş adaylar için "tarama koştu ve sonucu temiz

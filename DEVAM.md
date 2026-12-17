@@ -19,7 +19,7 @@ boru hattı
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
 **koştu**, sonuçlar yayında. 18 test süiti, 1253 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
-**Düzeltilen gerçek kusur:** 31 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+**Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
 ---
@@ -1379,6 +1379,71 @@ dürüst anlatıldı — adayları yan hedeflere doğrudan yerleştirmek A20/A21
 açık iş olarak duruyor. Ayrıntı: `DUZELTMELER.md` kusur 31.
 
 **Süit:** 18 süit, **1272 denetim**, hepsi geçiyor.
+
+### 2.16 FİLTRELER: HESAPLANIYOR AMA ELEMİYOR (18 Aralık 2026) — A2
+
+`DUZELTILECEKLER.md` A2'nin istediği gözden geçirme yapıldı ve karar tablosu
+(A2-T) Arat tarafından onaylandıktan sonra uygulandı.
+
+**ÖNCE ÖLÇTÜM.** Gerçek kütüphanenin tamamında (4268 okunabilir molekül) her
+aday kural TEK BAŞINA koşturuldu. Kuralı tek başına uygulasak geçecek molekül:
+
+| kural | geçen | oran |
+|---|---:|---:|
+| Lipinski (≤1 ihlal) | 3409 | %79.9 |
+| Veber | 3153 | %73.9 |
+| **BBB kural kapısı (ELEYEN)** | **2701** | **%63.3** |
+| Muegge | 2227 | %52.2 |
+| QED ≥ 0.50 | 1654 | %38.8 |
+| Ghose | 1284 | %30.1 |
+| lead-likeness | 367 | %8.6 |
+| üçler kuralı | 134 | %3.1 |
+| SA ≤ 6 | 3621 | %84.8 |
+| NP ≥ 1 | 3779 | %88.5 |
+| PAINS bayraklı | 229 | %5.4 |
+| **Brenk bayraklı** | **3815** | **%89.4** |
+| NIH bayraklı | 1878 | %44.0 |
+
+Brenk molekullerin %89.4'ünü işaretliyor. Eleme olarak bağlansaydı denizel
+kütüphane biterdi ve bu **hiçbir hata vermeden** olurdu. Karar bu yüzden:
+hesapla, göster, **eleme**.
+
+**Yeni modül `src/filtreler.py`.** Her eşiğin `kaynak` alanı var ve o metin
+rapora/siteye çıkıyor (kural 7). Eklenen etiketler: Ghose, Muegge, NIH
+uyarıları, SA skoru (sentez zorluğu), NP skoru (doğal ürün benzerliği).
+Zaten olanlar (Lipinski, Veber, QED, PAINS, Brenk) artık aday başına
+görünüyor.
+
+**BİLEREK EKLENMEYENLER — uydurulmadı, sebebiyle yazıldı.** Egan'ın sayısal
+sınırı (PSA 131.6 / logP 5.88) erişilebilir hiçbir kaynakta doğrulanamadı;
+özgün yöntemi bir kutu değil, iki değişkenli elips. SwissADME makalesi
+okundu: sayısal sınır **vermiyor**, yalnızca özgün makaleye işaret ediyor.
+Lead-likeness pH 7.4'te LogD istiyor (açık kaynakla hesaplanamıyor, tam
+CNS-MPO ile aynı sınır). Üçler kuralı fragman kuralı. Üçü de `EKLENMEYENLER`
+sözlüğünde ve sitede yazılı.
+
+**ÖLÇÜLEN SONUÇ: geçiş oranı DEĞİŞMEDİ.** Beş hedefte de %52.5 — yani yeni
+filtreler tek bir molekül bile kaybettirmedi, yalnızca kolon ekledi. A2'nin
+5. adımı tam olarak bunu ölçmeyi istiyordu.
+
+#### Kusur 32 — eleyen kapıyı yanlış yerden okuyordum
+
+Site, eleyen kapıyı filtre listesindeki `kapi` bayrağından türetiyordu.
+Veber'de o bayrak True olduğu için **EGFR sayfası "eleyen: Veber" diyordu** —
+yanlış: EGFR'de eleyen BBB kapısıdır, Veber orada yalnızca etikettir. Hangi
+kuralın elediği KOŞUMA bağlı (CNS'te BBB, CNS dışında Lipinski+Veber). Artık
+kapı adı koşumdan okunuyor ve testte sabitlendi.
+
+#### Kayda geçsin: ilk denemeyi YANLIŞ ORTAMDA koşturdum
+
+Aşama 2'yi önce Windows'ta koşturdum. ML BBB modeli yüklenemedi (Windows'un
+sklearn'i WSL'de eğitilen modeli açamıyor — DEVAM.md'nin en eski kusuru) ve
+kapı sessizce zayıfladı: 105 yerine **139** molekül geçti. Boru hattı bunu
+gizlemedi, uyardı. Beş hedefin aşama 2'si WSL'de yeniden koşturuldu ve
+sayılar özgün koşumla birebir örtüştü (105). **Kural yine doğrulandı: her şey
+tek ortamda (WSL) koşmalı.**
+
+**Süit:** 19 süit, **1344 denetim**, hepsi geçiyor.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
