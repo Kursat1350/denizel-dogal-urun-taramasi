@@ -127,7 +127,14 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Bilinen risk:** Çok filtre eklemek adayı sıfıra indirebilir. Bu yüzden her
   filtrenin eler/etiketler kararı ve eşik kaynağı açıkça yazılacak.
 
-### A18. TEK DENEYİM İLKESİ — KAPANDI (18 Aralık 2026)
+### A18. TEK DENEYİM İLKESİ — YENİDEN AÇILDI (18 Aralık 2026, akşam)
+- **YENİDEN AÇILMA NEDENİ (Arat):** Arayüz hâlâ operatör paneli gibi
+  (aşama numaraları, "Duman testi", "Çalışma alanı (çok kullanımlı)", sunucu
+  yolu `/home/.../alanlar/...`, komut satırı yönlendirmesi). Arat'ın istediği
+  **tek bir ana sayfa** idi; yapılan şey ise farkların çoğunu sayfaya
+  açıklama yazarak kapatmaktı. Kapı hâlâ yok. Asıl iş **A33**'te; aşağıdaki
+  eski "KAPANAN KISIM" yalnızca tarihçedir.
+- (Eski başlık: KAPANDI, 18 Aralık 2026.)
 - **KAPANAN KISIM:** denetim yapıldı (A18-D) ve farklardan **ikisi**
   giderildi. **Fark 9:** yeni "Sonuç sayfam" sekmesi — kullanıcı kendi AŞAMA
   7 sayfasını arayüzde görüyor ve indirebiliyor. **Fark 8:** yeni "Bilimsel
@@ -623,7 +630,7 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   `KENDI_MOLEKULUNU_DENE.ipynb` bu işi ziyaretçinin kendi Colab'ında
   yapıyor; daha iyi bir çözüm olabilir. Ücretsiz katmanda GPU yok.
 
-### A29. Hesaplamayı Arat'ın bilgisayarında sunma (Colab isteğe bağlı) — ORTA (karar: Arat, 18 Aralık)
+### A32. Hesaplamayı Arat'ın bilgisayarında sunma (Colab isteğe bağlı) — ORTA (karar: Arat, 18 Aralık)
 - **Fikir (Arat):** Normal kullanıcılar molekülünü siteye gönderir, hesaplama
   Arat'ın bilgisayarında koşar. Colab yalnızca kendi koşturmak isteyenler
   için ikinci yol olur. Kullanıcıya kurulum ve Colab hesabı gerekmez.
@@ -652,6 +659,95 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   ucuz değil).
 - **Bekleyen karar:** Arat deneme sürümünün ne zaman ve kimlerle başlayacağını
   söylemedi; şimdilik yalnızca kayıt, kod yazılmadı.
+
+### A33. TEK ANA SAYFA: sade, anlaşılır, ayrıntılı arayüz — YÜKSEK (Arat'ın isteği, 18 Aralık akşam)
+- **İstek (Arat):** (1) Herkesin ilk açtığı **tek bir ana sayfa**; adım adım
+  ilerleyen bir akış. (2) Site (onkosilico.me) ve hesaplama arayüzü **ayrı
+  iki dünya olmasın**, tek kapı olsun (A32 ile bağlantılı). (3) Arayüz
+  **net, anlaşılır, sade ama ayrıntılı** olsun. Arat'ı dış kullanıcı say.
+- **Şu anki sorun:** Arayüz yazılımcı için yazılmış: aşama numaraları
+  (0+7), "Duman testi", "Kaldığı yerden devam et", "Çalışma alanı", yerleştirme
+  kipi, bütçe, kuyruk, sunucu yolları ve `python src/...` komutları ana
+  ekranda duruyor. Dış kullanıcıya bir şey ifade etmiyor. A27 (komut satırı
+  yönlendirmesi) aynı kökten.
+- **Hedef akış (ana ekran, yukarıdan aşağı):**
+  1. **Hedef seç:** kısa Türkçe açıklama + "Glioblastomadaki rolü" (kaynaklı).
+     Yanında "Kendi hedefimi ekle" (A27, komut satırı YOK).
+  2. **Moleküllerini ver:** dosya yükle / yapıştır / hazır denizel kütüphane.
+     Kaç molekül geldiği ve hangi kipe düştüğü burada, sade cümleyle yazılır.
+  3. **Ne olacak?** (başlamadan önce okunan kutu): tahmini süre; ilk
+     kurulumda ne kadar veri ineceği (A29), hangi kapı çalışacak ve neden,
+     kaç molekül elenebilir/etiketlenir. Hiçbir sürpriz kalmasın.
+  4. **Başlat:** tek büyük düğme.
+  5. **İlerleme:** aşama numarası yerine sade adımlar ("Moleküller
+     hazırlanıyor", "Beyne geçebilir mi?", "İlaç benzerliği", "Hedefe
+     yerleştirme", "Sıralama") ve her adımın altında 1-2 cümle: ne yapıyor,
+     neden. Durdur her zaman görünür.
+  6. **Sonuç:** tek sayfa, her kullanıcıda aynı rapor biçimi; bu sayfa ana
+     sayfadan tek tıkla.
+- **"Gelişmiş" (kapalı gelir, açılır):** aşama seçme, duman testi, kaldığı
+  yerden devam, bilimsel ayarlar (eşikler, aday sayısı, zaman sınırı),
+  çok hedefli ölçüm (A20, varsayılan KAPALI, süre tahminiyle), yerleştirme
+  kipi, çalışma alanı, kuruluma ait ayarlar.
+- **Ekrandan kalkacaklar:** sunucu klasör yolları, ortam değişkenleri, her
+  ekranda `python ...` komutu, aşama numaraları (ana akışta).
+- **"Sade ama ayrıntılı" nasıl olacak:** Ana ekran kısa; her kutunun altında
+  "Daha fazla bilgi" açılır bölümü tam açıklamayı taşır (hiçbir ayrıntı
+  silinmez, yalnızca katlanır). Terimler (docking, BBB, Lipinski, Veber,
+  QED, kapı, referans ilaç) ilk geçtiği yerde tek cümleyle açıklanır.
+- **Siteyle birleşme — A33'ÜN PARÇASI, ERTELENMEDİ (Arat, 18 Aralık akşam:
+  "site ve arayüz birleşsin kısmını da istiyorum"):** İki istek birlikte
+  yapılacak: (a) hedef başına ayrı sayfa yok, (b) site ve arayüz tek yer.
+  Gerçek durum: onkosilico.me GitHub Pages'te sabit sayfa, hesaplama
+  yapamaz; hesaplama için arkada çalışan bir sunucu gerekir (A32). Bu yüzden
+  tek sayfanın iki hâli olacak: **bilgisayar açıkken** hesaplar; **kapalıyken**
+  (Arat'ın kararı, 18 Aralık akşam, SON HÂL) **bekleme sırası YOK.** Sayfa
+  yalnızca şunu yazar: "Sistem şu an kapalı. Başka bir zaman yükleme
+  yapabilir ya da sistem açıldığında molekülünüzü yükleyebilirsiniz." Yanında
+  tek seçenek **Colab** (kendi Colab'ında koştur). "Kendi bilgisayarında
+  çalıştır" seçeneği SUNULMAZ. Örnek koşumlar görünür; kırık sayfa yok.
+  **Neden böyle (Arat'ın gerekçesi):** Sıra, hep açık bir bekleme yeri, veri
+  saklama ve gizlilik kuralı gibi ek dertler getirirdi; sade tutuluyor. **Bu
+  yüzden hiçbir kullanıcı molekülü sistem kapalıyken saklanmaz** (A32 veri
+  riski büyük ölçüde ortadan kalkar). Sayfa, sistemin açık olup olmadığını
+  yalnızca "ulaşılabiliyor mu?" diye bakarak anlar; bunun için saklama gerekmez.
+- (Önceki ayrıntı:) Ana sayfa onkosilico.me'nin kendisi olur;
+  "Hesapla" bölümü hesaplayan arayüze bağlanır. Hesaplamanın nerede
+  koştuğu (Arat'ın bilgisayarı / Colab / kullanıcının kendisi) arka planda bir
+  seçim kalır, ekranda iki ayrı ürün gibi görünmez.
+- **DÜZELTME (Arat, 18 Aralık akşam): ARTIK HEDEF BAŞINA AYRI SAYFA
+  YOK.** Bugünkü site bir kapak + beş ayrı sayfadan oluşuyor
+  (`docs/egfr/`, `vegfr2/`, `met/`, `ache/`, `maob/`; her biri kendi
+  `index.html`'i). Arat bunu **istemiyor**. Hedef bir **seçim**dir, ayrı
+  bir yer değil:
+  1. Tek ana sayfa, tek adres. Hedefler sayfanın içinde seçilir (kutu/sekme).
+  2. Kullanıcı birden fazla hedef seçerse sonuç **tek bir sonuç sayfasında**
+     birlikte gösterilir: her molekül için hedef sütunları, ortak sıralama,
+     yan hedef uyarıları (A19/A21). "Hedef sayfaları arasında gezme" kalkar.
+  3. Mevcut beş örnek koşum da ayrı sayfa olmaz; ana sayfada "Örnek
+     koşumlar" bölümünde, hedef seçici ile aynı sayfa içinde görünür.
+  4. Kullanıcının kendi koşumu ve örnek koşumlar **aynı sonuç görünümünü**
+     kullanır (A18 ilkesi).
+  5. Kodda etkilenecek yer: `src/07_yayinla.py` ve `src/kapak.py` (hedef
+     başına sayfa üretiyor), `docs/` dizin yapısı, kapaktaki bağlantılar.
+     Eski adresler (`/egfr/` vb.) kırılacağı için yönlendirme gerekir.
+- **Sıralama önerisi (hepsi A33 kapsamında, hiçbiri silinmedi):**
+  1. Tek ana sayfa + hedefler seçim + tek sonuç sayfası + sade/ayrıntılı
+     arayüz (hesaplamanın yerinden bağımsız).
+  2. Siteyle birleşme: aynı sayfa onkosilico.me'de; arka sunucuya bağlanma
+     (A32 küçük deneme, güvenlik önlemleriyle).
+  3. Bilgisayar kapalıyken: "sistem kapalı, sonra yükleyin" mesajı +
+     Colab seçeneği + örnek koşumlar. Sıra, bekleme yeri, takip kodu YOK.
+- **Kabul ölçütü:** Terim bilmeyen biri (Arat dahil) kimseye sormadan
+  hedefi seçip molekülünü verir, süreyi ve ne olacağını önceden okur, koşumu
+  izler ve sonucu açar. Gerçek ekran görüntüsüyle (Arat'ın gösterdiği gibi)
+  doğrulanır; "kod var" yetmez.
+- **Dikkat (kodlayan oturum için):** `app/arayuz.py` büyük ve yoğun; başka
+  bir oturum yarım iş bırakmış olabilir. Önce `git status`. Yeni parça
+  eklerken kural 6: "dış kullanıcı bunu nasıl görecek?" yazılı yanıtlansın.
+- **Bağlantılı maddeler:** A18 (yeniden açıldı), A20 (çok hedefli ölçüm
+  isteğe bağlı), A27 (kendi reseptörünü ekle), A29 (indirme boyutu), A30
+  (eksik kütüphane), A32 (hesaplamayı Arat'ın bilgisayarında sunma).
 
 ---
 
@@ -697,7 +793,25 @@ tarihle eklenir.
   A10 B bölümüne taşındı. Kod değişmedi.
 - **18 Aralık 2026 (öğleden sonra, 2):** Arat hesaplamanın kendi bilgisayarında
   koşup normal kullanıcıların molekül göndermesini, Colab'ın isteğe bağlı
-  kalmasını önerdi. Riskleriyle birlikte A29 olarak yazıldı. Kod değişmedi.
+  kalmasını önerdi. Riskleriyle birlikte A32 olarak yazıldı (önce A29 yazılmıştı, başka oturum aynı numarayı almıştı; düzeltildi). Kod değişmedi.
+- **18 Aralık 2026 (akşam):** Arat arayüzün hâlâ operatör paneli gibi
+  olduğunu gösterdi (ekran görüntüsü). A18 yeniden açıldı; yeni madde **A33**
+  (tek ana sayfa, sade ama ayrıntılı arayüz, siteyle birleşme). Kod
+  değişmedi, yalnızca kayıt.
+- **18 Aralık 2026 (akşam, 2):** Arat A33'ün 2. maddesini netleştirdi:
+  beş hedef için beş ayrı sayfa istemiyor; tek sayfa, hedefler seçimdir,
+  çok hedefli sonuç tek sayfada. A33'e "DÜZELTME" maddesi eklendi.
+- **18 Aralık 2026 (akşam, 3):** Arat siteyle arayüzün birleşmesini de
+  istediğini söyledi (ben "sonra döneriz" demiştim, bu yanlıştı). Birleşme
+  A33'ün parçası olarak yazıldı; kapalıyken davranış da eklendi.
+- **18 Aralık 2026 (akşam, 4):** Arat kapalıyken davranışı belirledi:
+  Colab kalsın, "kendi bilgisayarında çalıştır" olmasın, kullanıcı molekülünü
+  yüklesin ve bilgisayar açılana kadar sırada beklesin. A33'e yazıldı;
+  hep açık bir bekleme yeri gerektiği ve veri/gizlilik kuralı notu eklendi.
+- **18 Aralık 2026 (akşam, 5):** Arat sırayı İPTAL etti (ek dert çıkarır):
+  kapalıyken yalnızca Colab seçeneği + "sistem kapalı, başka zaman ya da
+  açıldığında yükleyin" mesajı. Önceki sıra/bekleme yeri/takip kodu satırları
+  geçersiz; A33 güncellendi.
 
 ---
 
