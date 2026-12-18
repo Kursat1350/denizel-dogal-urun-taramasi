@@ -661,6 +661,19 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   söylemedi; şimdilik yalnızca kayıt, kod yazılmadı.
 
 ### A33. TEK ANA SAYFA: sade, anlaşılır, ayrıntılı arayüz — YÜKSEK (Arat'ın isteği, 18 Aralık akşam)
+- **1. PARÇA BİTTİ (18 Aralık 2026, gece):** Ana ekran adım adım akışa
+  çevrildi: **1.** hedef seç, **2.** moleküllerini ver, **3.** başlamadan
+  önce "ne olacak?" kutusu, **4.** tek başlat düğmesi, **5.** sade adlarla
+  izleme, **6.** sonuca git. Aşama numaraları ana akıştan kalktı (sade
+  adlar geldi: "Beyne geçebilir mi?", "Hedefe yerleştirme"...), sunucu
+  klasör yolu ve komut satırı yönlendirmesi ekrandan silindi, operatöre
+  ait ne varsa (yerleştirme kipi, bilimsel ayarlar, kısa prova, kaldığı
+  yerden devam, tek tek adım, çalışma alanı, ham günlük) kapalı gelen
+  **Gelişmiş** bölümüne taşındı. **Hiçbir hesap mantığı değişmedi.**
+  Gerçek ekran görüntüsüyle doğrulandı. Ayrıntı: `DEVAM.md` §2.24.
+- **AÇIK KALAN parçalar:** (a) hedef başına ayrı sayfa yerine tek sonuç
+  sayfası, (b) siteyle birleşme + kapalıyken davranış (A32), (c) kendi
+  hedefini arayüzden ekleme (A27).
 - **İstek (Arat):** (1) Herkesin ilk açtığı **tek bir ana sayfa**; adım adım
   ilerleyen bir akış. (2) Site (onkosilico.me) ve hesaplama arayüzü **ayrı
   iki dünya olmasın**, tek kapı olsun (A32 ile bağlantılı). (3) Arayüz
@@ -987,3 +1000,12 @@ girmez (kural 7).
   kendi alanına yazmıyordu; kip açıklamasının sayfaya hiç girmemesi), ikisi
   açık iş oldu (A29 gigabaytlarca indirme, A30 geç çöken eksik dosya), biri
   de A31. 21 süit, 1654 denetim.
+- **18 Aralık 2026 (gece, A33 1. parça):** Ana ekran yeniden yazıldı: altı
+  numaralı adım, sade adım adları, "başlamadan önce ne olacak?" kutusu,
+  kapalı gelen Gelişmiş bölümü. Ekrandan kalkanlar: aşama numaraları (ana
+  akışta), sunucu klasör yolu, `python src/...` yönlendirmesi, ham günlüğün
+  ilk bakışta görünmesi. Hiçbiri silinmedi, katlandı. Hesap mantığı
+  değişmedi; 21 süit, 1660 denetim geçti; arayüz gerçekten açılıp ekran
+  görüntüsüyle doğrulandı. İki denetim eskimişti (eski buton metnini ve
+  satır girintisini ölçüyorlardı), yeni doğruyu ölçecek biçimde
+  değiştirildi.

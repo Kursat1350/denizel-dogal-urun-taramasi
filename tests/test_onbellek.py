@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -447,8 +448,13 @@ with AL.alan_baglami(a):
 # hedefin bilgisine bakip duruyor (canli denemede goruldu).
 ok("hedef_uygula alan kartini da donduruyor",
    _ar.count("alan_karti(alan))") >= 4, str(_ar.count("alan_karti(alan))")))
+# DUZELTME (A33): bu denetim satir sonlarina ve girintiye duyarliydi.
+# Ana ekran yeniden duzenlenince kod ayni kaldigi halde denetim kaldi.
+# Artik bosluklar onemsizlestiriliyor: olctugumuz sey ciktilarda
+# alan_kart'in BULUNMASI, kodun nasil sardigi degil.
+_ar_tek = re.sub(r"\s+", " ", _ar)
 ok("hedef_uygula olayinin ciktilarinda alan_kart var",
-   "[hedef_mesaj, hedef_kart, hedef_sec_bilesen,\n                                 alan_kart])" in _ar)
+   "[hedef_mesaj, hedef_kart, hedef_sec_bilesen, alan_kart])" in _ar_tek)
 ok("alan karti onbellek cumlesini iceriyor",
    "onbellek_cumlesi()" in _ar and _ar.count("onbellek_cumlesi") >= 2)
 

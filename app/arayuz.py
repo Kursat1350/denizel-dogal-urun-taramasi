@@ -318,8 +318,8 @@ def sinir_metni() -> str:
     return (f"\n\n**Bir kosumda en cok {sinir} ligand islenir.** Daha "
             f"buyuk bir dosya atarsan reddedilmez: ilk {sinir} ligand "
             f"islenir, kalani SIRAYA alinir ve ilk kosu bitene kadar "
-            f"hic dokunulmaz. Kosu, siradaki parti icin calistirman "
-            f"gereken komutu yazar. Sinir donanim kaynakli, bilimsel bir "
+            f"hic dokunulmaz. Ilk kosu bitince kalan parti icin yeniden "
+            f"baslatman yeterli. Sinir donanim kaynakli, bilimsel bir "
             f"tercih degil.")
 
 
@@ -460,7 +460,10 @@ def onbellek_cumlesi() -> str:
     hazir, eksik = [], []
     for grup, tanim in sorted(OB.GRUPLAR.items(),
                               key=lambda kv: kv[1]["asama"]):
-        etiket = f"{grup} (asama {tanim['asama']})"
+        # A33: "chembl (asama 1)" yerine "chembl (Molekuller hazirlaniyor)".
+        # Numara ana ekrandan kalkti; grup adlari (chembl, bbb, model...)
+        # kaliyor cunku onbellek defterinde ayni adla goruluyorlar.
+        etiket = f"{grup} ({sade_ad(tanim['asama'])})"
         if tanim.get("kullanici_dosyasi"):
             etiket += "*"
         (hazir if grup in var_gruplar else eksik).append(etiket)
@@ -501,9 +504,159 @@ def butce_cumlesi() -> str:
             f"duser{sure} — su an <b>{aktif}</b> calisma alani etkin. "
             f"Ligandin bundan coksa en iyileri yerlestirilir; kacinin "
             f"disarida kaldigi gunlukte sayiyla yazar ve molekullerin "
-            f"silinmez. Hepsinin yerlestirilmesini istiyorsan kipi "
-            f"<b>Tam</b>'a al: butce uygulanmaz, karsiliginda bos bir an "
+            f"silinmez. Hepsinin yerlestirilmesini istiyorsan en alttaki "
+            f"<b>Gelismis</b> bolumunu ac ve <b>Yerlestirme kipi</b>'ni "
+            f"<b>Tam</b> yap: butce uygulanmaz, karsiliginda bos bir an "
             f"beklersin.")
+
+
+# ---------------------------------------------------------------------------
+# A33: SADE ADIM ADLARI
+#
+# Boru hattinin asamalari kodda 0-7 diye numarali ve teknik adli. Bu
+# numaralar BIR YERDE kalmali (gunluk, defter, hata ayiklama), ama ana
+# ekranda duran kisi icin hicbir sey ifade etmiyorlar: "AŞAMA 3:
+# D-MPNN" cumlesi kullaniciya ne yapildigini soylemiyor.
+#
+# Bu tablo numarayi SILMIYOR, yanina sade bir ad ve bir gerekce koyuyor.
+# Numara yalnizca "Gelismis" bolumunde ve gunlukte gorunur.
+# ---------------------------------------------------------------------------
+SADE_ADIMLAR: dict = {
+    0: ("Hazirlik",
+        "Gereken programlar ve veri dosyalari indiriliyor. Ilk kosumda uzun "
+        "surer, sonrakilerde neredeyse hic surmez."),
+    1: ("Molekuller hazirlaniyor",
+        "Denizel molekul kutuphanesi tek bir duzene sokuluyor (tuz temizligi, "
+        "yuk duzeltmesi) ve hedefe karsi daha once olculmus molekuller "
+        "toplaniyor — model bunlardan ogrenecek."),
+    2: ("Beyne gecebilir mi? / Ilac benzerligi",
+        "Her molekule bir KAPI uygulaniyor. Hedef beyinle ilgiliyse molekulun "
+        "kan-beyin bariyerini gecip gecemeyecegine bakilir; degilse agizdan "
+        "alinan bir ilaca benzeyip benzemedigine. Kapidan gecemeyen molekul "
+        "bu kosumun ilerisine gitmez."),
+    3: ("Hedefe uyanlar tahmin ediliyor",
+        "Bir yapay ogrenme modeli, olculmus molekullerden ogrendigiyle kalan "
+        "molekullerin hedefe baglanma ihtimalini tahmin ediyor. En umut "
+        "verici dilim bir sonraki adima gecer; bu adim ucuz, sonraki pahali."),
+    4: ("Hedefe yerlestirme",
+        "Her aday molekul, hedef proteinin cebine binlerce farkli duruşta "
+        "deneniyor ve en dusuk enerjili yerlesimi bulunuyor. Kosumun en uzun "
+        "suren adimi budur."),
+    5: ("Yerlesimler yeniden puanlaniyor",
+        "Bulunan yerlesimler ikinci bir yontemle yeniden puanlaniyor ve "
+        "molekulun proteine hangi noktalardan tutundugu cikariliyor. Bu adim "
+        "ekran karti gerektirir; yoksa atlanir ve bu acikca yazilir."),
+    6: ("Siralama",
+        "Butun puanlar ortak bir olcege cekilip tek bir siralama uretiliyor. "
+        "Tek bir yontemin yanilmasina karsi birden fazla puan birlikte "
+        "kullanilir."),
+    7: ("Sonuc sayfasi yaziliyor",
+        "Kosumun sonucu tek bir sayfa olarak yaziliyor: hangi molekuller, "
+        "hangi sirayla, neye gore — ve nelerin yapilamadigi."),
+}
+
+
+def sade_ad(asama) -> str:
+    """Asama numarasindan sade ad. Tanimadigi numarada numarayi doner."""
+    kayit = SADE_ADIMLAR.get(asama)
+    return kayit[0] if kayit else (f"Adim {asama}" if asama is not None else "")
+
+
+def sade_adim_html(asamalar=None) -> str:
+    """Kosumun adimlarini SADE adlariyla ve gerekceleriyle listeler.
+
+    A33: "asama numarasi yerine sade adimlar ve her adimin altinda 1-2
+    cumle: ne yapiyor, neden." Numarayi burada hic yazmiyoruz; numaraya
+    ihtiyaci olan kisi Gelismis bolumunde bulur.
+    """
+    asamalar = [a for a in (asamalar or TUM_ASAMALAR) if a in SADE_ADIMLAR]
+    satir = []
+    for sira, a in enumerate(asamalar, start=1):
+        ad, nicin = SADE_ADIMLAR[a]
+        satir.append(
+            f"<div style='margin:.45rem 0'>"
+            f"<b>{sira}. {_html.escape(ad)}</b>"
+            f"<div class='gbm-alt'>{_html.escape(nicin)}</div></div>")
+    return "".join(satir)
+
+
+def kutuphane_karti() -> str:
+    """Molekul kutuphanesi VAR MI — kosu baslamadan ONCE soylenir.
+
+    A30'un kokunu kullaniciya goruyor kilar: kutuphane yokken kosu
+    basliyor ve dokuz dakika sonra cokuyordu. Artik ekranda, basmadan
+    once yaziyor.
+    """
+    try:
+        import common as _C  # noqa: PLC0415
+        yol = _C.find_input_file()
+    except Exception:  # noqa: BLE001
+        return ("❌ <b>Molekul kutuphanesi yok.</b> Asagidan bir dosya "
+                "yuklemeden kosu baslatirsan kosu bir sure ilerler ve sonra "
+                "durur. Hazir denizel kutuphane icin: cmnpd.org → Downloads.")
+    try:
+        mb = yol.stat().st_size / 1e6
+    except OSError:
+        mb = 0.0
+    return (f"✅ <b>Molekul kutuphanesi hazir:</b> "
+            f"<code>{_html.escape(yol.name)}</code> ({mb:.1f} MB). "
+            f"Baska bir dosya yuklersen bu dosyanin yerine o kullanilabilir.")
+
+
+def ne_olacak_metni() -> str:
+    """A33 adim 3: BASLAMADAN ONCE okunacak kutu. Surpriz birakmaz.
+
+    Burada hicbir yeni karar verilmiyor; zaten var olan dogrular
+    (kapi, sure, butce, onbellek, girdi siniri) TEK YERDE ve basmadan
+    ONCE toplaniyor. Daha once bu bilgiler dort ayri yere dagilmisti ve
+    bir kismi ancak kosu basladiktan sonra gunlukte goruluyordu.
+    """
+    h = config.HEDEF
+    kapi = config.kapi_adi()
+    if h.cns:
+        kapi_cumle = (
+            f"<b>Hangi kapi calisacak:</b> {_html.escape(kapi)}. "
+            f"<b>{_html.escape(h.gorunur_ad)}</b> beyinle ilgili bir hedef "
+            f"oldugu icin molekullerin kan-beyin bariyerini gecip gecemedigine "
+            f"bakilacak; gecemeyenler elenir. Olculen kutuphanede bu kapidan "
+            f"molekullerin yaklasik <b>%63</b>'u geciyor, yani her uc "
+            f"molekulden biri burada elenir.")
+    else:
+        kapi_cumle = (
+            f"<b>Hangi kapi calisacak:</b> {_html.escape(kapi)}. "
+            f"<b>{_html.escape(h.gorunur_ad)}</b> beyin disi bir hedef oldugu "
+            f"icin kan-beyin bariyeri elemesi UYGULANMAZ — beyne gecmeyen bir "
+            f"molekul bu hedef icin kusurlu degildir. Onun yerine agizdan "
+            f"alinan ilaclara benzerlik araniyor; olculen kutuphanede "
+            f"Lipinski'den <b>%80</b>, Veber'den <b>%74</b> geciyor.")
+    etiket_cumle = (
+        "<b>Hicbir molekulu kaybetmeyen olcumler:</b> PAINS, Brenk, QED, "
+        "sentezlenebilirlik ve dogal urun benzerligi her molekul icin "
+        "hesaplanir ama <b>eleme yapmaz</b>: yalnizca sonuc tablosunda "
+        "etiket olarak gorunur, karari sen verirsin.")
+    indirme_cumle = (
+        "<b>Ilk kosumda indirme:</b> gereken programlar ve veri dosyalari "
+        "ilk kez <b>birkac gigabayt</b> yer kaplar ve internet hizina gore "
+        "uzun surebilir. Ikinci kosumda bu adim neredeyse hic surmez.")
+    parca = [
+        f"<b>Tahmini sure:</b> {sure_metni()}",
+        kapi_cumle,
+        etiket_cumle,
+        indirme_cumle,
+        f"<b>Bu kosuma dusen pay:</b> {butce_cumlesi()}",
+    ]
+    onb = onbellek_cumlesi()
+    if onb:
+        parca.append(f"<b>Zaten hazir olanlar:</b> {onb}")
+    # sinir_metni() markdown uretiyor (**kalin**); bu kutu HTML oldugu icin
+    # kalin isaretleri cevriliyor. Metnin KENDISI degismiyor: ayni cumle
+    # yukleme bolumunde de gorunuyor, iki yerde iki ayri dogru olmasin.
+    sinir = sinir_metni().strip()
+    if sinir:
+        parca.append(re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>",
+                            sinir.replace("\n", " ")).strip())
+    return ("<div class='gbm-alt' style='line-height:1.75'>"
+            + "<br><br>".join(parca) + "</div>")
 
 
 def durum_metni() -> str:
@@ -543,17 +696,37 @@ def durum_metni() -> str:
     if not d["baslatildi_mi"]:
         devam = IY.IsYoneticisi.devam_asamasi()
         biten = IY.IsYoneticisi.biten_asamalar_diskten()
-        return (f"### Hazir\n"
-                f"Bu CALISMA ALANINDA henuz kosu baslatilmadi. Diskte "
-                f"tamamlanmis "
-                f"asama: **{', '.join(map(str, sorted(biten))) or 'yok'}**. "
-                f"Kaldigi yerden devam edilecek asama: **{devam}**.\n\n"
-                f"<span class='gbm-alt'>{butce_cumlesi()}</span>")
+        # A33: "asama 3 bitti" degil, hangi ISIN bittigi yaziliyor.
+        if biten:
+            bitenler = ", ".join(sade_ad(a) for a in sorted(biten))
+            gecmis = (f"Daha once tamamlanmis adimlar: **{bitenler}** — "
+                      f"bunlar yeniden yapilmayacak.")
+        else:
+            gecmis = "Bu alanda henuz hicbir adim tamamlanmis degil."
+        # Butce cumlesi BURADA TEKRARLANMIYOR: ayni cumle 3. adimdaki
+        # "ne olacak?" kutusunda, basmadan ONCE okunacagi yerde zaten var.
+        # Iki yerde ayni metin, ekrani uzatmaktan baska is gormuyordu.
+        return (f"### Hazir — baslamadi\n"
+                f"{gecmis} Baslatirsan **{sade_ad(devam)}** adimindan devam "
+                f"eder.")
 
     if d["calisiyor"]:
-        bas = (f"### ⏳ Kosuyor — AŞAMA {d['asama']}: {d['asama_adi']}"
-               if d["asama"] is not None else "### ⏳ Kosu basladi")
-        satir = [bas]
+        # A33: ana ekranda asama NUMARASI degil, sade ad yaziyor. Numara ve
+        # teknik ad silinmedi — hemen altinda, kucuk puntoda duruyor; hata
+        # ararken ve gunlukle karsilastirirken gerekiyor.
+        if d["asama"] is not None:
+            ad = sade_ad(d["asama"])
+            bas = f"### ⏳ Suren adim: {ad}"
+            satir = [bas]
+            kayit = SADE_ADIMLAR.get(d["asama"])
+            if kayit:
+                satir.append(f"<span class='gbm-alt'>{_html.escape(kayit[1])}"
+                             f"</span>")
+            satir.append(f"<span class='gbm-alt'>(teknik karsiligi: AŞAMA "
+                         f"{d['asama']} — {_html.escape(d['asama_adi'])})"
+                         f"</span>")
+        else:
+            satir = ["### ⏳ Kosu basladi"]
         if d["adim"]:
             satir.append(f"**Adim:** {d['adim']}")
         satir.append(f"**Gecen sure:** {_sure(d['gecen_s'])}"
@@ -571,19 +744,21 @@ def durum_metni() -> str:
     if d["durduruldu"]:
         return (f"### ⏹ Durduruldu\n"
                 f"{_sure(d['gecen_s'])} kostu. Tamamlanan isler korundu — "
-                f"AŞAMA 4'teki pozlar onbellekte, yeniden baslatirsan kaldigi "
-                f"yerden devam eder.")
+                f"bulunmus yerlesimler saklandi, yeniden baslatirsan kaldigi "
+                f"yerden devam eder, bastan baslamaz.")
     if rc == 0:
-        liste = ", ".join(str(a) for a in d["plan"])
+        liste = ", ".join(sade_ad(a) for a in d["plan"])
         return (f"### ✅ Bitti\n"
-                f"Asama {liste} basariyla tamamlandi ({_sure(d['gecen_s'])}). "
-                f"**Sonuclar** sekmesine gec.")
+                f"Su adimlar tamamlandi: {liste} ({_sure(d['gecen_s'])}). "
+                f"Sonucunu **Sonuc sayfam** sekmesinde acabilirsin.")
     if rc is None:
         return "### Kosu bitiyor…"
-    return (f"### ❌ Hata (rc={rc})\n"
-            f"{_sure(d['gecen_s'])} sonra durdu. Asagidaki gunlukte son "
-            f"`[DIKKAT]` / `!!` satirlarina bak; 'Uyarilar' listesi de "
-            f"ozetliyor.")
+    return (f"### ❌ Kosu bir hatayla durdu\n"
+            f"{_sure(d['gecen_s'])} sonra durdu. Neyin ters gittigi asagidaki "
+            f"**Uyarilar** listesinde ozetleniyor; ayrintisi 'Teknik gunluk' "
+            f"bolumunde.\n\n"
+            f"<span class='gbm-alt'>(teknik: cikis kodu rc={rc}; gunlukte son "
+            f"`[DIKKAT]` / `!!` satirlarina bak)</span>")
 
 
 def ilerleme_html() -> str:
@@ -620,6 +795,18 @@ def uyari_metni() -> str:
     son = d["uyarilar"][-25:]
     return ("**Uyarilar** (en yenisi ustte):\n" +
             "\n".join(f"- {u}" for u in reversed(son)))
+
+
+@alanli
+def ne_olacak_yenile():
+    """ADIM 3 kutusu — hedef degisince ya da dosya yuklenince tazelenir."""
+    return ne_olacak_metni()
+
+
+@alanli
+def kutuphane_yenile():
+    """ADIM 2'deki 'kutuphane hazir mi?' satiri."""
+    return kutuphane_karti()
 
 
 @alanli
@@ -773,7 +960,6 @@ def hedef_etiketi(h=None) -> str:
 def hedef_karti(h=None) -> str:
     """Secili hedefin kimlik karti — neyin kosulacagi tek bakista gorunsun."""
     h = h or config.HEDEF
-    d = config.hedef_dizinleri(h.anahtar)
     satir = [
         f"<b>{_html.escape(h.gorunur_ad)}</b>",
         f"ChEMBL <code>{_html.escape(h.chembl_id)}</code> · "
@@ -784,8 +970,12 @@ def hedef_karti(h=None) -> str:
         + ("" if h.cns else
            " — hedef CNS DEGIL, kan-beyin bariyeri elemesi UYGULANMAZ"),
         f"Pozitif kontrol: {_html.escape(h.kontrol_adi or '(ko-kristal liganddan turetilecek)')}",
-        f"Cikti klasoru: <code>{_html.escape(str(d['kok']))}</code>",
     ]
+    # A33: SUNUCU KLASOR YOLU ana ekrandan kalkti. Dis kullaniciya
+    # "C:\\Users\\...\\alanlar\\1f392..." satiri hicbir sey soylemiyor,
+    # ustelik sunucunun ic duzenini gosteriyor. Yol silinmedi: sonucu
+    # indirmek zaten "Sonuc sayfam" sekmesinden yapiliyor, yolu gormesi
+    # gereken operator onu gunlukte ve Gelismis bolumunde buluyor.
     # A26: once GLIOBLASTOMADAKI ROL, sonra bilinen ilac alani. Eskiden
     # yalnizca "Hastalik/alan: Alzheimer hastaligi" yaziyordu ve kullanici
     # bu hedefin NE ICIN kostugunu goremiyordu.
@@ -994,6 +1184,36 @@ def model_yenile():
 # ---------------------------------------------------------------------------
 # Aciklama metni (arayuz kendi kendini anlatsin)
 # ---------------------------------------------------------------------------
+# A33: ana ekranda komut satiri YOK. Kendi hedefini eklemek isteyen kisiye
+# ne yapmasi gerektigi burada, katlanmis bir bolumde anlatiliyor. Bunun
+# arayuzden yapilabilmesi ayri bir acik is: A27.
+HEDEF_DAHA_FAZLA = f"""
+**Hedef ne demek?** Hucrede is goren bir proteindir. Tumor hucresinin
+bolunmesini, damar yapmasini ya da yayilmasini bu proteinlerden biri
+yurutuyorsa, o proteine baglanip isini durduran bir molekul ilac adayi
+olabilir. Bu arac tam olarak bunu arar: secilen proteine baglanabilecek
+molekulleri.
+
+**Listede ne var?** Gomulu katalogda {len(HED.KATALOG)} hedef var. Her birinin
+yaninda, o hedefin **glioblastomadaki rolu** kaynagiyla birlikte yaziyor —
+hangisi ana hedef, hangisi yalnizca yontem ornegi, acikca belirtilmis
+durumda. Hedefi sectiginde bu bilgiler hemen yukarida beliriyor.
+
+**Kapi hedefe gore degisir.** Hedef beyinle ilgiliyse molekulun kan-beyin
+bariyerini gecebilmesi aranir. Beyin disi bir hedefse bu aranmaz — beyne
+gecmeyen bir molekul o hedef icin kusurlu degildir. Hangi kapinin
+calisacagini asagidaki **3. adim** kutusu yaziyor.
+
+**Katalogda olmayan bir protein.** Su an kendi hedefini eklemek icin
+bilgisayar basindan bir dosya hazirlaman gerekiyor; bu is henuz arayuzden
+yapilamiyor ve **acik bir eksiklik olarak kayitli**. Yapilabilir hale
+geldiginde bu kutu degisecek.
+
+**Her hedefin sonucu ayridir.** Iki hedefin sonuclari birbirine karismaz;
+istersen sonradan **Capraz hedef** sekmesinde ikisini karsilastirabilirsin.
+"""
+
+
 NASIL = f"""
 ## Bu arac ne yapiyor?
 
@@ -1001,31 +1221,25 @@ Sectigin **hedef proteine** baglanabilecek **denizel dogal urunleri**
 bilgisayarda tarar ve deneysel olarak test edilmeye deger ilk 10 adayi
 siralar. Hicbir aktivite iddiasi icermez: cikti bir **on eleme** listesidir.
 
-Hedef, "Calistir" sekmesinin en ustundeki seciciden degistirilir. Gomulu
-katalogda {len(HED.KATALOG)} hedef var (EGFR, VEGFR2, BRAF, ABL1, AChE,
-MAO-B, CDK2, PARP1, karbonik anhidraz II); katalogda olmayan bir protein
-icin kendi tanimini yazabilirsin:
+Hedef, **Calistir** sekmesinin 1. adimindan secilir. Gomulu katalogda
+{len(HED.KATALOG)} hedef var (EGFR, VEGFR2, BRAF, ABL1, AChE, MAO-B, CDK2,
+PARP1, karbonik anhidraz II). Her hedefin ciktilari KENDI klasorune yazilir,
+yani iki hedefin sonuclari birbirine karismaz.
 
-```
-python src/hedefler.py --sablon > hedefim.json   # sablonu doldur
-python src/run_all.py --hedef hedefim.json
-```
+Huni, her adimda molekul sayisini dusurur ve her adim bir sonrakine girdi
+verir. Soldaki numara **programin kendi asama numarasi**dir: gunlukte ve
+hata mesajlarinda bu numarayi gorursun, ana ekranda ise sade adi.
 
-Her hedefin ciktilari KENDI klasorune yazilir (`<hedef>/results/`,
-`<hedef>/docking/` ...), yani iki hedefin sonuclari birbirine karismaz.
-
-Huni, her asamada molekul sayisini dusurur ve her asama bir sonrakine girdi verir:
-
-| Asama | Ne yapar | Arac |
-|---|---|---|
-| **0** | Ortami kurar, binary'leri indirir, GPU'yu dogrular | pip / apt |
-| **1** | Hedefe karsi olculmus ChEMBL biyoaktivite kayitlarini temizler; CMNPD denizel kutuphanesini standartlastirir | ChEMBL API, RDKit |
-| **2** | Eleme kapisi: CNS hedefinde kan-beyin bariyeri (kural + ML), degilse ilac-benzerligi (Lipinski/Veber) | RDKit, scikit-learn |
-| **3** | Grafik sinir agi (D-MPNN) ile aktivite tahmini; en iyi %10 docking'e gider | Chemprop |
-| **4** | Her adayi hedefin ko-kristal ligandiyla tanimlanan cebe yerlestirir | AutoDock Vina |
-| **5** | Pozlari 3B evrisimli ag ile yeniden skorlar, etkilesimleri cikarir | GNINA, PLIP |
-| **6** | Butun skorlari Z-normalize edip konsensus siralamasi uretir | pandas/numpy |
-| **7** | Sonucu `<hedef>/site/` icine STATIK bir web sayfasi olarak yazar | — |
+| # | Sade adi | Ne yapar | Arac |
+|---|---|---|---|
+| **0** | Hazirlik | Ortami kurar, programlari indirir, ekran kartini dogrular | pip / apt |
+| **1** | Molekuller hazirlaniyor | Hedefe karsi olculmus ChEMBL kayitlarini temizler; CMNPD denizel kutuphanesini standartlastirir | ChEMBL API, RDKit |
+| **2** | Beyne gecebilir mi? / Ilac benzerligi | Eleme kapisi: CNS hedefinde kan-beyin bariyeri (kural + ML), degilse ilac-benzerligi (Lipinski/Veber) | RDKit, scikit-learn |
+| **3** | Hedefe uyanlar tahmin ediliyor | Grafik sinir agi (D-MPNN) ile aktivite tahmini; en iyi dilim yerlestirmeye gider | Chemprop |
+| **4** | Hedefe yerlestirme | Her adayi hedefin ko-kristal ligandiyla tanimlanan cebe yerlestirir | AutoDock Vina |
+| **5** | Yerlesimler yeniden puanlaniyor | Pozlari 3B evrisimli ag ile yeniden skorlar, etkilesimleri cikarir | GNINA, PLIP |
+| **6** | Siralama | Butun skorlari Z-normalize edip konsensus siralamasi uretir | pandas/numpy |
+| **7** | Sonuc sayfasi yaziliyor | Sonucu STATIK bir web sayfasi olarak yazar | — |
 
 ### Terimler
 
@@ -1046,7 +1260,7 @@ Huni, her asamada molekul sayisini dusurur ve her asama bir sonrakine girdi veri
   Rastgele bolmede ayni iskeletin neredeyse ayni molekulleri her iki tarafa
   dusup basarimi sisirir. Bemis-Murcko iskeletine gore bolunur, ortusme sifir
   olmalidir.
-* **Duman testi (smoke test):** gercek kosunun kucultulmus provasi — 300
+* **Kisa prova (eski adiyla duman testi):** gercek kosunun kucultulmus provasi — 300
   molekul, 5 epoch, exhaustiveness 4. Amaci sonuc uretmek **degil**, borularin
   bagli oldugunu dogrulamak: dosyalar yaziliyor mu, binary'ler calisiyor mu,
   asamalar birbirine veri aktariyor mu. 10-20 dakikada biter. Veri uydurmaz,
@@ -1067,13 +1281,11 @@ Huni, her asamada molekul sayisini dusurur ve her asama bir sonrakine girdi veri
   "Sonuclar" sekmesinde acikca yazar.
 * Docking saatler surer. Kosu kesilirse tamamlanan pozlar onbellekte kalir;
   ayni butona yeniden basmak kaldigi yerden devam ettirir.
-* AŞAMA 7, sonucu `<hedef>/site/index.html` olarak yazar: tek dosya, sunucu
-  gerektirmez, arama ve kolon siralamasi tarayicida calisir. O klasoru bir
-  GitHub deposuna koyup Pages'i acarsan trafik siniri olmadan yayinlanir —
-  ziyaretci hicbir hesaplama tetiklemedigi icin maliyet sifirdir. Rapor,
-  kosumun GERCEKTEN ne yaptigini yazar (CNN skorlama atlandiysa sebebiyle
-  birlikte).
-* Proje klasoru: `{config.PROJECT_ROOT}`
+* Son adim sonucu tek bir web sayfasi olarak yazar: tek dosya, sunucu
+  gerektirmez, arama ve sutun siralamasi tarayicida calisir. Ziyaretci
+  hicbir hesaplama tetiklemedigi icin yayinlama maliyeti sifirdir. Rapor,
+  kosumun GERCEKTEN ne yaptigini yazar (yeniden puanlama atlandiysa
+  sebebiyle birlikte).
 """
 
 
@@ -1090,12 +1302,14 @@ def arayuz_kur() -> "gr.Blocks":
         # html.escape'ten geciyor (bkz. durum_metni / ilerleme_html).
         gr.Markdown(
             "<div class='gbm-baslik'>OnkoSilico</div>"
-            "<div class='gbm-alt'>Denizel dogal urun sanal taramasi</div>"
-            "<div class='gbm-alt'>CMNPD kutuphanesi → ADMET/BBB elemesi → "
-            "D-MPNN → AutoDock Vina → GNINA/PLIP → konsensus siralama. "
-            "Hedef protein asagidan secilir (varsayilan: "
-            f"{_html.escape(HED.KATALOG[HED.VARSAYILAN_ANAHTAR].ad)}). "
-            "Hesaplamali on eleme; aktivite iddiasi icermez.</div>",
+            "<div class='gbm-alt'>Denizel dogal urunler arasinda, beyin "
+            "tumoru hedeflerine baglanabilecek molekulleri bilgisayarda "
+            "arar.</div>"
+            "<div class='gbm-alt'>Asagidaki adimlari sirayla izle: hedefini "
+            "sec, molekullerini ver, ne olacagini oku, baslat. Sonucta "
+            "deneyde denenmeye deger ilk 10 aday siralanir. "
+            "<b>Bu bir on elemedir; hicbir molekulun gercekten etkili "
+            "oldugu iddia edilmez.</b></div>",
             sanitize_html=False)
 
         # Alan anahtari TARAYICIDA saklanir (localStorage). Sunucu tarafinda
@@ -1108,165 +1322,275 @@ def arayuz_kur() -> "gr.Blocks":
         alan_durum = gr.BrowserState("", storage_key="gbm_alan_anahtari",
                                      secret=AL.tarayici_siri())
 
-        with gr.Accordion("👤  Calisma alanin (cok kullanicili)", open=False):
-            gr.Markdown(ALAN_NOTU)
-            alan_kart = gr.Markdown("", sanitize_html=False)
-            with gr.Row():
-                alan_kutu = gr.Textbox(
-                    label="Alan anahtari", placeholder="(sayfa acilinca dolar)",
-                    info="Baska bir alana gecmek icin anahtari yapistir ve "
-                         "'Alana gec'e bas.", scale=3)
-                alan_gec_tus = gr.Button("Alana gec", scale=1)
-                alan_yeni_tus = gr.Button("Yeni bos alan ac", scale=1)
-            alan_mesaj = gr.Markdown("")
-
         with gr.Tabs():
             # ---------------------------------------------------------- KOS
             with gr.Tab("Calistir"):
-                # --- hedef secici ------------------------------------------
-                # Arac artik EGFR'ye cakili degil: hangi reseptore karsi
-                # kosulacagi BURADA seciliyor ve her asamaya aktariliyor.
+                # ===========================================================
+                # A33: TEK ANA SAYFA, ADIM ADIM.
+                #
+                # ESKIDEN bu sekme bir operator panosuydu: hedef secici,
+                # dort baslatma dugmesi, yerlestirme kipi, bilimsel ayarlar,
+                # kutuphane yukleme, tek tek asama secimi ve canli gunluk
+                # hepsi AYNI duzlemde, yan yana duruyordu. Dis kullanici
+                # nereden baslayacagini bilemiyordu.
+                #
+                # Artik ekran bes numarali adim: sec → ver → oku → baslat →
+                # izle. Operatore ait olan her sey SILINMEDI, en altta
+                # "Gelismis" basligi altinda kapali duruyor.
+                # ===========================================================
+
+                # --- ADIM 1: hedef -----------------------------------------
+                gr.Markdown("## 1. Hangi hedefe bakalim?")
+                gr.Markdown(
+                    "<span class='gbm-alt'>Hedef, tumor hucresinde rol "
+                    "oynayan bir <b>protein</b>dir. Molekuller bu proteine "
+                    "baglanip onu durdurabiliyor mu diye bakacagiz. Bir hedef "
+                    "sec ve <b>Hedefi uygula</b>'ya bas.</span>",
+                    sanitize_html=False)
                 with gr.Accordion("🎯  Hedef protein", open=True):
                     with gr.Row():
                         hedef_sec_bilesen = gr.Dropdown(
                             choices=hedef_secenekleri(),
                             value=hedef_etiketi(),
                             label="Hedef",
-                            info="Kosudan ONCE sec. Kendi hedefini eklemek "
-                                 "icin: python src/hedefler.py --sablon > "
-                                 "hedefim.json  ve  --hedef hedefim.json",
+                            info="Koşudan ONCE sec. Kosu basladiktan sonra "
+                                 "degistirilemez.",
                             scale=3)
                         hedef_tus = gr.Button("Hedefi uygula", scale=1)
                     hedef_kart = gr.Markdown(hedef_karti(),
                                              sanitize_html=False)
                     hedef_mesaj = gr.Markdown("")
+                    with gr.Accordion("Daha fazla bilgi — hedef ne demek, "
+                                      "kendi hedefimi ekleyebilir miyim?",
+                                      open=False):
+                        gr.Markdown(HEDEF_DAHA_FAZLA)
 
-                with gr.Row():
-                    with gr.Column(scale=3):
-                        tam = gr.Button(
-                            f"▶  TUM TARAMAYI BASLAT  "
-                            f"(asama {TUM_ASAMALAR[0]}→{SON_ASAMA})",
-                            variant="primary", elem_id="buyuk_tus")
-                        gr.Markdown(
-                            f"<span class='gbm-alt'>{sure_metni()}</span>",
-                            sanitize_html=False)
-                    with gr.Column(scale=2):
-                        duman = gr.Button("🚬  Duman testi (10-20 dk)")
-                        devam = gr.Button("⏩  Kaldigi yerden devam et")
-                        durdur = gr.Button("⏹  DURDUR", variant="stop")
-
-                kip_sec = gr.Radio(choices=KIP_SECENEK, value="hizli",
-                                   label="Yerlestirme kipi",
-                                   info=KIP_BILGI)
-
-                mesaj = gr.Markdown("")
-
-                # A18 fark 8: bu ayarlar bugune kadar YALNIZCA komut
-                # satirindaydi. Araci kuran kisi bariyer esigini
-                # degistirebiliyor, siteye giren arastirmaci
-                # degistiremiyordu. Varsayilanlar degismedi: hicbirine
-                # dokunmayan kullanicinin kosusu oncekiyle birebir ayni.
-                with gr.Accordion("🔬  Bilimsel ayarlar (varsayilanlar "
-                                  "degistirilmedikce onceki gibi kosar)",
-                                  open=False):
+                # --- ADIM 2: molekuller -------------------------------
+                gr.Markdown("## 2. Hangi molekullere bakalim?")
+                gr.Markdown(
+                    "<span class='gbm-alt'>Arac, deniz canlilarindan elde "
+                    "edilmis dogal molekullerden olusan bir kutuphaneyi tarar. "
+                    "Asagidaki satir, su an elinde bir kutuphane olup "
+                    "olmadigini soyluyor.</span>",
+                    sanitize_html=False)
+                kutuphane_md = gr.Markdown(kutuphane_karti(),
+                                           sanitize_html=False)
+                with gr.Accordion("Kendi molekul dosyani yukle", open=False):
                     gr.Markdown(
-                        "Bu ayarlar **bilimsel** kararlardir ve senindir. "
-                        "Sunucu isletme ayarlari (es zamanli kosu sayisi, "
-                        "disk temizligi, paylasimli onbellek) burada DEGIL: "
-                        "onlar sunucuyu kuran kisiye ait ve herkesi birden "
-                        "etkiler. Degistirdigin her ayar koşu mesajinda ve "
-                        "gunlukte yazilir.")
-                    with gr.Row():
-                        b_esik = gr.Slider(
-                            0.0, 1.0, value=BILIMSEL_VARSAYILAN["bbb_esik"],
-                            step=0.05, label="Kan-beyin bariyeri olasilik esigi",
-                            info="Modelin 'bu molekul beyne gecer' olasiligi "
-                                 "bu degerin altindaysa molekul kapidan "
-                                 "gecmez. Yukseltmek kapiyi SIKILASTIRIR, "
-                                 "dusurmek gevsetir. Yalnizca CNS hedeflerinde "
-                                 "etkili.")
-                        b_topn = gr.Number(
-                            value=0, precision=0, minimum=0,
-                            label="Yerlestirilecek aday sayisi (0 = otomatik)",
-                            info="0 birakirsan arac kendi karar verir: "
-                                 f"havuz {config.HEPSINI_YERLESTIR_SINIRI} "
-                                 "molekulun altindaysa HEPSI, ustundeyse ust "
-                                 "dilim. Sayi verirsen o sayi kazanir.")
-                    with gr.Row():
-                        b_sure = gr.Number(
-                            value=0, precision=0, minimum=0,
-                            label="Yerlestirme zaman siniri (saniye, 0 = "
-                                  f"varsayilan {config.VINA_TIMEOUT_S})",
-                            info="Bir ligand bu sureyi asarsa atlanir ve "
-                                 "defterde 'yerlestirme zaman asimi' yazar. "
-                                 "Buyuk ve esnek molekuller siniri asar; "
-                                 "yukseltmek onlari kurtarir ama kosuyu "
-                                 "uzatir.")
-                        with gr.Column():
-                            b_kural = gr.Checkbox(
-                                value=False,
-                                label="Bariyer kapisi yalnizca kural tabanli "
-                                      "olsun (ML modeli kullanilmasin)")
-                            b_egit = gr.Checkbox(
-                                value=False,
-                                label="Bariyer modelini bu kosuda yeniden egit")
-                            b_konf = gr.Checkbox(
-                                value=False,
-                                label="3B konformeri olmayan molekuller de "
-                                      "aday secilebilsin")
-                    gr.Markdown(
-                        "<span class='gbm-alt'>Son kutu hakkinda: 3B "
-                        "konformeri uretilemeyen bir molekul "
-                        "<b>yerlestirilemez</b>. Isaretlersen yuksek skorlu "
-                        "ama yerlestirilemeyen molekuller de aday "
-                        "sayilir ve kota bos kalir — olculen koşumda 20 "
-                        "adayin 9'u bu yuzden sonucsuz kalmisti. Kapali "
-                        "birakmak onerilir; atlanan molekuller zaten "
-                        "adlariyla raporlaniyor.</span>",
-                        sanitize_html=False)
-
-                bilimsel_bilesenler = [b_esik, b_kural, b_egit,
-                                       b_topn, b_konf, b_sure]
-
-                with gr.Accordion("Bilesik kutuphanesi yukle (CMNPD)", open=False):
-                    gr.Markdown(
-                        "AŞAMA 1 icin `input/` klasorunde bir bilesik "
-                        "kutuphanesi olmasi gerekir. Kaynak: **cmnpd.org → "
-                        "Downloads**. Kabul edilen bicimler: SDF, CSV, TSV, "
-                        "SMI (gz/zip olabilir)." + sinir_metni())
+                        "Kabul edilen dosya bicimleri: SDF, CSV, TSV, SMI "
+                        "(sikistirilmis de olabilir: .gz, .zip). Hazir denizel "
+                        "kutuphane icin: **cmnpd.org → Downloads**."
+                        + sinir_metni())
                     with gr.Row():
                         dosya = gr.File(label="Dosya sec",
                                         file_types=[".sdf", ".csv", ".tsv",
-                                                    ".txt", ".smi", ".gz", ".zip"])
-                        yukle_tus = gr.Button("input/ icine kaydet")
+                                                    ".txt", ".smi", ".gz",
+                                                    ".zip"])
+                        yukle_tus = gr.Button("Bu dosyayi kullan",
+                                              variant="primary")
                     yukle_mesaj = gr.Markdown("")
 
-                with gr.Accordion("Tek tek asama sec (ileri duzey)", open=False):
-                    gr.Markdown("Asamalar sirayla kosar ve birbirinin "
-                                "ciktisina baglidir; atlanan bir asamanin "
-                                "cikti dosyasi yoksa sonraki asama durur.")
-                    secim = gr.CheckboxGroup(choices=asama_secenekleri,
-                                             label="Kosulacak asamalar")
-                    secili_tus = gr.Button("Secili asamalari kos")
+                # --- ADIM 3: ne olacak --------------------------------
+                # A33: "Hicbir surpriz kalmasin." Bu kutu BASMADAN ONCE
+                # okunur; icindeki her sey zaten baska yerlerde dogruydu
+                # ama dagilmisti ve bir kismi ancak kosu basladiktan
+                # sonra canli gunlukte goruluyordu.
+                gr.Markdown("## 3. Baslamadan once: ne olacak?")
+                ne_olacak_md = gr.Markdown(ne_olacak_metni(),
+                                           sanitize_html=False)
+                with gr.Accordion("Kosu hangi adimlardan gececek?",
+                                  open=False):
+                    gr.Markdown(sade_adim_html(), sanitize_html=False)
 
+                # --- ADIM 4: baslat -----------------------------------
+                gr.Markdown("## 4. Baslat")
+                with gr.Row():
+                    tam = gr.Button("▶  TARAMAYI BASLAT",
+                                    variant="primary", elem_id="buyuk_tus",
+                                    scale=3)
+                    durdur = gr.Button("⏹  DURDUR", variant="stop", scale=1)
+                gr.Markdown(
+                    "<span class='gbm-alt'>Basinca kosu <b>sunucuda</b> "
+                    "baslar: sayfayi kapatabilir, sonra geri gelip kaldigi "
+                    "yerden izleyebilirsin. DURDUR'a basarsan o ana kadar "
+                    "yapilan is korunur, bastan baslanmaz.</span>",
+                    sanitize_html=False)
+                mesaj = gr.Markdown("")
+
+                # --- ADIM 5: izle -------------------------------------
+                gr.Markdown("## 5. Kosuyu izle")
                 durum_md = gr.Markdown(durum_metni(), sanitize_html=False)
                 ilerleme = gr.HTML("")
+                uyari = gr.Markdown("**Uyarilar:** yok.")
+                # Gunluk ve dogrulama satirlari ARTIK KAPALI GELIYOR.
+                # Silinmediler: hata ararken ikisi de gerekiyor. Ama bir
+                # kosuyu izleyen kisinin ilk gordugu sey 22 satirlik ham
+                # program ciktisi olmamali.
+                with gr.Accordion("Teknik gunluk ve dogrulama satirlari "
+                                  "(hata ararken ac)", open=False):
+                    with gr.Row():
+                        with gr.Column(scale=3):
+                            # show_copy_button gradio 6'da kaldirildi.
+                            gunluk = gr.Textbox(
+                                label="Canli gunluk (programin ham ciktisi)",
+                                value="(henuz cikti yok)",
+                                lines=22, max_lines=22, autoscroll=True)
+                        with gr.Column(scale=2):
+                            denetim = gr.Dataframe(
+                                headers=["durum", "dogrulama", "deger"],
+                                label="Canli dogrulama satirlari "
+                                      "(en yenisi ustte)",
+                                value=denetim_tablosu(), wrap=True,
+                                column_widths=["14%", "56%", "30%"],
+                                max_height=420)
 
-                with gr.Row():
-                    with gr.Column(scale=3):
-                        # show_copy_button gradio 6'da kaldirildi; kullanilmiyor.
-                        gunluk = gr.Textbox(label="Canli gunluk (pipeline ciktisi)",
-                                            value="(henuz cikti yok)",
-                                            lines=22, max_lines=22,
-                                            autoscroll=True)
-                    with gr.Column(scale=2):
-                        denetim = gr.Dataframe(
-                            headers=["durum", "dogrulama", "deger"],
-                            label="Canli dogrulama satirlari (en yenisi ustte)",
-                            value=denetim_tablosu(), wrap=True,
-                            column_widths=["14%", "56%", "30%"],
-                            max_height=420)
-                        uyari = gr.Markdown("**Uyarilar:** yok.")
+                # --- ADIM 6: sonuc ------------------------------------
+                gr.Markdown("## 6. Sonucunu ac")
+                gr.Markdown(
+                    "<span class='gbm-alt'>Kosu bitince sonucun tek bir "
+                    "sayfada toplanir: hangi molekuller, hangi sirayla, neye "
+                    "gore — ve nelerin yapilamadigi. Yukaridaki "
+                    "<b>Sonuc sayfam</b> sekmesinden acilir; ayni sayfayi "
+                    "indirip baskasina da gonderebilirsin. Her kullanici "
+                    "ayni rapor bicimini gorur.</span>",
+                    sanitize_html=False)
+
+                # ===========================================================
+                # GELISMIS — kapali gelir.
+                #
+                # A33: "Ekrandan kalkacaklar: sunucu klasor yollari, ortam
+                # degiskenleri, her ekranda python komutu, asama numaralari
+                # (ana akista)." Kalkmak SILINMEK degil: hepsi burada,
+                # tek bir katlanmis baslik altinda duruyor.
+                # ===========================================================
+                gr.Markdown("---")
+                with gr.Accordion("⚙️  Gelismis — ayarlar, tek tek adimlar, "
+                                  "calisma alani (acmak zorunda degilsin)",
+                                  open=False):
+                    gr.Markdown(
+                        "<span class='gbm-alt'>Buradaki hicbir ayari "
+                        "degistirmezsen kosu, degistirmeden once nasil "
+                        "kosuyorsa oyle kosar. Her degisiklik koşu mesajinda "
+                        "ve gunlukte yazilir.</span>",
+                        sanitize_html=False)
+
+                    kip_sec = gr.Radio(choices=KIP_SECENEK, value="hizli",
+                                       label="Yerlestirme kipi",
+                                       info=KIP_BILGI)
+
+                    with gr.Accordion("Kisa prova ve kaldigi yerden devam",
+                                      open=False):
+                        gr.Markdown(
+                            "**Kisa prova:** gercek kosunun kucultulmus "
+                            "provasi (300 molekul). Amaci sonuc uretmek "
+                            "DEGIL, her seyin birbirine bagli oldugunu "
+                            "dogrulamak. 10-20 dakikada biter ve ciktisi "
+                            "**bilimsel olarak kullanilmaz**.\n\n"
+                            "**Kaldigi yerden devam:** yarim kalmis bir "
+                            "kosuyu bastan degil, durdugu adimdan surdurur.")
+                        with gr.Row():
+                            duman = gr.Button("Kisa prova calistir (10-20 dk)")
+                            devam = gr.Button("Kaldigi yerden devam et")
+
+                    # A18 fark 8: bu ayarlar bugune kadar YALNIZCA komut
+                    # satirindaydi. Araci kuran kisi bariyer esigini
+                    # degistirebiliyor, siteye giren arastirmaci
+                    # degistiremiyordu. Varsayilanlar degismedi: hicbirine
+                    # dokunmayan kullanicinin kosusu oncekiyle birebir ayni.
+                    with gr.Accordion("🔬  Bilimsel ayarlar (varsayilanlar "
+                                      "degistirilmedikce onceki gibi kosar)",
+                                      open=False):
+                        gr.Markdown(
+                            "Bu ayarlar **bilimsel** kararlardir ve senindir. "
+                            "Sunucu isletme ayarlari (es zamanli kosu sayisi, "
+                            "disk temizligi, paylasimli onbellek) burada DEGIL: "
+                            "onlar sunucuyu kuran kisiye ait ve herkesi birden "
+                            "etkiler. Degistirdigin her ayar koşu mesajinda ve "
+                            "gunlukte yazilir.")
+                        with gr.Row():
+                            b_esik = gr.Slider(
+                                0.0, 1.0, value=BILIMSEL_VARSAYILAN["bbb_esik"],
+                                step=0.05, label="Kan-beyin bariyeri olasilik esigi",
+                                info="Modelin 'bu molekul beyne gecer' olasiligi "
+                                     "bu degerin altindaysa molekul kapidan "
+                                     "gecmez. Yukseltmek kapiyi SIKILASTIRIR, "
+                                     "dusurmek gevsetir. Yalnizca CNS hedeflerinde "
+                                     "etkili.")
+                            b_topn = gr.Number(
+                                value=0, precision=0, minimum=0,
+                                label="Yerlestirilecek aday sayisi (0 = otomatik)",
+                                info="0 birakirsan arac kendi karar verir: "
+                                     f"havuz {config.HEPSINI_YERLESTIR_SINIRI} "
+                                     "molekulun altindaysa HEPSI, ustundeyse ust "
+                                     "dilim. Sayi verirsen o sayi kazanir.")
+                        with gr.Row():
+                            b_sure = gr.Number(
+                                value=0, precision=0, minimum=0,
+                                label="Yerlestirme zaman siniri (saniye, 0 = "
+                                      f"varsayilan {config.VINA_TIMEOUT_S})",
+                                info="Bir ligand bu sureyi asarsa atlanir ve "
+                                     "defterde 'yerlestirme zaman asimi' yazar. "
+                                     "Buyuk ve esnek molekuller siniri asar; "
+                                     "yukseltmek onlari kurtarir ama kosuyu "
+                                     "uzatir.")
+                            with gr.Column():
+                                b_kural = gr.Checkbox(
+                                    value=False,
+                                    label="Bariyer kapisi yalnizca kural tabanli "
+                                          "olsun (ML modeli kullanilmasin)")
+                                b_egit = gr.Checkbox(
+                                    value=False,
+                                    label="Bariyer modelini bu kosuda yeniden egit")
+                                b_konf = gr.Checkbox(
+                                    value=False,
+                                    label="3B konformeri olmayan molekuller de "
+                                          "aday secilebilsin")
+                        gr.Markdown(
+                            "<span class='gbm-alt'>Son kutu hakkinda: 3B "
+                            "konformeri uretilemeyen bir molekul "
+                            "<b>yerlestirilemez</b>. Isaretlersen yuksek skorlu "
+                            "ama yerlestirilemeyen molekuller de aday "
+                            "sayilir ve kota bos kalir — olculen koşumda 20 "
+                            "adayin 9'u bu yuzden sonucsuz kalmisti. Kapali "
+                            "birakmak onerilir; atlanan molekuller zaten "
+                            "adlariyla raporlaniyor.</span>",
+                            sanitize_html=False)
+
+                    bilimsel_bilesenler = [b_esik, b_kural, b_egit,
+                                           b_topn, b_konf, b_sure]
+
+                    # Tek tek adim secimi: numaralar BURADA kaliyor, cunku
+                    # bu bolumu acan kisi zaten gunluge ve defterdeki
+                    # numaralara bakiyor. Ana akista numara yok.
+                    with gr.Accordion("Tek tek adim sec (ileri duzey)",
+                                      open=False):
+                        gr.Markdown("Adimlar sirayla kosar ve birbirinin "
+                                    "ciktisina baglidir; atlanan bir adimin "
+                                    "cikti dosyasi yoksa sonraki adim durur. "
+                                    "Numaralar programin kendi asama "
+                                    "numaralaridir ve gunlukle ayni.")
+                        secim = gr.CheckboxGroup(choices=asama_secenekleri,
+                                                 label="Kosulacak adimlar")
+                        secili_tus = gr.Button("Secili adimlari kos")
+
+                    # Calisma alani: A33'e gore ana ekrandan kalkti.
+                    # Kullanicinin %99'u buna hic dokunmuyor; anahtar zaten
+                    # tarayicisinda saklaniyor ve sayfa acildiginda
+                    # kendiliginden doluyor.
+                    with gr.Accordion("Calisma alanin (ayni sunucuyu birden "
+                                      "fazla kisi kullandiginda)", open=False):
+                        gr.Markdown(ALAN_NOTU)
+                        alan_kart = gr.Markdown("", sanitize_html=False)
+                        with gr.Row():
+                            alan_kutu = gr.Textbox(
+                                label="Alan anahtari",
+                                placeholder="(sayfa acilinca dolar)",
+                                info="Baska bir alana gecmek icin anahtari "
+                                     "yapistir ve 'Alana gec'e bas.", scale=3)
+                            alan_gec_tus = gr.Button("Alana gec", scale=1)
+                            alan_yeni_tus = gr.Button("Yeni bos alan ac",
+                                                      scale=1)
+                        alan_mesaj = gr.Markdown("")
 
                 zaman = gr.Timer(2.0)
                 canli_cikti = [durum_md, ilerleme, gunluk, denetim, uyari]
@@ -1274,10 +1598,15 @@ def arayuz_kur() -> "gr.Blocks":
                 # en son istek yapan kullanicinin klasorunu okur/yazar.
                 zaman.tick(canli_yenile, alan_durum, canli_cikti)
 
-                hedef_tus.click(hedef_uygula,
-                                [alan_durum, hedef_sec_bilesen],
-                                [hedef_mesaj, hedef_kart, hedef_sec_bilesen,
-                                 alan_kart])
+                _hedef_olay = hedef_tus.click(
+                    hedef_uygula,
+                    [alan_durum, hedef_sec_bilesen],
+                    [hedef_mesaj, hedef_kart, hedef_sec_bilesen, alan_kart])
+                # A33 adim 3: hedef degisince "ne olacak?" kutusu da
+                # degismek ZORUNDA — kapi hedefe gore degisiyor. Kutu eski
+                # hedefin kapisini yazmaya devam ederse, basmadan once
+                # okunan metin YANLIS olur.
+                _hedef_olay.then(ne_olacak_yenile, alan_durum, ne_olacak_md)
                 # DORT basla-butonunun DORDU de bilimsel ayarlari almali;
                 # biri unutulursa o butona basan kullanicinin ayarlari
                 # sessizce yok sayilir (bkz. kusur 10).
@@ -1291,7 +1620,14 @@ def arayuz_kur() -> "gr.Blocks":
                 secili_tus.click(
                     tus_secili,
                     [alan_durum, secim, kip_sec, *bilimsel_bilesenler], mesaj)
-                yukle_tus.click(tus_yukle, [alan_durum, dosya], yukle_mesaj)
+                # Yukleme bitince ADIM 2'deki "kutuphane hazir mi?" satiri
+                # ve ADIM 3'teki kutu tazeleniyor: kullanici dosyayi
+                # yukledikten sonra hala "kutuphane yok" yazsaydi, dogru
+                # olani yapmis olmasina ragmen yanlis bilgi okurdu.
+                _yukle_olay = yukle_tus.click(tus_yukle,
+                                              [alan_durum, dosya], yukle_mesaj)
+                _yukle_olay.then(kutuphane_yenile, alan_durum, kutuphane_md)
+                _yukle_olay.then(ne_olacak_yenile, alan_durum, ne_olacak_md)
 
             # ----------------------------------------------------- SONUCLAR
             with gr.Tab("Sonuclar"):

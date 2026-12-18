@@ -308,8 +308,30 @@ ok("gecersiz ayarda kosu HIC baslatilmiyor", not _cagrildi, str(_cagrildi))
 ok("gecersiz ayarda sebep kullaniciya yaziliyor",
    "Bilimsel ayar gecersiz" in _m, _m)
 
-ok("buton etiketi asama araligini kaynaktan yaziyor",
-   "TUM_ASAMALAR[0]" in kaynak and "SON_ASAMA" in kaynak)
+# DEGISTI (A33): eskiden buyuk buton "TUM TARAMAYI BASLAT (asama 0→7)"
+# yaziyordu ve bu denetim araligin KAYNAKTAN turedigini olcuyordu.
+# A33 asama numaralarini ana akistan kaldirdi: buton artik yalnizca
+# "TARAMAYI BASLAT". Denetim de buna gore degisti — olculen sey artik
+# numaranin ana butonda OLMAMASI.
+_buton_satiri = [s for s in kaynak.splitlines() if "TARAMAYI BASLAT" in s]
+ok("ana baslatma butonu var", bool(_buton_satiri), str(_buton_satiri))
+ok("ana baslatma butonunda asama numarasi YOK",
+   all("asama" not in s.lower() for s in _buton_satiri),
+   str(_buton_satiri))
+# Numaralar silinmedi, yer degistirdi: sade adlar tablosu her asamayi
+# karsilamali, yoksa ekranda "Adim 5" gibi ciplak numara gorunur.
+ok("her asamanin sade bir adi var",
+   set(arayuz.SADE_ADIMLAR) >= set(arayuz.IY.ASAMA_ADLARI),
+   str(sorted(set(arayuz.IY.ASAMA_ADLARI) - set(arayuz.SADE_ADIMLAR))))
+ok("her sade adimin gerekcesi de yazili",
+   all(len(v) == 2 and v[1].strip() for v in arayuz.SADE_ADIMLAR.values()))
+# A33 adim 3: basmadan once okunan kutu BOS olamaz ve kapiyi yazmali.
+_ne = arayuz.ne_olacak_metni()
+ok("'ne olacak?' kutusu kapiyi yaziyor", "kapi" in _ne.lower(), _ne[:120])
+ok("'ne olacak?' kutusu ilk indirmeyi yaziyor",
+   "gigabayt" in _ne.lower(), _ne[:120])
+ok("'ne olacak?' kutusu eleme yapmayan olcumleri de yaziyor",
+   "eleme yapmaz" in _ne.lower())
 ok("NASIL tablosunda AŞAMA 7 satiri var", "| **7** |" in kaynak)
 ok("sinirlar bolumu site/index.html'i anlatiyor",
    "site/index.html" in kaynak)

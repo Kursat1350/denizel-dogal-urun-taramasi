@@ -1903,6 +1903,77 @@ görünüyor.
 `tests/test_secim_gorunurlugu.py` 74 → **83**. Toplam: 21 süit,
 **1654 denetim**, hepsi geçiyor.
 
+### 2.24 ANA EKRAN ARTIK OPERATÖR PANOSU DEĞİL (18 Aralık 2026) — A33, 1. parça
+
+**Neden:** Arat ekran görüntüsünü gösterdi. Arayüz yazılımcı için yazılmıştı:
+aşama numaraları, "Duman testi", "Çalışma alanı (çok kullanımlı)", sunucu
+klasör yolu, `python src/...` komutları ve 22 satırlık ham günlük hepsi aynı
+düzlemde, ilk bakışta duruyordu. Dış kullanıcı nereden başlayacağını
+bilemiyordu. A18 bu yüzden yeniden açıldı; iş A33 olarak yazıldı.
+
+**Yapılan — ana ekran altı adım oldu** (`app/arayuz.py`, "Çalıştır" sekmesi):
+
+1. **Hangi hedefe bakalım?** Hedef seçici, hedef kartı ve yeni bir
+   "Daha fazla bilgi" açılır bölümü (hedef nedir, kapı neden hedefe göre
+   değişir, kendi hedefini ekleme işinin henüz açık olduğu).
+2. **Hangi moleküllere bakalım?** Yeni `kutuphane_karti()`: koşu
+   başlamadan ÖNCE "molekül kütüphanesi var mı?" sorusunu yanıtlıyor.
+   A30'un kökü buydu — kütüphane yokken koşu başlıyor ve dokuz dakika
+   sonra çöküyordu. Dosya yükleme bu adımın altına taşındı.
+3. **Başlamadan önce: ne olacak?** Yeni `ne_olacak_metni()`. Tek kutuda:
+   tahmini süre, hangi kapı neden çalışacak ve kabaca kaçta kaçının
+   eleneceği, eleme YAPMAYAN ölçümler (PAINS, Brenk, QED, SA, NP), ilk
+   koşumdaki birkaç gigabaytlık indirme (A29), bu koşuma düşen bütçe,
+   önbellekte zaten hazır olanlar, bir koşumdaki ligand sınırı. Hiçbiri
+   yeni bilgi değil; dördü ayrı yerlere dağılmıştı, bir kısmı ancak koşu
+   başladıktan sonra canlı günlükte görülüyordu.
+4. **Başlat.** Tek büyük düğme ("TARAMAYI BAŞLAT") + DURDUR. Düğmedeki
+   "(aşama 0→7)" kalktı.
+5. **Koşuyu izle.** Durum, ilerleme ve uyarılar açıkta; ham günlük ile
+   doğrulama tablosu kapalı gelen "Teknik günlük" bölümüne girdi.
+6. **Sonucunu aç.** Sonuç sayfasının ne olduğu ve nereden açılacağı.
+
+**Sade adım adları (`SADE_ADIMLAR`).** Aşama numaraları ana akıştan kalktı;
+yerine sade ad ve 1-2 cümlelik gerekçe geldi: Hazırlık / Moleküller
+hazırlanıyor / Beyne geçebilir mi? / Hedefe uyanlar tahmin ediliyor /
+Hedefe yerleştirme / Yerleşimler yeniden puanlanıyor / Sıralama / Sonuç
+sayfası yazılıyor. Numara SİLİNMEDİ: koşarken sade adın altında küçük
+puntoda "(teknik karşılığı: AŞAMA 4 — Docking)" yazıyor, Gelişmiş bölümünde
+ve "Nasıl çalışıyor" tablosunda da duruyor; günlükle karşılaştırmak için
+gerekiyor.
+
+**Gelişmiş (kapalı gelir).** Yerleştirme kipi, bilimsel ayarlar, kısa prova
+(eski adıyla duman testi), kaldığı yerden devam, tek tek adım seçimi ve
+çalışma alanı buraya taşındı. Çalışma alanı kutusu eskiden sayfanın en
+üstündeydi; artık en altta ve kapalı. Tarayıcıdaki anahtarın yüklenmesi
+bundan etkilenmedi (ekranda doğrulandı: anahtar yine kendiliğinden doluyor).
+
+**Ekrandan kalkanlar:** hedef kartındaki sunucu çıktı klasörü yolu
+(`C:\Users\...\alanlar\1f392...`), hedef seçicideki `python src/hedefler.py
+--sablon` yönlendirmesi, "Nasıl çalışıyor" sekmesindeki iki komut satırı ve
+proje klasörü yolu, "sıradaki parti için çalıştırman gereken komutu yazar"
+cümlesi, önbellek cümlesindeki "(aşama 1)" gibi numaralar.
+
+**Değişmeyen:** hiçbir hesap, eşik, kapı ya da sıralama mantığına
+dokunulmadı. Değişen yalnızca neyin nerede ve hangi sözcüklerle göründüğü.
+
+**Doğrulama:** 21 süit, 1660 denetim geçti. Arayüz gerçekten açıldı
+(`--acik`, yerel) ve altı adımın altısı da ekran görüntüsüyle görüldü;
+"ekranda şöyle görünüyor" iddiası koda bakarak değil, bakarak yazıldı.
+
+**Eskiyen iki denetim.** `test_giris.py` büyük düğmenin "asama 0→7" metnini
+kaynaktan türettiğini ölçüyordu; o metin artık yok. `test_onbellek.py` ise
+bir olay listesini satır sonlarıyla birlikte, birebir metin olarak
+arıyordu; kod aynı kaldığı hâlde girinti değişince kaldı. İkisi de yeni
+doğruyu ölçecek biçimde değiştirildi: ana düğmede aşama numarası
+OLMAMASI, her aşamanın bir sade adı ve gerekçesi bulunması, "ne olacak?"
+kutusunun kapıyı/indirmeyi/eleme yapmayan ölçümleri yazması; önbellek
+denetimi ise boşluklara duyarsız hâle getirildi.
+
+**Açık kalan (A33'ün geri kalanı):** hedef başına ayrı sayfa yerine tek
+sonuç sayfası, siteyle birleşme ve kapalıyken davranış (A32), kendi
+hedefini arayüzden ekleme (A27).
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
