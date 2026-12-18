@@ -291,6 +291,44 @@ ko("katalogda olmayan hedefte rol uydurulmuyor",
    bb2 and "kayıtlı değil" in bb2["gbm_rolu_metni"],
    str(bb2 and bb2.get("gbm_rolu_metni"))[:60])
 
+
+# ------------------------------------------------- A18 fark 6 / A3
+# NEDEN: bes hedef ayni tabloda yan yana duruyordu ve okuyan hepsinin
+# ayni elemeden gectigini varsayiyordu. Oysa CNS isaretli olmayan
+# hedefte (VEGFR2) beyne gecis HIC OLCULMEDI. Sayilar o yuzden
+# dogrudan kiyaslanamaz; kapak bunu artik soyluyor.
+print("\n== A18 fark 6: hangi kapidan gecildigi kapakta yaziyor ==")
+bbb = sahte("egfr"); bbb["cns"] = True
+ilac = sahte("vegfr2"); ilac["cns"] = False
+h6 = kapak.kapak_html([bbb, ilac])
+ko("kapi sutunu var", "<th>Ön eleme kapısı</th>" in h6)
+ko("BBB kapisi yaziyor", "BBB (kan-beyin bariyeri)" in h6)
+ko("ilac-benzerligi kapisi yaziyor", "ilaç-benzerliği</td>" in h6)
+ko("kapilar farkliysa UYARI cikiyor",
+   "Hedefler aynı kapıdan geçmedi" in h6)
+ko("uyarida hangi hedefin olculmedigi yaziyor", "VEGFR2" in h6)
+ko("uyari 'hiç ölçülmedi' diyor", "ölçülmedi" in h6)
+ko("uyari kiyaslamayin diyor", "kıyaslamayın" in h6)
+ko("uyari acik ise isaret ediyor", "A3" in h6)
+# Hepsi AYNI kapidaysa uyari CIKMAMALI: her kosumda cikarsa okuyan
+# onu arka plan gurultusu sayar.
+b2 = sahte("met"); b2["cns"] = True
+ha6 = kapak.kapak_html([bbb, b2])
+ko("hepsi ayni kapidaysa uyari CIKMIYOR",
+   "aynı kapıdan geçmedi" not in ha6)
+# Katalogda olmayan hedefte kapi UYDURULMAZ.
+bil = sahte("yok"); bil["cns"] = None
+hb6 = kapak.kapak_html([bil])
+ko("kapisi bilinmeyen hedefte kapi uydurulmuyor",
+   "BBB" not in hb6 and "ilaç-benzerliği</td>" not in hb6)
+
+print("\n== A18 fark 6: kosum_bilgisi kapiyi katalogdan tasiyor ==")
+bv = kapak.kosum_bilgisi("vegfr2", gecici / "yayin")
+ko("vegfr2 CNS DEGIL (A3'un bulgusu)", bv and bv["cns"] is False,
+   str(bv and bv.get("cns")))
+ba6 = kapak.kosum_bilgisi("ache", gecici / "yayin")
+ko("ache CNS", ba6 and ba6["cns"] is True)
+
 print("\n== A25: alan adi CNAME'den okunuyor ==")
 # Yeniden uretimde --alan-adi unutulunca adres satiri SESSIZCE dusuyordu.
 cn = docs / "CNAME"

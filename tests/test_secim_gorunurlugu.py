@@ -211,6 +211,125 @@ ok("kipi olmayan eski kosumda kip UYDURULMUYOR",
    "Kip: KONTROL" not in kart and "Kip: TARAMA" not in kart)
 ok("kipi olmayan eski kosumda bunu soyluyor", "eski kosum" in kart)
 
+
+# --------------------------------------------------------------- A18 fark 4
+# NEDEN: projenin bir "operator yolu" vardi (ortam degiskenleri, butce,
+# onbellek paylasimi, temizlik, Colab deposu) ve hicbiri arayuzde
+# gorunmuyordu. A18'in ilkesi "Arat ve dis kullanici AYNI deneyimi
+# yasar": bir ayar kullanicinin kosumunu etkiliyorsa, onu degistiremese
+# bile GORMELI. En onemlisi butce: kullanicinin molekullerinin bir
+# kismi SESSIZCE yerlestirilmeden kalabiliyordu.
+print("\n== A18 fark 7 hatasi: kip aciklamasi DEFTERE BAGLI DEGIL ==")
+# HATA (18 Aralik 2026, uctan uca kosumda bulundu): kip aciklamasi
+# `defter_blogu` icinde, defter dosyasi OKUNDUKTAN SONRA hesaplaniyordu.
+# Defteri `run_all.py` uretmiyor (ayrica ligand_defteri.py kosmak
+# gerekiyor), yani SIRADAN bir kosumda fonksiyon erken return'den
+# donuyor ve aciklama sayfaya HIC girmiyordu. Hicbir sey cokmedigi icin
+# fark edilmiyordu -- sayfa sessizce eksik cikiyordu.
+_kaynak = open(str(KOK / "src" / "07_yayinla.py"),
+               encoding="utf-8").read()
+_govde = _kaynak[_kaynak.index("def defter_blogu"):
+                 _kaynak.index("def figur_blogu")]
+# Dikkat: dosya adini ARAMA, kodu ara -- aciklama satirlari da dosya
+# adini aniyor ve arama onlara takilir.
+_oku = 'yol = config.RESULTS_DIR / "tum_ligandlar_durum.csv"'
+ok("secim_blok defter dosyasi OKUNMADAN once hesaplaniyor",
+   _govde.index("secim_blok = ") < _govde.index(_oku),
+   "defterden sonra hesaplaniyor")
+ok("defter_blogu'nun her return'unde secim_blok var",
+   _govde.count("secim_blok") >= 5, f"{_govde.count('secim_blok')} kez geciyor")
+
+# Gercek davranis: defter dosyasi YOKKEN bile aciklama cikmali.
+import importlib  # noqa: E402
+_k = {"secim_kipi": "tarama", "yerlestirilebilir_havuz": 400,
+      "docking_secilen": 40, "hepsini_yerlestir_siniri": 50,
+      "taranan_molekul": 4268}
+_defter_yolu = Y7.config.RESULTS_DIR / "tum_ligandlar_durum.csv"
+ok("deneme ortaminda defter dosyasi gercekten yok",
+   not _defter_yolu.exists(), str(_defter_yolu))
+_blok = Y7.defter_blogu(_k)
+ok("defter yokken de 'Adaylar nasıl seçildi?' yaziyor",
+   "Adaylar nasıl seçildi?" in _blok, _blok[:160])
+ok("defter yokken de kip adi yaziyor", "tarama kipinde" in _blok)
+ok("defter yokken de 'atılmadı' guvencesi duruyor", "atılmadı" in _blok)
+ok("defterin eksik oldugu da ayrica soyleniyor",
+   "Ligand defteri" in _blok)
+# Duman testi kipi de bos birakilmamali (kosumun cogu boyle deneniyor).
+_bd = Y7.defter_blogu({"secim_kipi": "smoke", "docking_secilen": 6})
+ok("duman testinde de aciklama cikiyor",
+   "Adaylar nasıl seçildi?" in _bd and "duman testi" in _bd)
+ok("duman testinde bilimsel okuma uyarisi var",
+   "bilimsel olarak okumayın" in _bd)
+
+print("\n== A18 fark 4: sunucu butcesi kosumda gorunuyor ==")
+ozet_yaz("02_bbb_admet", {"tamamlama_esigi": 20, "n_filtreden_gecen": 400,
+                          "n_tamamlama": 0})
+ozet_yaz("03_dl_screening", {
+    "secim_kipi": "tarama", "yerlestirilebilir_havuz": 400,
+    "hepsini_yerlestir_siniri": 50, "n_selected_for_docking": 12,
+    "n_candidates_scored": 400, "sunucu_butcesi": 12,
+    "butcesiz_secilecekti": 40, "butce_yuzunden_yerlestirilmeyen": 28})
+kart = SON.secim_karti()
+ok("butce kesmisse bu yaziliyor", "Sunucu butcesi" in kart)
+ok("butcesiz kac molekul yerlestirilecegi yaziliyor", "40" in kart)
+ok("kac molekulun kesildigi yaziliyor", "28" in kart)
+# EN ONEMLI CUMLE: kesilen molekuller ELENMEDI. Bu dusers e kullanici
+# molekullerini kaybettigini saniyor.
+ok("kesilenlerin elenmedigi soyleniyor", "elenmedi" in kart)
+ok("butcenin bilimsel bir karar OLMADIGI soyleniyor",
+   "bilimsel karar degil" in kart)
+ok("ayarin adi veriliyor", "GBM_BUTCE" in kart)
+
+ozet_yaz("03_dl_screening", {
+    "secim_kipi": "kontrol", "yerlestirilebilir_havuz": 10,
+    "hepsini_yerlestir_siniri": 50, "n_selected_for_docking": 10,
+    "sunucu_butcesi": 50, "butce_yuzunden_yerlestirilmeyen": 0})
+kart = SON.secim_karti()
+ok("butce varken kesmediyse bu da yaziliyor",
+   "butce hicbir molekulu kesmedi" in kart)
+ozet_yaz("03_dl_screening", {"secim_kipi": "kontrol",
+                             "n_selected_for_docking": 10})
+kart = SON.secim_karti()
+ok("butce kapaliysa 'kapali' deniyor", "butcesi:** kapali" in kart
+   or "Sunucu butcesi:** kapali" in kart, kart[-300:])
+
+print("\n== A18 fark 4: kurulum ayarlari karti ==")
+kk = SON.kurulum_karti()
+ok("kart baslikli", "Bu kurulumun ayarlari" in kk)
+ok("ayarlarin KIMIN oldugu yaziyor", "sunucuyu kuran kisi" in kk)
+ok("buradan degistirilemedigi soyleniyor", "degistirilemez" in kk)
+# Markdown tablosu TEK PARCA olmali: satir arasina bos satir girerse
+# tablo duz metin olarak gorunur.
+ok("tablo basligi var", "| Ayar | Bu kurulumda | Kosumuna etkisi |" in kk)
+ok("tablo satirlari arasinda bos satir YOK",
+   "|\n\n|" not in kk, repr(kk[kk.find("| Ayar"):][:120]))
+for ad in ("Yerlestirme butcesi", "Olculen yan hedefler",
+           "CNN yeniden skorlama", "Ligand onbellegi paylasimi",
+           "Cikti koku", "Calisma alaninin omru", "Colab deposu"):
+    ok(f"ayar listede: {ad}", ad in kk)
+# Gizlilik ve veri omru: kullanicinin BILMESI gereken iki sey.
+ok("onbellek paylasimi gizlilik diliyle anlatiliyor",
+   "kimse gormez" in kk or "PAYLASILIR" in kk)
+ok("alanin silinebilecegi soyleniyor", "silinebilir" in kk)
+ok("saklamak isteyene ne yapacagi soyleniyor", "indir" in kk)
+ok("degistirilebilir olmasinin acik is oldugu yaziyor", "A27" in kk)
+
+print("\n== A18 fark 5: uc baslaticinin karar blogu AYNI ==")
+import io as _io
+bloklar = []
+for ad in ("COLAB_BASLAT.py", "KUR_VE_CALISTIR.py", "ARAYUZ_BASLAT.py"):
+    m = _io.open(KOK / ad, encoding="utf-8", newline="").read()
+    ok(f"{ad}: karar blogu var", "HANGI HUCREYI SECMELIYIM" in m)
+    bas = m.find("# =====")
+    son = m.find("# =====", m.find("HANGI HUCREYI"))
+    bloklar.append(m[bas:son + 70])
+ok("uc dosyadaki blok BIREBIR AYNI", len(set(bloklar)) == 1,
+   f"{len(set(bloklar))} farkli surum")
+b0 = bloklar[0]
+ok("hangisinin secilecegi yaziyor", "NORMALDE BUNU SEC" in b0)
+ok("ucunun de ayni sonucu urettigi yaziyor", "ayni sonuclari uretir" in b0)
+ok("birlestirmenin acik is oldugu yaziyor", "A9" in b0)
+
 print("\n" + "=" * 70)
 print(f"  GECEN: {GECEN}   KALAN: {KALAN}")
 print("  SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))

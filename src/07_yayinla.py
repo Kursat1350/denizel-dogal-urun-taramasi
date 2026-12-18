@@ -998,10 +998,31 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
     sessizdi. Bu blok o sessizligi kapatir: girdideki her ligand burada
     ya sonucuyla ya da dusme sebebiyle gorunur.
     """
+    # A18 fark 2: hangi kipte kosuldugu URUNDE yaziyor.
+    #
+    # HATA (18 Aralik 2026, uctan uca kosumda bulundu -- A18 fark 7):
+    # bu hesap eskiden fonksiyonun ORTASINDA, defter dosyasi okunduktan
+    # SONRA yapiliyordu. Defter (`results/tum_ligandlar_durum.csv`)
+    # `run_all.py` tarafindan URETILMIYOR -- ayrica `ligand_defteri.py`
+    # kosmak gerekiyor. Yani SIRADAN bir kosumda fonksiyon yukaridaki
+    # erken return'den donuyor ve kip aciklamasi sayfaya HIC girmiyordu.
+    # Hicbir sey cokmedigi icin de fark edilmiyordu. Aciklama artik
+    # defterden BAGIMSIZ: basta hesaplaniyor ve DORT return'un hepsinde
+    # sayfaya giriyor.
+    _kisa, _uzun = secim_aciklamasi(
+        (kunye or {}).get("secim_kipi"),
+        (kunye or {}).get("yerlestirilebilir_havuz"),
+        (kunye or {}).get("docking_secilen"),
+        (kunye or {}).get("hepsini_yerlestir_siniri"),
+        (kunye or {}).get("taranan_molekul"))
+    secim_blok = (f'<p class="capa"><b>Adaylar nasıl seçildi?</b> {_uzun}</p>'
+                  if _uzun else "")
+
     yol = config.RESULTS_DIR / "tum_ligandlar_durum.csv"
     if not yol.exists():
         # Defter yoksa bunu SOYLE; sessizce atlama.
-        return ("<h2>Her ligandın akıbeti</h2><p class=\"uyari\">"
+        return ("<h2>Her ligandın akıbeti</h2>" + secim_blok
+                + "<p class=\"uyari\">"
                 "Ligand defteri (<code>results/tum_ligandlar_durum.csv</code>) "
                 "bu koşumda üretilmemiş, bu yüzden hangi ligandın neden "
                 "rapora girmediği burada gösterilemiyor. Üretmek için: "
@@ -1009,7 +1030,8 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
     try:
         d = pd.read_csv(yol)
     except Exception as exc:  # noqa: BLE001
-        return (f"<h2>Her ligandın akıbeti</h2><p class=\"uyari\">Defter "
+        return ("<h2>Her ligandın akıbeti</h2>" + secim_blok
+                + f"<p class=\"uyari\">Defter "
                 f"okunamadı: {_kacir(type(exc).__name__)}</p>")
 
     n = len(d)
@@ -1070,16 +1092,6 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
             kapi_blok = (f'<p class="capa"><b>ADMET/BBB kapısı.</b> '
                          f'<b>{gecti}</b> ligandın hepsi kuralı geçti, '
                          f'güvenlik ağı hiç çalışmadı.{_esik_c}</p>')
-
-    # A18 fark 2: hangi kipte kosuldugu URUNDE yaziyor.
-    _kisa, _uzun = secim_aciklamasi(
-        (kunye or {}).get("secim_kipi"),
-        (kunye or {}).get("yerlestirilebilir_havuz"),
-        (kunye or {}).get("docking_secilen"),
-        (kunye or {}).get("hepsini_yerlestir_siniri"),
-        (kunye or {}).get("taranan_molekul"))
-    secim_blok = (f'<p class="capa"><b>Adaylar nasıl seçildi?</b> {_uzun}</p>'
-                  if _uzun else "")
 
     ozet = (f'<p class="defter-ozet">Girdide <b>{n}</b> ligand vardı. '
             f'<b>{n_tamam}</b> tanesi yerleştirilip nihai raporda yer aldı. '

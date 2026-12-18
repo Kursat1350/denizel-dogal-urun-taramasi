@@ -1,4 +1,27 @@
 # =====================================================================
+#  HANGI HUCREYI SECMELIYIM?  (bu blok UC DOSYADA DA AYNIDIR)
+#
+#    ARAYUZ_BASLAT.py   <-- NORMALDE BUNU SEC.
+#                           Kurulumu da yapar, sonra bir web baglantisi
+#                           basar. Bundan sonra kimse komut yazmaz:
+#                           hedefi sec, molekulunu yukle, tusa bas.
+#
+#    KUR_VE_CALISTIR.py     Web arayuzu ISTEMIYORSAN. Kurulumu yapar ve
+#                           TEK bir kosumu dogrudan baslatir. Ayarlari
+#                           komut satirindan vermek isteyenler icin.
+#
+#    COLAB_BASLAT.py        YALNIZCA kurulum; hicbir sey kosturmaz.
+#                           Klasorleri hazirlar, zip'i yerine acar.
+#                           Once kurup sonra kendi komutunu yazacaksan.
+#
+#  Ucu de ayni araci kurar ve ayni sonuclari uretir; fark yalnizca
+#  kurulumdan SONRA ne oldugudur. Emin degilsen ARAYUZ_BASLAT.py.
+#
+#  (Ucunun TEK dosyada birlesmesi ayri bir acik is: DUZELTILECEKLER A9.
+#   O birlesme Colab'da denenmeden yapilamaz, bu yuzden simdilik uc
+#   dosya duruyor ama hangisinin secilecegi artik yaziyor -- A18 fark 5.)
+# =====================================================================
+# =====================================================================
 #  OnkoSilico — TEK HUCRELIK KURULUM
 #  Bu hucreyi bos bir Colab not defterine yapistir ve calistir.
 #  Drive'i baglar, klasorleri kurar, zip'i ister, yerine acar.

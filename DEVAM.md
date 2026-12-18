@@ -23,7 +23,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 21 test süiti, 1596 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 21 test süiti, 1654 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -1756,6 +1756,152 @@ olamaz, kaynakta DOI geçmeli, üç "yöntem örneği" hedefi sessizce
 "gerekçeli" yapılamaz ve notları doğru akrabayı adlandırmalı, yan
 hedefte "gerekçe bulunamadı" denmez (orada gerekçe **aranmadı**), iki
 tablonun sütun başlığı karışmaz. Toplam: 21 süit, **1596 denetim**.
+
+### 2.22 OPERATÖR AYARLARI, KAPI FARKI VE ÜÇ BAŞLATICI (18 Aralık 2026) — A18 fark 4, 5, 6
+
+**Fark 4 — operatör yolu görünmüyordu.** Projenin bir "operatör yolu"
+vardı: ortam değişkenleri, yerleştirme bütçesi, önbellek paylaşımı,
+temizlik, Colab deposu. Hiçbiri arayüzde yoktu. A18'in ilkesi şu: Arat
+ile dış kullanıcı **aynı deneyimi** yaşar. Bir ayar kullanıcının
+koşumunu etkiliyorsa, onu değiştiremese bile **görmeli.**
+
+İki yerde düzeltildi:
+
+1. **Koşum kartında bütçe.** En ciddi olanı buydu: sunucu bütçesi
+   kullanıcının moleküllerinin bir kısmını **sessizce** yerleştirmeden
+   bırakabiliyordu. Artık yazıyor — bütçe olmasa kaç molekül
+   yerleştirilecekti, kaçı kesildi, ve kesilenlerin **elenmediği.**
+   Sayılar zaten aşama 3'ün özetindeydi (`sunucu_butcesi`,
+   `butcesiz_secilecekti`, `butce_yuzunden_yerlestirilmeyen`); eksik
+   olan, üründe yazmalarıydı. Bütçe kapalıysa o da yazıyor.
+2. **"Bu kurulumun ayarları" kartı** (Sonuçlar sekmesi): yerleştirme
+   bütçesi, ölçülen yan hedefler, CNN yeniden skorlama, ligand önbelleği
+   paylaşımı (gizlilik), çıktı kökü, **çalışma alanının ömrü**, Colab
+   deposu. Her satırda ayarın **koşuma etkisi** yazıyor; başlıkta da
+   bunları sunucuyu kuran kişinin belirlediği ve buradan
+   değiştirilemeyeceği.
+
+   Çalışma alanının ömrü listeye benim kararımla girdi: alan 60 gün
+   dokunulmazsa temizlikte silinebiliyor. Bunu **önceden** söylemek
+   gerekir, silindikten sonra değil.
+
+**Mantık değişmedi.** Bütçe de temizlik de eskisi gibi çalışıyor.
+
+**Fark 6 — hedefe göre kapı değişiyor.** Beş hedef kapakta yan yana
+duruyordu ve okuyan hepsinin aynı elemeden geçtiğini varsayıyordu. Oysa
+beyin hedefi işaretli olmayan hedefte (**VEGFR2**) ön eleme kan-beyin
+bariyeri kuralıyla değil ilaç-benzerliği kuralıyla yapılmış; VEGFR2
+adaylarının beyne geçip geçemeyeceği **hiç ölçülmemiş.** Kapağa
+"Ön eleme kapısı" sütunu ve kapılar farklıysa açık bir uyarı eklendi:
+hangi hedefin ölçülmediği adıyla yazılıyor ve sayıların doğrudan
+kıyaslanmaması söyleniyor. Uyarı yalnızca kapılar **gerçekten**
+farklıysa çıkıyor — her koşumda çıksa okuyan onu arka plan gürültüsü
+sayardı.
+
+**VEGFR2 yeniden koşturulmadı.** A3 açık kalıyor; bu düzeltme farkı
+görünür yaptı, ortadan kaldırmadı.
+
+**Fark 5 — üç başlatıcı.** `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py` ve
+`ARAYUZ_BASLAT.py` kendilerini anlatıyordu ama hiçbiri "hangisini
+seçeyim" demiyordu. Üçünün başına **birebir aynı** karar bloğu kondu:
+normalde `ARAYUZ_BASLAT.py`, arayüz istemiyorsan `KUR_VE_CALISTIR.py`,
+yalnızca kurulum için `COLAB_BASLAT.py`; üçü de aynı aracı kurar ve aynı
+sonuçları üretir. Test blokların **aynı kalmasını** zorluyor.
+
+**Tek dosyada birleşme YAPILMADI.** O A9 ve Colab'da denenmeden
+yazılamaz; denenmemiş Colab kodu göndermektense fark bu kadarıyla
+kapandı. A18-D tablosunda 5 "kısmen kapandı" diye işaretlendi.
+
+**Süit:** `tests/test_kapak.py` 83 → **95**, `tests/test_secim_gorunurlugu.py`
+43 → **74**. Toplam: 21 süit, **1639 denetim**, hepsi geçiyor.
+
+### 2.23 UÇTAN UCA KOŞUM — İLK KEZ GERÇEKTEN YAPILDI (18 Aralık 2026) — A18 fark 7
+
+A18 denetiminin **doğrulanmayan tek maddesi** buydu: "kullanıcının koşumu
+aynı raporu üretiyor mu?" Bugüne kadar hiç denenmemişti. Bu bilgisayarda
+Windows var, `bin/vina` ise Linux ikilisi; ama **WSL Ubuntu** kurulu ve
+içinde obabel + rdkit + sklearn var. Sunucu WSL'de başlatıldı, tarayıcıdan
+**dış kullanıcı gibi** girildi ve "Duman testi" tuşuna basıldı.
+
+**Sonuç: sekiz aşamanın sekizi de koştu** (0→7), 14.2 dakikada, ve
+`site/index.html` üretildi. Ama oraya varmak **üç deneme** aldı ve her
+deneme bir kusur buldu.
+
+#### Bulgu 1 — ilk koşum 4.5 GB indirdi ve bitmedi
+
+"Duman testi (10-20 dk)" tuşuna basınca aşama 0 `chemprop` kurmaya
+girişti: torch 547 MB, ardından CUDA paketleri. Sonra GNINA 2 GB, o da
+**ikinci bir CUDA takımı** çekmeye başladı. 4.5 GB'ta durduruldu; makinede
+ekran kartı yok ve bu paketlerin hiçbiri kullanılmayacaktı. Tuşun
+üstündeki "10-20 dk" vaadi, ilk kurulumda **tamamen yanıltıcı**.
+Açık iş: **A29**.
+
+İkinci deneme `GBM_GNINA=0` ile yapıldı — yayındaki beş koşumun hepsi
+zaten GNINA'sız; bu bir sapma değil, normal yol.
+
+#### Bulgu 2 — molekül kütüphanesi yokken 9 dakika sonra çöküyor
+
+Aşama 0 `> CMNPD dosyasi : YOK [DIKKAT]` diye **gördü ve yazdı**, sonra
+koşum devam etti ve aşama 1'de, ChEMBL'i 6.5 dakika indirdikten sonra
+`FileNotFoundError` ile çöktü. Eksiklik en başta biliniyorken koşumun
+başlaması saf kayıp. Açık iş: **A30**.
+
+#### Bulgu 3 (CİDDİ) — kullanıcının koşumu kendi alanına yazmıyordu
+
+Dosya alanın `input/` klasörüne kondu, koşum yine "dosya bulunamadı"
+dedi — ve aradığı yer **ortak kök**tü. Sebep:
+
+`app/alanlar.py:alt_surec_ortami()` alt sürece yalnızca **eski** adları
+veriyordu (`GBM_ROOT`, `GBM_BIN`, `GBM_ONBELLEK`). Oysa
+`config.ortam_oku()` **önce yeni ada** (`ONKO_*`) bakar. Sunucu
+`ONKO_ROOT=...` ile başlatılmışsa — belgelerin önerdiği yol bu — alt
+süreç o değişkeni **miras alıyor** ve çalışma alanının kökünü **eziyor.**
+
+Sonuçları:
+* Kullanıcının koşumu kendi alanına değil **ortak köke** yazıyor.
+* Arayüzden yüklenen molekül dosyası (alanın `input/` klasörüne gider)
+  boru hattı tarafından **hiç bulunamıyor** — yükleme yolu kırık.
+* İki kullanıcının koşumu **aynı klasörü** paylaşıyor.
+
+**Hiçbir şey çökmüyordu**, bu yüzden 173 denetimlik `test_alanlar.py`
+bile yakalamamıştı: testler `alt_surec_ortami()`'nin döndürdüğü sözlüğe
+bakıyordu, ortamdaki `ONKO_ROOT`'un onu ezmesine değil.
+
+**Düzeltme:** artık yeni adlar da veriliyor ve öncelik onlarda olduğu
+için alanın kökü her zaman kazanıyor; eski adlar geriye dönük uyum için
+duruyor. Yeni denetim, ortamda `ONKO_ROOT` varken bile alanın kökünün
+kazandığını sınıyor. Düzeltmeden sonraki koşumda çıktılar **alanın
+içine** yazıldı.
+
+#### Bulgu 4 — dünkü işimdeki hata: kip açıklaması sayfaya hiç girmiyordu
+
+Üretilen sayfada künyedeki "Aday seçimi" satırı vardı ama dün eklediğim
+**"Adaylar nasıl seçildi?"** bloğu **yoktu.** Sebep: o blok
+`defter_blogu()` içinde, ligand defteri dosyası **okunduktan sonra**
+hesaplanıyordu. Defteri (`results/tum_ligandlar_durum.csv`) `run_all.py`
+üretmiyor — ayrıca `ligand_defteri.py` koşmak gerekiyor. Yani **sıradan
+her koşumda** fonksiyon erken `return`'den dönüyor ve açıklama sayfaya
+hiç girmiyordu. Yine hiçbir şey çökmüyordu.
+
+Açıklama artık defterden **bağımsız**: başta hesaplanıyor ve dört
+`return`'ün hepsinde sayfaya giriyor. Düzeltmeden sonra aşama 7 yeniden
+koşturuldu; blok gerçek sayfada görüldü — defterin eksik olduğu uyarısı
+da yerinde duruyor (ikisi birbirinin yerine geçmiyor).
+
+Defterin `run_all.py` tarafından üretilmemesi ayrı açık iş: **A31**.
+
+#### Doğrulanan şey
+
+Sayfa biçimi **aynı**: başlık `Glioblastoma / EGFR denizel doğal ürün
+taraması` (bugünkü A26 düzeltmesi burada da çalıştı), künye, yöntem,
+tablolar, `veri.json`. Yani A18-D'nin 7. maddesindeki "rapor biçimi
+AYNI" varsayımı doğruymuş — ama oraya giden yolda dört kusur vardı ve
+**hiçbiri testle bulunamazdı**; dördü de yalnızca gerçek bir koşumda
+görünüyor.
+
+**Süit:** `tests/test_alanlar.py` 173 → **179**,
+`tests/test_secim_gorunurlugu.py` 74 → **83**. Toplam: 21 süit,
+**1654 denetim**, hepsi geçiyor.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

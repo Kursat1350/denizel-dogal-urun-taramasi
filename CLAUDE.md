@@ -1,0 +1,27 @@
+# OnkoSilico: her oturum başında oku
+
+Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
+
+## Önce bunları oku (kullanıcı istemese de)
+
+1. `DUZELTILECEKLER.md`: açık işlerin TEK listesi. Başka bir sohbette
+   (proje hakkında konuşma/açıklama oturumunda) Arat'ın verdiği kararlar,
+   kapanan ve yeni açılan maddeler buraya yazılır. Yeni bir iş almadan önce
+   baştan sona oku, en altta "C. KAYIT" bölümünü özellikle gör.
+2. `DEVAM.md`: projenin tam durumu ve tasarım ilkeleri (AMAÇ paragrafı dahil).
+3. `git status` ve `git log -10`: başka oturum yarım iş bırakmış olabilir.
+   Başkasının commit edilmemiş değişikliğine dokunma, üstüne yazma.
+
+## Arat'ın kararları (kısa)
+
+- Amaç: glioblastoma için çalışan bir araç. Başka hastalık niyeti yok.
+- Arat dahil herkes aynı deneyimi yaşar (dış kullanıcı gibi düşün).
+- Çok hedefli ölçüm isteğe bağlıdır (pahalı), varsayılan kapalı.
+- Arat yazılımcı değil: değişiklikleri sade Türkçeyle, hiçbir kısmı
+  atlamadan açıkla. ADMET, Lipinski ve kapılar özellikle ayrıntılı anlatılsın.
+
+## İş bitince
+
+- Yaptığını `DUZELTILECEKLER.md` içinde ilgili maddeye işle (kapandıysa B
+  bölümüne taşı) ve C. KAYIT'a tarihli bir satır ekle.
+- `DEVAM.md` ve `DUZELTILECEKLER.md` saf LF satır sonludur; ikili kipte yaz.

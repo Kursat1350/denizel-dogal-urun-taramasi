@@ -127,7 +127,7 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Bilinen risk:** Çok filtre eklemek adayı sıfıra indirebilir. Bu yüzden her
   filtrenin eler/etiketler kararı ve eşik kaynağı açıkça yazılacak.
 
-### A18. TEK DENEYİM İLKESİ — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
+### A18. TEK DENEYİM İLKESİ — KAPANDI (18 Aralık 2026)
 - **KAPANAN KISIM:** denetim yapıldı (A18-D) ve farklardan **ikisi**
   giderildi. **Fark 9:** yeni "Sonuç sayfam" sekmesi — kullanıcı kendi AŞAMA
   7 sayfasını arayüzde görüyor ve indirebiliyor. **Fark 8:** yeni "Bilimsel
@@ -190,18 +190,69 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 | 1 | Kapak sayfası yalnızca tamamlanmış koşumları listeliyor; kimin koştuğunu söylemiyor, kullanıcının kendi koşusu oraya hiç giremiyor | `src/kapak.py:138` | **KAPANDI (18 Aralık 2026)** — sayfa artık "bu araçla yapılmış örnek koşumlar" diyor ve kendi koşumunu yapma bağlantısına işaret ediyor; A1 ile birlikte. Kullanıcının koşumunun **kapağa girmesi** ayrı bir şey ve istenmiyor (her alan kendine ait). |
 | 2 | İki kip: havuz <= 50 → `kontrol` (hepsi), > 50 → `tarama` (üst dilim) | `03_dl_screening.py:aday_sayisi_belirle` | **KAPANDI (18 Aralık 2026)** — mantık değişmedi, kip sayfada ve arayüzde yazıyor (`DEVAM.md` §2.19) |
 | 3 | Kapı küçük girdide `tamamlama` ile molekül geri alıyor, büyükte almıyor | `02_bbb_admet.py:tamamlama_plani` | **KAPANDI (18 Aralık 2026)** — mantık değişmedi; eşik yazılıyor ve ağ çalışmadığında da söyleniyor (`DEVAM.md` §2.19) |
-| 4 | Operatör yolu: `ONKO_*` ortam değişkenleri, `--butce`, `--es-zamanli`, `ONKO_ONBELLEK_LIGAND`, `app/temizlik.py`, `--colab-depo` — hiçbiri arayüzde yok | `app/arayuz.py:1276-1281`, `src/onbellek.py:96` | DOĞRULANDI |
-| 5 | Üç giriş yolu: `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` (A9 ile aynı kök) | kök dizin | DOĞRULANDI |
-| 6 | Hedefe göre kapı değişiyor (CNS / CNS dışı) | `config.kapi_adi()` | DOĞRULANDI — A3 |
-| 7 | Kullanıcının koşumu aynı raporu üretiyor mu? | `app/sonuclar.py:340` | KISMEN: aşama 7 kullanıcının alanında da koşuyor ve `<alan>/site/index.html` üretiyor, yani rapor biçimi AYNI. Ama uçtan uca denenmedi. |
+| 4 | Operatör yolu: `ONKO_*` ortam değişkenleri, `--butce`, `--es-zamanli`, `ONKO_ONBELLEK_LIGAND`, `app/temizlik.py`, `--colab-depo` — hiçbiri arayüzde yok | `app/arayuz.py:1276-1281`, `src/onbellek.py:96` | **KAPANDI (18 Aralık 2026)** — Sonuçlar sekmesine "Bu kurulumun ayarları" kartı eklendi (bütçe, ölçülen yan hedefler, CNN, önbellek paylaşımı, çıktı kökü, **çalışma alanının ömrü**, Colab deposu). Ayrıca bütçe koşumu kestiyse kaç molekülün yerleştirilmediği ve **elenmediği** koşum kartında yazıyor. Ayarlar hâlâ değiştirilemiyor (A20/A27), ama artık görünüyor. |
+| 5 | Üç giriş yolu: `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` (A9 ile aynı kök) | kök dizin | **KISMEN KAPANDI (18 Aralık 2026)** — üçünün başına **birebir aynı** karar bloğu kondu: hangisini seçeceğin, üçünün de aynı sonucu ürettiği, ve emin değilsen `ARAYUZ_BASLAT.py`. Test blokların aynı kalmasını zorluyor. **Tek dosyada birleşme yapılmadı:** Colab'da denenemeyeceği için (A9, Arat'ın onayı bekliyor). |
+| 6 | Hedefe göre kapı değişiyor (CNS / CNS dışı) | `config.kapi_adi()` | **KAPANDI (18 Aralık 2026)** — kapağa "Ön eleme kapısı" sütunu eklendi ve kapılar farklıysa açık bir uyarı çıkıyor: VEGFR2 adaylarının beyne geçip geçemeyeceği **hiç ölçülmedi**, sayılar doğrudan kıyaslanamaz. Yeniden koşum YAPILMADI — A3 açık kalıyor. |
+| 7 | Kullanıcının koşumu aynı raporu üretiyor mu? | `app/sonuclar.py:340` | **KAPANDI (18 Aralık 2026)** — WSL'de sunucu başlatılıp tarayıcıdan dış kullanıcı gibi girildi; **sekiz aşamanın sekizi de koştu** (14.2 dk) ve sayfa üretildi. Rapor biçimi gerçekten AYNI. Yol boyunca **dört kusur** bulundu; ikisi düzeltildi (alt süreç kök adı, kip açıklamasının sayfaya girmemesi), ikisi açık iş oldu (**A29**, **A30**, ayrıca **A31**). Ayrıntı: `DEVAM.md` §2.23. |
 | **8 (yeni)** | **Komut satırının bayrakları arayüzde yok.** Arayüzde hedef seçimi, yerleştirme kipi, dosya yükleme ve aşama seçimi var; `--retrain-bbb`, `--no-ml-bbb`, `--prob-threshold`, `--top-n`, `--vina-timeout`, `--konformersiz-de-sec` yalnızca komut satırında. | `app/arayuz.py:983-1050` | YENİ BULGU |
 | **9 (yeni)** | **Yayın tek yönlü.** Kullanıcının `<alan>/site/index.html` dosyası var ama arayüz onu açıp göstermiyor; yalnızca "bu klasörü bir GitHub deposuna koyup Pages'i açmak yeterli" diyor. | `app/sonuclar.py:340-345` | YENİ BULGU |
 
-**Doğrulanmayan tek şey:** 7. maddenin uçtan uca denemesi (A18 adım 3).
+**Doğrulanmayan şey kalmadı:** 7. maddenin uçtan uca denemesi 18 Aralık 2026'da yapıldı (`DEVAM.md` §2.23).
 
-**Kapanan farklar:** 9 ve 8 (18 Aralık, `DEVAM.md` §2.17), 1 (18 Aralık,
-§2.18), 2 ve 3 (18 Aralık, §2.19). **Açık kalan:** 4, 5, 6, 7.
+**Kapanan farklar:** 9 ve 8 (`DEVAM.md` §2.17), 1 (§2.18), 2 ve 3
+(§2.19), 4 ve 6 (§2.22), 5 **kısmen** (§2.22), 7 (§2.23 — uçtan uca
+koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
+5'in tek-dosya birleşmesi (A9).
 
+
+### A29. "Duman testi (10-20 dk)" ilk kurulumda gigabaytlarca indiriyor — YÜKSEK
+- **Nerede görüldü:** 18 Aralık 2026, uçtan uca koşum (A18 fark 7).
+  Tuşa basıldı; aşama 0 `chemprop` için torch (547 MB) + CUDA paketleri,
+  ardından GNINA (2 GB) + **ikinci bir CUDA takımı** indirmeye başladı.
+  4.5 GB'ta durduruldu, hâlâ bitmemişti. Makinede ekran kartı yoktu;
+  indirilenlerin hiçbiri kullanılmayacaktı.
+- **Sorun:** Tuşun üstünde "10-20 dk" yazıyor. İlk kurulumda bu **yanlış**
+  ve kullanıcı ne kadar veri ineceğini, ne kadar disk gideceğini
+  **önceden göremiyor.** A18'in "kullanıcı ne olacağını bilir" ilkesine
+  ters.
+- **Ne yapılacak:**
+  1. Tuşa basmadan **önce** söyle: ilk koşumda ne inecek, kaç GB, ne
+     kadar sürer; zaten kurulu ise bunu da söyle.
+  2. GPU yoksa GNINA ve CUDA paketlerini **varsayılan olarak atla**
+     (bugün `GBM_GNINA=0` ile elle yapılıyor; yayındaki beş koşumun
+     hepsi zaten GNINA'sız). Atlandığını sayfaya yaz.
+  3. Süre tahminini "ilk kurulum" / "kurulu" diye ayır.
+- **Dokunulacak yerler:** `src/00_setup.py`, `app/arayuz.py`.
+
+### A30. Eksik molekül kütüphanesi 9 dakika sonra çökertiyor — ORTA
+- **Nerede görüldü:** 18 Aralık 2026, uçtan uca koşum. Aşama 0
+  `> CMNPD dosyasi : YOK [DIKKAT]` diye **gördü ve yazdı**; koşum yine de
+  devam etti, ChEMBL'i 6.5 dakika indirdi ve aşama 1'de
+  `FileNotFoundError` ile çöktü.
+- **Sorun:** Eksiklik en başta biliniyorken koşumun başlaması saf kayıp.
+  Hata mesajı da "şu klasöre koy" diyor — web kullanıcısının
+  erişemeyeceği bir sunucu klasörü; doğru yönlendirme "Dosya yükle"
+  sekmesi olmalı.
+- **Ne yapılacak:** Aşama 0 eksikliği görünce koşumu **başlatmadan**
+  durdursun ve arayüzde "önce molekül kütüphaneni yükle" desin, yükleme
+  sekmesini göstersin.
+- **Dokunulacak yerler:** `src/00_setup.py`, `src/common.py:find_input_file`,
+  `app/arayuz.py`.
+
+### A31. Ligand defteri normal koşumda üretilmiyor — ORTA
+- **Nerede görüldü:** 18 Aralık 2026, uçtan uca koşum. Üretilen sayfa
+  "Ligand defteri bu koşumda üretilmemiş" diyor — **dürüst**, ama her
+  sıradan koşumda böyle: `run_all.py` `results/tum_ligandlar_durum.csv`
+  dosyasını üretmiyor, ayrıca `python src/ligand_defteri.py` koşmak
+  gerekiyor.
+- **Sonucu:** "Hiçbir ligand sessizce düşmedi" güvencesini veren bölüm
+  (projenin temel sözü) yayınlanan sayfaların çoğunda **boş**.
+- **Ne yapılacak:** `run_all.py` aşama 6'dan sonra defteri üretsin; ya da
+  aşama 7 defter yoksa kendisi üretsin.
+- **Not:** Aynı kusur dün eklenen "Adaylar nasıl seçildi?" bloğunu da
+  görünmez yapmıştı; o düzeltildi (blok artık defterden bağımsız), ama
+  defterin kendisi hâlâ eksik.
+- **Dokunulacak yerler:** `src/run_all.py`, `src/07_yayinla.py`.
 
 ### A19. Hedeflerin ROLÜ: ana / eşlik eden (telafi) / yan etki — YÜKSEK
 - **Arat'ın açıklaması (18 Aralık 2026, sabah):** Katalogdaki **bütün
@@ -514,11 +565,6 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 - **Ne yapılacak:** Başlatıcıları tek dosyada birleştir; aşama 7 doğrudan
   `docs/<hedef>/` içine yazsın. (Arat'ın onayı bekleniyor.)
 
-### A10. Enforce HTTPS açılmadı — DÜŞÜK (Arat'ın işi)
-- `https://onkosilico.me` çalışıyor; yalnızca `http://`'den zorla
-  yönlendirme kapalı. Settings → Pages → Enforce HTTPS (sertifika
-  verilince, 24 saati bulabilir).
-
 ### A11. Depo adı eski — DÜŞÜK
 - Depo `denizel-dogal-urun-taramasi`; proje OnkoSilico oldu. Arat'a soruldu,
   yanıt gelmedi. **Kendiliğinden değiştirilmeyecek.** Değişirse `README.md`
@@ -577,6 +623,36 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
   `KENDI_MOLEKULUNU_DENE.ipynb` bu işi ziyaretçinin kendi Colab'ında
   yapıyor; daha iyi bir çözüm olabilir. Ücretsiz katmanda GPU yok.
 
+### A29. Hesaplamayı Arat'ın bilgisayarında sunma (Colab isteğe bağlı) — ORTA (karar: Arat, 18 Aralık)
+- **Fikir (Arat):** Normal kullanıcılar molekülünü siteye gönderir, hesaplama
+  Arat'ın bilgisayarında koşar. Colab yalnızca kendi koşturmak isteyenler
+  için ikinci yol olur. Kullanıcıya kurulum ve Colab hesabı gerekmez.
+- **Şu an:** onkosilico.me sabit sayfa (GitHub Pages); hesaplama yapmaz.
+  Kendi molekülünü deneme yolu `KENDI_MOLEKULUNU_DENE.ipynb` (ziyaretçinin
+  kendi Colab'ı). A17 ile ilgili.
+- **Gerekenler:** (1) siteyle bilgisayar arasında güvenli köprü (port açmadan
+  "tünel", ör. Cloudflare Tunnel; bu projede denenmedi); (2) gönderme formu
+  ve kuyruk (kuyruk/bütçe/önbellek mimarisi var, dış kullanıcıya ne kadar
+  hazır olduğu KONTROL EDİLMEDİ); (3) bilgisayar kapalıyken siteyi
+  "şu an hesaplama yapılamıyor" diye açıkça göstermek.
+- **Riskler:** Güvenlik en önemlisi: yabancı girdisi kişisel bilgisayarda
+  işlenir, bu yüzden izole ortam (ayrı kullanıcı/kapalı kutu), girdi denetimi
+  ve bilgisayarın geri kalanına erişimin olmaması şart. Süre: ~87,5 sn/molekül,
+  100 molekül ≈ 2,4 saat/hedef, çok hedefte çarpılır; kullanıcı başına sınır
+  gerekir. Veri: gönderilen moleküller yayımlanmamış araştırma olabilir;
+  saklama ve silme süresi önceden belirlenmeli. Süreklilik: elektrik/internet
+  kesintisi, ev interneti ve üniversite ağı kuralları kontrol edilmeli.
+- **Tek deneyim (A18) ile uyum:** Çelişmez, yeter ki arayüz aynı olsun ve
+  hesaplamanın nerede koştuğu arka planda bir seçim kalsın; iki ayrı ürün
+  gibi görünmesin.
+- **Öneri:** Önce küçük deneme: birkaç güvenilen kişiye açık, kullanıcı
+  başına sınırlı, izole çalışan sürüm. Sorunsuzsa herkese açılır. Herkese
+  açık sunucuyu doğrudan kişisel bilgisayara bağlamak en riskli seçenek;
+  ileride küçük kiralık sunucu daha güvenli olabilir (ağır docking nedeniyle
+  ucuz değil).
+- **Bekleyen karar:** Arat deneme sürümünün ne zaman ve kimlerle başlayacağını
+  söylemedi; şimdilik yalnızca kayıt, kod yazılmadı.
+
 ---
 
 ## B. KAPANANLAR
@@ -584,6 +660,10 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
 `DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
 tarihle eklenir.
+
+- **A10 (18 Aralık 2026, KAPANDI):** Enforce HTTPS'i Arat GitHub'da kendisi
+  açtı. Açılmadan önce ölçüldü: `https://onkosilico.me` geçerli sertifikayla
+  açılıyor, karışık içerik yok; `http://` adresi yönlendirilmiyordu.
 
 ---
 
@@ -612,6 +692,12 @@ tarihle eklenir.
   karar tablosu, ölçüm şartı) ve A18 (tek deneyim ilkesi) eklendi; Arat ikisini
   "en önemli iki iş" olarak işaretledi. Kural 6 ve 7 eklendi. Henüz kod
   değişmedi, yalnızca kayıt.
+- **18 Aralık 2026 (öğleden sonra):** Arat tarayıcıdaki "site güvenli değil"
+  uyarısını sordu. Neden: Enforce HTTPS kapalıydı (A10). Arat ayarı açtı,
+  A10 B bölümüne taşındı. Kod değişmedi.
+- **18 Aralık 2026 (öğleden sonra, 2):** Arat hesaplamanın kendi bilgisayarında
+  koşup normal kullanıcıların molekül göndermesini, Colab'ın isteğe bağlı
+  kalmasını önerdi. Riskleriyle birlikte A29 olarak yazıldı. Kod değişmedi.
 
 ---
 
@@ -778,3 +864,12 @@ girmez (kural 7).
   önemli bir ailenin YANLIŞ üyesi çıktı; Arat'ın kararıyla katalogta kaldılar
   ama "yöntem örneği" diye işaretlendiler. Doğru akrabaları için **A28**
   açıldı. `hastalik` alanı silinmedi. 21 süit, 1596 denetim.
+- **18 Aralık 2026 (A18 fark 4, 5, 6):** Operatör ayarları ("Bu kurulumun
+  ayarları" kartı + bütçenin koşumu kesmesi), kapak kapı sütunu ve uyarısı,
+  üç başlatıcıya ortak karar bloğu. Mantık değişmedi. 21 süit, 1639 denetim.
+- **18 Aralık 2026 (A18 fark 7 — A18 KAPANDI):** Uçtan uca koşum WSL'de
+  gerçekten yapıldı; sekiz aşamanın sekizi de koştu. **Dört kusur** bulundu:
+  ikisi düzeltildi (alt sürece eski kök adı verilmesi — kullanıcının koşumu
+  kendi alanına yazmıyordu; kip açıklamasının sayfaya hiç girmemesi), ikisi
+  açık iş oldu (A29 gigabaytlarca indirme, A30 geç çöken eksik dosya), biri
+  de A31. 21 süit, 1654 denetim.

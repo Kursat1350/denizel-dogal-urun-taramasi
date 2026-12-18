@@ -441,9 +441,134 @@ def secim_karti() -> str:
                 f"molekul gecseydi, kalanlar birlesik skora gore "
                 f"tamamlanacakti.")
 
+    # A18 fark 4: SUNUCU BUTCESI kullanicinin kosumunu kisabiliyor ve bu
+    # hicbir yerde yazmiyordu. Butce bir operator ayari (GBM_BUTCE);
+    # kullanici onu degistiremez ama kosumunda KAC MOLEKULUN
+    # yerlestirilmedigini bilmek hakki. Sayilar zaten asama 3'un
+    # ozetinde duruyordu.
+    butce = m3.get("sunucu_butcesi")
+    kesilen = m3.get("butce_yuzunden_yerlestirilmeyen")
+    butcesiz = m3.get("butcesiz_secilecekti")
+    if butce:
+        if kesilen:
+            satir.append(
+                f"**Sunucu butcesi:** bu kurulum paylasimli ve koşum basina "
+                f"**{butce}** yerlestirme ayrilmis. Butce olmasaydi "
+                f"**{butcesiz}** molekul yerlestirilecekti; **{kesilen}** "
+                f"tanesi SUNUCU YOGUN oldugu icin yerlestirilmedi. Bunlar "
+                f"elenmedi — skorlari tabloda duruyor, yalnizca uc boyutlu "
+                f"yerlestirme yapilmadi. Bu bir bilimsel karar degil, "
+                f"kurulumun kapasite siniri; sunucuyu kuran kisi belirler "
+                f"(`GBM_BUTCE`).")
+        else:
+            satir.append(
+                f"**Sunucu butcesi:** bu kurulum paylasimli (kosum basina "
+                f"**{butce}** yerlestirme), ama bu kosumda butce hicbir "
+                f"molekulu kesmedi.")
+    elif m3:
+        satir.append("**Sunucu butcesi:** kapali — yerlestirme sayisini "
+                     "yalnizca yukaridaki kip belirledi.")
+
     satir.append("<sub>Bu iki karar da girdinin BUYUKLUGUNE gore degisir. "
                  "Ayni araci farkli sayida molekulle kosarsan davranis "
                  "farkli olabilir; sebebi burada yazar.</sub>")
+    return "\n\n".join(satir)
+
+
+def kurulum_karti() -> str:
+    """Bu KURULUMUN ayarlari: sunucuyu kuran kisinin verdigi kararlar.
+
+    NEDEN VAR (DUZELTILECEKLER A18 fark 4): projenin bir "operator yolu"
+    vardi -- ortam degiskenleri, butce, onbellek paylasimi, temizlik,
+    Colab deposu -- ve hicbiri arayuzde gorunmuyordu. A18'in ilkesi
+    "Arat ve dis kullanici AYNI deneyimi yasar": bir ayar kullanicinin
+    kosumunu etkiliyorsa, onu degistiremese bile GORMELI.
+
+    Bu kart hicbir sey degistirmiyor; yalnizca yaziyor. Degistirilebilir
+    olmasi gerekenler ayri bir is (A27 ve A20).
+    """
+    satir = ["### Bu kurulumun ayarlari",
+             "Asagidakileri **sunucuyu kuran kisi** belirler. Buradan "
+             "degistirilemezler, ama kosumunu nasil etkilediklerini "
+             "bilmen icin yaziyorlar."]
+    # TABLO TEK PARCA olmali: satirlar "\n\n" ile birlestirilirse
+    # aralarina bos satir girer ve Markdown tabloyu tablo olarak
+    # gostermez (duz metin olur).
+    tablo = ["| Ayar | Bu kurulumda | Kosumuna etkisi |",
+             "|---|---|---|"]
+
+    butce = int(getattr(config, "YERLESTIRME_BUTCESI", 0) or 0)
+    tablo.append(
+        f"| Yerlestirme butcesi | "
+        f"{'**' + str(butce) + '** / tur' if butce else 'kapali'} | "
+        + ("Sunucu paylasimli: ayni anda cok kullanici varsa kosum basina "
+           "dusen yerlestirme sayisi kisilir. Kesilen molekuller ELENMEZ."
+           if butce else
+           "Yerlestirme sayisini yalnizca girdinin buyuklugu belirler.")
+        + " |")
+
+    yanlar = config.yan_hedefler()
+    tablo.append(
+        f"| Olculen yan hedefler | "
+        f"{', '.join(y.upper() for y in yanlar) if yanlar else 'yok'} | "
+        "Adaylarin istenmeyen sekilde baglanip baglanmadigi bu "
+        "hedeflerde olculur. Listede olmayan bir yan etki OLCULMEZ. |")
+
+    tablo.append(
+        f"| CNN yeniden skorlama | "
+        f"{'acik' if getattr(config, 'GNINA_ETKIN', True) else 'KAPALI'} | "
+        "Acikken GNINA/PLIP ile ikinci bir skor hesaplanir. Kapaliysa "
+        "siralama yalnizca Vina skoruna dayanir. |")
+
+    try:
+        import onbellek as OB
+        paylasim = OB._ligand_paylasimi()
+    except Exception:
+        paylasim = None
+    tablo.append(
+        f"| Ligand onbellegi paylasimi | "
+        f"{'ACIK' if paylasim else 'kapali' if paylasim is not None else '—'}"
+        " | "
+        + ("ACIK: yukledigin dosyadan turetilen 3B yapilar baska "
+           "kullanicilarla PAYLASILIR. Acik kutuphanelerle calisan "
+           "kurulumlar icindir."
+           if paylasim else
+           "Kapali: yukledigin molekullerden turetilen 3B yapilar yalnizca "
+           "senin alaninda kalir; kimse gormez.")
+        + " |")
+
+    tablo.append(
+        f"| Cikti koku | `{config.PROJECT_ROOT}` | "
+        "Kosumun dosyalari bu makinede buraya yazilir. |")
+
+    # Veri omru: kullanicinin BILMESI GEREKEN sey. Alani bir sure sonra
+    # silinecekse bunu once soylemek gerekir, silindikten sonra degil.
+    try:
+        import temizlik as TEM
+        alan_gun = getattr(TEM, "ALAN_GUN", None)
+        onb_gun = getattr(TEM, "ONBELLEK_GUN", None)
+    except Exception:
+        alan_gun = onb_gun = None
+    if alan_gun:
+        tablo.append(
+            f"| Calisma alaninin omru | **{int(alan_gun)}** gun | "
+            f"Bu kadar gun hic dokunulmayan calisma alanlari temizlikte "
+            f"silinebilir (onbellek girdileri: {int(onb_gun)} gun). "
+            f"Kosusu SUREN ya da kuyrukta bekleyen alan silinmez. "
+            f"Saklamak istedigin sonuclari indir. |")
+
+    depo = getattr(config, "COLAB_DEPO", None)
+    tablo.append(
+        f"| Colab deposu | {('`' + depo + '`') if depo else 'ayarlanmamis'} | "
+        + ("Yayinlanan sayfadaki \"kendi molekulunu dene\" dugmesi bu "
+           "depoya gider." if depo else
+           "\"Kendi molekulunu dene\" seridi yayinlanmaz: olu bir "
+           "baglanti koymaktansa hic koymamak secildi.")
+        + " |")
+
+    satir.append("\n".join(tablo))
+    satir.append("<sub>Bu ayarlarin kullanici tarafindan secilebilir olmasi "
+                 "ayri bir acik is (DUZELTILECEKLER A20 ve A27).</sub>")
     return "\n\n".join(satir)
 
 

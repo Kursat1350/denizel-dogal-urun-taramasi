@@ -200,6 +200,29 @@ ok("GBM_BIN sunucunun paylasilan bin'i",
 ok("GBM_BIN alanin ICINDE DEGIL (GNINA her alana yeniden inmesin)",
    not str(ort["GBM_BIN"]).startswith(str(a1.kok)))
 
+# --- HATA 18 Aralik 2026 (uctan uca kosumda bulundu, A18 fark 7) --------
+# Burada YALNIZCA eski adlar (GBM_*) veriliyordu. Ama config.ortam_oku
+# ONCE yeni ada (ONKO_*) bakiyor. Sunucu `ONKO_ROOT=...` ile
+# baslatilmissa alt surec o degiskeni MIRAS ALIYOR ve GBM_ROOT'u
+# EZIYOR; kullanicinin kosumu kendi alanina degil ORTAK koke yaziyor,
+# arayuzden yuklenen molekul dosyasi hic bulunamiyor. Hicbir sey
+# cokmedigi icin testler yakalamamisti.
+ok("ONKO_ROOT de veriliyor (yeni ad ONCELIKLI)",
+   ort.get("ONKO_ROOT") == str(a1.kok), str(ort.get("ONKO_ROOT")))
+ok("ONKO_BIN de veriliyor", ort.get("ONKO_BIN") == ort["GBM_BIN"])
+ok("ONKO_ONBELLEK de veriliyor",
+   ort.get("ONKO_ONBELLEK") == ort["GBM_ONBELLEK"])
+ok("yeni ve eski ad AYNI degeri gosteriyor (ikisi ayrismaz)",
+   all(ort[f"ONKO_{k}"] == ort[f"GBM_{k}"]
+       for k in ("ROOT", "BIN", "ONBELLEK")))
+# ASIL DENETIM: ortamda ONKO_ROOT varken bile alanin koku kazanmali.
+_sahte_ortam = {"ONKO_ROOT": "/ortak/kok", "GBM_ROOT": "/ortak/kok"}
+_sahte_ortam.update(AL.alt_surec_ortami(a1))
+ok("ortamdaki ONKO_ROOT alanin koku ile EZILIYOR",
+   _sahte_ortam["ONKO_ROOT"] == str(a1.kok), _sahte_ortam["ONKO_ROOT"])
+ok("ortamdaki GBM_ROOT da eziliyor",
+   _sahte_ortam["GBM_ROOT"] == str(a1.kok))
+
 # config GBM_BIN'e uyuyor mu — ayri bir surecte sinaniyor cunku _BIN_ORTAM
 # import aninda okunuyor.
 import subprocess  # noqa: E402

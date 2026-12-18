@@ -299,5 +299,20 @@ def alt_surec_ortami(alan: Alan) -> dict:
     sunucu kokunde: binary'ler (GNINA 1.9 GB) ve hedefe bagli hesaplar
     her alan icin yeniden inmesin/uretilmesin.
     """
-    return {"GBM_ROOT": str(alan.kok), "GBM_BIN": str(PAYLASILAN_BIN),
+    # HATA (18 Aralik 2026, uctan uca kosumda bulundu -- A18 fark 7):
+    # burada YALNIZCA eski adlar (GBM_*) veriliyordu. Ama `ortam_oku`
+    # ONCE yeni ada (ONKO_*) bakiyor. Sunucu `ONKO_ROOT=...` ile
+    # baslatilmissa -- ki belgelerin onerdigi yol bu -- alt surec o
+    # degiskeni MIRAS ALIYOR ve buradaki GBM_ROOT'u EZIYOR. Sonuc:
+    # kullanicinin kosumu kendi calisma alanina degil ORTAK koke
+    # yaziyordu; arayuzden yuklenen molekul dosyasi (alanin input/
+    # klasorune gidiyor) boru hatti tarafindan HIC bulunamiyordu ve iki
+    # kullanicinin kosumu ayni klasoru paylasiyordu.
+    #
+    # Hicbir sey cokmuyordu; bu yuzden testler de yakalamamisti. Artik
+    # YENI adlar da veriliyor ve onceligi onlar aldigi icin alanin koku
+    # her zaman kazaniyor. Eski adlar geriye donuk uyum icin duruyor.
+    return {"ONKO_ROOT": str(alan.kok), "ONKO_BIN": str(PAYLASILAN_BIN),
+            "ONKO_ONBELLEK": str(PAYLASILAN_ONBELLEK),
+            "GBM_ROOT": str(alan.kok), "GBM_BIN": str(PAYLASILAN_BIN),
             "GBM_ONBELLEK": str(PAYLASILAN_ONBELLEK)}

@@ -134,6 +134,11 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
         bilgi["gbm_gerekceli"] = tanim.gbm_gerekceli
         bilgi["gbm_rolu_metni"] = tanim.gbm_rolu_metni(yan_etki)
         bilgi["gbm_kaynak"] = tanim.gbm_kaynak or ""
+        # A18 fark 6 / A3: her hedef AYNI kapidan gecmiyor. CNS hedefinde
+        # kan-beyin bariyeri kapisi, otekilerde ilac-benzerligi kapisi
+        # calisiyor. Kapakta bu hic yazmiyordu; bes hedef ayni tabloda
+        # yan yana durdugu icin ayni olcutle elenmis gibi okunuyordu.
+        bilgi["cns"] = bool(tanim.cns)
     else:
         # Katalogda olmayan hedef (kisa bicim / JSON): rolu bilemeyiz.
         # Uydurmak yerine bilmedigimizi yaziyoruz.
@@ -142,6 +147,7 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
         bilgi["gbm_rolu_metni"] = ("Katalogda tanımlı değil — "
                                    "glioblastomadaki rolü kayıtlı değil.")
         bilgi["gbm_kaynak"] = ""
+        bilgi["cns"] = None
     if yer["ozet"].exists():
         try:
             _ozetten_doldur(bilgi, yer["bicim"],
@@ -182,8 +188,16 @@ def _satir(b: Dict) -> str:
         gecen = "—"
     else:
         gecen = f'{b["esik_gecen"]} / {b.get("ref_aday") or "?"}'
+    # A18 fark 6 / A3: hangi kapidan gectigi satirda yaziyor.
+    if b.get("cns") is True:
+        kapi = "BBB (kan-beyin bariyeri)"
+    elif b.get("cns") is False:
+        kapi = "ilaç-benzerliği"
+    else:
+        kapi = "—"
     return (f'    <tr><td><a href="{anahtar}/">{ad}</a></td>'
             f'<td>{rol or "—"}</td>'
+            f'<td>{kapi}</td>'
             f'<td class="sayi">{aday}</td><td>{ref}</td>'
             f'<td class="sayi">{gecen}</td></tr>')
 
@@ -211,7 +225,8 @@ def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü") -> str:
     satirlar = "\n".join(_satir(b) for b in kosumlar)
     return f"""<table>
   <thead><tr>
-    <th>Hedef</th><th>{html.escape(sutun)}</th><th class="sayi">Aday</th>
+    <th>Hedef</th><th>{html.escape(sutun)}</th><th>Ön eleme kapısı</th>
+    <th class="sayi">Aday</th>
     <th>Referans ilaç eşiği</th><th class="sayi">Eşiği geçen</th>
   </tr></thead>
   <tbody>
@@ -249,6 +264,26 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
             "</p>\n" + _tablo(yan, "Nörolojik yan etki kontrolü"))
     if not bolumler:
         bolumler.append("<p>Henüz yayınlanmış koşum yok.</p>")
+    # A18 fark 6 / A3: hedeflerin HEPSI ayni kapidan gecmiyorsa bunu
+    # sayla. Bes hedef yan yana listelendiginde okuyan hepsinin ayni
+    # olcutle elendigini varsayiyor; oysa CNS olmayan hedefte beyne
+    # gecis HIC OLCULMUYOR. Bu, sayilari karsilastirilabilir sanmaya
+    # yol aciyordu.
+    kapilar = {b.get("cns") for b in kosumlar if b.get("cns") is not None}
+    if len(kapilar) > 1:
+        disi = [html.escape(b["ad"]) for b in kosumlar
+                if b.get("cns") is False]
+        bolumler.append(
+            '<div class="not"><strong>Hedefler aynı kapıdan geçmedi.</strong> '
+            "Beyin hedefi işaretli olanlarda ön eleme <em>kan-beyin "
+            "bariyeri</em> kuralıyla, ötekilerde <em>ilaç-benzerliği</em> "
+            "(Lipinski+Veber) kuralıyla yapıldı. Yani "
+            + ", ".join(disi) +
+            " adaylarının beyne geçip geçemeyeceği <strong>hiç "
+            "ölçülmedi</strong>. Bu hedeflerin &quot;eşiği geçen&quot; "
+            "sayıları, beyin hedefleriyle aynı elemeden geçmiş sayılar "
+            "değildir; yan yana koyup doğrudan kıyaslamayın. "
+            "(Açık iş: DUZELTILECEKLER A3.)</div>")
     govde = "\n\n".join(bolumler)
     bugun = datetime.now(timezone.utc).strftime("%d.%m.%Y")
     adres = (f'<p class="alt">{html.escape(alan_adi)}</p>' if alan_adi else "")
