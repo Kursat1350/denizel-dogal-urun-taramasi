@@ -57,43 +57,88 @@ footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
 """
 
 
+def yerlesim_bul(hedef: str, kok: Path) -> Optional[Dict[str, Path]]:
+    """Bir hedefin sayfasini ve ozet dosyasini iki yerlesimde de arar.
+
+    NEDEN IKI YERLESIM (DUZELTILECEKLER A25): kapak once yalnizca
+    KOSUM KOKUNE bakiyordu (`<hedef>/site/index.html` +
+    `<hedef>/logs/06_consensus_ranking_summary.json`). Kosum kokleri
+    silinince ya da baska bir bilgisayara gecilince kapak yeniden
+    uretilemiyordu; 18 Aralik 2026'da tam olarak bu oldu ve kapak tek
+    seferlik bir betikle uretilmek zorunda kalindi.
+
+    YAYINLANMIS yerlesimde (`docs/<hedef>/index.html` + `veri.json`)
+    kapagin ihtiyac duydugu her sayi ZATEN var: aday sayisi `n`
+    alaninda, referans ilac ve esigi gecen sayisi
+    `kunye.referans` icinde. Yani yeni bir dosya uretmeye gerek yok --
+    eksik olan, kapagin oraya BAKMAMASIYDI. Boylece ayni sayi iki
+    dosyaya yazilmiyor, tek kaynak korunuyor.
+
+    Oncelik kosum kokunde: elinde gercek kosum varsa en ayrintili
+    kaynak odur (`n_leads` gibi alanlar yalnizca orada).
+    """
+    taban = kok / hedef
+    kosum = taban / "site" / "index.html"
+    if kosum.exists():
+        return {"sayfa": kosum, "bicim": "kosum",
+                "ozet": taban / "logs" / "06_consensus_ranking_summary.json"}
+    yayin = taban / "index.html"
+    if yayin.exists():
+        return {"sayfa": yayin, "bicim": "yayin",
+                "ozet": taban / "veri.json"}
+    return None
+
+
+def _ozetten_doldur(bilgi: Dict, bicim: str, o: Dict) -> None:
+    """Okunan JSON'dan kapak alanlarini doldurur (bicime gore)."""
+    if bicim == "kosum":
+        # OLCULDU: kosum ozetinde aday sayisi "n_ranked" adiyla duruyor
+        # (referans blogundaki "n_aday" kontrol satirini DISLAYAN
+        # sayidir, ayri bir sey).
+        bilgi["aday"] = o.get("n_ranked")
+        bilgi["lider"] = o.get("n_leads")
+        ref = o.get("referans") or {}
+    else:
+        # Yayinlanmis veri.json: tablodaki bilesik sayisi "n", referans
+        # blogu da kunyenin icinde. `n_leads` burada YOK -- uydurmak
+        # yerine None birakiliyor (kapak zaten kullanmiyor).
+        bilgi["aday"] = o.get("n")
+        ref = ((o.get("kunye") or {}).get("referans")) or {}
+    if ref.get("kontrol_adi"):
+        bilgi["referans"] = ref["kontrol_adi"]
+        bilgi["ref_vina"] = ref.get("ref_vina")
+        bilgi["esik_gecen"] = ref.get("n_ustunde")
+        bilgi["ref_aday"] = ref.get("n_aday")
+
+
 def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
     """Bir hedefin kosumundan kapak icin gereken ozeti cikar.
 
-    Site klasoru YOKSA None doner: olmayan bir sayfaya link vermek,
-    linki hic vermemekten kotudur.
+    Sayfa YOKSA None doner: olmayan bir sayfaya link vermek, linki hic
+    vermemekten kotudur.
     """
-    taban = kok / hedef
-    if not (taban / "site" / "index.html").exists():
+    yer = yerlesim_bul(hedef, kok)
+    if yer is None:
         return None
     bilgi: Dict = {"anahtar": hedef, "ad": hedef, "aday": None,
-                   "referans": None, "esik_gecen": None, "tarih": None}
+                   "referans": None, "esik_gecen": None, "tarih": None,
+                   "kaynak": yer["bicim"]}
     tanim = H.KATALOG.get(hedef)
     if tanim is not None:
         bilgi["ad"] = tanim.ad
         bilgi["hastalik"] = getattr(tanim, "hastalik", "") or ""
     else:
         bilgi["hastalik"] = ""
-    ozet = taban / "logs" / "06_consensus_ranking_summary.json"
-    if ozet.exists():
+    if yer["ozet"].exists():
         try:
-            o = json.loads(ozet.read_text(encoding="utf-8"))
-            # OLCULDU: ozet JSON'da aday sayisi "n_ranked" adiyla
-            # duruyor (referans blogundaki "n_aday" kontrol satirini
-            # DISLAYAN sayidir, ayri bir sey).
-            bilgi["aday"] = o.get("n_ranked")
-            bilgi["lider"] = o.get("n_leads")
-            ref = o.get("referans") or {}
-            if ref.get("kontrol_adi"):
-                bilgi["referans"] = ref["kontrol_adi"]
-                bilgi["ref_vina"] = ref.get("ref_vina")
-                bilgi["esik_gecen"] = ref.get("n_ustunde")
-                bilgi["ref_aday"] = ref.get("n_aday")
+            _ozetten_doldur(bilgi, yer["bicim"],
+                            json.loads(yer["ozet"].read_text(
+                                encoding="utf-8")))
         except (OSError, ValueError):
             pass
     try:
         bilgi["tarih"] = datetime.fromtimestamp(
-            (taban / "site" / "index.html").stat().st_mtime,
+            yer["sayfa"].stat().st_mtime,
             timezone.utc).strftime("%d.%m.%Y")
     except OSError:
         pass
@@ -228,7 +273,20 @@ def main() -> None:
     kok = Path(args.kok).expanduser().resolve() if args.kok \
         else config.PROJECT_ROOT
     cikti = Path(args.cikti).expanduser().resolve()
+    # Alan adi ucuncu bir yerden de okunuyor: yayin klasorundeki CNAME.
+    # NEDEN (A25'in ikinci yarisi): kapak yayindan yeniden uretilirken
+    # --alan-adi unutulunca adres satiri SESSIZCE dusuyordu. Alan adi
+    # zaten `docs/CNAME` dosyasinda yaziyor -- GitHub Pages onu okuyor,
+    # kapak da okuyabilir. Boylece yeniden uretim hicbir bayrak
+    # gerektirmiyor.
     alan = args.alan_adi or (config.ortam_oku("ALAN_ADI") or "")
+    if not alan:
+        cname = cikti / "CNAME"
+        if cname.exists():
+            try:
+                alan = cname.read_text(encoding="utf-8").strip().splitlines()[0]
+            except (OSError, IndexError):
+                alan = ""
 
     kosumlar = []
     for anahtar in H.KATALOG:
@@ -236,16 +294,26 @@ def main() -> None:
         if b:
             kosumlar.append(b)
     if not kosumlar:
-        sys.exit(f"[HATA] {kok} altinda sitesi uretilmis hedef YOK. "
-                 "Once 07_yayinla.py kostur.")
+        sys.exit(
+            f"[HATA] {kok} altinda sitesi uretilmis hedef YOK.\n"
+            "  Iki yerlesim araniyor:\n"
+            f"    - kosum koku  : {kok}/<hedef>/site/index.html\n"
+            f"    - yayinlanmis : {kok}/<hedef>/index.html\n"
+            "  Kosum kokun baska bir yerdeyse --kok ile goster; yayindan\n"
+            "  uretmek icin: python src/kapak.py --kok docs --cikti docs\n"
+            "  Hic kosum yoksa once 07_yayinla.py kostur.")
 
     cikti.mkdir(parents=True, exist_ok=True)
     (cikti / "index.html").write_text(kapak_html(kosumlar, alan),
                                       encoding="utf-8", newline="\n")
     print(f"  [ok] {cikti / 'index.html'}  ({len(kosumlar)} hedef)")
     for b in kosumlar:
+        # Sayilarin NEREDEN okundugu yaziliyor: ayni kapak iki farkli
+        # kaynaktan uretilebiliyor, hangisinin kullanildigi gorunmezse
+        # eksik bir sayinin sebebi aranamaz.
         print(f"    - {b['ad']:10s} aday={b.get('aday')}  "
-              f"esigi gecen={b.get('esik_gecen')}")
+              f"esigi gecen={b.get('esik_gecen')}  "
+              f"[{b.get('kaynak')}]")
 
 
 if __name__ == "__main__":

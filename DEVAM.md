@@ -23,7 +23,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 21 test süiti, 1475 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 21 test süiti, 1503 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -1649,6 +1649,55 @@ bloklar bir sonraki gerçek koşumda sayfalara girecek. Arayüzdeki kart ise
 **şimdi** çalışıyor.
 
 **Süit:** 21 süit, **1475 denetim**, hepsi geçiyor (+43).
+
+### 2.20 KAPAK ARTIK YAYINDAN YENİDEN ÜRETİLEBİLİYOR (18 Aralık 2026) — A25
+
+**Sorun.** `src/kapak.py` yalnızca **koşum köküne** bakıyordu:
+`<hedef>/site/index.html` ve `<hedef>/logs/06_consensus_ranking_summary.json`.
+Yayınlanmış `docs/<hedef>/` klasöründe o dosyalar yok. Koşum kökü silinince
+ya da başka bir bilgisayara geçilince kapak **yeniden üretilemiyordu**. Bu
+kuramsal bir risk değildi: 18 Aralık sabahı A1 düzeltilirken tam olarak bu
+oldu ve `docs/index.html` tek seferlik bir betikle üretilmek zorunda kalındı.
+
+**Düzeltme — yeni dosya üretilmedi.** Maddede "aşama 7 kapağın özetini
+`docs/<hedef>/` içine de yazsın" yazıyordu. Bakınca gerek olmadığı görüldü:
+yayınlanan `veri.json` kapağın ihtiyaç duyduğu **her sayıyı zaten içeriyor**
+— aday sayısı `n` alanında, referans ilaç / Vina skoru / eşiği geçen sayısı
+`kunye.referans` içinde. Eksik olan, kapağın **oraya bakmamasıydı**. Aynı
+sayıyı ikinci bir dosyaya kopyalamak tek kaynak kuralını bozardı; o yüzden
+`kapak.py` iki yerleşimi de tanıyacak hale getirildi:
+
+* `yerlesim_bul(hedef, kok)` — önce koşum kökü (`site/index.html` + 06
+  özeti), yoksa yayınlanmış klasör (`index.html` + `veri.json`). İkisi
+  birden varsa **koşum kökü kazanır**: daha ayrıntılı kaynak odur
+  (`n_leads` gibi alanlar yalnızca orada).
+* `_ozetten_doldur(...)` — biçime göre alanları doldurur. Yayında `n_leads`
+  yok; **uydurulmuyor**, `None` bırakılıyor (kapak zaten kullanmıyor).
+* Konsolda artık her satırın yanında sayının **nereden** okunduğu yazıyor
+  (`[kosum]` / `[yayin]`). Kaynak görünmezse eksik bir sayının sebebi
+  aranamaz.
+* Hata mesajı artık aranan iki yolu ve yayından üretme komutunu yazıyor.
+
+**İkinci yarısı: alan adı.** Yeniden üretimde `--alan-adi` unutulunca adres
+satırı **sessizce düşüyordu**. Alan adı zaten `docs/CNAME` dosyasında
+yazıyor (GitHub Pages onu okuyor); kapak da artık oraya bakıyor. Yeniden
+üretim hiçbir bayrak gerektirmiyor.
+
+**Kanıt — birebir karşılaştırıldı.** Yayındaki `docs/index.html` bir yana
+kopyalandı, sonra:
+
+```
+python src/kapak.py --kok docs --cikti docs
+```
+
+`diff` **hiçbir fark** göstermedi. Kapak artık koşum klasörü olmadan,
+yalnızca yayınlanmış siteden, birebir yeniden üretilebiliyor.
+
+**Süit:** `tests/test_kapak.py` 36 → **64 denetim** (+28): iki yerleşimin
+tanınması, koşum kökünün önceliği, yayından okunan beş alan, eksik ve
+**bozuk** `veri.json` karşısında sayı uydurmama, gerçek `docs/` ağacından
+EGFR satırının yayındakiyle aynı çıkması (8 aday, 2/7), ve CNAME.
+Toplam: 21 süit, **1503 denetim**, hepsi geçiyor.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

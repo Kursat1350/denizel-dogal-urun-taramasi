@@ -480,7 +480,7 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 ### A15. `yerel_kur.sh` yalnızca sözdizimi denetlendi — DÜŞÜK
 - Davranışı (apt, Vina/GNINA kurulumu) Codespaces/WSL2'de sınanmadı.
 
-### A25. Kapak, yayından yeniden üretilemiyor — ORTA
+### A25. Kapak, yayından yeniden üretilemiyor — KAPANDI (18 Aralık 2026)
 - **Sorun:** `src/kapak.py` her hedefin **koşum kökündeki**
   `logs/06_consensus_ranking_summary.json` dosyasını okuyor. Yayınlanmış
   `docs/<hedef>/` klasöründe o dosya yok (yalnızca sayfa ve `veri.json`
@@ -491,12 +491,22 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
   yayındaki kendi satırları okunup aynı `kapak_html()` fonksiyonuna
   verilerek üretildi. Sayılar birebir korundu, hiçbiri yeniden
   hesaplanmadı — ama bu tek seferlik bir yoldu, tekrarlanabilir değil.
-- **Ne yapılacak:** Aşama 7, kapağın ihtiyaç duyduğu özeti (aday sayısı,
-  referans ilaç adı ve Vina skoru, eşiği geçen sayısı) `docs/<hedef>/`
-  içine de yazsın; `kapak.py` önce oraya baksın. O zaman kapak her zaman
-  yayından yeniden üretilebilir.
-- **Dokunulacak yerler:** `src/07_yayinla.py`, `src/kapak.py`,
-  `tests/test_kapak.py`.
+- **Ne yapıldı (planlanandan daha azı yetti):** Madde "aşama 7 özeti
+  `docs/<hedef>/` içine de yazsın" diyordu. Bakınca gerek olmadığı
+  görüldü: yayınlanan `veri.json` kapağın ihtiyaç duyduğu **her sayıyı
+  zaten içeriyor** (aday sayısı `n`, referans ilaç / Vina skoru / eşiği
+  geçen sayısı `kunye.referans` içinde). Eksik olan, kapağın oraya
+  **bakmamasıydı**. Aynı sayıyı ikinci bir dosyaya kopyalamak tek kaynak
+  kuralını bozardı; onun yerine `kapak.py` iki yerleşimi de tanıyor
+  (`yerlesim_bul`): önce koşum kökü, yoksa yayınlanmış klasör. İkisi
+  birden varsa koşum kökü kazanır. `aşama 7` hiç değişmedi.
+  Alan adı da `docs/CNAME`'den okunuyor — yeniden üretimde `--alan-adi`
+  unutulunca adres satırı sessizce düşüyordu.
+- **Kanıt:** yayındaki `docs/index.html` bir yana kopyalandı,
+  `python src/kapak.py --kok docs --cikti docs` koşuldu, `diff` hiçbir
+  fark göstermedi.
+- **Dokunulan yerler:** `src/kapak.py`, `tests/test_kapak.py` (36 → 64
+  denetim).
 
 ### A16. GitHub bağlantısı (`plugin:github:github`) bozuk — DÜŞÜK
 - "Authorization header is badly formatted". Push'u engellemiyor ama
@@ -698,3 +708,7 @@ girmez (kural 7).
   **Hiçbir mantık değişmedi**, yalnızca görünür oldu. Yeni süit
   `tests/test_secim_gorunurlugu.py` (43 denetim). Yayındaki beş sayfa bunu
   bir sonraki gerçek koşuma kadar göstermeyecek (bkz. A25).
+- **18 Aralık 2026 (A25):** Kapak artık yayınlanmış `docs/` klasöründen de
+  okuyor; koşum kökü olmadan birebir yeniden üretilebiliyor (`diff` farksız).
+  Yeni dosya üretilmedi — gereken sayılar zaten `veri.json` içindeydi.
+  Alan adı `docs/CNAME`'den okunuyor. `tests/test_kapak.py` 36 → 64 denetim.

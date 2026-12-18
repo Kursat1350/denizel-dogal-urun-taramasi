@@ -131,6 +131,110 @@ ko("sitesi OLMAYAN hedef None donduruyor",
    kapak.kosum_bilgisi("maob", gecici) is None)
 ko("hic klasoru olmayan hedef None donduruyor",
    kapak.kosum_bilgisi("braf", gecici) is None)
+
+# ------------------------------------------------- A25: iki yerlesim
+# NEDEN: kapak once YALNIZCA kosum kokune bakiyordu. Kosum kokleri
+# silinince ya da baska bir bilgisayara gecilince kapak yeniden
+# uretilemiyordu (18 Aralik 2026'da tam olarak bu oldu). Artik
+# yayinlanmis klasoru de okuyor. Bu testler o ikinci yolun kapanmasini
+# engelliyor: kapanirsa hicbir sey cokmez, kapak sessizce "hedef YOK"
+# der ve sebebi aranir.
+print("\n== yerlesim_bul: kosum koku ve yayinlanmis klasor ==")
+import json  # noqa: E402
+
+(gecici / "yayin" / "vegfr2").mkdir(parents=True, exist_ok=True)
+yv = gecici / "yayin" / "vegfr2"
+(yv / "index.html").write_text("x", encoding="utf-8")
+(yv / "veri.json").write_text(json.dumps({
+    "n": 20,
+    "kunye": {"referans": {"kontrol_adi": "Axitinib_control",
+                           "ref_vina": -9.737, "n_ustunde": 0,
+                           "n_aday": 19}}}), encoding="utf-8")
+
+y = kapak.yerlesim_bul("vegfr2", gecici / "yayin")
+ko("yayinlanmis klasor bulunuyor", y is not None)
+ko("yayinlanmis klasorun bicimi 'yayin'", y and y["bicim"] == "yayin")
+ko("yayinda ozet dosyasi veri.json",
+   y and y["ozet"].name == "veri.json", str(y and y["ozet"]))
+
+yk = kapak.yerlesim_bul("egfr", gecici)
+ko("kosum koku bulunuyor", yk is not None)
+ko("kosum kokunun bicimi 'kosum'", yk and yk["bicim"] == "kosum")
+ko("kosumda ozet dosyasi 06 ozeti",
+   yk and yk["ozet"].name == "06_consensus_ranking_summary.json")
+ko("hicbiri yoksa None", kapak.yerlesim_bul("braf", gecici) is None)
+
+# Ikisi birden varsa kosum koku kazanmali: daha ayrintili kaynak odur.
+(gecici / "egfr" / "index.html").write_text("x", encoding="utf-8")
+ki = kapak.yerlesim_bul("egfr", gecici)
+ko("ikisi birden varsa kosum koku seciliyor",
+   ki and ki["bicim"] == "kosum", str(ki and ki["bicim"]))
+
+print("\n== kosum_bilgisi: yayinlanmis veri.json'dan okuma ==")
+b = kapak.kosum_bilgisi("vegfr2", gecici / "yayin")
+ko("yayindan bilgi okunuyor", b is not None)
+ko("aday sayisi veri.json'daki n", b and b["aday"] == 20, str(b and b["aday"]))
+ko("referans ilac adi okunuyor",
+   b and b["referans"] == "Axitinib_control", str(b and b["referans"]))
+ko("referans Vina skoru okunuyor", b and b["ref_vina"] == -9.737)
+ko("esigi gecen sayisi okunuyor", b and b["esik_gecen"] == 0)
+ko("referans aday sayisi okunuyor", b and b["ref_aday"] == 19)
+ko("sayinin nereden okundugu yaziyor", b and b["kaynak"] == "yayin")
+ko("yayindan okunan satir HTML'de cikiyor",
+   "Axitinib_control" in kapak.kapak_html([b]))
+
+# Bozuk/eksik ozet SAYI UYDURMAMALI.
+(gecici / "yayin" / "met").mkdir(parents=True, exist_ok=True)
+(gecici / "yayin" / "met" / "index.html").write_text("x", encoding="utf-8")
+bm = kapak.kosum_bilgisi("met", gecici / "yayin")
+ko("veri.json yoksa yine de sayfa listeleniyor", bm is not None)
+ko("veri.json yoksa aday sayisi uydurulmuyor",
+   bm and bm["aday"] is None, str(bm and bm["aday"]))
+(gecici / "yayin" / "met" / "veri.json").write_text(
+    "{bozuk", encoding="utf-8")
+bb = kapak.kosum_bilgisi("met", gecici / "yayin")
+ko("bozuk veri.json cokertmiyor", bb is not None)
+ko("bozuk veri.json'dan sayi uydurulmuyor", bb and bb["aday"] is None)
+
+print("\n== A25: gercek docs/ klasorunden yeniden uretim ==")
+docs = KOK / "docs"
+if (docs / "egfr" / "veri.json").exists():
+    import hedefler as HH  # noqa: E402
+    gercek = [x for x in (kapak.kosum_bilgisi(a, docs) for a in HH.KATALOG)
+              if x]
+    ko("yayindan en az bes hedef okunuyor", len(gercek) >= 5, str(len(gercek)))
+    ko("hepsinin kaynagi yayin",
+       all(x["kaynak"] == "yayin" for x in gercek))
+    ko("hicbirinin aday sayisi bos degil",
+       all(x["aday"] is not None for x in gercek),
+       str([(x["anahtar"], x["aday"]) for x in gercek]))
+    ko("hepsinin referans ilaci var",
+       all(x["referans"] for x in gercek),
+       str([(x["anahtar"], x["referans"]) for x in gercek]))
+    eg = [x for x in gercek if x["anahtar"] == "egfr"]
+    # YAYINLANMIS SAYI: EGFR 8 aday, esigi gecen 2/7. Bu satir yayindaki
+    # kapakta birebir boyle duruyor; degisirse yeniden uretim yayindan
+    # SAPMIS demektir.
+    ko("EGFR satiri yayindakiyle ayni",
+       eg and eg[0]["aday"] == 8 and eg[0]["esik_gecen"] == 2
+       and eg[0]["ref_aday"] == 7, str(eg))
+else:
+    print("  [ATLANDI] docs/egfr/veri.json yok -- yayinlanmis kopya "
+          "bu agacta bulunmadigi icin gercek veri denetimi kosmadi")
+
+print("\n== A25: alan adi CNAME'den okunuyor ==")
+# Yeniden uretimde --alan-adi unutulunca adres satiri SESSIZCE dusuyordu.
+cn = docs / "CNAME"
+if cn.exists():
+    ad = cn.read_text(encoding="utf-8").strip().splitlines()[0]
+    ko("CNAME tek satir ve bos degil", bool(ad), repr(ad))
+    ko("alan adi kapakta gosterilebiliyor", ad in kapak.kapak_html(
+        [sahte("egfr")], alan_adi=ad))
+    kaynak = (KOK / "src" / "kapak.py").read_text(encoding="utf-8")
+    ko("kapak.py CNAME dosyasina bakiyor", '"CNAME"' in kaynak)
+else:
+    print("  [ATLANDI] docs/CNAME yok")
+
 try:
     import shutil
     shutil.rmtree(gecici)
