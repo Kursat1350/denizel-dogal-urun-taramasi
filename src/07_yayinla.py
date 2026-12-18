@@ -377,6 +377,13 @@ def koken_bilgisi() -> Dict[str, Any]:
         "kutuphane_molekulu": cmnpd.get("n_molecules"),
         "taranan_molekul": s3.get("n_candidates_scored"),
         "docking_secilen": s3.get("n_selected_for_docking"),
+        # A18 fark 2 ve 3: kip ve guvenlik agi esigi SAYFADA yaziyor.
+        # Ikisi de zaten asama 2/3'un ozet JSON'unda vardi; eksik olan,
+        # kullanicinin bunlari gorebilmesiydi.
+        "secim_kipi": s3.get("secim_kipi"),
+        "yerlestirilebilir_havuz": s3.get("yerlestirilebilir_havuz"),
+        "hepsini_yerlestir_siniri": s3.get("hepsini_yerlestir_siniri"),
+        "tamamlama_esigi": s2.get("tamamlama_esigi"),
         "docking_yapilan": s4.get("n_docked_ok"),
         "redock_rmsd": redock.get("rmsd_top_pose"),
         "redock_gecti": redock.get("passed"),
@@ -919,7 +926,69 @@ def suzgec_blogu(veri: Dict[str, Any]) -> str:
     return "\n    ".join(parcalar)
 
 
-def defter_blogu() -> str:
+def secim_aciklamasi(kip: Any, havuz: Any, secilen: Any, sinir: Any,
+                     taranan: Any) -> tuple:
+    """Aday secim kipini sade Turkce anlatir. Doner: (kisa, uzun).
+
+    NEDEN VAR (DUZELTILECEKLER A18 fark 2): boru hatti IKI AYRI KIPTE
+    calisiyor. Yerlestirilebilir havuz `HEPSINI_YERLESTIR_SINIRI`nin
+    altindaysa kip `kontrol`dur ve HEPSI yerlestirilir; ustundeyse kip
+    `tarama`dir ve yalnizca ust dilim yerlestirilir. Karar dogru, ama
+    kullanici bunu hicbir yerden GOREMIYORDU: ayni araci iki kere
+    kullanip farkli davranis goruyor ve sebebini bilemiyordu. Kip zaten
+    asama 3'un ozet JSON'unda duruyordu; eksik olan, URUNDE yazmasiydi.
+
+    Saf fonksiyon: dosya okumaz, ekrana basmaz.
+    """
+    def _s(v):
+        try:
+            return int(v)
+        except (TypeError, ValueError):
+            return None
+
+    havuz, secilen, sinir, taranan = (_s(havuz), _s(secilen),
+                                      _s(sinir), _s(taranan))
+    kip = str(kip or "").strip().lower()
+    if not kip:
+        return "", ""
+    if kip == "kontrol":
+        kisa = f"KONTROL — havuzdaki {havuz} ligandın hepsi"
+        uzun = (
+            f"Bu koşum <b>kontrol kipinde</b> çalıştı: yerleştirilebilir "
+            f"havuzda <b>{havuz}</b> ligand vardı ve "
+            f"<b>hepsi yerleştirildi</b>, hiçbiri sıralamayla elenmedi. "
+            f"Kip, havuz <b>{sinir}</b> ligandın altında kaldığı için "
+            f"böyle seçildi. Kendi moleküllerini kontrol eden biri için "
+            f"doğru davranış budur: az sayıda molekülde \"üst dilime "
+            f"girmedi\" diye bir şey olmamalı.")
+    elif kip == "tarama":
+        kisa = f"TARAMA — {taranan} molekülün en iyi {secilen} tanesi"
+        uzun = (
+            f"Bu koşum <b>tarama kipinde</b> çalıştı: skorlanan "
+            f"<b>{taranan}</b> molekülün yalnızca en iyi <b>{secilen}</b> "
+            f"tanesi yerleştirildi. Kip, yerleştirilebilir havuz "
+            f"(<b>{havuz}</b> ligand) <b>{sinir}</b> sınırının üstünde "
+            f"olduğu için böyle seçildi; hepsini yerleştirmek günler "
+            f"sürerdi. Yerleştirilmeyen moleküller <b>atılmadı</b> ve "
+            f"skorları tabloda duruyor — yalnızca üç boyutlu yerleştirme "
+            f"yapılmadı.")
+    elif kip == "elle":
+        kisa = f"ELLE — istenen {secilen} aday"
+        uzun = (f"Yerleştirilecek aday sayısı <b>elle verildi</b> "
+                f"(<b>{secilen}</b>). Kip otomatik seçilmedi.")
+    elif kip == "smoke":
+        kisa = f"DUMAN TESTİ — {secilen} aday"
+        uzun = ("Bu bir <b>duman testi</b> koşumudur: boru hattının baştan "
+                "sona çalıştığını görmek için çok az molekülle koşuldu. "
+                "Sonuçları bilimsel olarak okumayın.")
+    else:
+        kisa = f"{kip.upper()} — {secilen} aday"
+        uzun = (f"Aday seçimi <b>{_kacir(kip)}</b> kipinde yapıldı; "
+                f"<b>{secilen}</b> ligand yerleştirildi.")
+    return kisa, uzun
+
+
+def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
     """"Her ligandin akibeti" bolumu.
 
     NEDEN VAR: olculen durumda (10 Aralik 2026) 20 ligandin 13'u yolda
@@ -978,19 +1047,39 @@ def defter_blogu() -> str:
     if "pass_mode" in d.columns:
         gecti = int((d["pass_mode"] == "filtre").sum())
         tamamlanan = int((d["pass_mode"] == "tamamlama").sum())
+        # A18 fark 3: tamamlamanin CALISIP CALISMADIGI girdi buyuklugune
+        # bagli, ve bu kullaniciya hic soylenmiyordu. Esik yaziliyor ki
+        # ayni araci iki kere kullanan biri davranis farkinin sebebini
+        # gorebilsin.
+        _esik = (kunye or {}).get("tamamlama_esigi")
+        _esik_c = (f' Güvenlik ağı eşiği bu koşumda <b>{int(_esik)}</b> '
+                   f'ligandtı: kapıdan bu sayıdan az ligand geçerse, '
+                   f'kalanlar birleşik skora göre buraya tamamlanır.'
+                   if isinstance(_esik, (int, float)) else "")
         if tamamlanan:
             kapi_blok = (
                 f'<p class="capa"><b>ADMET/BBB kapısı.</b> '
                 f'<b>{gecti}</b> ligand kuralı geçti. Kuralı geçmeyen '
                 f'<b>{tamamlanan}</b> ligand <b>atılmadı, yine de '
                 f'işlendi</b> — kendi molekülünü kontrol eden biri için '
-                f'"kuralı geçmedi" bir sonuçtur, moleküülün kaybolma '
+                f'"kuralı geçmedi" bir sonuçtur, molekülün kaybolma '
                 f'sebebi değildir. Bu ligandların satırında '
                 f'<code>pass_mode = tamamlama</code> yazar; sonuçlarını '
-                f'bu etiketle okuyun.</p>')
+                f'bu etiketle okuyun.{_esik_c}</p>')
         elif gecti:
             kapi_blok = (f'<p class="capa"><b>ADMET/BBB kapısı.</b> '
-                         f'<b>{gecti}</b> ligandın hepsi kuralı geçti.</p>')
+                         f'<b>{gecti}</b> ligandın hepsi kuralı geçti, '
+                         f'güvenlik ağı hiç çalışmadı.{_esik_c}</p>')
+
+    # A18 fark 2: hangi kipte kosuldugu URUNDE yaziyor.
+    _kisa, _uzun = secim_aciklamasi(
+        (kunye or {}).get("secim_kipi"),
+        (kunye or {}).get("yerlestirilebilir_havuz"),
+        (kunye or {}).get("docking_secilen"),
+        (kunye or {}).get("hepsini_yerlestir_siniri"),
+        (kunye or {}).get("taranan_molekul"))
+    secim_blok = (f'<p class="capa"><b>Adaylar nasıl seçildi?</b> {_uzun}</p>'
+                  if _uzun else "")
 
     ozet = (f'<p class="defter-ozet">Girdide <b>{n}</b> ligand vardı. '
             f'<b>{n_tamam}</b> tanesi yerleştirilip nihai raporda yer aldı. '
@@ -1000,7 +1089,7 @@ def defter_blogu() -> str:
 
     if kalan.empty:
         return ("<h2>Her ligandın akıbeti</h2>" + ozet + capa +
-                kapi_blok +
+                secim_blok + kapi_blok +
                 '<p class="defter-ozet">Girdideki bütün ligandlar '
                 'yerleştirildi.</p>')
 
@@ -1032,7 +1121,7 @@ def defter_blogu() -> str:
                 + "".join(tam) + '</tbody></table></div></details>')
 
     return ("<h2>Her ligandın akıbeti</h2>" + ozet + capa +
-            kapi_blok + sebep_tablo + tam_blok)
+            secim_blok + kapi_blok + sebep_tablo + tam_blok)
 
 
 def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
@@ -1071,6 +1160,10 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
         ("Kütüphane", k.get("kutuphane_molekulu")),
         ("Eğitim verisi (ChEMBL)", k.get("egitim_verisi")),
         ("Taranan molekül", k.get("taranan_molekul")),
+        ("Aday seçimi", secim_aciklamasi(
+            k.get("secim_kipi"), k.get("yerlestirilebilir_havuz"),
+            k.get("docking_secilen"), k.get("hepsini_yerlestir_siniri"),
+            k.get("taranan_molekul"))[0]),
         ("Yerleştirilen", k.get("docking_yapilan")),
         ("Vina", (f"{k.get('vina_surum')} · exhaustiveness "
                   f"{k.get('vina_exhaustiveness')}")),
@@ -1257,7 +1350,7 @@ def main() -> None:
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
              .replace("__SUZGECLER__", suzgec_blogu(veri))
-             .replace("__DEFTER__", defter_blogu())
+             .replace("__DEFTER__", defter_blogu(kunye))
              .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))
              # </script> gomulu JSON icinde gecerse HTML ayristiricisi

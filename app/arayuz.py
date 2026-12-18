@@ -923,7 +923,7 @@ def yayin_dosya_ver():
 def sonuc_yenile(tablo_adi):
     df, bilgi = SON.tablo_getir(tablo_adi)
     bos = [["(dosya henuz yok)"]]
-    return (SON.protokol_karti(), SON.genel_durum(),
+    return (SON.protokol_karti(), SON.secim_karti(), SON.genel_durum(),
             SON.asama_durumu_df(), bilgi,
             df if df is not None else bos)
 
@@ -1286,6 +1286,10 @@ def arayuz_kur() -> "gr.Blocks":
             with gr.Tab("Sonuclar"):
                 yenile_tus = gr.Button("🔄 Yenile", variant="primary")
                 protokol = gr.Markdown(SON.protokol_karti(), sanitize_html=False)
+                # A18 fark 2 ve 3: boru hatti girdi buyukligune gore iki
+                # ayri kipte calisiyor ve kapi kucuk girdide molekul geri
+                # aliyor. Ikisi de dogru, ama kullanici goremiyordu.
+                secim = gr.Markdown(SON.secim_karti(), sanitize_html=False)
                 genel = gr.Markdown(SON.genel_durum())
                 asama_df = gr.Dataframe(
                     value=SON.asama_durumu_df(), label="Asama durumu", wrap=True,
@@ -1306,7 +1310,8 @@ def arayuz_kur() -> "gr.Blocks":
                                   "(top10_summary.md)", open=False):
                     rapor = gr.Markdown(SON.top10_metni())
 
-                sonuc_cikti = [protokol, genel, asama_df, tablo_bilgi, tablo_df]
+                sonuc_cikti = [protokol, secim, genel, asama_df,
+                               tablo_bilgi, tablo_df]
                 yenile_tus.click(sonuc_yenile, [alan_durum, tablo_sec],
                                  sonuc_cikti)
                 yenile_tus.click(rapor_metni, alan_durum, rapor)

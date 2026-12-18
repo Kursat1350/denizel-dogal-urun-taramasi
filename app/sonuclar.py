@@ -369,6 +369,84 @@ def genel_durum() -> str:
     return "\n\n".join(parcalar)
 
 
+def secim_karti() -> str:
+    """Bu kosumun HANGI KIPTE kostugunu ve kapinin ne yaptigini anlatir.
+
+    NEDEN VAR (DUZELTILECEKLER A18 fark 2 ve 3): boru hatti girdi
+    buyukligune gore iki ayri kipte calisiyor (havuz <= sinir ise
+    `kontrol`: hepsi yerlestirilir; ustunde ise `tarama`: ust dilim) ve
+    ADMET kapisi kucuk girdide "tamamlama" ile molekul geri aliyor,
+    buyukte almiyor. Ikisi de dogru davranis, ama kullanici bunlari
+    hicbir yerden GOREMIYORDU: ayni araci iki kere kullanip farkli
+    davranis goruyor, sebebini bilemiyordu. Sayilar zaten asama 2 ve 3'un
+    ozet JSON'larinda duruyordu; eksik olan, URUNDE yazmalariydi.
+    """
+    m2 = ozet_oku("02_bbb_admet") or {}
+    m3 = ozet_oku("03_dl_screening") or {}
+    if not m2 and not m3:
+        return ("### Bu kosum nasil secildi\n"
+                "AŞAMA 2 ve 3 henuz kosmadi; kostuklarinda burada hangi "
+                "kipte calisildigi ve kapinin ne yaptigi yazacak.")
+
+    satir = ["### Bu kosum nasil secildi"]
+
+    kip = str(m3.get("secim_kipi") or "")
+    havuz = m3.get("yerlestirilebilir_havuz")
+    sinir = m3.get("hepsini_yerlestir_siniri")
+    secilen = m3.get("n_selected_for_docking")
+    taranan = m3.get("n_candidates_scored")
+    if kip == "kontrol":
+        satir.append(
+            f"**Kip: KONTROL.** Yerlestirilebilir havuzda **{havuz}** "
+            f"ligand vardi ve **hepsi yerlestirildi** — hicbiri siralamayla "
+            f"elenmedi. Kip boyle secildi cunku havuz **{sinir}** ligandin "
+            f"ALTINDA. Kendi molekullerini kontrol eden biri icin dogru "
+            f"davranis budur: az sayida molekulde \"ust dilime girmedi\" "
+            f"diye bir sey olmamali.")
+    elif kip == "tarama":
+        satir.append(
+            f"**Kip: TARAMA.** Skorlanan **{taranan}** molekulun yalnizca "
+            f"en iyi **{secilen}** tanesi yerlestirildi. Kip boyle secildi "
+            f"cunku yerlestirilebilir havuz (**{havuz}** ligand) **{sinir}** "
+            f"sinirinin USTUNDE; hepsini yerlestirmek gunler surerdi. "
+            f"Yerlestirilmeyen molekuller **atilmadi**, skorlari tabloda "
+            f"duruyor — yalnizca uc boyutlu yerlestirme yapilmadi.")
+    elif kip == "elle":
+        satir.append(f"**Kip: ELLE.** Aday sayisi elle verildi "
+                     f"(**{secilen}**); kip otomatik secilmedi.")
+    elif kip == "smoke":
+        satir.append(f"**Kip: DUMAN TESTI.** Boru hattinin bastan sona "
+                     f"calistigini gormek icin **{secilen}** molekulle "
+                     f"kosuldu. Sonuclari bilimsel olarak okumayin.")
+    elif m3:
+        satir.append("**Kip:** bu kosumun ozetinde yazmiyor (eski kosum).")
+
+    esik = m2.get("tamamlama_esigi")
+    n_tam = m2.get("n_tamamlama")
+    n_filtre = m2.get("n_filtreden_gecen")
+    if esik is not None:
+        if n_tam:
+            satir.append(
+                f"**ADMET/BBB kapisi:** kurali **{n_filtre}** ligand gecti. "
+                f"Guvenlik agi esigi **{esik}** oldugu icin, kurali "
+                f"gecmeyenlerden **{n_tam}** tanesi birlesik skora gore "
+                f"geri alindi ve yine islendi. Bunlarin satirinda "
+                f"`pass_mode = tamamlama` yazar — **atilmadilar**, ama "
+                f"\"kurali gecti\" de sayilmazlar.")
+        else:
+            satir.append(
+                f"**ADMET/BBB kapisi:** kurali **{n_filtre}** ligand gecti; "
+                f"bu sayi guvenlik agi esiginin (**{esik}**) ustunde "
+                f"oldugu icin **guvenlik agi hic calismadi**. Daha az "
+                f"molekul gecseydi, kalanlar birlesik skora gore "
+                f"tamamlanacakti.")
+
+    satir.append("<sub>Bu iki karar da girdinin BUYUKLUGUNE gore degisir. "
+                 "Ayni araci farkli sayida molekulle kosarsan davranis "
+                 "farkli olabilir; sebebi burada yazar.</sub>")
+    return "\n\n".join(satir)
+
+
 def model_karti() -> str:
     """Hangi model nasil egitildi — arayuzde en cok sorulan sey bu."""
     m3 = ozet_oku("03_dl_screening") or {}

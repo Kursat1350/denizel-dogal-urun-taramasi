@@ -8,16 +8,22 @@ filtrelerin (Lipinski, Veber, QED ve Arat'ın bilmediği diğerleri) gözden
 geçirilip projeye eksiksiz konması — `DUZELTILECEKLER.md` A2. (2) **Tek
 deneyim:** Arat da dış kullanıcıdır; proje hiçbir zaman onun kendi
 kullanımı için olmadı, iki ayrı bakış açısına göre tasarlanmayacak — A18.
-**AMAÇ (Arat, 18 Aralık):** önce **glioblastoma için çalışan bir araç**; ileride
-filtre/hedef değişimiyle başka kanserler ve Parkinson/Alzheimer için de
-kullanılabilsin (A19). Çok hedefli ölçüm (yan hedef/çapraz hedef) yavaş
-olduğu için kullanıcı **isteğe bağlı** seçebilmeli (A20).
+**AMAÇ (Arat, 18 Aralık):** **glioblastoma için çalışan bir araç.** Katalogdaki
+bütün reseptörler beyin kanseri çalışmak isteyen araştırmacının seçeceği
+reseptörlerdir; Parkinson/Alzheimer gibi hastalıklar için ilaç aramak
+**şimdilik niyet DEĞİL** (AChE ve MAO-B yalnızca nörolojik yan etki
+kontrolü için var). Çok hedefli ölçümün iki amacı: telafi mekanizması
+(bir reseptör kapanınca öbürünün devreye girmesi: çok hedefe bağlanmak
+istenen sinyal) ve yan etki (istenmeyen sinyal) — A19. Ölçüm yavaş olduğu
+için kullanıcı **isteğe bağlı** seçebilmeli (A20). Kullanıcı **kendi
+reseptörünü ekleyebilmeli**, web arayüzünden (A27). Kapak "başka hastalık"
+gibi görünmemeli (A26).
 **Proje:** OnkoSilico — hedefi seçilebilir denizel doğal ürün sanal tarama
 boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 20 test süiti, 1432 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 21 test süiti, 1475 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -1587,6 +1593,62 @@ birebir aynısı; hiçbir sayı yeniden hesaplanmadı veya tahmin edilmedi.
 uyarı kutusu yerinde göründü.
 
 **Süit:** 20 süit, **1432 denetim**, hepsi geçiyor (+36).
+
+### 2.19 İKİ KİP VE KAPININ GÜVENLİK AĞI ARTIK GÖRÜNÜYOR (18 Aralık 2026) — A18 fark 2 ve 3
+
+Boru hattı girdinin **büyüklüğüne göre** iki ayrı şekilde davranıyor. İkisi
+de doğru davranış ve **ikisi de değiştirilmedi**; sorun, kullanıcının
+bunları hiçbir yerden görememesiydi. Aynı aracı iki kere farklı sayıda
+molekülle koşan biri farklı davranış görüyor ve sebebini bilemiyordu.
+
+**Fark 2 — iki kip.** Yerleştirilebilir havuz `HEPSINI_YERLESTIR_SINIRI`nin
+(50) altındaysa kip `kontrol`dur ve havuzun **hepsi** yerleştirilir;
+üstündeyse kip `tarama`dır ve yalnızca üst dilim yerleştirilir. Kip zaten
+aşama 3'ün özet JSON'unda (`secim_kipi`) duruyordu ve konsola basılıyordu —
+ama **üründe** yazmıyordu.
+
+**Fark 3 — kapının güvenlik ağı.** ADMET/BBB kapısından `tamamlama_esigi`
+kadar molekül geçmezse, kalanlar birleşik skora göre geri alınır
+(`pass_mode = tamamlama`) ve yine işlenir. Yeterince geçerse ağ hiç
+çalışmaz. Yayınlanan sayfa bunu **çalıştığında** zaten anlatıyordu
+(beklediğimden iyi); eksik olan iki şey vardı: eşiğin kaç olduğu, ve ağın
+**çalışmadığı** koşumda bunun söylenmesi.
+
+**Ne eklendi.**
+- `src/07_yayinla.py` → `secim_aciklamasi()`: kipi sade Türkçe anlatan saf
+  fonksiyon. Çıktısı iki yere gidiyor — künyede "Aday seçimi" satırı, ve
+  "Her ligandın akıbeti" bölümünde "Adaylar nasıl seçildi?" paragrafı.
+  Kip bilinmiyorsa (eski koşum) **hiçbir şey basılmıyor**; uydurulmuyor.
+- Kapı paragrafına eşik cümlesi eklendi, ve ağ çalışmadığında da bir cümle
+  yazılıyor ("güvenlik ağı hiç çalışmadı").
+- `app/sonuclar.py` → `secim_karti()`: aynı iki şey **arayüzde** de, Sonuçlar
+  sekmesinde, protokol doğrulamasının hemen altında.
+- Yeni süit `tests/test_secim_gorunurlugu.py` (43 denetim).
+
+**En önemli cümle.** Tarama kipinde yerleştirilmeyen moleküller
+**atılmadı** ve skorları tabloda duruyor; yalnızca üç boyutlu yerleştirme
+yapılmadı. Bu cümlenin düşmemesi ayrıca sınanıyor — düşerse kullanıcı
+4228 molekülünü kaybettiğini sanır.
+
+**Yol boyu çıkanlar.**
+- Yayınlanan sayfada bir yazım hatası vardı: "moleküülün". Düzeltildi.
+- İki kip metninin birbirine karışmadığı sınanıyor: "kontrol" metninde
+  "tarama kipinde" geçmemeli ve tersi. Kip adları karışırsa kullanıcı tam
+  ters bir şey okur ve hiçbir şey çökmez.
+- Özetinde kip alanı olmayan **eski** bir koşum sessizce "kontrol"
+  sayılmamalı; bu da sınanıyor.
+
+**Canlı bakıldı:** arayüz açıldı, Sonuçlar sekmesinde boş alanda "AŞAMA 2 ve
+3 henüz koşmadı" göründü; örnek özetler konunca TARAMA kipi, sınır, ve
+"güvenlik ağı hiç çalışmadı" cümlesi doğru çıktı.
+
+**DOĞRUDAN SÖYLENMESİ GEREKEN SINIR.** Yayındaki beş sayfa bu eklentileri
+**henüz göstermiyor.** Sayfalar aşama 7 ile üretiliyor, aşama 7 koşum
+sonuçlarını okuyor, o koşumlar bu bilgisayarda yok (bkz. A25). Yeni
+bloklar bir sonraki gerçek koşumda sayfalara girecek. Arayüzdeki kart ise
+**şimdi** çalışıyor.
+
+**Süit:** 21 süit, **1475 denetim**, hepsi geçiyor (+43).
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

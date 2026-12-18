@@ -188,8 +188,8 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 | # | Fark | Kodda nerede | Doğrulama |
 |---|---|---|---|
 | 1 | Kapak sayfası yalnızca tamamlanmış koşumları listeliyor; kimin koştuğunu söylemiyor, kullanıcının kendi koşusu oraya hiç giremiyor | `src/kapak.py:138` | **KAPANDI (18 Aralık 2026)** — sayfa artık "bu araçla yapılmış örnek koşumlar" diyor ve kendi koşumunu yapma bağlantısına işaret ediyor; A1 ile birlikte. Kullanıcının koşumunun **kapağa girmesi** ayrı bir şey ve istenmiyor (her alan kendine ait). |
-| 2 | İki kip: havuz <= 50 → `kontrol` (hepsi), > 50 → `tarama` (üst dilim) | `03_dl_screening.py:aday_sayisi_belirle` | DOĞRULANDI |
-| 3 | Kapı küçük girdide `tamamlama` ile molekül geri alıyor, büyükte almıyor | `02_bbb_admet.py:tamamlama_plani` | DOĞRULANDI |
+| 2 | İki kip: havuz <= 50 → `kontrol` (hepsi), > 50 → `tarama` (üst dilim) | `03_dl_screening.py:aday_sayisi_belirle` | **KAPANDI (18 Aralık 2026)** — mantık değişmedi, kip sayfada ve arayüzde yazıyor (`DEVAM.md` §2.19) |
+| 3 | Kapı küçük girdide `tamamlama` ile molekül geri alıyor, büyükte almıyor | `02_bbb_admet.py:tamamlama_plani` | **KAPANDI (18 Aralık 2026)** — mantık değişmedi; eşik yazılıyor ve ağ çalışmadığında da söyleniyor (`DEVAM.md` §2.19) |
 | 4 | Operatör yolu: `ONKO_*` ortam değişkenleri, `--butce`, `--es-zamanli`, `ONKO_ONBELLEK_LIGAND`, `app/temizlik.py`, `--colab-depo` — hiçbiri arayüzde yok | `app/arayuz.py:1276-1281`, `src/onbellek.py:96` | DOĞRULANDI |
 | 5 | Üç giriş yolu: `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` (A9 ile aynı kök) | kök dizin | DOĞRULANDI |
 | 6 | Hedefe göre kapı değişiyor (CNS / CNS dışı) | `config.kapi_adi()` | DOĞRULANDI — A3 |
@@ -200,28 +200,48 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 **Doğrulanmayan tek şey:** 7. maddenin uçtan uca denemesi (A18 adım 3).
 
 **Kapanan farklar:** 9 ve 8 (18 Aralık, `DEVAM.md` §2.17), 1 (18 Aralık,
-`DEVAM.md` §2.18). **Açık kalan:** 2, 3, 4, 5, 6, 7.
+§2.18), 2 ve 3 (18 Aralık, §2.19). **Açık kalan:** 4, 5, 6, 7.
 
 
-### A19. Hastalık profili: önce glioblastoma, sonra genişleme — YÜKSEK
-- **Arat'ın talebi (18 Aralık 2026):** Önce **çalışan bir glioblastoma aracı**.
-  Sonra filtreler ve hedefler değiştirilerek başka kanserler, Parkinson ve
-  Alzheimer için de kullanılabilsin. (Projedeki `GBM_` ön eki glioblastoma
-  multiforme'nin kısaltması.)
-- **Bugün:** Katalogda hedefler var (9 hedef + c-MET) ama hiçbirinin "ana mı,
-  yan hedef mi" rolü yok; kapı da hedefe göre (beyin / beyin dışı) değişiyor.
-  Hangi hedefin glioblastoma için seçildiğinin **bilimsel gerekçesi ve
-  kaynağı** belgelerde yok (EGFR, VEGFR2, c-MET seçimi nasıl yapıldı?).
+### A19. Hedeflerin ROLÜ: ana / eşlik eden (telafi) / yan etki — YÜKSEK
+- **Arat'ın açıklaması (18 Aralık 2026, sabah):** Katalogdaki **bütün
+  reseptörler beyin kanseri çalışmak isteyen araştırmacının seçeceği
+  reseptörler** olarak eklendi; başka hastalıklar için değil. Sonradan,
+  beyin kanserinde **bir reseptör inhibe edilince başka bir reseptörün
+  devreye girmesi** (telafi) mekanizması yüzünden "bir ligand birden fazla
+  reseptörü nasıl etkiliyor" sorusu eklendi. AChE ve MAO-B gibi nörolojik
+  reseptörler de yalnızca **yan hedef / yan etki** kontrolü için eklendi.
+  Alzheimer ve Parkinson için ilaç aramak **şu an niyet değil.**
+- **Önceki yanlışım:** Aynı gün erken saatte bu maddeyi "hastalık profili"
+  diye yazıp Parkinson/Alzheimer'ı sanki yakın bir hedefmiş gibi öne
+  çıkardım. Arat "ileride olabilir" demişti ama "şimdilik hiç niyetimiz
+  yoktu" demek istiyordu. Hastalık profili fikri **ertelendi** (en altta).
+- **Sorun — mantık sitede görünmüyor:** Çok hedefli ölçümün **iki ayrı amacı**
+  var ve yorumları **ters**:
+  1. *Telafi / eşlik eden hedef:* Ligand EGFR'ye de c-MET'e de iyi
+     bağlanıyorsa iki yolu birden kapatabilir. Burada çok hedefe bağlanmak
+     **istenen** sinyal.
+  2. *Yan etki hedefi:* Aynı ligand AChE'ye ya da MAO-B'ye iyi bağlanıyorsa
+     nörolojik yan etki riski var. Burada bağlanmak **istenmeyen** sinyal.
+  Kod bu ikisini aynı hesapla yapıyor (`capraz_hedef.py`; DEVAM.md: "fark
+  niyettedir, hesapta değil") ve bu doğru, ama kullanıcıya **iki ayrı rol**
+  olarak sunulmuyor: yan hedef listesi `config.YAN_HEDEFLER = ("ache",
+  "maob")` diye sabit; "eşlik eden / telafi" diye bir rol hiç yok; kapak
+  yalnızca "Ana hedefler" ve "Güvenlik taraması" diyor.
 - **Ne yapılacak:**
-  1. **Şimdi:** Glioblastoma için ana hedef listesini, gerekçesini ve kaynağını
-     yaz; Arat onaylasın. Eksik önemli hedef var mı birlikte gözden geçir.
-  2. **Şimdi:** Yeni bir tasarım yapılmaz ama glioblastoma işi genişlemenin
-     önünü kapatmaz: hedef rolü (ana / yan hedef) ve filtre seti, kodun
-     içine gömülmek yerine bir "profil" olarak ayrı tutulur.
-  3. **Sonra:** Her hastalık profili = hedefler + filtre seti + referans
-     ilaçlar. Yeni hastalık eklemek yalnızca yeni bir profil yazmak olsun.
-- **Öncelik:** Önce 1. adım ve A2/A18/A3. Genişleme, çalışan glioblastoma
-  aracından sonra.
+  1. Üç rol: **ana hedef**, **eşlik eden (telafi) hedef**, **yan etki hedefi**.
+     Rolü katalog sabitlemesin; **kullanıcı koşudan önce seçsin** (kendi
+     eklediği reseptör dahil).
+  2. Raporda ve sitede her hedefin rolü ve **neden o rolde olduğu** yazsın.
+     Telafi hedefinde yüksek bağlanma "olumlu", yan etki hedefinde "uyarı".
+  3. Yan etki hedeflerinin açıklaması "Alzheimer / Parkinson" yerine
+     "nörolojik yan etki kontrolü" olsun (bkz. A26).
+  4. A20 ile birlikte: ölçümün hangi rol için, hangi hedeflerde yapılacağı
+     da kullanıcı seçimi olsun.
+- **Ertelenen (şimdilik YAPILMAYACAK):** Başka hastalıklar (Parkinson,
+  Alzheimer, başka kanserler) için "hastalık profili". Arat ileride isteyebilir
+  ama "henüz hiç niyet yok"; bu yüzden bunun için tasarım yapılmaz, yalnızca
+  yeni kod rolleri kataloğa sabitlemesin diye dikkat edilir.
 
 ### A20. Çok hedefli ölçüm İSTEĞE BAĞLI olmalı (süre ve işlem gücü) — YÜKSEK
 - **Arat'ın talebi (18 Aralık 2026):** Bir ligandın birden fazla reseptörle
@@ -331,6 +351,58 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
   parçası, yani bu sayı molekül kaybettirebilir.
 - **Ne yapılacak:** Veber 2002 makalesi okunup sınır doğrulansın. Kodda
   `src/filtreler.py` → `VEBER["not"]` içinde uyarı olarak duruyor.
+
+### A26. Katalog ve kapak "başka hastalık" gibi okunuyor — YÜKSEK
+- **Sorun (kodda doğrulandı):** `hedefler.py` her hedefe bir `hastalik` metni
+  koymuş ve kapak tablosunda **"Hastalık" sütunu** olarak basılıyor. Canlı
+  kapakta şunlar yazıyor: AChE "Alzheimer hastalığı", MAO-B "Parkinson
+  hastalığı", VEGFR2 "anjiyogeneze bağımlı solid tümörler", c-MET "MET-amplifiye
+  glioblastoma; MET-değişimli NSCLC". Katalogda ayrıca BRAF (melanom), ABL1
+  (kronik miyeloid lösemi), CDK2, PARP1 (meme/over) ve CA II (glokom/ödem)
+  var. Bunlar Arat'ın niyetini ("hepsi beyin kanseri için seçilecek
+  reseptörler") **göstermiyor**; site başka hastalıklara bakıyor gibi
+  görünüyor.
+- **Ne yapılacak:**
+  1. "Hastalık" sütununu **"Glioblastomadaki rolü"** diye değiştir: o
+     reseptörün beyin tümöründe neden önemli olduğunu tek cümleyle ve kaynakla
+     yaz (ör. EGFR: sık değişen büyüme sinyali; c-MET: EGFR kapanınca devreye
+     giren telafi yolu).
+  2. Katalogdaki her hedef için glioblastomadaki gerekçeyi **kaynaklı** yaz.
+     Yazılamayanlar (BRAF, ABL1, CDK2, PARP1, CA II) için Arat karar versin:
+     "diğer / örnek hedef" diye ayrı işaretlensin ya da katalogdan çıksın.
+     (Bazıları glioma araştırmasında geçebilir, ama gerekçe belgelerde yok;
+     kaynak bulunmadan "ilgili" ya da "ilgisiz" denmez.)
+  3. Yan etki hedeflerinde sütun "Nörolojik yan etki kontrolü" desin.
+- **Dokunulacak yerler:** `src/hedefler.py` (`hastalik` alanı), `src/kapak.py`,
+  `src/07_yayinla.py` (site başlığı), `docs/` yeniden üretimi.
+- **Not:** Başka bir oturum şu sırada kapak/seçim görünürlüğü üzerinde
+  çalışıyor (`app/arayuz.py`, `app/sonuclar.py`, `src/07_yayinla.py`,
+  `tests/test_secim_gorunurlugu.py` yazılmış ama commit edilmemişti).
+  Çakışmamak için bu maddeye başlamadan önce `git status` bak.
+
+### A27. Kullanıcı kendi reseptörünü web arayüzünden ekleyemiyor — YÜKSEK
+- **Arat'ın talebi:** Tüm reseptörleri hazır eğitilmiş tutmak gerçekçi
+  olmadığı için kullanıcılar **kendi reseptörlerini ekleyebilsin**.
+- **Bugün (kodda doğrulandı):** Özellik var (`--hedef <ChEMBL/PDB kimliği
+  | json>`, `hedefler.py` doğrulaması, `--sablon`) ama arayüzdeki açıklama
+  kullanıcıyı komut satırına gönderiyor: "python src/hedefler.py --sablon >
+  hedefim.json ve --hedef hedefim.json". Yazılımcı olmayan ya da yalnızca
+  siteyi/arayüzü kullanan bir araştırmacı (A18: Arat dahil herkes) bunu
+  yapamaz.
+- **Ne yapılacak:**
+  1. Arayüzde bir form: ChEMBL hedef kimliği + PDB kimliği (+ isteğe bağlı
+     referans ilaç) ya da JSON yükleme. Mevcut doğrulama (`dogrula()`)
+     kullanılır; yanlış kimlikte durup nedenini söyler.
+  2. Eklenen hedefin **rolünü** kullanıcı seçsin (A19).
+  3. Yeni hedefin ilk koşusunda neler yapılacağı (ChEMBL indirme, model
+     eğitimi, referans doğrulama) ve **tahmini süre** önceden yazılsın;
+     sonuç önbelleğe alınsın ki ikinci kullanıcı bekletilmesin (önbellek
+     altyapısı var).
+  4. Kendi eklediği hedef yan etki hedefi olarak seçilebiliyor mu
+     doğrulanacak (`YAN_HEDEFLER` sabit liste, ortam değişkeniyle
+     değişiyor).
+  5. Colab notebook (`KENDI_MOLEKULUNU_DENE.ipynb`) bu özelliği sunuyor mu
+     kontrol edilmedi.
 
 ### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — YÜKSEK
 - **Sorun:** Amaç beyin tümörü olduğu halde VEGFR2 koşumunda bariyer kapısı
@@ -613,3 +685,16 @@ girmez (kural 7).
   hedefler / Güvenlik taraması) ve "bu araçla yapılmış örnek koşumlar"
   çerçevesi eklendi. `kapak.py`'nin ilk test süiti yazıldı (36 denetim).
   Yeni açık iş: **A25** (kapak yayından yeniden üretilemiyor).
+- **18 Aralık 2026 (sabah, 2):** Arat niyeti düzeltti: katalogdaki tüm
+  reseptörler beyin kanseri çalışacak araştırmacılar için; Parkinson/Alzheimer
+  ve diğer hastalıklar **şimdilik niyet değil**. A19 buna göre baştan yazıldı
+  ("hastalık profili" ertelendi, yerine ana / eşlik eden / yan etki rolü
+  geldi); A26 (kapakta "başka hastalık" görüntüsü) ve A27 (kullanıcı kendi
+  reseptörünü web'den ekleyemiyor) eklendi. Kod değişmedi. Başka bir oturumun
+  uncommitted değişiklikleri varken yazıldı; çakışma yok, yalnızca bu belge
+  düzenlendi.
+- **18 Aralık 2026 (A18 fark 2 ve 3):** İki kip (kontrol / tarama) ve ADMET
+  kapısının güvenlik ağı artık hem yayınlanan sayfada hem arayüzde yazıyor.
+  **Hiçbir mantık değişmedi**, yalnızca görünür oldu. Yeni süit
+  `tests/test_secim_gorunurlugu.py` (43 denetim). Yayındaki beş sayfa bunu
+  bir sonraki gerçek koşuma kadar göstermeyecek (bkz. A25).
