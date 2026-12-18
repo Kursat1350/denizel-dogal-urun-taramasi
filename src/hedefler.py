@@ -91,7 +91,22 @@ class Hedef:
     kilit_rezidu_kaynagi: str = ""         # "literatur" | "" (otomatik)
     imza_hbond: Tuple[str, ...] = ()       # bu rezidülerle H-bağı ayrı raporlanır
     koru_hetero: Tuple[str, ...] = ()      # reseptörde KALACAK kofaktörler
-    hastalik: str = ""                     # rapor metni için
+    hastalik: str = ""                     # bu reseptörün BİLİNEN ilaç alanı
+    # --- A26: glioblastomadaki rol, KAYNAKLI -------------------------------
+    # NEDEN BU ALANLAR VAR: `hastalik` alanı kapakta "Hastalık" sütunu diye
+    # basılıyordu ve site başka hastalıklara bakıyormuş gibi görünüyordu
+    # (AChE "Alzheimer", BRAF "melanom", CA II "glokom"...). Oysa niyet
+    # tek: katalogdaki reseptörler BEYİN TÜMÖRÜ çalışacak araştırmacılar
+    # için. `hastalik` silinmedi -- o bilgi doğru ve kaynaklı, yalnızca
+    # SORU değil. Sorulan soru "bu reseptör glioblastomada ne işe yarıyor"
+    # ve cevabı artık ayrı bir alanda, kaynağıyla duruyor.
+    #
+    # gbm_rolu BOŞ ise: kaynaklı bir beyin tümörü gerekçesi BULUNAMADI.
+    # Bu durumda hedef "yöntem örneği" diye işaretlenir. Kaynak bulunmadan
+    # ne "ilgili" ne "ilgisiz" denir -- ikisi de uydurma olur.
+    gbm_rolu: str = ""                     # tek cümle, kaynaklı
+    gbm_kaynak: str = ""                   # yukarıdaki cümlenin kaynağı
+    gbm_notu: str = ""                     # gerekçe yoksa: neden yok
     cns: bool = False                      # True -> BBB kapısı uygulanır
     deney_notu: str = ""                   # hedefe özgü ıslak laboratuvar notu
     notlar: str = ""                       # bilinen sınırlar
@@ -105,6 +120,27 @@ class Hedef:
     @property
     def gorunur_ad(self) -> str:
         return self.tam_ad or self.ad
+
+    @property
+    def gbm_gerekceli(self) -> bool:
+        """Bu hedefin KAYNAKLI bir glioblastoma gerekçesi var mı?"""
+        return bool(self.gbm_rolu.strip())
+
+    def gbm_rolu_metni(self, yan_etki: bool = False) -> str:
+        """Kapakta/arayüzde gösterilecek metin -- boşluk BIRAKMADAN.
+
+        NEDEN: gerekçe yoksa hücreyi boş bırakmak, okuyana "bilinmiyor" ile
+        "yazılmamış" arasındaki farkı göstermez. Proje kuralı: hiçbir
+        sınır gizlenmez, hiçbir boşluk tahminle doldurulmaz. Onun için
+        gerekçesizlik AÇIKÇA yazılıyor.
+        """
+        if self.gbm_gerekceli:
+            return self.gbm_rolu
+        if yan_etki:
+            return ("Beyin tümörü hedefi değil — adayların nörolojik yan "
+                    "etkisini ölçmek için koşuyor.")
+        return ("Kaynaklı beyin tümörü gerekçesi bulunamadı — yöntem örneği "
+                "olarak duruyor.")
 
     @property
     def kapi_modu(self) -> str:
@@ -246,6 +282,11 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kilit_rezidu_kaynagi="literatur (1M17 numaralandirmasi, Erlotinib cebi)",
         imza_hbond=("MET769", "THR830"),
         hastalik="Glioblastoma (GBM)", cns=True,
+        gbm_rolu=("Glioblastomada en sık değişen büyüme sinyali: EGFR geni "
+                  "çoğalması/mutasyonu sık görülür. SINIR: bugüne kadar "
+                  "EGFR'yi hedefleyen ilaçlar GBM'de sağkalımı uzatmadı."),
+        gbm_kaynak=("Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896, "
+                    "doi:10.1016/j.ctrv.2019.101896 (PubMed)"),
         deney_notu=(
             "In vitro: U87MG ve T98G hücre hatlarında MTT/CellTiter-Glo ile "
             "IC50; EGFR fosforilasyonu için Western blot (p-EGFR Tyr1068); "
@@ -261,6 +302,11 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="CNC(=O)c1ccccc1Sc1ccc2c(/C=C/c3ccccn3)n[nH]c2c1",
         kontrol_adi="Axitinib_control", kontrol_chembl="CHEMBL1289926",
         hastalik="anjiyogeneze bağımlı solid tümörler", cns=False,
+        gbm_rolu=("Glioblastoma yoğun damarlanan bir tümördür; damar "
+                  "sinyalini kesen bevasizumab GBM'de progresyonsuz "
+                  "sağkalımı uzatıyor. SINIR: genel sağkalımı uzatmıyor."),
+        gbm_kaynak=("Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896, "
+                    "doi:10.1016/j.ctrv.2019.101896 (PubMed)"),
         notlar=("Ko-kristal ligand sorafenib (BAX), tip-II (DFG-out) bağlanma "
                 "kipi. Tip-II cep yalnızca bu konformasyonda açıktır; sonuçlar "
                 "bu yapıya koşulludur. Referans ilaç olarak AKSITINIB "
@@ -277,6 +323,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "cc4)cc23)c1F"),
         kontrol_adi="Vemurafenib_control", kontrol_chembl="CHEMBL1229517",
         hastalik="BRAF V600E mutant melanom", cns=False,
+        gbm_rolu=("NADİR bir glioblastoma alt grubu: BRAF V600E taşıyan "
+                  "yüksek dereceli gliomda dabrafenib+trametinib ile "
+                  "hastaların %33'ünde yanıt alındı (45 hastanın 31'i "
+                  "glioblastoma). Yalnızca mutasyonu taşıyanlar için."),
+        gbm_kaynak=("Wen ve ark. 2022, Lancet Oncol 23(1):53-64 (ROAR "
+                    "faz 2), doi:10.1016/S1470-2045(21)00578-7 (PubMed)"),
         notlar=("Yapı V600E ONKOJENİK MUTANTIDIR; yabanıl tip BRAF için uygun "
                 "değildir. ChEMBL verisi ise mutant/yabanıl ayrımı yapmaz."),
     ),
@@ -288,6 +340,15 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "(-c2cccnc2)n1"),
         kontrol_adi="Imatinib_control", kontrol_chembl="CHEMBL941",
         hastalik="kronik miyeloid lösemi (KML)", cns=False,
+        gbm_rolu="",
+        gbm_notu=("ABL1 icin kaynakli bir glioblastoma gerekcesi "
+                  "BULUNAMADI. Imatinib malign gliomda denendi, ama "
+                  "gerekcesi PDGFR'ydi -- ABL1 degil; imatinib ikisini "
+                  "birden tutuyor. Beyin tumorunde onemli olan aile uyesi "
+                  "PDGFR. Bu hedef katalogta YONTEM ORNEGI olarak duruyor "
+                  "(Arat'in 18 Aralik 2026 karari, DUZELTILECEKLER A26). "
+                  "Kaynak: Reardon ve ark. 2008, Neuro Oncol 10(3):330-40, "
+                  "doi:10.1215/15228517-2008-003 (PubMed)."),
         notlar=("İmatinib (STI) ko-kristali, DFG-out. Yapıda ligandın 4 kopyası "
                 "var; zincir otomatik seçilir. Referans ilaç imatinibin "
                 "KENDİSİ: yani kıyas eşiği aynı zamanda redocking "
@@ -301,6 +362,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2",
         kontrol_adi="Donepezil_control", kontrol_chembl="CHEMBL502",
         hastalik="Alzheimer hastalığı", cns=True,
+        gbm_rolu="",
+        gbm_notu=("Beyin tumoru hedefi DEGIL. Katalogta yalnizca YAN ETKI "
+                  "KONTROLU icin var: asetilkolinesteraz inhibisyonu "
+                  "kolinerjik yan etki yapar, bu yuzden glioblastoma "
+                  "adaylarinin buraya istenmeden baglanip baglanmadigi "
+                  "olculuyor. Alzheimer ilaci ARANMIYOR."),
         notlar=("Donepezil ko-kristali. Yapıda N-glikan (NAG/FUC) zincirleri "
                 "vardır; ligand seçiminde şeker kalıntıları ayıklanır."),
     ),
@@ -311,6 +378,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="C[C@H](NCc1ccc(OCc2cccc(F)c2)cc1)C(N)=O",
         kontrol_adi="Safinamide_control", kontrol_chembl="CHEMBL396778",
         hastalik="Parkinson hastalığı", cns=True,
+        gbm_rolu="",
+        gbm_notu=("Beyin tumoru hedefi DEGIL. Katalogta yalnizca YAN ETKI "
+                  "KONTROLU icin var: MAO-B inhibisyonu norolojik ve "
+                  "tansiyonla ilgili yan etki yapar, bu yuzden adaylarin "
+                  "buraya istenmeden baglanip baglanmadigi olculuyor. "
+                  "Parkinson ilaci ARANMIYOR."),
         notlar=("FAD kofaktörü reseptörde KORUNUR (katalitik cebin parçası) ama "
                 "Vina kofaktörü RİJİT kabul eder. FAD, Cys397'ye kovalent "
                 "bağlıdır; bu bağ modellenmez."),
@@ -320,6 +393,17 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         tam_ad="insan siklin bağımlı kinaz 2", gen="CDK2",
         ligand_resname="4SP",
         hastalik="hücre döngüsü bağımlı tümörler", cns=False,
+        gbm_rolu="",
+        gbm_notu=("CDK2 icin kaynakli bir glioblastoma gerekcesi "
+                  "BULUNAMADI. Glioblastomada bozulan hucre dongusu "
+                  "kinazlari CDK4 ve CDK6 (CDKN2A/CCND2/CDK4/CDK6 yolagi "
+                  "sik bozuk). Beyne gecen CDK4/6 inhibitoru tasariminda "
+                  "CDK2 bilerek ANTI-HEDEF tutuluyor -- yani CDK2'yi "
+                  "tutmamak istenen bir ozellik. Bu hedef katalogta "
+                  "YONTEM ORNEGI olarak duruyor (Arat'in 18 Aralik 2026 "
+                  "karari, DUZELTILECEKLER A26). Kaynak: Bronner ve ark. "
+                  "2019, Bioorg Med Chem Lett 29(16):2294-2301, "
+                  "doi:10.1016/j.bmcl.2019.06.021 (PubMed)."),
         notlar=("Yapı siklin A ile kompleks ve Thr160 fosforile (TPO): "
                 "modifiye rezidü reseptörde korunur, ligand sayılmaz. "
                 "REFERANS İLAÇ YOK — bilerek: onaylı CDK inhibitörleri "
@@ -336,6 +420,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "C2CC2)CC1"),
         kontrol_adi="Olaparib_control", kontrol_chembl="CHEMBL521686",
         hastalik="BRCA-mutant meme/over tümörleri", cns=False,
+        gbm_rolu=("Glioblastomanın standart kemoterapisi temozolomid DNA'da "
+                  "hasar bırakıyor; PARP1 o hasarı onarıyor. PARP1 "
+                  "inhibitörleri temozolomidin etkisini artırmak için "
+                  "glioblastomada klinik denemelere alındı."),
+        gbm_kaynak=("Miramova ve ark. 2024, Front Cell Dev Biol 12:1436563, "
+                    "doi:10.3389/fcell.2024.1436563 (PubMed)"),
         notlar=("Nikotinamid cebine bağlanan inhibitör ko-kristali. Referans "
                 "ilaç olaparib; ko-kristal ligand (09L) ondan farklı bir "
                 "inhibitördür."),
@@ -348,6 +438,11 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "(F)c1Cl"),
         kontrol_adi="Crizotinib_control", kontrol_chembl="CHEMBL601719",
         hastalik="MET-amplifiye glioblastoma; MET-değişimli NSCLC", cns=True,
+        gbm_rolu=("EGFR kapatılınca devreye giren telafi yolu: MET geni "
+                  "çoğalması ya da füzyonu, hedeflenebilir bir "
+                  "glioblastoma alt grubu olarak sayılıyor."),
+        gbm_kaynak=("Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896, "
+                    "doi:10.1016/j.ctrv.2019.101896 (PubMed)"),
         deney_notu=(
             "In vitro: MET-amplifiye GBM hattı (ör. U87MG-MET veya hasta "
             "türevi MET-amp kültür) + MTT/CellTiter-Glo IC50; p-MET "
@@ -371,6 +466,15 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="CC(=O)Nc1nnc(S(N)(=O)=O)s1",
         kontrol_adi="Acetazolamide_control", kontrol_chembl="CHEMBL20",
         hastalik="glokom / ödem", cns=False,
+        gbm_rolu="",
+        gbm_notu=("CA II icin kaynakli bir glioblastoma gerekcesi "
+                  "BULUNAMADI. Glioblastomada one cikan karbonik anhidraz "
+                  "CA IX: hipoksi belirteci, GBM'de yuksek olmasi kisa "
+                  "sagkalimla iliskili. CA II glokom/odem isoformudur. "
+                  "Bu hedef katalogta YONTEM ORNEGI olarak duruyor "
+                  "(Arat'in 18 Aralik 2026 karari, DUZELTILECEKLER A26). "
+                  "Kaynak: Cetin ve ark. 2018, Neuropathology 38(5):457-462, "
+                  "doi:10.1111/neup.12485 (PubMed)."),
         notlar=("Katalitik Zn(II) reseptörde KORUNUR. Sülfonamid inhibitörleri "
                 "çinkoya KOORDİNE olur; Vina bu metal koordinasyonunu doğru "
                 "puanlamaz — skorlar bu hedefte yanıltıcı olabilir. Referans "
@@ -457,7 +561,13 @@ SABLON = {
     "kilit_rezidu_kaynagi": "",
     "imza_hbond": [],
     "koru_hetero": [],
-    "hastalik": "hangi hastalik baglami",
+    "hastalik": "bu reseptorun BILINEN ilac alani",
+    # A26: kendi hedefini tanimlayan da glioblastomadaki rolu yazabilsin.
+    # Bos birakmak serbesttir -- o zaman "gerekce bulunamadi" diye
+    # isaretlenir, sessizce ilgiliymis gibi gosterilmez.
+    "gbm_rolu": "",
+    "gbm_kaynak": "",
+    "gbm_notu": "",
     "cns": False,
     "deney_notu": "",
     "notlar": "bilinen sinirlar (rapora yazilir)",
@@ -497,7 +607,17 @@ def listele(ayrintili: bool = False) -> str:
         satirlar.append(f"  {a:<8s} {h.ad:<8s} {h.chembl_id:<12s} PDB {h.pdb_id}"
                         f"  kapi={kapi:<16s}{yildiz}")
         if ayrintili:
-            satirlar.append(f"           {h.gorunur_ad} — {h.hastalik}")
+            satirlar.append(f"           {h.gorunur_ad}")
+            # A26: once glioblastomadaki rol, sonra bilinen ilac alani.
+            satirlar.append(f"           GBM'deki rolu: "
+                            f"{h.gbm_rolu_metni()}")
+            if h.gbm_kaynak:
+                satirlar.append(f"           kaynak: {h.gbm_kaynak}")
+            if h.gbm_notu:
+                satirlar.append(f"           gerekce notu: {h.gbm_notu}")
+            if h.hastalik:
+                satirlar.append(f"           bilinen ilac alani: "
+                                f"{h.hastalik}")
             if h.notlar:
                 satirlar.append(f"           not: {h.notlar}")
     satirlar += [

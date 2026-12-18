@@ -786,8 +786,18 @@ def hedef_karti(h=None) -> str:
         f"Pozitif kontrol: {_html.escape(h.kontrol_adi or '(ko-kristal liganddan turetilecek)')}",
         f"Cikti klasoru: <code>{_html.escape(str(d['kok']))}</code>",
     ]
+    # A26: once GLIOBLASTOMADAKI ROL, sonra bilinen ilac alani. Eskiden
+    # yalnizca "Hastalik/alan: Alzheimer hastaligi" yaziyordu ve kullanici
+    # bu hedefin NE ICIN kostugunu goremiyordu.
+    yan_etki = h.anahtar in set(config.YAN_HEDEFLER)
+    rol = _html.escape(h.gbm_rolu_metni(yan_etki))
+    if h.gbm_kaynak:
+        rol += f" <i>({_html.escape(h.gbm_kaynak)})</i>"
+    satir.insert(1, f"Glioblastomadaki rolu: {rol}")
     if h.hastalik:
-        satir.insert(1, f"Hastalik/alan: {_html.escape(h.hastalik)}")
+        satir.insert(2, f"Bilinen ilac alani: {_html.escape(h.hastalik)}")
+    if h.gbm_notu:
+        satir.append(f"<i>Gerekce notu: {_html.escape(h.gbm_notu)}</i>")
     if h.notlar:
         satir.append(f"<i>Not: {_html.escape(h.notlar)}</i>")
     return ("<div class='gbm-alt' style='line-height:1.7'>"

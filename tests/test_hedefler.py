@@ -482,6 +482,91 @@ def main() -> int:
                a in s3.stdout for a in H.KATALOG),
            f"rc={s3.returncode}")
 
+    # --- 10) A26: glioblastomadaki rol, KAYNAKLI -------------------------
+    # NEDEN: katalog her hedefe bir `hastalik` metni koyuyordu ve kapakta
+    # "Hastalık" sutunu diye basiliyordu. Site "Alzheimer ilaci da
+    # ariyoruz" (AChE), "melanom" (BRAF), "glokom" (CA II) diye
+    # okunuyordu -- kimse boyle bir sey iddia etmemisti. Asagidaki
+    # kurallar bu bosluklarin SESSIZCE geri gelmesini engelliyor.
+    print("\n--- 10) A26: glioblastomadaki rol kaynakli mi ---")
+    YAN = ("ache", "maob")
+    for a, h in sorted(H.KATALOG.items()):
+        # HICBIR HEDEF BOS KALMAZ: ya kaynakli bir gerekcesi vardir, ya
+        # da gerekcesinin NEDEN olmadigi yazilidir. Ikisi de yoksa
+        # kullanici bos bir hucre gorur ve "unutulmus mu, bilinmiyor mu"
+        # ayirt edemez.
+        bildir(f"{a}: ya gerekce ya gerekcesizlik notu var",
+               bool(h.gbm_rolu.strip()) or bool(h.gbm_notu.strip()),
+               "ikisi de bos")
+        # Gerekce varsa KAYNAKSIZ olamaz. Proje kurali: her esik ve her
+        # iddia kaynakli.
+        if h.gbm_rolu.strip():
+            bildir(f"{a}: gerekcesinin kaynagi var",
+                   bool(h.gbm_kaynak.strip()), "kaynak bos")
+            bildir(f"{a}: kaynakta doi geciyor",
+                   "doi" in h.gbm_kaynak.lower(), h.gbm_kaynak[:60])
+        # Gosterilecek metin HICBIR ZAMAN bos olmaz.
+        bildir(f"{a}: gosterilecek metin bos degil",
+               bool(h.gbm_rolu_metni(a in YAN).strip()))
+        bildir(f"{a}: gbm_gerekceli alani metinle tutarli",
+               h.gbm_gerekceli == bool(h.gbm_rolu.strip()))
+
+    # Arat'in 18 Aralik 2026 karari: bu ucu katalogta KALIYOR ama
+    # "yontem ornegi" diye isaretleniyor. Biri sessizce "gerekceli"
+    # yapilirsa site yine yanlis sey anlatmaya baslar.
+    for a, akraba in (("abl1", "PDGFR"), ("cdk2", "CDK4"), ("ca2", "CA IX")):
+        h = H.KATALOG[a]
+        bildir(f"{a}: gerekceli DEGIL (Arat'in karari)",
+               not h.gbm_gerekceli)
+        bildir(f"{a}: notunda beyin tumorundeki dogru akraba yaziyor "
+               f"({akraba})", akraba.lower() in h.gbm_notu.lower(),
+               h.gbm_notu[:80])
+        bildir(f"{a}: notu kaynakli", "doi" in h.gbm_notu.lower(),
+               h.gbm_notu[:80])
+        bildir(f"{a}: gosterilen metin 'yontem ornegi' diyor",
+               "yöntem örneği" in h.gbm_rolu_metni())
+
+    # Yan hedeflerde "gerekce bulunamadi" demek YANLIS olur: orada
+    # gerekce ARANMADI, cunku o hedef ilac icin kosmuyor.
+    for a in YAN:
+        h = H.KATALOG[a]
+        bildir(f"{a}: yan hedef metni 'gerekce bulunamadi' DEMIYOR",
+               "bulunamadı" not in h.gbm_rolu_metni(True))
+        bildir(f"{a}: yan hedef metni yan etkiyi anlatiyor",
+               "yan etki" in h.gbm_rolu_metni(True).lower())
+        bildir(f"{a}: notu 'ilac ARANMIYOR' diyor",
+               "ARANMIYOR" in h.gbm_notu, h.gbm_notu[:60])
+
+    # Gercekten glioblastoma gerekcesi olanlar: metinde beyin tumoru
+    # gecmeli, yoksa gerekce baska bir hastaligi anlatiyordur.
+    for a in ("egfr", "vegfr2", "braf", "parp1", "met"):
+        h = H.KATALOG[a]
+        bildir(f"{a}: gerekceli", h.gbm_gerekceli)
+        bildir(f"{a}: gerekcesi glioblastomadan soz ediyor",
+               "glioblastom" in h.gbm_rolu.lower(), h.gbm_rolu[:70])
+
+    # `hastalik` SILINMEDI: o bilgi dogru, yalnizca sorulan soru degil.
+    bildir("hastalik alani korunuyor (bilgi silinmedi)",
+           all(H.KATALOG[a].hastalik for a in ("braf", "abl1", "ca2")))
+
+    # JSON sablonu da yeni alanlari tanitmali, yoksa kendi hedefini
+    # tanimlayan kullanici bu alanlari hic ogrenemez.
+    bildir("JSON sablonunda gbm_rolu var", "gbm_rolu" in H.SABLON)
+    bildir("JSON sablonunda gbm_kaynak var", "gbm_kaynak" in H.SABLON)
+
+    # config.hedef_baglami(): rapor/site basliginin onune gelen baglam.
+    import importlib
+    import config as _cfg
+    for a, beklenen in (("egfr", "Glioblastoma"),
+                        ("ache", "Yan etki kontrolü"),
+                        ("cdk2", "Yöntem örneği")):
+        os.environ["GBM_HEDEF"] = a
+        importlib.reload(_cfg)
+        bildir(f"hedef_baglami({a}) = {beklenen!r}",
+               _cfg.hedef_baglami() == beklenen, _cfg.hedef_baglami())
+    os.environ.pop("GBM_HEDEF", None)
+    importlib.reload(_cfg)
+
     print()
     print(f"GECTI: {gecen}   BASARISIZ: {len(basarisiz)}")
     if basarisiz:

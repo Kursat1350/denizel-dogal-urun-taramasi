@@ -416,9 +416,9 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
     h = config.HEDEF
     cozum = config.hedef_cozum()
     lig = cozum.get("ligand_resname") or config.LIGAND_RESNAME or "?"
-    hastalik = h.hastalik or "belirtilmedi"
+    # A26: baslik `hastalik` ile kurulmuyor artik -- bkz. config.hedef_baglami
     lines = [
-        f"# {hastalik} / {h.ad} — Doğal Ürün Öncü Adayları",
+        f"# {config.hedef_baglami()} / {h.ad} — Doğal Ürün Öncü Adayları",
         "",
         f"- Hedef: {h.gorunur_ad} (ChEMBL `{config.TARGET_CHEMBL_ID}`, "
         f"PDB `{config.PDB_ID}`, ko-kristal ligand `{lig}`)",

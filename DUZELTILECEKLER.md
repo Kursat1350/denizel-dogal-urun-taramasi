@@ -352,7 +352,7 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 - **Ne yapılacak:** Veber 2002 makalesi okunup sınır doğrulansın. Kodda
   `src/filtreler.py` → `VEBER["not"]` içinde uyarı olarak duruyor.
 
-### A26. Katalog ve kapak "başka hastalık" gibi okunuyor — YÜKSEK
+### A26. Katalog ve kapak "başka hastalık" gibi okunuyor — KAPANDI (18 Aralık 2026)
 - **Sorun (kodda doğrulandı):** `hedefler.py` her hedefe bir `hastalik` metni
   koymuş ve kapak tablosunda **"Hastalık" sütunu** olarak basılıyor. Canlı
   kapakta şunlar yazıyor: AChE "Alzheimer hastalığı", MAO-B "Parkinson
@@ -373,12 +373,72 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
      (Bazıları glioma araştırmasında geçebilir, ama gerekçe belgelerde yok;
      kaynak bulunmadan "ilgili" ya da "ilgisiz" denmez.)
   3. Yan etki hedeflerinde sütun "Nörolojik yan etki kontrolü" desin.
-- **Dokunulacak yerler:** `src/hedefler.py` (`hastalik` alanı), `src/kapak.py`,
-  `src/07_yayinla.py` (site başlığı), `docs/` yeniden üretimi.
-- **Not:** Başka bir oturum şu sırada kapak/seçim görünürlüğü üzerinde
-  çalışıyor (`app/arayuz.py`, `app/sonuclar.py`, `src/07_yayinla.py`,
-  `tests/test_secim_gorunurlugu.py` yazılmış ama commit edilmemişti).
-  Çakışmamak için bu maddeye başlamadan önce `git status` bak.
+- **Ne yapıldı.** `hastalik` alanı **silinmedi** — o bilgi doğru ve
+  kaynaklı, yalnızca sorulan soru değil. Yanına üç yeni alan kondu:
+  `gbm_rolu` (tek cümle, glioblastomadaki rol), `gbm_kaynak` (o cümlenin
+  kaynağı) ve `gbm_notu` (gerekçe yoksa **neden** yok). Kapak sütunu
+  "Hastalık" yerine **"Glioblastomadaki rolü"**, yan hedef tablosunda
+  **"Nörolojik yan etki kontrolü"**. Rapor ve site başlıkları artık
+  `config.hedef_baglami()` ile kuruluyor (Glioblastoma / Yan etki
+  kontrolü / Yöntem örneği) — AChE koşumunun sayfası "Alzheimer
+  hastalığı / AChE" diye başlamıyor artık.
+- **Kaynaklar (PubMed).** Gerekçesi olan beş hedef:
+  * **EGFR** ve **VEGFR2** ve **c-MET** — Le Rhun ve ark. 2019,
+    Cancer Treat Rev 80:101896,
+    [doi:10.1016/j.ctrv.2019.101896](https://doi.org/10.1016/j.ctrv.2019.101896).
+    EGFR ve VEGFR2'nin yanına **SINIR** cümlesi de yazıldı: EGFR'yi
+    hedefleyen ilaçlar GBM'de sağkalımı uzatmadı, bevasizumab genel
+    sağkalımı uzatmıyor.
+  * **BRAF** — Wen ve ark. 2022, Lancet Oncol 23(1):53-64 (ROAR faz 2),
+    [doi:10.1016/S1470-2045(21)00578-7](https://doi.org/10.1016/S1470-2045(21)00578-7).
+    45 hastanın 31'i glioblastoma; %33 yanıt. **Nadir** bir alt grup.
+  * **PARP1** — Miramova ve ark. 2024, Front Cell Dev Biol 12:1436563,
+    [doi:10.3389/fcell.2024.1436563](https://doi.org/10.3389/fcell.2024.1436563).
+- **Arat'ın kararı (18 Aralık 2026): "dürüstçe etiketle".** Araştırma
+  beklenenden net bir sonuç verdi: **ABL1, CDK2 ve CA II'nin üçü de,
+  glioblastomada gerçekten önemli olan bir protein ailesinin YANLIŞ
+  üyesi.**
+  * **ABL1** — imatinib malign gliomda denendi ama gerekçe **PDGFR**'ydi;
+    imatinib ikisini birden tutuyor. Reardon ve ark. 2008, Neuro Oncol
+    10(3):330-40,
+    [doi:10.1215/15228517-2008-003](https://doi.org/10.1215/15228517-2008-003).
+  * **CDK2** — GBM'de bozulan kinazlar **CDK4/CDK6**. Beyne geçen CDK4/6
+    inhibitörü tasarımında CDK2 bilerek **ANTİ-HEDEF** tutuluyor. Bronner
+    ve ark. 2019, Bioorg Med Chem Lett 29(16):2294-2301,
+    [doi:10.1016/j.bmcl.2019.06.021](https://doi.org/10.1016/j.bmcl.2019.06.021).
+  * **CA II** — GBM'de öne çıkan izoform **CA IX** (hipoksi belirteci,
+    kısa sağkalımla ilişkili). CA II glokom/ödem izoformu. Cetin ve ark.
+    2018, Neuropathology 38(5):457-462,
+    [doi:10.1111/neup.12485](https://doi.org/10.1111/neup.12485).
+
+  Üçü de katalogta **kaldı** ama "yöntem örneği" diye işaretlendi ve
+  gerekçesizliğin sebebi, doğru akrabasıyla birlikte, kayda geçti.
+  Doğru akrabaları eklemek ayrı bir iş olarak açıldı: **A28**.
+- **Dokunulan yerler:** `src/hedefler.py`, `src/config.py`
+  (`hedef_baglami`), `src/kapak.py`, `src/07_yayinla.py`,
+  `src/06_consensus_ranking.py`, `app/arayuz.py`, `tests/test_hedefler.py`
+  (80 → 154 denetim), `tests/test_kapak.py` (64 → 83), `docs/index.html`.
+
+### A28. Üç hedefin doğru akrabası katalogta yok — ORTA
+- **Nereden çıktı:** A26 araştırması (18 Aralık 2026). Katalogdaki ABL1,
+  CDK2 ve CA II'nin glioblastomada gerekçesi yok; ama her birinin aynı
+  ailedeki **başka bir üyesinin** gerekçesi var ve o üye katalogta yok:
+  * **PDGFR** (ABL1 yerine) — imatinibin gliomdaki asıl gerekçesi.
+  * **CDK4 / CDK6** (CDK2 yerine) — CDKN2A/CCND2/CDK4/CDK6 yolağı GBM'de
+    sık bozuk; beyne geçen inhibitör tasarımı bu ikisini hedefliyor.
+  * **CA IX** (CA II yerine) — hipoksi belirteci, GBM'de yüksek olması
+    kısa sağkalımla ilişkili.
+  Kaynaklar A26 maddesinde.
+- **Ne yapılacak:** Her biri için ChEMBL hedefi, PDB yapısı, ko-kristal
+  ligand, kilit rezidüler ve referans ilaç seçilip katalogdaki biçime
+  göre doğrulanacak (redocking RMSD dahil). Bu, etiket düzeltmesi değil;
+  üç yeni hedefin tam kurulumu.
+- **Neden hemen yapılmadı:** A26'da Arat "dürüstçe etiketle" dedi; o
+  karar bugünkü yanlış görüntüyü kaldırdı. Yeni hedef eklemek ayrı ve
+  büyük bir iş, ve A27 (kullanıcının kendi reseptörünü ekleyebilmesi)
+  çözülürse bu iş kullanıcının kendi eliyle de yapılabilir hale gelir —
+  önce A27'ye bakmak daha verimli olabilir.
+- **Dokunulacak yerler:** `src/hedefler.py`, `tests/test_hedefler.py`.
 
 ### A27. Kullanıcı kendi reseptörünü web arayüzünden ekleyemiyor — YÜKSEK
 - **Arat'ın talebi:** Tüm reseptörleri hazır eğitilmiş tutmak gerçekçi
@@ -712,3 +772,9 @@ girmez (kural 7).
   okuyor; koşum kökü olmadan birebir yeniden üretilebiliyor (`diff` farksız).
   Yeni dosya üretilmedi — gereken sayılar zaten `veri.json` içindeydi.
   Alan adı `docs/CNAME`'den okunuyor. `tests/test_kapak.py` 36 → 64 denetim.
+- **18 Aralık 2026 (A26):** Katalogdaki "Hastalık" sütunu "Glioblastomadaki
+  rolü" oldu; on hedefin hepsine ya kaynaklı bir gerekçe ya da gerekçesizliğin
+  sebebi yazıldı (PubMed). ABL1, CDK2 ve CA II'nin üçü de glioblastomada
+  önemli bir ailenin YANLIŞ üyesi çıktı; Arat'ın kararıyla katalogta kaldılar
+  ama "yöntem örneği" diye işaretlendiler. Doğru akrabaları için **A28**
+  açıldı. `hastalik` alanı silinmedi. 21 süit, 1596 denetim.

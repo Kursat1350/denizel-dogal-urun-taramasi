@@ -123,12 +123,25 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
     bilgi: Dict = {"anahtar": hedef, "ad": hedef, "aday": None,
                    "referans": None, "esik_gecen": None, "tarih": None,
                    "kaynak": yer["bicim"]}
+    # Yan hedef mi? Gerekce metni buna gore degisiyor: yan hedefte
+    # "gerekce bulunamadi" demek YANLIS olur -- orada gerekce aranmadi,
+    # cunku o hedef zaten ilac icin kosmuyor.
+    yan_etki = hedef in set(config.YAN_HEDEFLER)
     tanim = H.KATALOG.get(hedef)
     if tanim is not None:
         bilgi["ad"] = tanim.ad
         bilgi["hastalik"] = getattr(tanim, "hastalik", "") or ""
+        bilgi["gbm_gerekceli"] = tanim.gbm_gerekceli
+        bilgi["gbm_rolu_metni"] = tanim.gbm_rolu_metni(yan_etki)
+        bilgi["gbm_kaynak"] = tanim.gbm_kaynak or ""
     else:
+        # Katalogda olmayan hedef (kisa bicim / JSON): rolu bilemeyiz.
+        # Uydurmak yerine bilmedigimizi yaziyoruz.
         bilgi["hastalik"] = ""
+        bilgi["gbm_gerekceli"] = False
+        bilgi["gbm_rolu_metni"] = ("Katalogda tanımlı değil — "
+                                   "glioblastomadaki rolü kayıtlı değil.")
+        bilgi["gbm_kaynak"] = ""
     if yer["ozet"].exists():
         try:
             _ozetten_doldur(bilgi, yer["bicim"],
@@ -148,7 +161,17 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
 def _satir(b: Dict) -> str:
     ad = html.escape(b["ad"])
     anahtar = html.escape(b["anahtar"])
-    hastalik = html.escape(b.get("hastalik") or "")
+    # A26: sutun artik "Hastalık" degil, "Glioblastomadaki rolü". Eski
+    # haliyle kapak AChE icin "Alzheimer hastaligi", BRAF icin "melanom",
+    # CA II icin "glokom" yaziyordu ve site baska hastaliklara bakiyormus
+    # gibi gorunuyordu. Bilgi dogruydu ama SORULAN SORU degildi.
+    rol = html.escape(b.get("gbm_rolu_metni") or "")
+    if not b.get("gbm_gerekceli"):
+        # Gerekcesizlik soluk yazilmiyor: ayni puntoda, acikca.
+        rol = f'<em>{rol}</em>'
+    if b.get("gbm_kaynak"):
+        rol += (f'<br><span style="color:#777;font-size:.85em">'
+                f'{html.escape(b["gbm_kaynak"])}</span>')
     aday = "—" if b.get("aday") is None else str(b["aday"])
     if b.get("referans") and b.get("ref_vina") is not None:
         ref = (f'{html.escape(str(b["referans"]))}<br>'
@@ -160,7 +183,7 @@ def _satir(b: Dict) -> str:
     else:
         gecen = f'{b["esik_gecen"]} / {b.get("ref_aday") or "?"}'
     return (f'    <tr><td><a href="{anahtar}/">{ad}</a></td>'
-            f'<td>{hastalik or "—"}</td>'
+            f'<td>{rol or "—"}</td>'
             f'<td class="sayi">{aday}</td><td>{ref}</td>'
             f'<td class="sayi">{gecen}</td></tr>')
 
@@ -184,11 +207,11 @@ def hedefleri_ayir(kosumlar: List[Dict],
     return ana, yan
 
 
-def _tablo(kosumlar: List[Dict]) -> str:
+def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü") -> str:
     satirlar = "\n".join(_satir(b) for b in kosumlar)
     return f"""<table>
   <thead><tr>
-    <th>Hedef</th><th>Hastalık</th><th class="sayi">Aday</th>
+    <th>Hedef</th><th>{html.escape(sutun)}</th><th class="sayi">Aday</th>
     <th>Referans ilaç eşiği</th><th class="sayi">Eşiği geçen</th>
   </tr></thead>
   <tbody>
@@ -201,8 +224,21 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
     ana, yan = hedefleri_ayir(kosumlar)
     bolumler = []
     if ana:
+        # Gerekcesi olmayan hedef varsa bunu BASLIKTA soyle. Tabloda
+        # "yontem ornegi" yazip sebebini hic anlatmamak, okuyanı
+        # tabloya bakip tahmin etmeye birakir.
+        gerekcesiz = [b for b in ana if not b.get("gbm_gerekceli")]
+        ek = ""
+        if gerekcesiz:
+            adlar = ", ".join(html.escape(b["ad"]) for b in gerekcesiz)
+            ek = (f" {adlar} için kaynaklı bir glioblastoma gerekçesi "
+                  "bulunamadı; katalogdan çıkarılmadılar ama "
+                  "<em>yöntem örneği</em> diye işaretlendiler — kaynak "
+                  "bulunmadan &quot;ilgili&quot; de &quot;ilgisiz&quot; de "
+                  "denmiyor.")
         bolumler.append("<h2>Ana hedefler</h2>\n"
-                        '<p class="alt">Tarama bu hedefler için yapıldı.</p>\n'
+                        '<p class="alt">Tarama bu hedefler için yapıldı.'
+                        + ek + "</p>\n"
                         + _tablo(ana))
     if yan:
         bolumler.append(
@@ -210,7 +246,7 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
             '<p class="alt">Bu hedeflerde <em>ilaç aranmadı</em>. Yukarıdaki '
             "adayların istenmeyen bir şekilde buralara da bağlanıp "
             "bağlanmadığını ölçmek için koşuldu; sonuçlar kontrol amaçlıdır."
-            "</p>\n" + _tablo(yan))
+            "</p>\n" + _tablo(yan, "Nörolojik yan etki kontrolü"))
     if not bolumler:
         bolumler.append("<p>Henüz yayınlanmış koşum yok.</p>")
     govde = "\n\n".join(bolumler)

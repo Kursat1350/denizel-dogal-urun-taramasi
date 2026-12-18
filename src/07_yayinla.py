@@ -1238,9 +1238,12 @@ def main() -> None:
     C.banner("ASAMA 7 | STATIK YAYIN URETIMI")
     print(f"  Hedef : {C.hedef_satiri()}")
 
+    # A26: baslik artik `hastalik` ile kurulmuyor. AChE kosumunun sayfasi
+    # "Alzheimer hastaligi / AChE" diye basliyordu; o reseptor Alzheimer
+    # ilaci icin DEGIL, yan etki kontrolu icin kosuyor.
     baslik = args.baslik or (
-        f"{config.HEDEF.hastalik + ' / ' if config.HEDEF.hastalik else ''}"
-        f"{config.HEDEF.ad} denizel doğal ürün taraması — OnkoSilico")
+        f"{config.hedef_baglami()} / {config.HEDEF.ad} "
+        "denizel doğal ürün taraması — OnkoSilico")
 
     tablo = Path(args.tablo) if args.tablo else \
         config.RESULTS_DIR / "consensus_ranking.csv"

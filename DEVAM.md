@@ -23,7 +23,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 21 test süiti, 1503 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 21 test süiti, 1596 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -1698,6 +1698,64 @@ tanınması, koşum kökünün önceliği, yayından okunan beş alan, eksik ve
 **bozuk** `veri.json` karşısında sayı uydurmama, gerçek `docs/` ağacından
 EGFR satırının yayındakiyle aynı çıkması (8 aday, 2/7), ve CNAME.
 Toplam: 21 süit, **1503 denetim**, hepsi geçiyor.
+
+### 2.21 KATALOG ARTIK "BAŞKA HASTALIK" GİBİ OKUNMUYOR (18 Aralık 2026) — A26
+
+**Sorun.** Katalogdaki her hedefin bir `hastalik` metni vardı ve kapakta
+**"Hastalık" sütunu** diye basılıyordu. Canlı sitede AChE "Alzheimer
+hastalığı", MAO-B "Parkinson hastalığı", BRAF "melanom", CA II "glokom"
+yazıyordu. Bilgilerin hepsi doğruydu — ama **sorulan soru o değildi.**
+Niyet tek: katalogdaki reseptörler **beyin tümörü** çalışacak
+araştırmacılar için. Site başka hastalıklara bakıyormuş gibi görünüyordu.
+
+**Yaklaşım: bilgi silinmedi, soru değişti.** `hastalik` alanı duruyor
+(artık "Bilinen ilaç alanı" diye gösteriliyor). Yanına üç alan kondu:
+
+* `gbm_rolu` — tek cümle, glioblastomadaki rol. **Boş = kaynaklı gerekçe
+  BULUNAMADI.** Kaynak bulunmadan ne "ilgili" ne "ilgisiz" denir.
+* `gbm_kaynak` — o cümlenin kaynağı (yazar, dergi, DOI).
+* `gbm_notu` — gerekçe yoksa **neden** yok, doğru akrabasıyla birlikte.
+
+Kapak sütunu **"Glioblastomadaki rolü"**, yan hedef tablosunda
+**"Nörolojik yan etki kontrolü"**. Rapor ve site başlıkları artık
+`config.hedef_baglami()` ile kuruluyor; AChE koşumunun sayfası
+"Alzheimer hastalığı / AChE" diye başlamıyor artık.
+
+**Araştırma beklenmedik bir şey buldu.** A26 "BRAF, ABL1, CDK2, PARP1,
+CA II için gerekçe yazılamazsa Arat karar versin" diyordu. PubMed'e
+bakınca liste ikiye ayrıldı:
+
+* **BRAF ve PARP1'in gerekçesi VAR.** BRAF V600E taşıyan yüksek dereceli
+  gliomda dabrafenib+trametinib %33 yanıt verdi (ROAR faz 2; 45 hastanın
+  31'i glioblastoma). PARP1 inhibitörleri, GBM'nin standart kemoterapisi
+  temozolomidin etkisini artırmak için klinik denemelere alındı.
+* **ABL1, CDK2 ve CA II'nin üçü de, glioblastomada gerçekten önemli olan
+  bir ailenin YANLIŞ üyesi çıktı.** ABL1 yerine PDGFR (imatinibin
+  gliomdaki asıl gerekçesi PDGFR'ydi), CDK2 yerine CDK4/6 (beyne geçen
+  CDK4/6 inhibitörü tasarımında CDK2 bilerek **anti-hedef** tutuluyor),
+  CA II yerine CA IX (hipoksi belirteci, kısa sağkalımla ilişkili).
+
+Kaynakların tamamı DOI'leriyle `DUZELTILECEKLER.md` A26 maddesinde.
+
+**Arat'ın kararı: "dürüstçe etiketle".** Üçü de katalogta kaldı ama
+"yöntem örneği" diye işaretlendi; gerekçesizliğin sebebi ve doğru
+akrabası kayda geçti. Doğru akrabaları eklemek ayrı iş olarak açıldı
+(**A28**) — o, etiket düzeltmesi değil, üç yeni hedefin tam kurulumu.
+
+**Canlı bakıldı.** Kapak tarayıcıda açıldı: iki tablo, iki farklı sütun
+başlığı, kaynaklar satırların altında. Arayüz açıldı, EGFR kartı
+tarayıcıda doğrulandı; CDK2, AChE ve ABL1 kartları metin olarak üretilip
+okundu (Gradio'nun açılır listesi tarayıcıdan programla
+değiştirilemediği için bu üçü tarayıcıda değil, aynı fonksiyon
+çağrılarak denetlendi).
+
+**Süit:** `tests/test_hedefler.py` 80 → **154 denetim**,
+`tests/test_kapak.py` 64 → **83**. Sınanan kurallar: hiçbir hedef boş
+kalamaz (ya gerekçe ya gerekçesizlik notu), gerekçe varsa kaynaksız
+olamaz, kaynakta DOI geçmeli, üç "yöntem örneği" hedefi sessizce
+"gerekçeli" yapılamaz ve notları doğru akrabayı adlandırmalı, yan
+hedefte "gerekçe bulunamadı" denmez (orada gerekçe **aranmadı**), iki
+tablonun sütun başlığı karışmaz. Toplam: 21 süit, **1596 denetim**.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

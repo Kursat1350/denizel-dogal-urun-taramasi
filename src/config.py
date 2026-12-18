@@ -864,6 +864,26 @@ def yan_hedefler() -> List[str]:
         liste = list(YAN_HEDEFLER)
     return [h for h in liste if h != HEDEF.anahtar]
 
+
+def hedef_baglami() -> str:
+    """Rapor ve site başlığının önüne gelecek KISA bağlam.
+
+    NEDEN (DUZELTILECEKLER A26): başlık eskiden `HEDEF.hastalik` ile
+    kuruluyordu, yani AChE koşumunun raporu "Alzheimer hastalığı / AChE"
+    diye başlıyordu. O reseptör Alzheimer ilacı için koşmuyor; yan etki
+    kontrolü için koşuyor. BRAF koşumu da "BRAF V600E mutant melanom"
+    diye başlıyordu. İkisi de doğru bilgiydi ama koşumun NE OLDUĞUNU
+    yanlış anlatıyordu.
+
+    Bağlam burada ÜRETİLİYOR, elle yazılmıyor: tek kaynak `gbm_rolu`
+    alanının dolu olup olmaması ve `YAN_HEDEFLER` listesi.
+    """
+    if HEDEF.anahtar in set(YAN_HEDEFLER):
+        return "Yan etki kontrolü"
+    if HEDEF.gbm_gerekceli:
+        return "Glioblastoma"
+    return "Yöntem örneği"
+
 # ----------------------------------------------------------------------------
 # 8b. Aşama 7 — yayın + "kendi molekülünü dene" bağlantısı
 # ----------------------------------------------------------------------------

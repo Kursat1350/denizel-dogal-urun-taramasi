@@ -35,10 +35,14 @@ import config  # noqa: E402
 import kapak  # noqa: E402
 
 
-def sahte(anahtar, ad=None, hastalik="X hastaligi"):
+def sahte(anahtar, ad=None, hastalik="X hastaligi",
+          rol="GBMde su ise yariyor", kaynak="Biri ve ark. 2020, doi:10/x",
+          gerekceli=True):
     return {"anahtar": anahtar, "ad": ad or anahtar.upper(),
             "hastalik": hastalik, "aday": 12, "referans": "ref",
-            "ref_vina": -9.5, "esik_gecen": 3, "ref_aday": 12}
+            "ref_vina": -9.5, "esik_gecen": 3, "ref_aday": 12,
+            "gbm_rolu_metni": rol, "gbm_kaynak": kaynak,
+            "gbm_gerekceli": gerekceli}
 
 
 # ------------------------------------------------- ayirma
@@ -112,10 +116,12 @@ ko("hic kosum yokken bunu soyluyor", "Henüz yayınlanmış koşum yok" in bos)
 
 print("\n== kapak_html: kacis (HTML enjeksiyonu) ==")
 kotu = sahte("egfr", ad='<script>"x"&y')
-kotu["hastalik"] = "<b>bold</b>"
+kotu["gbm_rolu_metni"] = "<b>bold</b>"
+kotu["gbm_kaynak"] = "<i>kaynak</i>"
 hk = kapak.kapak_html([kotu])
 ko("hedef adindaki etiket kaciriliyor", "<script>" not in hk)
-ko("hastalik alanindaki etiket kaciriliyor", "<b>bold</b>" not in hk)
+ko("rol alanindaki etiket kaciriliyor", "<b>bold</b>" not in hk)
+ko("kaynak alanindaki etiket kaciriliyor", "<i>kaynak</i>" not in hk)
 ko("kacirilmis hali sayfada duruyor", "&lt;script&gt;" in hk)
 ha = kapak.kapak_html([sahte("egfr")], alan_adi='x"><b>')
 ko("alan adi kaciriliyor", '"><b>' not in ha and "&gt;" in ha)
@@ -221,6 +227,69 @@ if (docs / "egfr" / "veri.json").exists():
 else:
     print("  [ATLANDI] docs/egfr/veri.json yok -- yayinlanmis kopya "
           "bu agacta bulunmadigi icin gercek veri denetimi kosmadi")
+
+
+# ------------------------------------------------- A26: rol sutunu
+# NEDEN: kapakta "Hastalık" sutunu vardi ve AChE icin "Alzheimer
+# hastaligi", BRAF icin "melanom", CA II icin "glokom" yaziyordu. Bilgi
+# dogruydu ama SORULAN SORU degildi; site baska hastaliklara bakiyormus
+# gibi okunuyordu. Sutun geri gelirse hicbir sey cokmez -- bu yuzden
+# testle tutuluyor.
+print("\n== A26: 'Hastalık' sutunu gitti, rol sutunu geldi ==")
+h26 = kapak.kapak_html([sahte("egfr"), sahte("ache")])
+ko("eski 'Hastalık' sutunu YOK", "<th>Hastalık</th>" not in h26)
+ko("ana tabloda 'Glioblastomadaki rolü' sutunu var",
+   "<th>Glioblastomadaki rolü</th>" in h26)
+ko("yan hedef tablosunda 'Nörolojik yan etki kontrolü' sutunu var",
+   "<th>Nörolojik yan etki kontrolü</th>" in h26)
+ko("iki tablonun sutun basligi FARKLI (karismamis)",
+   h26.count("<th>Glioblastomadaki rolü</th>") == 1
+   and h26.count("<th>Nörolojik yan etki kontrolü</th>") == 1)
+ko("rol metni sayfada basiliyor", "GBMde su ise yariyor" in h26)
+ko("kaynak sayfada basiliyor", "Biri ve ark. 2020" in h26)
+ko("hastalik metni artik tabloda DEGIL", "X hastaligi" not in h26)
+
+print("\n== A26: gerekcesi olmayan hedef acikca isaretleniyor ==")
+hg = kapak.kapak_html([
+    sahte("egfr"),
+    sahte("cdk2", rol="Kaynaklı beyin tümörü gerekçesi bulunamadı — "
+                       "yöntem örneği olarak duruyor.",
+          kaynak="", gerekceli=False)])
+ko("gerekcesizlik metni sayfada duruyor", "yöntem örneği" in hg)
+ko("gerekcesiz hedef vurgulaniyor (<em>)", "<em>Kaynaklı" in hg)
+ko("baslikta hangi hedefin gerekcesiz oldugu yaziliyor",
+   "CDK2 için kaynaklı bir glioblastoma gerekçesi bulunamadı" in hg)
+ko("katalogdan cikarilmadigi soyleniyor", "çıkarılmadılar" in hg)
+# Gerekcesi olan hedef varken o cumle CIKMAMALI: her kosumda cikarsa
+# okuyan onu arka plan gurultusu sayar ve gercekten gerekceli olmayan
+# bir hedef geldiginde fark etmez.
+hs = kapak.kapak_html([sahte("egfr"), sahte("met")])
+ko("hepsi gerekceliyse uyari cumlesi CIKMIYOR",
+   "gerekçesi bulunamadı" not in hs)
+
+print("\n== A26: kosum_bilgisi katalogdan rolu tasiyor ==")
+bk = kapak.kosum_bilgisi("vegfr2", gecici / "yayin")
+ko("rol metni dolduruluyor", bool((bk or {}).get("gbm_rolu_metni")))
+ko("vegfr2 gerekceli", bk and bk["gbm_gerekceli"] is True)
+ko("vegfr2 kaynagi tasiniyor", bk and "doi" in bk["gbm_kaynak"].lower(),
+   str(bk and bk.get("gbm_kaynak"))[:60])
+# Yan hedefte metin FARKLI olmali: "gerekce bulunamadi" demek yanlis.
+(gecici / "yayin" / "ache").mkdir(parents=True, exist_ok=True)
+(gecici / "yayin" / "ache" / "index.html").write_text("x", encoding="utf-8")
+ba = kapak.kosum_bilgisi("ache", gecici / "yayin")
+ko("yan hedefte 'bulunamadı' DEMIYOR",
+   ba and "bulunamadı" not in ba["gbm_rolu_metni"],
+   str(ba and ba["gbm_rolu_metni"])[:60])
+ko("yan hedefte yan etki yaziyor",
+   ba and "yan etki" in ba["gbm_rolu_metni"].lower())
+# Katalogda OLMAYAN hedef: rol uydurulmaz.
+(gecici / "yayin" / "bilinmeyen").mkdir(parents=True, exist_ok=True)
+(gecici / "yayin" / "bilinmeyen" / "index.html").write_text(
+    "x", encoding="utf-8")
+bb2 = kapak.kosum_bilgisi("bilinmeyen", gecici / "yayin")
+ko("katalogda olmayan hedefte rol uydurulmuyor",
+   bb2 and "kayıtlı değil" in bb2["gbm_rolu_metni"],
+   str(bb2 and bb2.get("gbm_rolu_metni"))[:60])
 
 print("\n== A25: alan adi CNAME'den okunuyor ==")
 # Yeniden uretimde --alan-adi unutulunca adres satiri SESSIZCE dusuyordu.
