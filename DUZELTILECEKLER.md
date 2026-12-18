@@ -120,7 +120,15 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Bilinen risk:** Çok filtre eklemek adayı sıfıra indirebilir. Bu yüzden her
   filtrenin eler/etiketler kararı ve eşik kaynağı açıkça yazılacak.
 
-### A18. TEK DENEYİM İLKESİ — EN ÖNEMLİ İKİ İŞTEN BİRİ — YÜKSEK
+### A18. TEK DENEYİM İLKESİ — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
+- **KAPANAN KISIM:** denetim yapıldı (A18-D) ve farklardan **ikisi**
+  giderildi. **Fark 9:** yeni "Sonuç sayfam" sekmesi — kullanıcı kendi AŞAMA
+  7 sayfasını arayüzde görüyor ve indirebiliyor. **Fark 8:** yeni "Bilimsel
+  ayarlar" bölümü — bariyer eşiği, aday sayısı, yerleştirme zaman sınırı ve
+  üç kutu artık arayüzden verilebiliyor; bayraklar `run_all --asama-ek` ile
+  yalnızca tanıyan aşamaya gidiyor. Varsayılan davranış değişmedi (sınanıyor).
+  Ayrıntı: `DEVAM.md` §2.17.
+- **AÇIK KALAN:** A18-D tablosundaki 1–7 numaralı farklar ve uçtan uca deneme.
 - **Arat'ın talebi (18 Aralık 2026):** Proje hiçbir zaman Arat'ın kendi
   kullanımı için olmadı. Arat ve dış kullanıcılar **tamamen aynı deneyimi**
   paylaşsın. Arat'ı dış kullanıcı say. İlke daha önce de söylenmişti
@@ -163,6 +171,27 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
      örnek koşum yapıldı" çerçevesi (A1 ile birlikte).
   5. Yeni özellik eklenirken önce "dış kullanıcı bunu nasıl görecek?" sorusu
      yazılı yanıtlanır (kural 6).
+
+### A18-D. A18'in KOD DENETİMİ (18 Aralık 2026) — farklar ölçüldü
+
+A18'deki yedi madde "başlangıç listesi" diye yazılmıştı. Kod tek tek
+okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
+**iki fark daha** çıktı. Hiçbiri henüz düzeltilmedi; karar Arat'ta.
+
+| # | Fark | Kodda nerede | Doğrulama |
+|---|---|---|---|
+| 1 | Kapak sayfası yalnızca tamamlanmış koşumları listeliyor; kimin koştuğunu söylemiyor, kullanıcının kendi koşusu oraya hiç giremiyor | `src/kapak.py:138` | DOĞRULANDI |
+| 2 | İki kip: havuz <= 50 → `kontrol` (hepsi), > 50 → `tarama` (üst dilim) | `03_dl_screening.py:aday_sayisi_belirle` | DOĞRULANDI |
+| 3 | Kapı küçük girdide `tamamlama` ile molekül geri alıyor, büyükte almıyor | `02_bbb_admet.py:tamamlama_plani` | DOĞRULANDI |
+| 4 | Operatör yolu: `ONKO_*` ortam değişkenleri, `--butce`, `--es-zamanli`, `ONKO_ONBELLEK_LIGAND`, `app/temizlik.py`, `--colab-depo` — hiçbiri arayüzde yok | `app/arayuz.py:1276-1281`, `src/onbellek.py:96` | DOĞRULANDI |
+| 5 | Üç giriş yolu: `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` (A9 ile aynı kök) | kök dizin | DOĞRULANDI |
+| 6 | Hedefe göre kapı değişiyor (CNS / CNS dışı) | `config.kapi_adi()` | DOĞRULANDI — A3 |
+| 7 | Kullanıcının koşumu aynı raporu üretiyor mu? | `app/sonuclar.py:340` | KISMEN: aşama 7 kullanıcının alanında da koşuyor ve `<alan>/site/index.html` üretiyor, yani rapor biçimi AYNI. Ama uçtan uca denenmedi. |
+| **8 (yeni)** | **Komut satırının bayrakları arayüzde yok.** Arayüzde hedef seçimi, yerleştirme kipi, dosya yükleme ve aşama seçimi var; `--retrain-bbb`, `--no-ml-bbb`, `--prob-threshold`, `--top-n`, `--vina-timeout`, `--konformersiz-de-sec` yalnızca komut satırında. | `app/arayuz.py:983-1050` | YENİ BULGU |
+| **9 (yeni)** | **Yayın tek yönlü.** Kullanıcının `<alan>/site/index.html` dosyası var ama arayüz onu açıp göstermiyor; yalnızca "bu klasörü bir GitHub deposuna koyup Pages'i açmak yeterli" diyor. | `app/sonuclar.py:340-345` | YENİ BULGU |
+
+**Doğrulanmayan tek şey:** 7. maddenin uçtan uca denemesi (A18 adım 3).
+
 
 ### A19. Hastalık profili: önce glioblastoma, sonra genişleme — YÜKSEK
 - **Arat'ın talebi (18 Aralık 2026):** Önce **çalışan bir glioblastoma aracı**.

@@ -1,6 +1,6 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 17 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Tarih:** 18 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
 birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
 **EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
@@ -17,7 +17,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 18 test süiti, 1253 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 19 test süiti, 1396 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -1444,6 +1444,92 @@ sayılar özgün koşumla birebir örtüştü (105). **Kural yine doğrulandı: 
 tek ortamda (WSL) koşmalı.**
 
 **Süit:** 19 süit, **1344 denetim**, hepsi geçiyor.
+
+### 2.17 TEK DENEYİM: KULLANICI KENDİ SONUCUNU GÖRÜYOR, KENDİ AYARINI YAPIYOR (18 Aralık 2026) — A18 fark 8 ve 9
+
+A18 ("Arat'ı dış kullanıcı say") maddesinin yedi farkı **kodda tek tek
+denetlendi**; altısı doğrulandı, biri kısmen, ve listede olmayan **iki fark
+daha** çıktı. Tam tablo `DUZELTILECEKLER.md` A18-D'de. Arat ikisinden
+başlamayı seçti; bu bölüm onları anlatıyor.
+
+#### Fark 9 — kullanıcının sonucu arayüzde görünmüyordu
+
+AŞAMA 7 kullanıcının çalışma alanında **zaten koşuyor** ve
+`<alan>/site/index.html` üretiyordu; yani rapor biçimi, referans ilaç eşiği
+ve yan hedef uyarısı ta baştan aynı koddan geliyordu. Eksik olan şey
+raporun kendisi değil, **gösterilmesiydi**: arayüz yalnızca *"bu klasörü
+bir GitHub deposuna koyup Pages'i açmak yeterli"* diyordu. Sonuç: projeyi
+kuran kişinin beş koşumu onkosilico.me'de okunabilir hâldeyken,
+araştırmacınınki bir dosya yolu olarak kalıyordu.
+
+Yeni **"Sonuç sayfam"** sekmesi sayfayı arayüzün içinde açıyor ve tek dosya
+olarak indirtiyor. Sayfa `iframe`/`srcdoc` içine konuyor, arayüzün içine
+dökülmüyor: site kendi `<style>` bloğunu taşıyor ve doğrudan gömülseydi o
+CSS Gradio bileşenlerini de boyardı. `srcdoc` bir HTML **özniteliği**
+olduğu için içerik kaçırılıyor; kaçırılmasaydı sayfa öznitelikten taşar ve
+iframe **boş** görünürdü — hata vermeyen, yalnızca bakarak görülecek bir
+kusur olurdu, bu yüzden ayrıca sınanıyor.
+
+Sekme `demo.load` ve alan değişimi zincirlerine **eklendi**. Kusur 21 tam
+olarak bunun atlanmasıydı: zincire girmeyen bir sekme, modül import'unda
+hesaplanan ilk değerini gösterir, yani kullanıcı **başka bir alanın**
+sayfasını kendi sonucu sanar.
+
+#### Fark 8 — bilimsel ayarlar yalnızca komut satırındaydı
+
+`--prob-threshold`, `--no-ml-bbb`, `--retrain-bbb`, `--top-n`,
+`--konformersiz-de-sec`, `--vina-timeout`: hepsi **bilimsel** karar, hiçbiri
+sunucu işletme ayarı değil. Yine de yalnızca komut satırından
+verilebiliyordu; araştırmacı bariyer eşiğini değiştiremiyordu.
+
+Çalıştır sekmesine **"Bilimsel ayarlar"** bölümü eklendi (kapalı başlar).
+Ayrım bilinçli ve kodda yazılı: *sunucu işletme* ayarları (bütçe, eş
+zamanlılık, disk temizliği, paylaşımlı önbellek) operatörde kalıyor, çünkü
+hepsi **herkesi birden** etkiler; *bilimsel* ayarlar kullanıcıya geçti.
+
+**Yeni bir bayrak geçirme yolu gerekti ve sebebi ölçülebilir.** Var olan
+`run_all.py --extra` bayrakları **her aşamaya** ekliyor.
+`--prob-threshold` yalnızca AŞAMA 2'nin tanıdığı bir bayrak; `--extra` ile
+geçirilseydi pipeline **AŞAMA 1'de** `unrecognized arguments` ile çökerdi
+ve kullanıcı bir kaydırıcı oynattığı için alakasız bir hata görürdü.
+Bunun yerine `--asama-ek "2:--prob-threshold 0.7"` eklendi: bayrak yalnızca
+o aşamaya gider, geçersiz aşama numarası **reddedilir**, ve kullanılan
+bayraklar günlüğe yazılır.
+
+**Varsayılan davranış DEĞİŞMEDİ, ve bu sınanıyor.** Hiçbir ayara
+dokunmayan kullanıcının komutu eskisiyle birebir aynı: yalnızca
+varsayılandan **farklı** değerler bayrağa çevriliyor. Aynı değeri
+"varsayılan" diye tekrar göndermek zararsız görünür ama günlüğe yanlış bir
+"kullanıcı bunu değiştirdi" satırı düşürürdü.
+
+**Değiştirilen ayar sessiz kalmıyor:** koşu mesajında "Varsayılandan farklı
+bilimsel ayarlar: ..." diye tek tek yazılıyor ve günlükte de görünüyor.
+Geçersiz bir değer (0-1 dışında eşik, negatif süre) koşuyu **hiç
+başlatmıyor**; sebebi ekranda yazıyor.
+
+#### Bu işi yaparken yakalananlar
+
+* **Dört başlatma tuşunun DÖRDÜ de** ayarları iletmeli. Kusur 10'da tam bu
+  tuzağa düşülmüştü (`@alanli` ilk girdiyi yutar). `tests/test_giris.py`
+  dördünü de ayrı ayrı doğruluyor, `tests/test_alanlar.py` ise olay
+  bağlantılarını **AST olarak** okuyup bileşenlerin dördüne de bağlı
+  olduğunu denetliyor.
+* **`test_alanlar.py`'nin arite denetimi metin sayıyordu.** Girdi listesi
+  `[alan_durum, kip_sec]` iken `"kip_sec]"` satır sonu araması çalışıyordu;
+  liste `[alan_durum, kip_sec, *bilimsel_bilesenler]` olunca denetim
+  kırıldı. Artık olaylar AST'den okunuyor. Aynı denetim `*args` alan
+  handler'ları da tanıyor — ama gevşetmeden: fazla girdi `*args`'a akabilir,
+  **eksik** girdi hâlâ hata.
+* **Arayüz açılıp gerçekten bakıldı** (yerel sunucu, 18 Aralık 2026): boş
+  alanda sekme "henüz sonuç sayfası yok" diyor; gerçek bir sayfa
+  konduğunda 57 kB'lik EGFR sayfası arayüzün içinde açılıyor; indirme
+  düğmesi dosyayı veriyor. Kusur 21 yalnızca bakarak görülmüştü.
+
+**KAPANMAYAN KISIM:** A18'in kalan yedi farkı (kapak sayfası metni, iki
+kip, kapının iki davranışı, operatör yolu, üç başlatıcı, hedefe göre kapı,
+uçtan uca deneme) açık duruyor.
+
+**Süit:** 19 süit, **1396 denetim**, hepsi geçiyor (+52).
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

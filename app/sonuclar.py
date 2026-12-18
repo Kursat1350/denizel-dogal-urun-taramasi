@@ -646,6 +646,59 @@ def top10_metni() -> str:
         return f"Okunamadi: {exc}"
 
 
+def yayin_yolu() -> Path:
+    """Bu calisma alaninin AŞAMA 7 ciktisi."""
+    return config.SITE_DIR / "index.html"
+
+
+def yayin_sayfasi() -> Tuple[str, str]:
+    """Kullanicinin KENDI sonuc sayfasi. Doner: (goruntuleme HTML'i, mesaj).
+
+    NEDEN VAR (A18 fark 9): AŞAMA 7 kullanicinin alaninda da kosuyor ve
+    `<alan>/site/index.html` uretiyor, yani rapor ZATEN vardi. Ama arayuz
+    onu yalnizca "bu klasoru bir GitHub deposuna koyabilirsin" diye
+    ANLATIYORDU. Sonuc: projeyi kuran kisinin sonuclari onkosilico.me'de
+    okunabilir haldeyken, arastirmacininki bir dosya yolu olarak kaliyordu.
+    Ayni arac, iki ayri deneyim.
+
+    SAYFA IFRAME ICINE KONUYOR, arayuzun icine dokulmuyor. Sebep olculebilir:
+    site kendi <style> blogunu tasiyor ve Gradio sayfasina dogrudan
+    gomuldugunde o CSS arayuzun kendi bilesenlerini de boyar. iframe ayrica
+    sayfayi kendi kaynaginda tutar.
+    """
+    p = yayin_yolu()
+    if not p.exists():
+        return ("", "Bu calisma alaninda henuz bir sonuc sayfasi yok. "
+                    "AŞAMA 7 (statik yayin) kostugunda burada gorunecek.")
+    try:
+        icerik = p.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return "", f"Sayfa okunamadi: {exc}"
+    # srcdoc bir HTML OZNITELIGI; icerigin tirnaklari kacirilmazsa sayfa
+    # oznitelikten tasar ve iframe bos gorunur (sessiz bir kusur olurdu).
+    kacirilmis = html.escape(icerik, quote=True)
+    cerceve = (
+        f'<iframe srcdoc="{kacirilmis}" '
+        f'style="width:100%;height:70vh;border:1px solid #d0d7de;'
+        f'border-radius:8px;background:#fff" '
+        f'title="Bu calisma alaninin sonuc sayfasi"></iframe>')
+    return cerceve, (f"`{p}` — {p.stat().st_size/1000:.0f} kB, {_yas(p)}. "
+                     f"Asagidaki sayfa, bu araci kuran kisinin "
+                     f"onkosilico.me'de yayinladigi sayfayla **ayni koddan** "
+                     f"uretildi; tek fark icindeki molekullerin senin "
+                     f"olmasi.")
+
+
+def yayin_indir() -> Tuple[Optional[str], str]:
+    """Sonuc sayfasini tek dosya olarak indirilebilir yap. (yol, mesaj)."""
+    p = yayin_yolu()
+    if not p.exists():
+        return None, ("Sonuc sayfasi henuz uretilmedi (AŞAMA 7 kosmadi).")
+    return str(p), (f"`index.html` tek basina acilabilir: icinde tablolar, "
+                    f"yontem ve sinirlar var, disaridan hicbir dosya "
+                    f"istemiyor.")
+
+
 def paket_yap() -> Tuple[Optional[str], str]:
     """results/ + figures/ + logs/*_summary.json -> tek zip. (yol, mesaj)."""
     hedef_dizin = config.LOG_DIR / "arayuz"

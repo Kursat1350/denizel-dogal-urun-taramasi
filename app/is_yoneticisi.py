@@ -343,7 +343,9 @@ class IsYoneticisi:
     def baslat(self, asamalar: List[int], smoke: bool = False,
                ek: Optional[List[str]] = None,
                hedef: Optional[str] = None,
-               tam: bool = False) -> Tuple[bool, str]:
+               tam: bool = False,
+               asama_ek: Optional[Dict[int, List[str]]] = None,
+               ) -> Tuple[bool, str]:
         """Secilen asamalari KUYRUGA al. Donen: (kabul_edildi_mi, mesaj).
 
         `hedef` verilmezse o anki aktif hedef (config.HEDEF) kullanilir. Alt
@@ -392,6 +394,13 @@ class IsYoneticisi:
                 komut.append("--smoke")
             if ek:
                 komut += ["--extra", " ".join(ek)]
+            # Arayuzdeki bilimsel ayarlar. `--extra` DEGIL: o bayraklari her
+            # asamaya ekler ve `--prob-threshold` gibi tek asamaya ait bir
+            # bayrak AŞAMA 1'i `unrecognized arguments` ile dusururdu.
+            for no in sorted(asama_ek or {}):
+                bayraklar = [str(b) for b in (asama_ek or {})[no] if str(b)]
+                if bayraklar:
+                    komut += ["--asama-ek", f"{int(no)}:" + " ".join(bayraklar)]
             self._komut = komut
 
             kok = self.kok or Path(config.PROJECT_ROOT)

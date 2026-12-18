@@ -476,7 +476,12 @@ for _d in ast.walk(_agac):
                    else _dek.id if isinstance(_dek, ast.Name) else None)
             if _ad == "alanli":
                 ALANLI_ADLAR.add(_d.name)
-                ALANLI_ARITE[_d.name] = len(_d.args.args)
+                # (sabit parametre sayisi, *args var mi). *args'li bir
+                # handler (ornek: tus_tam, bilimsel ayarlari *bilim ile
+                # alir) girdi sayisi-1'e EŞİT olmak zorunda degil, ama
+                # FAZLA da olamaz: eksik parametre hala TypeError'dur.
+                ALANLI_ARITE[_d.name] = (len(_d.args.args),
+                                         _d.args.vararg is not None)
 ok("@alanli sarilmis handler bulundu", len(ALANLI_ADLAR) >= 12,
    f"{len(ALANLI_ADLAR)} adet")
 
@@ -560,14 +565,17 @@ for (a, h, g, ln, ns) in _olaylar:
     if h not in ALANLI_ARITE:
         continue
     beklenen = 0 if h in ISTISNA else max(0, ns - 1)
-    if ALANLI_ARITE[h] != beklenen:
-        _arite_hata.append(f"satir {ln}: {h} {ALANLI_ARITE[h]} parametre "
-                           f"aliyor ama {ns} girdiye bagli (beklenen "
-                           f"{beklenen})")
+    sabit, yildizli = ALANLI_ARITE[h]
+    # *args varsa fazla girdi oraya akar; EKSIK girdi yine hatadir.
+    uyuyor = (sabit <= beklenen) if yildizli else (sabit == beklenen)
+    if not uyuyor:
+        _arite_hata.append(f"satir {ln}: {h} {sabit} sabit parametre "
+                           f"aliyor{' + *args' if yildizli else ''} ama "
+                           f"{ns} girdiye bagli (beklenen {beklenen})")
 ok("her handler'in parametre sayisi girdi sayisiyla uyuyor",
    not _arite_hata, "; ".join(_arite_hata) or f"{len(ALANLI_ARITE)} handler")
 ok("istisna handlerlari parametresiz (ham anahtari contextvar'dan okur)",
-   all(ALANLI_ARITE.get(h) == 0 for h in ISTISNA),
+   all(ALANLI_ARITE.get(h) == (0, False) for h in ISTISNA),
    str({h: ALANLI_ARITE.get(h) for h in ISTISNA}))
 ok("ham anahtar contextvar'i var", "_HAM_ANAHTAR" in _kaynak)
 
@@ -831,14 +839,62 @@ ok("radyo secenekleri (etiket, deger) ciftleri ve varsayilan hizli",
 ok("tam kip kuyrukta en arkaya dusuyor (belgelenmis)",
    "_secilebilir_kilitli" in _ki and "SONSUZA kilitlerdi" in _ki)
 ok("tam kipte butce 0 veriliyor", "butce = 0 if tam else" in _ki)
+import re  # noqa: E402
+
 _kar = (PROJE / "app" / "arayuz.py").read_text(encoding="utf-8")
 ok("dort baslatma tusu da kipi aliyor",
    _kar.count("kip=kip") == 4, str(_kar.count("kip=kip")))
-# ".click(" ile "kip_sec" AYNI satirda: secili_tus'un girdi listesi
-# [alan_durum, secim, kip_sec] oldugu icin metin sayma yanlis sonuc verir.
-_kipli = [l for l in _kar.splitlines() if "kip_sec]" in l]
-ok("kip radyosu dort baslatma olayina da bagli", len(_kipli) == 4,
-   str(len(_kipli)))
+# Metin sayma DEGIL, AST: girdi listesi artik [alan_durum, kip_sec,
+# *bilimsel_bilesenler] oldugu icin "kip_sec]" satir sonu araması yanlis
+# sonuc verirdi -- nitekim verdi. Olaylar agactan okunuyor.
+_bilim_bekle = {"b_esik", "b_kural", "b_egit", "b_topn", "b_konf", "b_sure"}
+
+
+def _girdi_adlari(dugum) -> set:
+    """inputs listesindeki bilesen adlari (*yildizli olanlar dahil)."""
+    if dugum is None:
+        return set()
+    ogeler = (dugum.elts if isinstance(dugum, (ast.List, ast.Tuple))
+              else [dugum])
+    adlar = set()
+    for o in ogeler:
+        if isinstance(o, ast.Starred):
+            o = o.value
+        if isinstance(o, ast.Name):
+            adlar.add(o.id)
+    return adlar
+
+
+BASLATMA_TUSLARI = {"tus_tam", "tus_duman", "tus_devam", "tus_secili"}
+_baslatma_olaylari = {}
+for _n in ast.walk(ast.parse(_kar)):
+    if not (isinstance(_n, ast.Call) and isinstance(_n.func, ast.Attribute)
+            and _n.func.attr == "click"):
+        continue
+    _h = _n.args[0] if _n.args else None
+    if not (isinstance(_h, ast.Name) and _h.id in BASLATMA_TUSLARI):
+        continue
+    _inp = _n.args[1] if len(_n.args) > 1 else None
+    for _kw in _n.keywords:
+        if _kw.arg == "inputs":
+            _inp = _kw.value
+    _baslatma_olaylari[_h.id] = _girdi_adlari(_inp)
+
+ok("dort baslatma olayi da bulundu", set(_baslatma_olaylari) == BASLATMA_TUSLARI,
+   str(sorted(_baslatma_olaylari)))
+_kipsiz = sorted(h for h, g in _baslatma_olaylari.items() if "kip_sec" not in g)
+ok("kip radyosu dort baslatma olayina da bagli", not _kipsiz, str(_kipsiz))
+# A18 fark 8: bilimsel ayarlar da DORDUNE birden bagli olmali. Biri
+# atlanirsa o tusa basan kullanicinin ayari sessizce yok sayilir.
+_bilimsiz = sorted(h for h, g in _baslatma_olaylari.items()
+                   if not ("bilimsel_bilesenler" in g or _bilim_bekle <= g))
+ok("bilimsel ayarlar dort baslatma olayina da bagli", not _bilimsiz,
+   str(_bilimsiz))
+ok("bilimsel bilesen listesi tam alti ayar tasiyor",
+   _bilim_bekle == set(re.findall(r"\bb_(?:esik|kural|egit|topn|konf|sure)\b",
+                                  _kar)) and
+   _kar.count("bilimsel_bilesenler = [") == 1,
+   str(sorted(_bilim_bekle)))
 ok("tam kipte sira numarasi gosterilmiyor (yaniltici olurdu)",
    "sira numarasi YANILTICI" in _kar)
 

@@ -28,6 +28,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
+from typing import Dict, List, Tuple
 
 APP_DIR = Path(__file__).resolve().parent
 PROJE_KOK = APP_DIR.parent
@@ -342,6 +343,92 @@ def tam_mi(kip) -> bool:
     return str(kip or "").strip().lower() == "tam"
 
 
+# ---------------------------------------------------------------------------
+# Bilimsel ayarlar (A18 fark 8)
+# ---------------------------------------------------------------------------
+# NEDEN VAR: bu bayraklar bugune kadar YALNIZCA komut satirindan
+# verilebiliyordu. Yani projeyi kuran kisi bariyer esigini degistirebiliyor,
+# siteye giren arastirmaci degistiremiyordu -- "tek deneyim" ilkesinin
+# (DUZELTILECEKLER.md A18) en somut ihlali. Ayrim su: SUNUCU ISLETME ayarlari
+# (butce, temizlik, onbellek paylasimi) operatorde kalir, BILIMSEL ayarlar
+# kullanicida olur. Asagidakilerin hepsi bilimsel.
+#
+# Her ayar, TANIDIGI asamaya gider (bkz. run_all.asama_ek_ayristir). Hepsini
+# --extra ile gecirmek AŞAMA 1'i "unrecognized arguments" ile dusururdu.
+BILIMSEL_VARSAYILAN = {
+    "bbb_esik": float(config.BBB_PROB_THRESHOLD),
+    "sadece_kural": False,
+    "yeniden_egit": False,
+    "top_n": 0,            # 0 / bos = otomatik (kip karari: kontrol/tarama)
+    "konformersiz": False,
+    "vina_sure": 0,        # 0 = config.VINA_TIMEOUT_S
+}
+
+
+def _sayi(deger, varsayilan=0.0) -> float:
+    """Gradio bos bir sayi alanini None ya da "" olarak gonderir."""
+    try:
+        if deger is None or str(deger).strip() == "":
+            return float(varsayilan)
+        return float(deger)
+    except (TypeError, ValueError):
+        return float(varsayilan)
+
+
+def bilimsel_bayraklar(bbb_esik=None, sadece_kural=False, yeniden_egit=False,
+                       top_n=None, konformersiz=False, vina_sure=None,
+                       ) -> Tuple[Dict[int, List[str]], List[str]]:
+    """Arayuz degerleri -> ({asama: [bayrak...]}, degistirilenlerin ozeti).
+
+    Yalnizca VARSAYILANDAN FARKLI olanlar bayraga cevrilir; boylece hicbir
+    seye dokunmayan kullanicinin komutu bugunku komutla birebir ayni kalir
+    ve davranis degismez.
+
+    Ozet listesi kullaniciya geri yazilir: sessizce degisen bir bilimsel
+    ayar, sonucu okuyan kisinin goremedigi bir karardir.
+
+    Saf fonksiyon: dosya okumaz, ekrana basmaz (bkz. tests/test_arayuz.py).
+    """
+    ek: Dict[int, List[str]] = {}
+    ozet: List[str] = []
+
+    esik = round(_sayi(bbb_esik, BILIMSEL_VARSAYILAN["bbb_esik"]), 3)
+    if abs(esik - BILIMSEL_VARSAYILAN["bbb_esik"]) > 1e-9:
+        if not 0.0 <= esik <= 1.0:
+            raise ValueError("Bariyer olasilik esigi 0 ile 1 arasinda olmali.")
+        ek.setdefault(2, []).extend(["--prob-threshold", repr(esik)])
+        ozet.append(f"bariyer olasilik esigi {esik:g} "
+                    f"(varsayilan {BILIMSEL_VARSAYILAN['bbb_esik']:g})")
+    if sadece_kural:
+        ek.setdefault(2, []).append("--no-ml-bbb")
+        ozet.append("bariyer kapisi YALNIZCA kural tabanli "
+                    "(ML modeli kullanilmayacak)")
+    if yeniden_egit:
+        ek.setdefault(2, []).append("--retrain-bbb")
+        ozet.append("bariyer modeli yeniden egitilecek (birkac dakika ekler)")
+
+    n = int(_sayi(top_n, 0))
+    if n > 0:
+        ek.setdefault(3, []).extend(["--top-n", str(n)])
+        ozet.append(f"yerlestirilecek aday sayisi elle {n} "
+                    f"(otomatik kip karari devre disi)")
+    elif n < 0:
+        raise ValueError("Aday sayisi negatif olamaz.")
+    if konformersiz:
+        ek.setdefault(3, []).append("--konformersiz-de-sec")
+        ozet.append("3B konformeri olmayan molekuller de aday secilebilir "
+                    "(secilirse yerlestirilemezler)")
+
+    sure = int(_sayi(vina_sure, 0))
+    if sure > 0:
+        ek.setdefault(4, []).extend(["--vina-timeout", str(sure)])
+        ozet.append(f"yerlestirme zaman siniri ligand basina {sure} s "
+                    f"(varsayilan {config.VINA_TIMEOUT_S} s)")
+    elif sure < 0:
+        raise ValueError("Zaman siniri negatif olamaz.")
+    return ek, ozet
+
+
 def onbellek_cumlesi() -> str:
     """Bu hedef icin onbellekte NE HAZIR.
 
@@ -638,10 +725,24 @@ def alan_sifirla():
 # ---------------------------------------------------------------------------
 # Buton eylemleri
 # ---------------------------------------------------------------------------
-def _baslat(asamalar, smoke=False, kip="hizli"):
-    oldu, mesaj = YON().baslat(asamalar, smoke=smoke, tam=tam_mi(kip))
+def _baslat(asamalar, smoke=False, kip="hizli", bilimsel=None):
+    # Bilimsel ayarlar burada bayraga cevriliyor. Gecersiz bir deger
+    # (negatif sure, 0-1 disinda esik) kosuyu BASLATMAZ: alt surec zaten
+    # argparse hatasiyla duserdi ve kullanici ekranda alakasiz bir
+    # "unrecognized arguments" yazisi gorurdu.
+    try:
+        asama_ek, ozet = bilimsel_bayraklar(**(bilimsel or {}))
+    except ValueError as exc:
+        return f"⚠️ Bilimsel ayar gecersiz: {exc}"
+    oldu, mesaj = YON().baslat(asamalar, smoke=smoke, tam=tam_mi(kip),
+                               asama_ek=asama_ek)
     on = "✅ " if oldu else "⚠️ "
     ek = f"  (hedef: **{config.HEDEF.ad}**)" if oldu else ""
+    # Degistirilen ayar MESAJDA yazar: kullanici kaydiriciyi oynatip
+    # unutursa sonucu varsayilan ayarin sonucu sanardi.
+    if oldu and ozet:
+        ek += ("\n\n**Varsayilandan farkli bilimsel ayarlar:** "
+               + "; ".join(ozet) + ".")
     return on + mesaj + ek
 
 
@@ -746,26 +847,41 @@ SON_ASAMA = TUM_ASAMALAR[-1]
 # Butonlarin HEPSI @alanli: ilk girdi daima alan durumu. Sarmalayici
 # olmayan bir buton, en son hangi kullanici istek yaptiysa ONUN klasorune
 # yazardi -- sessizce.
-@alanli(olustur=True)
-def tus_tam(kip="hizli"):
-    return _baslat(TUM_ASAMALAR, smoke=False, kip=kip)
+# Bilimsel ayarlarin SIRASI: her butonun girdi listesinde kip'ten SONRA bu
+# alti bilesen gelir. Dort butondan biri unutulursa o butona basan kullanici
+# ayarlarinin yok sayildigini EKRANDAN ANLAYAMAZ (kusur 10'da tam bu olmustu);
+# tests/test_giris.py dordunu de denetliyor.
+BILIMSEL_SIRA = ("bbb_esik", "sadece_kural", "yeniden_egit",
+                 "top_n", "konformersiz", "vina_sure")
+
+
+def _bilimsel(degerler) -> dict:
+    return dict(zip(BILIMSEL_SIRA, degerler))
 
 
 @alanli(olustur=True)
-def tus_duman(kip="hizli"):
-    return _baslat(TUM_ASAMALAR, smoke=True, kip=kip)
+def tus_tam(kip="hizli", *bilim):
+    return _baslat(TUM_ASAMALAR, smoke=False, kip=kip,
+                   bilimsel=_bilimsel(bilim))
 
 
 @alanli(olustur=True)
-def tus_devam(kip="hizli"):
+def tus_duman(kip="hizli", *bilim):
+    return _baslat(TUM_ASAMALAR, smoke=True, kip=kip,
+                   bilimsel=_bilimsel(bilim))
+
+
+@alanli(olustur=True)
+def tus_devam(kip="hizli", *bilim):
     bas = IY.IsYoneticisi.devam_asamasi()
-    return _baslat([a for a in TUM_ASAMALAR if a >= bas], smoke=False, kip=kip)
+    return _baslat([a for a in TUM_ASAMALAR if a >= bas], smoke=False,
+                   kip=kip, bilimsel=_bilimsel(bilim))
 
 
 @alanli(olustur=True)
-def tus_secili(secimler, kip="hizli"):
+def tus_secili(secimler, kip="hizli", *bilim):
     nolar = sorted(int(str(s).split(" ")[0]) for s in (secimler or []))
-    return _baslat(nolar, smoke=False, kip=kip)
+    return _baslat(nolar, smoke=False, kip=kip, bilimsel=_bilimsel(bilim))
 
 
 @alanli
@@ -783,6 +899,21 @@ def tus_yukle(dosya):
 @alanli
 def tus_paket():
     yol, mesaj = SON.paket_yap()
+    if yol is None:
+        return gr.update(value=None, visible=False), "⚠️ " + mesaj
+    return gr.update(value=yol, visible=True), "✅ " + mesaj
+
+
+@alanli
+def yayin_goster():
+    """Bu alanin AŞAMA 7 sayfasini arayuzun icinde goster (A18 fark 9)."""
+    cerceve, mesaj = SON.yayin_sayfasi()
+    return cerceve, mesaj
+
+
+@alanli
+def yayin_dosya_ver():
+    yol, mesaj = SON.yayin_indir()
     if yol is None:
         return gr.update(value=None, visible=False), "⚠️ " + mesaj
     return gr.update(value=yol, visible=True), "✅ " + mesaj
@@ -1019,6 +1150,73 @@ def arayuz_kur() -> "gr.Blocks":
 
                 mesaj = gr.Markdown("")
 
+                # A18 fark 8: bu ayarlar bugune kadar YALNIZCA komut
+                # satirindaydi. Araci kuran kisi bariyer esigini
+                # degistirebiliyor, siteye giren arastirmaci
+                # degistiremiyordu. Varsayilanlar degismedi: hicbirine
+                # dokunmayan kullanicinin kosusu oncekiyle birebir ayni.
+                with gr.Accordion("🔬  Bilimsel ayarlar (varsayilanlar "
+                                  "degistirilmedikce onceki gibi kosar)",
+                                  open=False):
+                    gr.Markdown(
+                        "Bu ayarlar **bilimsel** kararlardir ve senindir. "
+                        "Sunucu isletme ayarlari (es zamanli kosu sayisi, "
+                        "disk temizligi, paylasimli onbellek) burada DEGIL: "
+                        "onlar sunucuyu kuran kisiye ait ve herkesi birden "
+                        "etkiler. Degistirdigin her ayar koşu mesajinda ve "
+                        "gunlukte yazilir.")
+                    with gr.Row():
+                        b_esik = gr.Slider(
+                            0.0, 1.0, value=BILIMSEL_VARSAYILAN["bbb_esik"],
+                            step=0.05, label="Kan-beyin bariyeri olasilik esigi",
+                            info="Modelin 'bu molekul beyne gecer' olasiligi "
+                                 "bu degerin altindaysa molekul kapidan "
+                                 "gecmez. Yukseltmek kapiyi SIKILASTIRIR, "
+                                 "dusurmek gevsetir. Yalnizca CNS hedeflerinde "
+                                 "etkili.")
+                        b_topn = gr.Number(
+                            value=0, precision=0, minimum=0,
+                            label="Yerlestirilecek aday sayisi (0 = otomatik)",
+                            info="0 birakirsan arac kendi karar verir: "
+                                 f"havuz {config.HEPSINI_YERLESTIR_SINIRI} "
+                                 "molekulun altindaysa HEPSI, ustundeyse ust "
+                                 "dilim. Sayi verirsen o sayi kazanir.")
+                    with gr.Row():
+                        b_sure = gr.Number(
+                            value=0, precision=0, minimum=0,
+                            label="Yerlestirme zaman siniri (saniye, 0 = "
+                                  f"varsayilan {config.VINA_TIMEOUT_S})",
+                            info="Bir ligand bu sureyi asarsa atlanir ve "
+                                 "defterde 'yerlestirme zaman asimi' yazar. "
+                                 "Buyuk ve esnek molekuller siniri asar; "
+                                 "yukseltmek onlari kurtarir ama kosuyu "
+                                 "uzatir.")
+                        with gr.Column():
+                            b_kural = gr.Checkbox(
+                                value=False,
+                                label="Bariyer kapisi yalnizca kural tabanli "
+                                      "olsun (ML modeli kullanilmasin)")
+                            b_egit = gr.Checkbox(
+                                value=False,
+                                label="Bariyer modelini bu kosuda yeniden egit")
+                            b_konf = gr.Checkbox(
+                                value=False,
+                                label="3B konformeri olmayan molekuller de "
+                                      "aday secilebilsin")
+                    gr.Markdown(
+                        "<span class='gbm-alt'>Son kutu hakkinda: 3B "
+                        "konformeri uretilemeyen bir molekul "
+                        "<b>yerlestirilemez</b>. Isaretlersen yuksek skorlu "
+                        "ama yerlestirilemeyen molekuller de aday "
+                        "sayilir ve kota bos kalir — olculen koşumda 20 "
+                        "adayin 9'u bu yuzden sonucsuz kalmisti. Kapali "
+                        "birakmak onerilir; atlanan molekuller zaten "
+                        "adlariyla raporlaniyor.</span>",
+                        sanitize_html=False)
+
+                bilimsel_bilesenler = [b_esik, b_kural, b_egit,
+                                       b_topn, b_konf, b_sure]
+
                 with gr.Accordion("Bilesik kutuphanesi yukle (CMNPD)", open=False):
                     gr.Markdown(
                         "AŞAMA 1 icin `input/` klasorunde bir bilesik "
@@ -1069,12 +1267,19 @@ def arayuz_kur() -> "gr.Blocks":
                                 [alan_durum, hedef_sec_bilesen],
                                 [hedef_mesaj, hedef_kart, hedef_sec_bilesen,
                                  alan_kart])
-                tam.click(tus_tam, [alan_durum, kip_sec], mesaj)
-                duman.click(tus_duman, [alan_durum, kip_sec], mesaj)
-                devam.click(tus_devam, [alan_durum, kip_sec], mesaj)
+                # DORT basla-butonunun DORDU de bilimsel ayarlari almali;
+                # biri unutulursa o butona basan kullanicinin ayarlari
+                # sessizce yok sayilir (bkz. kusur 10).
+                tam.click(tus_tam,
+                          [alan_durum, kip_sec, *bilimsel_bilesenler], mesaj)
+                duman.click(tus_duman,
+                            [alan_durum, kip_sec, *bilimsel_bilesenler], mesaj)
+                devam.click(tus_devam,
+                            [alan_durum, kip_sec, *bilimsel_bilesenler], mesaj)
                 durdur.click(tus_durdur, alan_durum, mesaj)
-                secili_tus.click(tus_secili,
-                                 [alan_durum, secim, kip_sec], mesaj)
+                secili_tus.click(
+                    tus_secili,
+                    [alan_durum, secim, kip_sec, *bilimsel_bilesenler], mesaj)
                 yukle_tus.click(tus_yukle, [alan_durum, dosya], yukle_mesaj)
 
             # ----------------------------------------------------- SONUCLAR
@@ -1112,6 +1317,34 @@ def arayuz_kur() -> "gr.Blocks":
                 # Sayfa acilisi artik tek bir zincirde (demo.load) yapiliyor:
                 # alan anahtari COZULMEDEN once okuma yapilirsa yeni ve bos
                 # bir alan acilir ve kullanici kendi sonuclarini gormezdi.
+
+            # ------------------------------------------------- SONUC SAYFAM
+            # A18 fark 9: AŞAMA 7 kullanicinin alaninda da kosup
+            # <alan>/site/index.html uretiyordu, ama arayuz onu yalnizca
+            # ANLATIYORDU ("bu klasoru GitHub'a koyabilirsin"). Projeyi kuran
+            # kisinin sonuclari yayinda okunurken arastirmacininki bir dosya
+            # yolu olarak kaliyordu. Ayni arac, iki ayri deneyim.
+            with gr.Tab("Sonuc sayfam"):
+                gr.Markdown(
+                    "Bu, **senin kosunun** sonuc sayfasi — onkosilico.me'de "
+                    "yayinlanan sayfalarla **ayni koddan** (AŞAMA 7) "
+                    "uretiliyor. Tek dosyadir: indirip istedigin yerde "
+                    "acabilir, oldugu gibi yayinlayabilirsin.")
+                with gr.Row():
+                    yayin_yenile_tus = gr.Button("🔄 Sayfayi yenile",
+                                                 variant="primary", scale=1)
+                    yayin_indir_tus = gr.Button("⬇ Sayfayi indir", scale=1)
+                yayin_mesaj = gr.Markdown("")
+                yayin_dosya = gr.File(label="index.html", visible=False)
+                # Ilk deger BOS: bu bilesen modul import'unda, yani henuz
+                # hicbir kullanici yokken kuruluyor; dolu birakilsa
+                # sunucunun kendi kokundeki sayfa gosterilirdi (kusur 21).
+                # Gercek deger demo.load zincirinden gelir.
+                yayin_cerceve = gr.HTML("")
+                yayin_yenile_tus.click(yayin_goster, alan_durum,
+                                       [yayin_cerceve, yayin_mesaj])
+                yayin_indir_tus.click(yayin_dosya_ver, alan_durum,
+                                      [yayin_dosya, yayin_mesaj])
 
             # ------------------------------------------------------- 3B POZ
             with gr.Tab("3B poz"):
@@ -1235,6 +1468,9 @@ def arayuz_kur() -> "gr.Blocks":
         # "tamamlanmis" diye gorurdu -- app/alanlar.py'nin onlemek icin
         # yazildigi sizinti.
         acilis.then(capraz_yenile, alan_durum, [capraz_sec, capraz_durum])
+        # "Sonuc sayfam" da ayni sebeple zincirde: zincire girmezse kullanici
+        # BASKA bir alanin sayfasini kendi sonucu sanardi.
+        acilis.then(yayin_goster, alan_durum, [yayin_cerceve, yayin_mesaj])
 
         alan_cikti = [alan_durum, alan_kutu, alan_mesaj, alan_kart,
                       hedef_kart, hedef_sec_bilesen]
@@ -1250,6 +1486,8 @@ def arayuz_kur() -> "gr.Blocks":
             _olay.then(canli_yenile, alan_durum, canli_cikti)
             _olay.then(capraz_yenile, alan_durum,
                        [capraz_sec, capraz_durum])
+            _olay.then(yayin_goster, alan_durum,
+                       [yayin_cerceve, yayin_mesaj])
 
     return demo
 

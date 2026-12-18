@@ -169,9 +169,11 @@ ok("SON_ASAMA son asama numarasi",
 # _baslat'i yakalayarak her tusun GERCEKTEN hangi plani gonderdigine bakilir.
 kayit: list = []
 kipler: list = []
+bilimler: list = []
 _gercek_baslat = arayuz._baslat
-arayuz._baslat = lambda asamalar, smoke=False, kip="hizli": (
-    kayit.append((list(asamalar), smoke)) or kipler.append(kip) or "")
+arayuz._baslat = lambda asamalar, smoke=False, kip="hizli", bilimsel=None: (
+    kayit.append((list(asamalar), smoke)) or kipler.append(kip)
+    or bilimler.append(bilimsel) or "")
 try:
     arayuz.tus_tam()
     ok("tus_tam tum asamalari gonderdi (7 dahil)",
@@ -213,8 +215,98 @@ try:
     arayuz.tus_tam()
     ok("kip verilmezse varsayilan HIZLI", kipler[-1] == "hizli",
        str(kipler[-1]))
+
+    # BILIMSEL AYARLAR da dort tusun HEPSINDEN gecmeli (A18 fark 8).
+    # Kipte oldugu gibi: biri atlanirsa kullanicinin oynattigi kaydirici
+    # sessizce yok sayilir ve ekranda hicbir hata gorunmez.
+    # Sira: [alan_durum, kip, bbb_esik, sadece_kural, yeniden_egit,
+    #        top_n, konformersiz, vina_sure]
+    _ornek = (0.7, True, False, 12, False, 900)
+    _bekle = dict(zip(arayuz.BILIMSEL_SIRA, _ornek))
+    arayuz.tus_tam(None, "hizli", *_ornek)
+    ok("tus_tam bilimsel ayarlari gecirdi", bilimler[-1] == _bekle,
+       str(bilimler[-1]))
+    arayuz.tus_duman(None, "hizli", *_ornek)
+    ok("tus_duman bilimsel ayarlari gecirdi", bilimler[-1] == _bekle,
+       str(bilimler[-1]))
+    arayuz.tus_devam(None, "hizli", *_ornek)
+    ok("tus_devam bilimsel ayarlari gecirdi", bilimler[-1] == _bekle,
+       str(bilimler[-1]))
+    arayuz.tus_secili(None, ["1 - veri"], "hizli", *_ornek)
+    ok("tus_secili bilimsel ayarlari gecirdi", bilimler[-1] == _bekle,
+       str(bilimler[-1]))
+    arayuz.tus_tam()
+    ok("ayar verilmezse bilimsel sozluk BOS (varsayilan davranis)",
+       bilimler[-1] == {}, str(bilimler[-1]))
 finally:
     arayuz._baslat = _gercek_baslat
+
+# --- 7) Bilimsel ayarlar -> asamaya ozel bayrak (A18 fark 8) ----------
+# EN ONEMLI DENETIM: hicbir seye dokunmayan kullanicinin komutu ESKISIYLE
+# BIREBIR AYNI kalmali. Ayni degeri "varsayilan" diye tekrar gondermek
+# zararsiz gorunur ama davranisi degistirebilir (argparse varsayilani ile
+# acikca verilen deger ayni kod yolundan gecmez) ve gunluge yanlis bir
+# "kullanici bunu degistirdi" satiri dusurur.
+print("\n[7] Bilimsel ayarlar bayraga cevriliyor")
+_bos_ek, _bos_ozet = arayuz.bilimsel_bayraklar()
+ok("hicbir ayar degismediyse HIC bayrak yok", _bos_ek == {}, str(_bos_ek))
+ok("hicbir ayar degismediyse ozet de bos", _bos_ozet == [], str(_bos_ozet))
+_v = arayuz.BILIMSEL_VARSAYILAN
+_ayni, _ = arayuz.bilimsel_bayraklar(
+    bbb_esik=_v["bbb_esik"], sadece_kural=False, yeniden_egit=False,
+    top_n=0, konformersiz=False, vina_sure=0)
+ok("varsayilan degerler ACIKCA verilse de bayrak uretmiyor", _ayni == {},
+   str(_ayni))
+
+_ek, _ozet = arayuz.bilimsel_bayraklar(bbb_esik=0.75)
+ok("esik AŞAMA 2'ye gidiyor", _ek == {2: ["--prob-threshold", "0.75"]},
+   str(_ek))
+ok("esik degisikligi ozete yaziliyor (sessiz ayar olmaz)",
+   len(_ozet) == 1 and "0.75" in _ozet[0], str(_ozet))
+ok("aday sayisi AŞAMA 3'e gidiyor",
+   arayuz.bilimsel_bayraklar(top_n=12)[0] == {3: ["--top-n", "12"]})
+ok("zaman siniri AŞAMA 4'e gidiyor",
+   arayuz.bilimsel_bayraklar(vina_sure=900)[0]
+   == {4: ["--vina-timeout", "900"]})
+ok("kutular AŞAMA 2 ve 3'e dogru dagiliyor",
+   arayuz.bilimsel_bayraklar(sadece_kural=True, yeniden_egit=True,
+                             konformersiz=True)[0]
+   == {2: ["--no-ml-bbb", "--retrain-bbb"], 3: ["--konformersiz-de-sec"]})
+# BAYRAKLARIN ASAMASI KARISMAMALI: --prob-threshold AŞAMA 1'e giderse
+# pipeline ilk adimda "unrecognized arguments" ile coker.
+_hepsi, _hepsi_ozet = arayuz.bilimsel_bayraklar(
+    bbb_esik=0.6, sadece_kural=True, yeniden_egit=True,
+    top_n=7, konformersiz=True, vina_sure=1200)
+ok("hicbir bayrak AŞAMA 1'e ya da 5-7'ye sizmiyor",
+   set(_hepsi) == {2, 3, 4}, str(sorted(_hepsi)))
+ok("degistirilen her ayar ozette tek tek yaziyor", len(_hepsi_ozet) == 6,
+   str(len(_hepsi_ozet)))
+# Bos alan / None: Gradio bos bir sayi kutusunu None gonderir.
+ok("bos (None) deger varsayilan sayiliyor, cokmuyor",
+   arayuz.bilimsel_bayraklar(bbb_esik=None, top_n=None,
+                             vina_sure=None)[0] == {})
+ok("metin olarak gelen sayi da calisiyor",
+   arayuz.bilimsel_bayraklar(top_n="15")[0] == {3: ["--top-n", "15"]})
+for _bozuk in ({"bbb_esik": 1.5}, {"bbb_esik": -0.2},
+               {"top_n": -3}, {"vina_sure": -1}):
+    _atti = False
+    try:
+        arayuz.bilimsel_bayraklar(**_bozuk)
+    except ValueError:
+        _atti = True
+    ok(f"gecersiz deger reddedildi: {_bozuk}", _atti,
+       "kosu baslamadan durmali; yoksa alt surec alakasiz bir hata verir")
+# Gecersiz ayarla basilan buton KOSU BASLATMAMALI.
+_cagrildi = []
+_ger = arayuz.YON
+arayuz.YON = lambda: _cagrildi.append(1)          # type: ignore[assignment]
+try:
+    _m = arayuz._baslat([1], bilimsel={"bbb_esik": 2.0})
+finally:
+    arayuz.YON = _ger                              # type: ignore[assignment]
+ok("gecersiz ayarda kosu HIC baslatilmiyor", not _cagrildi, str(_cagrildi))
+ok("gecersiz ayarda sebep kullaniciya yaziliyor",
+   "Bilimsel ayar gecersiz" in _m, _m)
 
 ok("buton etiketi asama araligini kaynaktan yaziyor",
    "TUM_ASAMALAR[0]" in kaynak and "SON_ASAMA" in kaynak)

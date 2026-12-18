@@ -47,6 +47,38 @@ STAGES = {
     7: ("07_yayinla.py", []),
 }
 SMOKE_OK = {1, 2, 3, 4, 5}   # --smoke bayragini kabul eden asamalar
+
+
+def asama_ek_ayristir(girdiler) -> dict:
+    """`--asama-ek "2:--no-ml-bbb"` degerlerini {asama: [bayrak, ...]} yapar.
+
+    NEDEN AYRI BIR BAYRAK: `--extra` bayraklari HER asamaya ekler. Arayuzden
+    gelen bilimsel ayarlar (ornek `--prob-threshold`) yalnizca TEK bir
+    asamanin tanidigi bayraklardir; `--extra` ile gecirilse AŞAMA 1 onu
+    tanimaz ve pipeline ilk adimda `unrecognized arguments` ile coker.
+    Kullanici arayuzde bir kaydirici oynatmis olur, ekranda ise alakasiz bir
+    hata gorur.
+
+    Ayni asama birden cok kez verilebilir; bayraklar SIRAYLA birikir.
+    Saf fonksiyon: dosya okumaz, ekrana basmaz (bkz. tests/test_arayuz.py).
+    """
+    import shlex
+    ek: dict = {}
+    for ham in (girdiler or []):
+        metin = str(ham)
+        if ":" not in metin:
+            raise ValueError(
+                f"--asama-ek bicimi: '<asama no>:<bayraklar>' olmali, "
+                f"su verildi: {metin!r}")
+        no_metin, bayrak_metni = metin.split(":", 1)
+        no_metin = no_metin.strip()
+        if not no_metin.isdigit() or int(no_metin) not in STAGES:
+            raise ValueError(
+                f"--asama-ek icinde gecersiz asama numarasi: {no_metin!r} "
+                f"(gecerli: {sorted(STAGES)})")
+        # shlex: tirnakli degerler (dosya yolu vb.) bolunmesin.
+        ek.setdefault(int(no_metin), []).extend(shlex.split(bayrak_metni))
+    return ek
 # GNINA'sız modda aşamalara eklenecek bayraklar. AŞAMA 5 ATLANMAZ: PLIP
 # etkileşim analizi salt CPU'dur ve GPU'suz makinenin en değerli çıktısıdır.
 GNINA_YOK_BAYRAKLARI = {0: ["--gnina-yok"], 5: ["--skip-gnina"]}
@@ -65,6 +97,12 @@ def main() -> None:
                     help="tum asamalara eklenecek ek bayraklar (tirnak icinde). "
                          "DIKKAT: bayrak HER asamaya eklenir; bir asama onu "
                          "taniyamazsa o asama hata verir.")
+    ap.add_argument("--asama-ek", dest="asama_ek", action="append", default=[],
+                    metavar="N:BAYRAKLAR",
+                    help="YALNIZCA N numarali asamaya eklenecek bayraklar, "
+                         "ornek: --asama-ek \"2:--prob-threshold 0.6\". "
+                         "Birden cok kez verilebilir. --extra'dan farki: "
+                         "bayrak her asamaya degil, yalnizca o asamaya gider.")
     C.hedef_bayragi_ekle(ap)
     args = ap.parse_args()
 
@@ -72,6 +110,10 @@ def main() -> None:
     # degiskeni de kurulur: bir asama bayragi almasa bile (ornek: kullanicinin
     # elle kostugu bir komut) ayni hedefi gorur.
     C.hedef_bayragini_isle(args)
+    try:
+        asama_ek = asama_ek_ayristir(args.asama_ek)
+    except ValueError as exc:
+        ap.error(str(exc))
     hedef_bayraklari: list = []
     if args.hedef:
         hedef_bayraklari += ["--hedef", str(args.hedef)]
@@ -118,7 +160,16 @@ def main() -> None:
             cmd.append("--smoke")
         if args.extra:
             cmd += args.extra.split()
+        # Asamaya ozel bayraklar EN SONA gelir: ayni bayrak hem varsayilanda
+        # hem burada varsa argparse sonuncuyu kullanir, yani kullanicinin
+        # arayuzde verdigi deger kazanir.
+        cmd += asama_ek.get(idx, [])
         print(f"\n\n{'#' * 78}\n# ASAMA {idx}: {script}\n{'#' * 78}")
+        if asama_ek.get(idx):
+            # Sessiz ayar olmaz: kullanici kaydiriciyi oynattiysa gunlukte
+            # hangi degerle kostugu YAZMALI, yoksa sonraki okuyan kisi
+            # sayilari varsayilan sanir.
+            print("#  ek bayraklar: " + " ".join(asama_ek[idx]))
         t0 = time.time()
         proc = subprocess.run(cmd)
         dt = time.time() - t0

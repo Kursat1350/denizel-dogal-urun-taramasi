@@ -716,6 +716,106 @@ ok("hesap mantigi arayuzde DEGIL, src/capraz_hedef.py'de",
    "import capraz_hedef" in SON_KAYNAK and "def kesisim(" not in _a,
    "iki yerde tutulan mantik birinde sessizce eskir")
 
+# ===========================================================================
+baslik("A18 fark 9 — kullanici KENDI sonuc sayfasini arayuzde goruyor")
+# REGRESYON: AŞAMA 7 kullanicinin alaninda da kosup site/index.html
+# uretiyordu, ama arayuz onu yalnizca ANLATIYORDU ("bu klasoru GitHub'a
+# koyabilirsin"). Projeyi kuran kisinin sonucu yayinda okunurken
+# arastirmacininki bir dosya yolu olarak kaliyordu.
+_site_yol = config.SITE_DIR / "index.html"
+_site_yol.parent.mkdir(parents=True, exist_ok=True)
+# Icinde TIRNAK ve < > olan bir sayfa: srcdoc bir HTML OZNITELIGI oldugu
+# icin kacirilmazsa sayfa oznitelikten tasar ve iframe BOS gorunur --
+# sessiz bir kusur olurdu, ekranda hata cikmaz.
+_site_yol.write_text(
+    '<html><body><h1 class="a">Sonuc "tirnakli" & <b>kalin</b></h1></body></html>',
+    encoding="utf-8")
+_cerceve, _not = SON.yayin_sayfasi()
+ok("sayfa varken cerceve uretiliyor", "<iframe" in _cerceve and "srcdoc=" in _cerceve)
+ok("srcdoc icindeki tirnaklar kacirildi",
+   "&quot;" in _cerceve and '"tirnakli"' not in _cerceve,
+   "kacirilmazsa iframe bos gorunur")
+ok("srcdoc icindeki etiketler kacirildi", "&lt;h1" in _cerceve)
+ok("cerceve TEK bir iframe (sayfa arayuzun icine dokulmuyor)",
+   _cerceve.count("<iframe") == 1,
+   "sitenin kendi CSS'i arayuzu boyamasin")
+ok("mesaj dosyanin yolunu ve boyutunu soyluyor",
+   str(_site_yol) in _not and "kB" in _not)
+ok("mesaj ayni koddan uretildigini soyluyor", "ayni koddan" in _not)
+
+_indir_yol, _indir_mesaj = SON.yayin_indir()
+ok("sayfa indirilebiliyor", _indir_yol == str(_site_yol), str(_indir_yol))
+ok("indirme mesaji tek dosya oldugunu soyluyor",
+   "tek basina" in _indir_mesaj)
+
+_site_yol.unlink()
+_cerceve2, _not2 = SON.yayin_sayfasi()
+ok("sayfa YOKKEN cerceve bos", _cerceve2 == "", repr(_cerceve2[:40]))
+ok("sayfa YOKKEN sebebi yaziyor (bos ekran degil)",
+   "AŞAMA 7" in _not2 and "henuz" in _not2, _not2)
+_y2, _m2 = SON.yayin_indir()
+ok("sayfa YOKKEN indirme yolu None", _y2 is None, str(_y2))
+_site_yol.write_text("<html>sahte yayin</html>", encoding="utf-8")
+
+# ===========================================================================
+baslik("A18 fark 8 — asamaya OZEL bayrak gecirme (run_all --asama-ek)")
+# NEDEN AYRI BIR BAYRAK: --extra bayraklari HER asamaya ekler. Arayuzden
+# gelen `--prob-threshold` yalnizca AŞAMA 2'nin tanidigi bir bayrak; --extra
+# ile gecirilseydi AŞAMA 1 "unrecognized arguments" ile coker ve kullanici
+# kaydiriciyi oynattigi icin alakasiz bir hata gorurdu.
+sys.path.insert(0, str(Path(sys.argv[1]) / "src"))
+import run_all as RA  # noqa: E402
+
+ok("tek asama ayristiriliyor",
+   RA.asama_ek_ayristir(["2:--no-ml-bbb"]) == {2: ["--no-ml-bbb"]})
+ok("degerli bayrak bolunmuyor",
+   RA.asama_ek_ayristir(["2:--prob-threshold 0.7"])
+   == {2: ["--prob-threshold", "0.7"]})
+ok("ayni asama iki kez verilirse birikiyor",
+   RA.asama_ek_ayristir(["2:--no-ml-bbb", "2:--retrain-bbb"])
+   == {2: ["--no-ml-bbb", "--retrain-bbb"]})
+ok("farkli asamalar ayri tutuluyor",
+   RA.asama_ek_ayristir(["2:--no-ml-bbb", "4:--vina-timeout 900"])
+   == {2: ["--no-ml-bbb"], 4: ["--vina-timeout", "900"]})
+ok("bos girdi bos sozluk", RA.asama_ek_ayristir([]) == {}
+   and RA.asama_ek_ayristir(None) == {})
+for _bozuk in ("--no-ml-bbb", "x:--a", "99:--a", ":--a"):
+    _hata = False
+    try:
+        RA.asama_ek_ayristir([_bozuk])
+    except ValueError:
+        _hata = True
+    ok(f"bozuk girdi reddedildi: {_bozuk!r}", _hata,
+       "sessizce yok saymak, kullanicinin ayarini yutmak olurdu")
+
+# Yoneticinin GERCEKTEN bu bayragi komuta koydugu — ve gidis yolunun
+# ucunun ucuna baglandigi — ayrica sinaniyor: ayrıstirici dogru olsa da
+# baslat() bayragi koymazsa kullanicinin ayari yine yok sayilirdi.
+_Y_ek = IY.IsYoneticisi(kok=KOK)
+_ek_basladi, _ek_mesaj = _Y_ek.baslat(
+    [1], asama_ek={2: ["--no-ml-bbb"], 4: ["--vina-timeout", "900"]})
+ok("asama_ek verilen kosu basladi", _ek_basladi, _ek_mesaj[:60])
+_komut = list(_Y_ek._komut or [])
+ok("komutta --asama-ek var", "--asama-ek" in _komut, " ".join(_komut[-6:]))
+ok("iki asama da ayri ayri gecirildi",
+   "2:--no-ml-bbb" in _komut and "4:--vina-timeout 900" in _komut,
+   " ".join(_komut[-4:]))
+ok("bayraklar --extra'ya KONMADI (her asamaya gitmesin)",
+   "--extra" not in _komut, " ".join(_komut))
+# run_all.py bu komutu gercekten ayristirabiliyor mu: bayragi uretip
+# okumamak, iki ayri yerde sessizce ayrisabilen bir ciftti.
+_geri = RA.asama_ek_ayristir(
+    [_komut[i + 1] for i, a in enumerate(_komut) if a == "--asama-ek"])
+ok("uretilen bayrak run_all tarafindan geri okunabiliyor",
+   _geri == {2: ["--no-ml-bbb"], 4: ["--vina-timeout", "900"]}, str(_geri))
+bekle(lambda: not _Y_ek.calisiyor(), 120, yonetici=_Y_ek)
+_bos_komut = IY.IsYoneticisi(kok=KOK)
+_bos_komut.baslat([1])
+ok("ayar verilmeyen kosunun komutu ESKISIYLE AYNI (--asama-ek yok)",
+   "--asama-ek" not in (_bos_komut._komut or []),
+   " ".join(_bos_komut._komut or []))
+bekle(lambda: not _bos_komut.calisiyor(), 120, yonetici=_bos_komut)
+
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 print("=" * 70)
