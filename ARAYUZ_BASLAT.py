@@ -61,7 +61,13 @@ STAGE_FILES = ["common.py", "config.py", "00_setup.py", "01_data_prep.py",
                # AŞAMA 2 bunu import eder (etiket filtreleri ve eşiklerin
                # kaynakları). Aynı tuzak üçüncü kez: listeye girmeyen yeni
                # bir src modülü Colab'a kopyalanmıyor.
-               "filtreler.py"]
+               "filtreler.py",
+               # kapak.py bunu import eder (tek ana sayfanın hedef
+               # bölümlerini yayınlanmış sayfalardan çıkarıyor, A33).
+               # Aynı tuzak DÖRDÜNCÜ kez kuruldu ve yine aynı test
+               # yakaladı: listeye girmeyen yeni bir src modülü Colab'a
+               # hiç kopyalanmıyor, kapak.py ilk import'ta çöküyor.
+               "sonuc_gorunumu.py"]
 # alanlar.py EKSİKTİ ve bu sessiz bir çökmeydi: arayuz.py onu import ediyor,
 # yani Colab yolu ilk import'ta çökerdi. Testin src/ için yaptığı kapsama
 # denetimi app/ için yoktu; artık var.

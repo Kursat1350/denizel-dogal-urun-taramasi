@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
 """
-kapak.py — OnkoSilico kapak sayfasi (birden fazla hedef kosumunu listeler).
+kapak.py — OnkoSilico'nun TEK ANA SAYFASI.
 
 NEDEN AYRI BIR MODUL: 07_yayinla.py TEK bir hedefin sitesini uretir ve
 oyle kalmali -- bir hedefi yayinlamak icin otekilerin kosmus olmasi
-gerekmiyor. Ama bes hedef kosunca `docs/` kokunde rastgele bir hedefin
-sayfasini acmak kafa karistirici oluyor. Bu modul yalnizca bir ICINDEKILER
-sayfasi yazar; hicbir skor hesaplamaz, hicbir tabloyu yeniden yorumlamaz.
+gerekmiyor. Bu modul o kosumlari BIR ARAYA getirir.
 
-Kosum: python src/kapak.py --cikti docs
+A33 (2. parca, Arat'in karari): hedef basina ayri sayfa YOK. Eskiden
+`docs/` altinda bir kapak + bes ayri sayfa vardi (`egfr/`, `vegfr2/`,
+`met/`, `ache/`, `maob/`) ve hedef secmek "baska bir yere gitmek"
+demekti. Arat bunu istemiyor: **hedef bir SECIMDIR, ayri bir yer
+degil.** Artik tek bir `docs/index.html` var; hedefler o sayfanin
+icinde dugmeyle secilir, sonuc tablosu yerinde degisir.
+
+Bu modul hicbir skor hesaplamaz ve hicbir tabloyu yeniden yorumlamaz.
+Her hedefin sonuc govdesini, o hedefin YAYINLANMIS sayfasindan oldugu
+gibi alir (bkz. sonuc_gorunumu.py -- ayni karar A25'te de verilmisti:
+tek kaynak, yeniden hesap yok).
+
+Kosum: python src/kapak.py --cikti docs --kok docs
 """
 from __future__ import annotations
 
@@ -26,6 +36,7 @@ if str(SRC) not in sys.path:
 
 import config  # noqa: E402
 import hedefler as H  # noqa: E402
+import sonuc_gorunumu as SG  # noqa: E402
 
 CSS = """
 :root { color-scheme: light dark; }
@@ -56,6 +67,183 @@ a:hover { text-decoration:underline; }
 footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
 """
 
+# A33: tek sayfanin KENDI eklentileri. Hedef secici ve bolum gizleme
+# disinda hicbir sey; sonuc govdelerinin kendi CSS'i 07_yayinla'dan
+# oldugu gibi geliyor (bkz. SG._stil).
+CSS_SECICI = """
+.hedef-secici { display:flex; flex-wrap:wrap; gap:.5rem; margin:.4rem 0 1.4rem; }
+.hedef-tus { font:inherit; font-size:.95rem; padding:.5rem .95rem; cursor:pointer;
+             border:1px solid #c9ccd4; border-radius:999px; background:#fff;
+             color:#1a1a1a; }
+.hedef-tus:hover { border-color:#0b66c3; }
+.hedef-tus[aria-selected="true"] { background:#1f4e79; border-color:#1f4e79;
+             color:#fff; font-weight:600; }
+.hedef-tus:focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
+.rozet { font-size:.72em; text-transform:uppercase; letter-spacing:.04em;
+         opacity:.75; }
+@media (prefers-color-scheme: dark){
+  .hedef-tus{background:#1d1e23;color:#e8e8ea;border-color:#3a3b42}
+  .hedef-tus[aria-selected="true"]{background:#2f6ea8;border-color:#2f6ea8}
+}
+.hedef-bolum[hidden] { display:none; }
+.bolum-basligi { margin:0 0 .3rem; font-size:1.35rem; }
+.bolum-alt { color:#666; margin:0 0 1.2rem; font-size:.9rem; }
+@media (prefers-color-scheme: dark){ .bolum-alt{color:#9a9aa2} }
+@media print { .hedef-secici { display:none; } .hedef-bolum[hidden]{display:block} }
+"""
+
+# KUSUR (tek sayfa ilk kez acildiginda ekranda goruldu): kapagin kendi
+# CSS'i karanlik kipe uyum sagliyordu, hedef sayfalarinin CSS'i ise
+# yalnizca ACIK kip icin yazilmisti. Ikisi tek sayfada birlesince
+# karanlik kipteki bir tarayicida govde BEYAZ, kapagin kutulari SIYAH
+# cikti -- "Ornek kosumlardir" uyarisi okunamaz bir kara seride dondu.
+#
+# Karar: tek sayfa HER ZAMAN acik kip. Sebebi, hedef sayfalarinin
+# bugune kadar da acik kip olmasi; yani degisen bir sey yok, yalnizca
+# kapagin karanlik kuralları artik govdeyle celismiyor. Karanlik kip
+# ayri bir is olarak yapilabilir (iki CSS'in de elden gecmesi gerekir),
+# ama yarim birakilip ekrani bozmasi kabul edilemezdi.
+CSS_TEK_KIP = """
+:root { color-scheme: light; }
+@media (prefers-color-scheme: dark){
+  body { background:#fff; color:#1a1f24; }
+  .alt, .bolum-alt, th { color:#5b6672; }
+  th, td { border-bottom-color:#d9dee5; }
+  a { color:#1f4e79; }
+  .not { background:#f7f9fb; border-left-color:#d9dee5; }
+  .hedef-tus { background:#fff; color:#1a1a1a; border-color:#c9ccd4; }
+  .hedef-tus[aria-selected="true"] { background:#1f4e79;
+      border-color:#1f4e79; color:#fff; }
+}
+"""
+
+# Tek sayfanin tablo motoru. 07_yayinla'nin sayfa ici JS'iyle AYNI isi
+# yapar (bicim / ciz / suzgecli / sutuna tiklayinca sirala) ama tek bir
+# tabloya degil, SECILI hedefin tablosuna bakar.
+#
+# NEDEN KOPYA DEGIL DE YENIDEN YAZILDI: oradaki surum `#tablo`, `#ara`
+# gibi TEK id'lere bagliydi. Bes hedefin govdesi yan yana konunca bes
+# tane `id="tablo"` olusuyor ve tarayici yalnizca ilkini buluyor --
+# otekilerin tablosu sonsuza kadar bos kalirdi. Burada her secici hedef
+# anahtariyla kapatiliyor.
+JS = """
+const VERILER = JSON.parse(document.getElementById('veriler').textContent);
+const durum = {};   // hedef -> {siraAnahtar, siraYon}
+
+function bicim(deger, ondalik) {
+  if (deger === null || deger === undefined || deger === '') return '\\u2014';
+  if (ondalik === null || typeof deger !== 'number') return String(deger);
+  return deger.toFixed(ondalik);
+}
+
+function el(anahtar, ad) { return document.getElementById(ad + '--' + anahtar); }
+
+function ciz(anahtar, satirlar) {
+  const veri = VERILER[anahtar];
+  const tablo = el(anahtar, 'tablo');
+  if (!tablo) return;
+  const govde = tablo.querySelector('tbody');
+  govde.innerHTML = '';
+  const parca = document.createDocumentFragment();
+  satirlar.forEach(s => {
+    const tr = document.createElement('tr');
+    const sinif = [];
+    if (typeof s.consensus_rank === 'number' && s.consensus_rank <= 10)
+      sinif.push('ilk10');
+    if (typeof s.ref_delta === 'number' && s.ref_delta < 0) sinif.push('refustu');
+    if (s.yan_hedef_liste) sinif.push('yanuyari');
+    tr.className = sinif.join(' ');
+    veri.kolonlar.forEach(k => {
+      const td = document.createElement('td');
+      td.textContent = bicim(s[k.anahtar], k.ondalik);
+      if (k.anahtar === 'smiles') { td.className = 'smiles'; td.title = s.smiles || ''; }
+      tr.appendChild(td);
+    });
+    parca.appendChild(tr);
+  });
+  govde.appendChild(parca);
+  const sayiEl = el(anahtar, 'sayi');
+  if (sayiEl) sayiEl.textContent = satirlar.length + ' / ' + veri.n + ' bileşik';
+}
+
+function suzgecli(anahtar) {
+  const veri = VERILER[anahtar];
+  const d = durum[anahtar] || (durum[anahtar] = {siraAnahtar: null, siraYon: 1});
+  const araEl = el(anahtar, 'ara');
+  const q = araEl ? araEl.value.trim().toLowerCase() : '';
+  let s = !q ? veri.satirlar.slice() : veri.satirlar.filter(r =>
+    ['ligand_id', 'source_name', 'scaffold', 'smiles'].some(a =>
+      r[a] && String(r[a]).toLowerCase().includes(q)));
+  const refKutu = el(anahtar, 'refsuz');
+  if (refKutu && refKutu.checked)
+    s = s.filter(r => typeof r.ref_delta === 'number' && r.ref_delta < 0);
+  const offKutu = el(anahtar, 'offsuz');
+  if (offKutu && offKutu.checked) s = s.filter(r => !r.yan_hedef_liste);
+  if (d.siraAnahtar) {
+    s.sort((a, b) => {
+      const x = a[d.siraAnahtar], y = b[d.siraAnahtar];
+      if (x === null || x === undefined) return 1;
+      if (y === null || y === undefined) return -1;
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * d.siraYon;
+      return String(x).localeCompare(String(y), 'tr') * d.siraYon;
+    });
+  }
+  return s;
+}
+
+function hedefSec(anahtar, adresiYaz) {
+  if (!VERILER[anahtar]) return;
+  document.querySelectorAll('.hedef-bolum').forEach(b => {
+    b.hidden = (b.dataset.hedef !== anahtar);
+  });
+  document.querySelectorAll('.hedef-tus').forEach(t => {
+    t.setAttribute('aria-selected', String(t.dataset.hedef === anahtar));
+  });
+  ciz(anahtar, suzgecli(anahtar));
+  if (adresiYaz && history.replaceState)
+    history.replaceState(null, '', '#' + anahtar);
+}
+
+Object.keys(VERILER).forEach(anahtar => {
+  const araEl = el(anahtar, 'ara');
+  if (araEl) araEl.addEventListener('input', () => ciz(anahtar, suzgecli(anahtar)));
+  ['refsuz', 'offsuz'].forEach(ad => {
+    const k = el(anahtar, ad);
+    if (k) k.addEventListener('change', () => ciz(anahtar, suzgecli(anahtar)));
+  });
+  const tablo = el(anahtar, 'tablo');
+  if (tablo) tablo.querySelectorAll('th').forEach(th => {
+    th.addEventListener('click', () => {
+      const d = durum[anahtar] || (durum[anahtar] = {siraAnahtar: null, siraYon: 1});
+      const a = th.dataset.anahtar;
+      d.siraYon = (d.siraAnahtar === a) ? -d.siraYon : 1;
+      d.siraAnahtar = a;
+      ciz(anahtar, suzgecli(anahtar));
+    });
+  });
+});
+
+document.querySelectorAll('.hedef-tus').forEach(t => {
+  t.addEventListener('click', () => hedefSec(t.dataset.hedef, true));
+});
+window.addEventListener('hashchange', () => {
+  hedefSec(location.hash.replace('#', ''), false);
+});
+
+// HER tablo acilista bir kez ciziliyor, yalnizca secili olan degil.
+// NEDEN (ekranda goruldu): tablolar yalnizca secilince cizilince,
+// yazdirma gorunumunde butun bolumler acildigi halde secilmemis
+// hedeflerin tablosu BOS cikiyordu. Kagitta bos tablo, hic tablo
+// olmamasindan kotudur. Maliyeti yok: bes hedefte toplam ~90 satir.
+Object.keys(VERILER).forEach(anahtar => ciz(anahtar, suzgecli(anahtar)));
+
+// Acilista: adreste hedef varsa o, yoksa ilk hedef. Eski adresler
+// (`/egfr/`) buraya `#egfr` olarak yonlendiriliyor; yani eski bir bag
+// hala DOGRU hedefi aciyor, yalnizca kapagi degil.
+const ilk = location.hash.replace('#', '');
+hedefSec(VERILER[ilk] ? ilk : Object.keys(VERILER)[0], false);
+"""
+
 
 def yerlesim_bul(hedef: str, kok: Path) -> Optional[Dict[str, Path]]:
     """Bir hedefin sayfasini ve ozet dosyasini iki yerlesimde de arar.
@@ -82,10 +270,15 @@ def yerlesim_bul(hedef: str, kok: Path) -> Optional[Dict[str, Path]]:
     if kosum.exists():
         return {"sayfa": kosum, "bicim": "kosum",
                 "ozet": taban / "logs" / "06_consensus_ranking_summary.json"}
-    yayin = taban / "index.html"
-    if yayin.exists():
-        return {"sayfa": yayin, "bicim": "yayin",
-                "ozet": taban / "veri.json"}
+    # A33: yayinlanmis yerlesimde `index.html` artik tek sayfaya giden
+    # bir YONLENDIRME olabilir; hedefin gercek sonuc sayfasi o zaman
+    # `sonuc.html` adiyla duruyor. Once ona bakiliyor, cunku
+    # yonlendirmeden sonuc govdesi cikarilamaz.
+    for ad in ("sonuc.html", "index.html"):
+        yayin = taban / ad
+        if yayin.exists():
+            return {"sayfa": yayin, "bicim": "yayin",
+                    "ozet": taban / "veri.json"}
     return None
 
 
@@ -164,9 +357,14 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
     return bilgi
 
 
-def _satir(b: Dict) -> str:
+def _satir(b: Dict, ic_bag: bool = False) -> str:
     ad = html.escape(b["ad"])
     anahtar = html.escape(b["anahtar"])
+    # A33: hedef adi artik BASKA BIR SAYFAYA degil, ayni sayfadaki
+    # bolume gidiyor. `ic_bag` kapaliysa (sonuc govdeleri gomulmemisse)
+    # eski davranis suruyor -- yoksa hicbir yere gitmeyen bir bag
+    # birakmis olurduk.
+    bag = f"#{anahtar}" if ic_bag else f"{anahtar}/"
     # A26: sutun artik "Hastalık" degil, "Glioblastomadaki rolü". Eski
     # haliyle kapak AChE icin "Alzheimer hastaligi", BRAF icin "melanom",
     # CA II icin "glokom" yaziyordu ve site baska hastaliklara bakiyormus
@@ -195,7 +393,7 @@ def _satir(b: Dict) -> str:
         kapi = "ilaç-benzerliği"
     else:
         kapi = "—"
-    return (f'    <tr><td><a href="{anahtar}/">{ad}</a></td>'
+    return (f'    <tr><td><a href="{bag}">{ad}</a></td>'
             f'<td>{rol or "—"}</td>'
             f'<td>{kapi}</td>'
             f'<td class="sayi">{aday}</td><td>{ref}</td>'
@@ -221,8 +419,9 @@ def hedefleri_ayir(kosumlar: List[Dict],
     return ana, yan
 
 
-def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü") -> str:
-    satirlar = "\n".join(_satir(b) for b in kosumlar)
+def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü",
+           ic_bag: bool = False) -> str:
+    satirlar = "\n".join(_satir(b, ic_bag) for b in kosumlar)
     return f"""<table>
   <thead><tr>
     <th>Hedef</th><th>{html.escape(sutun)}</th><th>Ön eleme kapısı</th>
@@ -235,7 +434,42 @@ def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü") -> str:
 </table>"""
 
 
-def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
+def _bolumler_blogu(paketler: List[Dict], yanlar: set) -> str:
+    """Her hedefin sonuc govdesi, kendi (gizlenebilir) bolumunde.
+
+    Bolumlerin HEPSI sayfada duruyor, yalnizca secili olan gorunuyor.
+    NEDEN hepsi birden: sayfa sunucu gerektirmeden calismali (cift
+    tiklanarak da acilabilmeli), yani bir hedefi SONRADAN indirmek diye
+    bir secenek yok. Gizleme CSS ile; yazdirirken hepsi aciliyor.
+    """
+    parcalar = []
+    for sira, p in enumerate(paketler):
+        anahtar = html.escape(p["anahtar"])
+        ad = html.escape(p["hedef_adi"])
+        if p["anahtar"] in yanlar:
+            alt = ("Bu hedefte <em>ilaç aranmadı</em>. Aşağıdaki sonuçlar, "
+                   "ana hedeflerin adaylarının istenmeyen biçimde buraya da "
+                   "bağlanıp bağlanmadığını ölçmek içindir.")
+        else:
+            alt = ("Tarama bu hedef için yapıldı. Aşağıdaki her şey o "
+                   "koşumun kendi kaydıdır; sayılar yeniden hesaplanmadı.")
+        gizli = "" if sira == 0 else " hidden"
+        parcalar.append(
+            f'<section class="hedef-bolum" data-hedef="{anahtar}"'
+            f'{gizli}>\n'
+            f'<h2 class="bolum-basligi">{ad}</h2>\n'
+            f'<p class="bolum-alt">{alt}</p>\n'
+            f'{p["govde"]}\n</section>')
+    return "\n\n".join(parcalar)
+
+
+def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
+               paketler: Optional[List[Dict]] = None) -> str:
+    # `ic_bag`: sonuc govdeleri bu sayfaya gomulduyse tablodaki hedef
+    # adlari ayni sayfadaki bolume gider (#egfr), yoksa eski adrese
+    # (egfr/). Tablolardan ONCE belirleniyor, cunku satirlari o kuruyor.
+    paketler = paketler or []
+    ic_bag = bool(paketler)
     ana, yan = hedefleri_ayir(kosumlar)
     bolumler = []
     if ana:
@@ -254,14 +488,14 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
         bolumler.append("<h2>Ana hedefler</h2>\n"
                         '<p class="alt">Tarama bu hedefler için yapıldı.'
                         + ek + "</p>\n"
-                        + _tablo(ana))
+                        + _tablo(ana, ic_bag=ic_bag))
     if yan:
         bolumler.append(
             "<h2>Güvenlik taraması (yan hedefler)</h2>\n"
             '<p class="alt">Bu hedeflerde <em>ilaç aranmadı</em>. Yukarıdaki '
             "adayların istenmeyen bir şekilde buralara da bağlanıp "
             "bağlanmadığını ölçmek için koşuldu; sonuçlar kontrol amaçlıdır."
-            "</p>\n" + _tablo(yan, "Nörolojik yan etki kontrolü"))
+            "</p>\n" + _tablo(yan, "Nörolojik yan etki kontrolü", ic_bag))
     if not bolumler:
         bolumler.append("<p>Henüz yayınlanmış koşum yok.</p>")
     # A18 fark 6 / A3: hedeflerin HEPSI ayni kapidan gecmiyorsa bunu
@@ -287,6 +521,35 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
     govde = "\n\n".join(bolumler)
     bugun = datetime.now(timezone.utc).strftime("%d.%m.%Y")
     adres = (f'<p class="alt">{html.escape(alan_adi)}</p>' if alan_adi else "")
+
+    # ------------------------------------------------------------------
+    # A33: SONUCLAR AYNI SAYFADA.
+    #
+    # `paketler` verilmezse sayfa eskisi gibi yalnizca bir ICINDEKILER
+    # olur. Verilirse hedef secici, hedef bolumleri ve tablo motoru
+    # eklenir. Ikisinin de calismasi gerekiyor: bir hedefin sonucu
+    # okunamazsa (bozuk veri.json, eksik sayfa) tek sayfa URETILMEYE
+    # devam etmeli, yalnizca o hedef eksik kalmali -- hepsi birden
+    # kaybolmamali.
+    # ------------------------------------------------------------------
+    yan_kume = set(config.YAN_HEDEFLER)
+    if paketler:
+        secici = ('<h2>Sonuçlar</h2>\n'
+                  '<p class="alt">Hedefi seç; sonuç aşağıda, aynı sayfada '
+                  'değişir. Başka bir yere gitmiyorsun.</p>\n'
+                  + SG.secici_blogu(paketler, yan_kume))
+        bolum_html = _bolumler_blogu(paketler, yan_kume)
+        veri_script = ('<script type="application/json" id="veriler">'
+                       + SG.veri_blogu(paketler) + "</script>")
+        js_script = f"<script>{JS}</script>"
+        ek_stil = SG._stil_ortak(paketler) + CSS_SECICI + CSS_TEK_KIP
+        sayfa_sonu = ("Yöntem, sınırlar ve ham tablolar yukarıda, "
+                      "seçilen hedefin kendi bölümünde.")
+    else:
+        secici = bolum_html = veri_script = js_script = ek_stil = ""
+        sayfa_sonu = ("Yöntem, sınırlar ve ham tablolar her hedefin kendi "
+                      "bölümünde.")
+
     return f"""<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -295,7 +558,7 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
 <title>OnkoSilico — denizel doğal ürün sanal taraması</title>
 <meta name="description" content="Hedefi seçilebilir denizel doğal ürün
 sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır.">
-<style>{CSS}</style>
+<style>{CSS}{ek_stil}</style>
 </head>
 <body>
 <div class="kutu">
@@ -308,10 +571,15 @@ sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır
 <strong>Aşağıdakiler bu araçla yapılmış örnek koşumlardır.</strong>
 Bir keşif iddiası, bir bulgu duyurusu ya da bitmiş bir çalışma değildir;
 aracın ne ürettiğini göstermek için buradalar. Aynı koşumu kendi
-molekülünüzle siz de yapabilirsiniz — her hedefin sayfasında bağlantısı var.
+molekülünüzle siz de yapabilirsiniz — bağlantısı aşağıda, seçtiğin hedefin
+bölümünde.
 </div>
 
 {govde}
+
+{secici}
+
+{bolum_html}
 
 <div class="not">
 <strong>Bu sayılar ne demek değil.</strong> &quot;Eşiği geçen&quot;, adayın
@@ -325,20 +593,80 @@ doğrulama yerine geçmez.
 
 <footer>
 Üretim: <code>python src/kapak.py</code> — {bugun}.
-Yöntem, sınırlar ve ham tablolar her hedefin kendi sayfasında.
+{sayfa_sonu}
 </footer>
 </div>
+{veri_script}
+{js_script}
 </body>
 </html>
 """
 
 
+YONLENDIRME = """<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=../#__ANAHTAR__">
+<link rel="canonical" href="../#__ANAHTAR__">
+<title>Taşındı — OnkoSilico</title>
+</head>
+<body>
+<p>Bu sayfa taşındı. Artık tek bir sayfa var ve hedef orada seçiliyor.</p>
+<p><a href="../#__ANAHTAR__">OnkoSilico — __ANAHTAR__ sonuçları</a></p>
+</body>
+</html>
+"""
+
+
+def yonlendirme_yaz(cikti: Path, anahtar: str) -> Optional[Path]:
+    """Eski `docs/<hedef>/index.html` adresini tek sayfaya yonlendirir.
+
+    NEDEN SILMIYORUZ DA YONLENDIRIYORUZ: `onkosilico.me/egfr/` adresi
+    yayindaydi. Dosyayi silmek o adresi 404 yapardi; birinin kaydettigi
+    ya da paylastigi bag sessizce olurdu. Yonlendirme ayni bagi DOGRU
+    hedefe goturuyor (`../#egfr`), yani eski bag bugun de calisiyor ve
+    acildiginda zaten o hedef secili geliyor.
+
+    `veri.json` ve `figures/` AYNI YERDE kaliyor: tek sayfa figurleri
+    oradan gosteriyor ve kapak kendini oradan yeniden uretiyor (A25).
+
+    TUZAK (ilk yazdigimda icine dustum): yonlendirmeyi dogrudan
+    `index.html`in uzerine yazarsan, bir SONRAKI uretim o klasorde
+    gercek sayfa yerine yonlendirmeyi bulur ve govdeyi cikaramaz --
+    yani tek sayfa IKINCI kosumda sonuclari kaybeder. Bu yuzden gercek
+    sayfa once `sonuc.html` adiyla saklaniyor; yonlendirme ancak ondan
+    sonra yaziliyor. Boylece yeniden uretim her zaman gercek sayfayi
+    bulur ve islem tekrarlanabilir (ayni komut iki kez kosunca ayni
+    sonucu verir).
+    """
+    klasor = cikti / anahtar
+    if not klasor.is_dir():
+        return None
+    gercek = klasor / "sonuc.html"
+    yol = klasor / "index.html"
+    if yol.exists():
+        ham = yol.read_text(encoding="utf-8")
+        if SG.BAS_ISARET in ham and not gercek.exists():
+            gercek.write_text(ham, encoding="utf-8", newline="\n")
+    yol.write_text(YONLENDIRME.replace("__ANAHTAR__", anahtar),
+                   encoding="utf-8", newline="\n")
+    return yol
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="OnkoSilico kapak sayfasi")
+    ap = argparse.ArgumentParser(description="OnkoSilico tek ana sayfasi")
     ap.add_argument("--cikti", default="docs", help="varsayilan: docs")
     ap.add_argument("--kok", default=None,
                     help="kosumlarin bulundugu kok (varsayilan: proje koku)")
     ap.add_argument("--alan-adi", default=None)
+    ap.add_argument("--yalniz-icindekiler", action="store_true",
+                    dest="yalniz_icindekiler",
+                    help="sonuc govdelerini GOMME; yalnizca eski bicim "
+                         "icindekiler sayfasi uret")
+    ap.add_argument("--yonlendirme-yok", action="store_true",
+                    dest="yonlendirme_yok",
+                    help="eski <hedef>/index.html adresleri DEGISTIRILMESIN")
     args = ap.parse_args()
 
     kok = Path(args.kok).expanduser().resolve() if args.kok \
@@ -374,17 +702,52 @@ def main() -> None:
             "  uretmek icin: python src/kapak.py --kok docs --cikti docs\n"
             "  Hic kosum yoksa once 07_yayinla.py kostur.")
 
+    # --- A33: her hedefin SONUC govdesi de ayni sayfaya giriyor -------
+    paketler = []
+    eksik = []
+    if not args.yalniz_icindekiler:
+        for b in kosumlar:
+            yer = yerlesim_bul(b["anahtar"], kok)
+            if yer is None:
+                continue
+            # Kosum yerlesiminde veri.json sayfanin YANINDA duruyor.
+            veri_yolu = yer["sayfa"].parent / "veri.json"
+            if not veri_yolu.exists():
+                eksik.append((b["anahtar"], f"{veri_yolu} yok"))
+                continue
+            try:
+                paketler.append(SG.hedef_paketi(b["anahtar"], yer["sayfa"],
+                                                veri_yolu))
+            except SG.GovdeYok as exc:
+                # Bir hedefin govdesi okunamazsa OTEKILER yayinlanmaya
+                # devam etsin; ama sebep EKRANA yazilsin, sessiz bir
+                # eksilme olmasin.
+                eksik.append((b["anahtar"], str(exc)))
+
     cikti.mkdir(parents=True, exist_ok=True)
-    (cikti / "index.html").write_text(kapak_html(kosumlar, alan),
+    (cikti / "index.html").write_text(kapak_html(kosumlar, alan, paketler),
                                       encoding="utf-8", newline="\n")
-    print(f"  [ok] {cikti / 'index.html'}  ({len(kosumlar)} hedef)")
+    boyut = (cikti / "index.html").stat().st_size / 1000
+    print(f"  [ok] {cikti / 'index.html'}  ({len(kosumlar)} hedef, "
+          f"{len(paketler)} sonuc govdesi, {boyut:.0f} kB)")
     for b in kosumlar:
         # Sayilarin NEREDEN okundugu yaziliyor: ayni kapak iki farkli
         # kaynaktan uretilebiliyor, hangisinin kullanildigi gorunmezse
         # eksik bir sayinin sebebi aranamaz.
+        govde = "govde VAR" if any(p["anahtar"] == b["anahtar"]
+                                   for p in paketler) else "govde YOK"
         print(f"    - {b['ad']:10s} aday={b.get('aday')}  "
               f"esigi gecen={b.get('esik_gecen')}  "
-              f"[{b.get('kaynak')}]")
+              f"[{b.get('kaynak')}, {govde}]")
+    for anahtar, sebep in eksik:
+        print(f"    [DIKKAT] {anahtar}: sonuc govdesi alinamadi — {sebep}")
+
+    # --- Eski adresler kirilmasin -------------------------------------
+    if paketler and not args.yonlendirme_yok:
+        for p in paketler:
+            yaz = yonlendirme_yaz(cikti, p["anahtar"])
+            if yaz:
+                print(f"    [yonlendirme] {yaz}")
 
 
 if __name__ == "__main__":

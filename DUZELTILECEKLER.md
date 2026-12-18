@@ -671,9 +671,19 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   yerden devam, tek tek adım, çalışma alanı, ham günlük) kapalı gelen
   **Gelişmiş** bölümüne taşındı. **Hiçbir hesap mantığı değişmedi.**
   Gerçek ekran görüntüsüyle doğrulandı. Ayrıntı: `DEVAM.md` §2.24.
-- **AÇIK KALAN parçalar:** (a) hedef başına ayrı sayfa yerine tek sonuç
-  sayfası, (b) siteyle birleşme + kapalıyken davranış (A32), (c) kendi
-  hedefini arayüzden ekleme (A27).
+- **2. PARÇA BİTTİ (18 Aralık 2026, gece):** Hedef başına ayrı sayfa
+  KALKTI. Artık tek bir `docs/index.html` var; beş hedefin sonucu o
+  sayfanın içinde, hedef seçiciyle değişiyor. Eski adresler
+  (`onkosilico.me/egfr/` vb.) silinmedi, tek sayfadaki doğru hedefe
+  yönlendiriliyor. Hiçbir sayı yeniden hesaplanmadı: her hedefin sonuç
+  gövdesi, o hedefin yayınlanmış sayfasından olduğu gibi alındı (A25'teki
+  ilkenin aynısı). Yeni modül `src/sonuc_gorunumu.py`, yeni süit
+  `tests/test_tek_sayfa.py` (84 denetim). Ayrıntı: `DEVAM.md` §2.25.
+- **AÇIK KALAN parçalar:** (b) siteyle birleşme + kapalıyken davranış
+  (A32), (c) kendi hedefini arayüzden ekleme (A27). Ayrıca çok hedefi
+  AYNI ANDA seçip tek tabloda birlikte görmek (A33'ün 2. maddesindeki
+  "hedef sütunları, ortak sıralama") henüz YOK: bugün hedefler tek tek
+  seçiliyor. Karşılaştırma şimdilik arayüzün "Çapraz hedef" sekmesinde.
 - **İstek (Arat):** (1) Herkesin ilk açtığı **tek bir ana sayfa**; adım adım
   ilerleyen bir akış. (2) Site (onkosilico.me) ve hesaplama arayüzü **ayrı
   iki dünya olmasın**, tek kapı olsun (A32 ile bağlantılı). (3) Arayüz
@@ -1009,3 +1019,16 @@ girmez (kural 7).
   görüntüsüyle doğrulandı. İki denetim eskimişti (eski buton metnini ve
   satır girintisini ölçüyorlardı), yeni doğruyu ölçecek biçimde
   değiştirildi.
+- **18 Aralık 2026 (gece, A33 2. parça):** Hedef başına ayrı sayfa kalktı;
+  `docs/` artık tek sayfa. Beş hedefin sonuç gövdesi yayınlanmış
+  sayfalardan birebir alınıp tek sayfaya gömüldü (yeniden hesap yok), hedef
+  seçici eklendi, eski adresler doğru hedefe yönlendirildi. Üretim
+  tekrarlanabilir: aynı komut iki kez koşunca aynı dosya çıkıyor.
+  Üç kusur üretim sırasında yakalandı: (1) yönlendirme gerçek sayfanın
+  üzerine yazılınca ikinci üretim sonuçları kaybediyordu — gerçek sayfa
+  artık `sonuc.html` olarak saklanıyor; (2) iki ayrı CSS birleşince
+  karanlık kipte sayfa okunamıyordu — sayfa tek renk kipine sabitlendi;
+  (3) tablolar yalnızca seçilince çizildiği için yazdırmada boş çıkıyordu.
+  Ayrıca `tests/test_baslatici.py` yeni modülün dağıtım listesinde
+  olmadığını yakaladı (kusur 27'nin dördüncü tekrarı). 22 süit, 1744
+  denetim geçti; sayfa tarayıcıda gerçekten açılıp denendi.

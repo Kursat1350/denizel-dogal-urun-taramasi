@@ -81,6 +81,9 @@ def plan(gecici: Path):
          "secim kipi ve ADMET kapisi kullaniciya gorunuyor mu"),
         ("test_kapak.py", [str(KOK)],
          "kapak sayfasi: ana hedef / yan hedef ayrimi, 'ornek kosum' cercevesi"),
+        ("test_tek_sayfa.py", [str(KOK)],
+         "tek ana sayfa: hedef secici, gomulu sonuclar, eski adres "
+         "yonlendirmeleri"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.

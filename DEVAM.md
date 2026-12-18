@@ -1974,6 +1974,81 @@ denetimi ise boşluklara duyarsız hâle getirildi.
 sonuç sayfası, siteyle birleşme ve kapalıyken davranış (A32), kendi
 hedefini arayüzden ekleme (A27).
 
+### 2.25 HEDEF BAŞINA AYRI SAYFA KALKTI (18 Aralık 2026) — A33, 2. parça
+
+**Neden:** Arat'ın sözü açıktı: *"hedef bir seçimdir, ayrı bir yer değil."*
+Site bir kapak + beş ayrı sayfadan oluşuyordu (`docs/egfr/`, `vegfr2/`,
+`met/`, `ache/`, `maob/`). Hedef değiştirmek "başka bir yere gitmek"
+demekti ve kapağa geri dönmeden öteki hedefe geçilemiyordu.
+
+**Yapılan:** Tek bir `docs/index.html`. Beş hedefin sonucu o sayfanın
+içinde; yukarıdaki seçiciden hedefe basınca aşağısı yerinde değişiyor,
+adres `#egfr` gibi oluyor (yani belirli bir hedefin bağlantısı yine
+paylaşılabiliyor).
+
+**Sayılar yeniden hesaplanmadı.** Burada iki yol vardı: her bloğu
+sıfırdan yeniden üretmek, ya da yayınlanmış sayfanın kendisinden okumak.
+Birincisi seçilseydi, yalnızca koşum kökünde bulunan dosyalara
+(`results/tum_ligandlar_durum.csv` gibi) dayanan bölümler sessizce
+düşerdi — o dosyalar `docs/` ağacında yok. İkincisi seçildi: yeni modül
+`src/sonuc_gorunumu.py`, her hedefin yayınlanmış sayfasından künye
+kartından footer'a kadar olan gövdeyi olduğu gibi alıyor. Bu, A25'te
+verilen kararın aynısı: **tek kaynak**, aynı sayı iki yerde yeniden
+hesaplanmaz.
+
+**Eski adresler kırılmadı.** `onkosilico.me/egfr/` yayındaydı; silmek
+paylaşılmış her bağlantıyı 404 yapardı. O adreslere yönlendirme konuldu
+ve yönlendirme doğru hedefe gidiyor (`../#egfr`), yani eski bir bağ
+bugün de açılıyor ve açılınca zaten o hedef seçili geliyor. `veri.json`
+ve `figures/` yerlerinde kaldı — tek sayfa figürleri oradan gösteriyor
+ve kendini oradan yeniden üretiyor.
+
+**Üretim sırasında çıkan üç kusur** (üçü de ekranda ya da ikinci koşumda
+görüldü, hiçbiri koda bakarak bulunmadı):
+
+* **Kusur 33 — yönlendirme kendi kaynağını yiyordu.** Yönlendirmeyi
+  doğrudan `docs/<hedef>/index.html` üzerine yazınca, bir SONRAKİ üretim
+  o klasörde gerçek sayfa yerine yönlendirmeyi buluyor ve gövdeyi
+  çıkaramıyordu. Yani komut ikinci kez koşunca tek sayfa bütün sonuçları
+  kaybediyordu. Gerçek sayfa artık önce `sonuc.html` adıyla saklanıyor,
+  yönlendirme ondan sonra yazılıyor; `yerlesim_bul` de önce ona bakıyor.
+  Test bunu açıkça ölçüyor (aynı komut üç kez koşuyor).
+* **Kusur 34 — iki CSS birleşince sayfa okunamadı.** Kapağın kendi CSS'i
+  karanlık kipe uyum sağlıyordu, hedef sayfalarının CSS'i yalnızca açık
+  kip için yazılmıştı. Birleşince karanlık kipteki tarayıcıda gövde beyaz,
+  kapağın uyarı kutuları siyah çıktı: "Örnek koşumlardır" uyarısı
+  okunamaz bir kara şeride döndü. Sayfa tek renk kipine (açık)
+  sabitlendi — hedef sayfaları zaten hep öyleydi, yani kaybedilen bir şey
+  yok. Karanlık kip ayrı bir iş olarak yapılabilir.
+* **Kusur 35 — yazdırmada boş tablolar.** Tablolar yalnızca hedef
+  seçilince çiziliyordu; yazdırma görünümünde bütün bölümler açıldığı
+  hâlde seçilmemiş hedeflerin tablosu boş kalıyordu. Artık hepsi açılışta
+  bir kez çiziliyor (toplam ~90 satır, maliyeti yok).
+
+**Dağıtım listesi, dördüncü kez.** `tests/test_baslatici.py` yeni
+`sonuc_gorunumu.py` modülünün Colab dağıtım listesinde olmadığını
+yakaladı. Bu tuzak dördüncü kez kuruldu (önceki üçü: `capraz_hedef.py`,
+`kapak.py`, `filtreler.py`) ve dördünde de aynı test yakaladı. Liste
+`ARAYUZ_BASLAT.py` içinde.
+
+**Yerel zip anlık görüntüsü.** `OnkoSilico_FIXED.zip` (git'in izlemediği,
+yalnızca bu makinedeki bir anlık görüntü) eskimişti ve yeni modülü
+içermediği için `test_baslatici.py` yanlış bir eksiklik bildiriyordu.
+Zip, değişen dosyalarla tazelendi; öteki üyeleri birebir korundu.
+
+**Doğrulama:** 22 süit, 1744 denetim. Yeni süit `tests/test_tek_sayfa.py`
+(84 denetim) iskelet sözleşmesini (iki modül aynı işaretlere bakıyor mu),
+id çakışmasını, figür yollarını, gömülü JSON'un geçerliliğini,
+yönlendirmeleri ve yeniden üretilebilirliği ölçüyor. Sayfa ayrıca
+tarayıcıda gerçekten açıldı: beş hedefin beşi de seçildi, tabloları
+doldu (8/20/21/21/21 satır), 50 figürün hiçbiri kırık değil, eski adres
+`/egfr/` doğru hedefe gitti.
+
+**Açık kalan:** Çok hedefi AYNI ANDA seçip tek tabloda birlikte görmek
+(A33'ün 2. maddesindeki "her molekül için hedef sütunları, ortak
+sıralama") henüz yok; bugün hedefler tek tek seçiliyor. Karşılaştırma
+şimdilik arayüzün "Çapraz hedef" sekmesinde yapılıyor.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
