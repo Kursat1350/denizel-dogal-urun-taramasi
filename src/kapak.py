@@ -117,6 +117,162 @@ CSS_TEK_KIP = """
 }
 """
 
+# ---------------------------------------------------------------------------
+# A33 (3. parca) + A32: SITE ILE HESAPLAMA ARAYUZU TEK KAPI
+#
+# Durum: onkosilico.me GitHub Pages'te DURAN bir sayfa; kendisi hicbir
+# hesap yapamaz. Hesaplama icin arkada calisan bir sunucu gerekiyor ve o
+# sunucu Arat'in bilgisayari olacak (A32). Yani sayfanin iki hali var:
+#
+#   ACIK   — sunucuya ulasilabiliyor: hesaplama arayuzu AYNI sayfada,
+#            cerceve icinde aciliyor. Ziyaretci baska bir urune gecmis
+#            gibi hissetmiyor.
+#   KAPALI — ulasilamiyor: Arat'in SON karari (18 Aralik aksam) geregi
+#            BEKLEME SIRASI YOK. Sayfa yalnizca "sistem su an kapali"
+#            der ve TEK secenek sunar: Colab. "Kendi bilgisayarinda
+#            calistir" secenegi SUNULMAZ.
+#
+# NEDEN SIRA YOK (Arat'in gerekcesi): sira, hep acik bir bekleme yeri,
+# veri saklama ve gizlilik kurali gibi ek dertler getirirdi. Bu yuzden
+# kapaliyken sayfada YUKLEME KUTUSU DA YOKTUR -- hicbir kullanici
+# molekulu saklanmaz, cunku hic alinmaz.
+#
+# YOKLAMA NASIL YAPILIYOR (ve siniri): `fetch(..., {mode:'no-cors'})`.
+# Bu istek sunucudan OZEL BIR BASLIK ISTEMEZ, yani hesaplama sunucusunda
+# hicbir degisiklik gerektirmiyor -- calisan bir kurulumu bozma riski
+# sifir. Karsiligi: yanitin ICERIGI okunamaz. Yani bu yoklama
+# "o adreste bir sunucu yanit verdi" der; "hesaplama saglikli" DEMEZ.
+# Bu sinir sayfada da yazili, gizlenmiyor.
+SUNUCU_JS = """
+(function () {
+  const kutu = document.getElementById('hesapla-kutu');
+  if (!kutu) return;
+  const durumEl = document.getElementById('hesapla-durum');
+  const acikEl = document.getElementById('hesapla-acik');
+  const kapaliEl = document.getElementById('hesapla-kapali');
+  const cerceveYeri = document.getElementById('hesapla-cerceve');
+  const bagEl = document.getElementById('hesapla-bag');
+
+  function goster(hangi) {
+    durumEl.hidden = (hangi !== 'bakiliyor');
+    acikEl.hidden = (hangi !== 'acik');
+    kapaliEl.hidden = (hangi !== 'kapali');
+  }
+
+  function kapaliyaDus() { goster('kapali'); }
+
+  fetch('sunucu.json', {cache: 'no-store'})
+    .then(y => y.json())
+    .then(ayar => {
+      const adres = (ayar && ayar.adres ? String(ayar.adres) : '').trim();
+      if (ayar && ayar.colab && bagEl) bagEl.href = ayar.colab;
+      // Adres hic verilmemisse yoklama bile yapilmiyor: bos bir adrese
+      // istek atmak, kullaniciyi bekletmekten baska bir sey yapmazdi.
+      if (!adres) { kapaliyaDus(); return; }
+      // Adres ya https olmali, ya da AYNI MAKINEDEKI bir adres
+      // (localhost / 127.0.0.1). Sebep: sayfa https'ten servis edilince
+      // duz http bir adrese istek "karisik icerik" diye tarayici
+      // tarafindan engellenir ve sayfa sebebini hic soylemeden
+      // "kapali" gorunur. Yerel adresler bu kuralin disinda: tarayici
+      // onlari guvenli sayiyor. Bu istisna bilerek var -- Arat
+      // sunucuyu kendi bilgisayarinda calistirip GERCEK siteyle
+      // deneyebilsin diye.
+      const yerel = /^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?(\\/|$)/.test(adres);
+      if (!/^https:\\/\\//.test(adres) && !yerel) {
+        console.warn('sunucu.json adresi https degil ve yerel degil, '
+                     + 'yoklanmadi:', adres);
+        kapaliyaDus(); return;
+      }
+      const sure = Number(ayar.yoklama_ms) > 0 ? Number(ayar.yoklama_ms) : 6000;
+      const kes = new AbortController();
+      const saat = setTimeout(() => kes.abort(), sure);
+      fetch(adres, {mode: 'no-cors', cache: 'no-store', signal: kes.signal})
+        .then(() => {
+          clearTimeout(saat);
+          goster('acik');
+          if (cerceveYeri && !cerceveYeri.firstChild) {
+            const c = document.createElement('iframe');
+            // Arayuzu AYNI renk kipine zorluyoruz. Sebep (ekranda
+            // goruldu): sayfa acik kipte, cerceve icindeki arayuz
+            // tarayicinin karanlik tercihine uyup simsiyah aciliyordu.
+            // Acik bir sayfanin ortasindaki siyah kutu, tam da A33'un
+            // istemedigi sey: "iki ayri dunya" gorunumu. `__theme`
+            // arayuzun kendi destekledigi ayar; kod degismiyor.
+            c.src = adres + (adres.includes('?') ? '&' : '?')
+                    + '__theme=light';
+            c.title = 'OnkoSilico hesaplama arayüzü';
+            c.loading = 'lazy';
+            c.className = 'hesapla-pencere';
+            cerceveYeri.appendChild(c);
+          }
+          const ac = document.getElementById('hesapla-yeni-sekme');
+          if (ac) ac.href = adres;
+        })
+        .catch(() => { clearTimeout(saat); kapaliyaDus(); });
+    })
+    .catch(kapaliyaDus);
+})();
+"""
+
+CSS_HESAPLA = """
+.hesapla { border:1px solid #c9dcf1; background:#eef4fb; border-radius:8px;
+           padding:1.1rem 1.2rem; margin:0 0 1.8rem; }
+.hesapla h2 { margin:0 0 .3rem; font-size:1.2rem; }
+.hesapla p { margin:.45rem 0; }
+.hesapla-tus { display:inline-block; background:#1f4e79; color:#fff;
+               text-decoration:none; font-weight:600; padding:.6rem 1.1rem;
+               border-radius:6px; margin:.5rem .5rem .2rem 0; }
+.hesapla-tus:hover { background:#163a5a; text-decoration:none; }
+.hesapla-tus:focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
+.hesapla-pencere { width:100%; height:820px; border:1px solid #c9dcf1;
+                   border-radius:6px; background:#fff; margin-top:.8rem; }
+.hesapla-kucuk { font-size:.85rem; color:#4a5b6b; }
+@media print { .hesapla { display:none; } }
+"""
+
+
+def hesapla_blogu() -> str:
+    """Sayfanin en ustundeki "kendi molekulunle dene" bolumu.
+
+    Uc hali var ve UCU DE sayfada duruyor; hangisinin gorunecegine
+    tarayici karar veriyor (bkz. SUNUCU_JS). Betik hic calismazsa
+    (JavaScript kapali) gorunen hal KAPALI olur -- yani ziyaretci en
+    kotu durumda "sistem kapali, Colab'i dene" mesajini gorur, bos ya
+    da kirik bir kutu degil.
+    """
+    return """
+<div class="hesapla" id="hesapla-kutu">
+<h2>Kendi molekülünle dene</h2>
+
+<p id="hesapla-durum" hidden>Sistemin açık olup olmadığına bakılıyor…</p>
+
+<div id="hesapla-acik" hidden>
+  <p><strong>Sistem açık.</strong> Hesaplama arayüzü aşağıda, bu sayfanın
+  içinde. Hedefini seç, molekülünü ver, ne olacağını oku ve başlat.</p>
+  <p><a class="hesapla-tus" id="hesapla-yeni-sekme" href="#"
+     target="_blank" rel="noopener noreferrer">Yeni sekmede aç</a></p>
+  <div id="hesapla-cerceve"></div>
+  <p class="hesapla-kucuk">Bu sayfa yalnızca &quot;o adreste bir sunucu
+  yanıt verdi mi?&quot; diye bakabiliyor; hesaplamanın sağlıklı olduğunu
+  buradan anlayamaz. Arayüz açılmazsa sistem yeni kapanmış olabilir.</p>
+</div>
+
+<div id="hesapla-kapali">
+  <p><strong>Sistem şu an kapalı.</strong> Başka bir zaman yükleme
+  yapabilir ya da sistem açıldığında molekülünüzü yükleyebilirsiniz.</p>
+  <p>Beklemek istemiyorsan tek seçeneğin var: aynı taramayı
+  <strong>kendi Google Colab hesabında</strong>, kendi ücretsiz kotanla
+  koşturabilirsin. Kurulum gerekmez.</p>
+  <p><a class="hesapla-tus" id="hesapla-bag" href="#" target="_blank"
+     rel="noopener noreferrer">Colab'da aç &#9655;</a></p>
+  <p class="hesapla-kucuk">Sıra yok, bekleme yeri yok, takip kodu yok:
+  sistem kapalıyken molekülün <strong>hiçbir yere yüklenmez ve hiçbir
+  yerde saklanmaz</strong>. Aşağıdaki örnek koşumlar her zaman açık.</p>
+</div>
+</div>
+"""
+
+
 # Tek sayfanin tablo motoru. 07_yayinla'nin sayfa ici JS'iyle AYNI isi
 # yapar (bicim / ciz / suzgecli / sutuna tiklayinca sirala) ama tek bir
 # tabloya degil, SECILI hedefin tablosuna bakar.
@@ -534,6 +690,7 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
     # ------------------------------------------------------------------
     yan_kume = set(config.YAN_HEDEFLER)
     if paketler:
+        hesapla = hesapla_blogu()
         secici = ('<h2>Sonuçlar</h2>\n'
                   '<p class="alt">Hedefi seç; sonuç aşağıda, aynı sayfada '
                   'değişir. Başka bir yere gitmiyorsun.</p>\n'
@@ -541,12 +698,14 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
         bolum_html = _bolumler_blogu(paketler, yan_kume)
         veri_script = ('<script type="application/json" id="veriler">'
                        + SG.veri_blogu(paketler) + "</script>")
-        js_script = f"<script>{JS}</script>"
-        ek_stil = SG._stil_ortak(paketler) + CSS_SECICI + CSS_TEK_KIP
+        js_script = f"<script>{JS}</script>\n<script>{SUNUCU_JS}</script>"
+        ek_stil = (SG._stil_ortak(paketler) + CSS_SECICI + CSS_HESAPLA
+                   + CSS_TEK_KIP)
         sayfa_sonu = ("Yöntem, sınırlar ve ham tablolar yukarıda, "
                       "seçilen hedefin kendi bölümünde.")
     else:
-        secici = bolum_html = veri_script = js_script = ek_stil = ""
+        hesapla = secici = bolum_html = veri_script = js_script = ""
+        ek_stil = ""
         sayfa_sonu = ("Yöntem, sınırlar ve ham tablolar her hedefin kendi "
                       "bölümünde.")
 
@@ -567,12 +726,14 @@ sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır
 <strong>aracı</strong>. İlk hedefi glioblastoma.</p>
 {adres}
 
+{hesapla}
+
 <div class="not">
 <strong>Aşağıdakiler bu araçla yapılmış örnek koşumlardır.</strong>
 Bir keşif iddiası, bir bulgu duyurusu ya da bitmiş bir çalışma değildir;
 aracın ne ürettiğini göstermek için buradalar. Aynı koşumu kendi
-molekülünüzle siz de yapabilirsiniz — bağlantısı aşağıda, seçtiğin hedefin
-bölümünde.
+molekülünüzle siz de yapabilirsiniz — yukarıdaki <em>Kendi molekülünle
+dene</em> kutusundan.
 </div>
 
 {govde}
@@ -652,6 +813,56 @@ def yonlendirme_yaz(cikti: Path, anahtar: str) -> Optional[Path]:
     yol.write_text(YONLENDIRME.replace("__ANAHTAR__", anahtar),
                    encoding="utf-8", newline="\n")
     return yol
+
+
+SUNUCU_VARSAYILAN = {
+    "_okubeni": ("Hesaplama sunucusunun adresi. Bu dosyayi SAYFA okur; "
+                 "sayfayi yeniden uretmeye gerek kalmadan sistemi acip "
+                 "kapatabilmek icin ayri duruyor."),
+    "adres": "",
+    "_adres_nedir": ("Hesaplama arayuzunun ACIK adresi "
+                     "(ornek: https://onko.ornek-tunel.app). BOS "
+                     "birakilirsa sayfa hic yoklama yapmaz ve dogrudan "
+                     "'sistem kapali' der."),
+    "yoklama_ms": 6000,
+    "colab": "",
+}
+
+
+def sunucu_ayari_yaz(cikti: Path, colab: str = "") -> Path:
+    """`sunucu.json` yoksa GUVENLI varsayilanla olusturur; VARSA dokunmaz.
+
+    NEDEN DOKUNMUYOR: bu dosya Arat'in sistemi acip kapatma dugmesi.
+    Sayfayi her yeniden urettigimizde ustune yazsaydik, Arat sistemi
+    actiktan sonra ilk uretimde SESSIZCE kapanirdi.
+
+    NEDEN VARSAYILAN BOS: hicbir makine, sahibi acikca yazmadan
+    disariya acilmis gorunmesin. Bos adres = sayfa yoklama bile
+    yapmaz, dogrudan "sistem kapali" der.
+    """
+    yol = cikti / "sunucu.json"
+    if yol.exists():
+        return yol
+    ayar = dict(SUNUCU_VARSAYILAN)
+    if colab:
+        ayar["colab"] = colab
+    yol.write_text(json.dumps(ayar, ensure_ascii=False, indent=2) + "\n",
+                   encoding="utf-8", newline="\n")
+    return yol
+
+
+def colab_bagini_bul(paketler: List[Dict]) -> str:
+    """Yayinlanmis kunyelerden Colab baglantisini okur.
+
+    Bag zaten her hedefin `veri.json`'unda duruyor (07_yayinla yaziyor).
+    Ikinci kez elle yazmak yerine oradan aliniyor -- tek kaynak.
+    """
+    for p in paketler:
+        kunye = (p.get("veri") or {}).get("kunye") or {}
+        bag = (kunye.get("colab_baglanti") or "").strip()
+        if bag.startswith("https://colab.research.google.com/"):
+            return bag
+    return ""
 
 
 def main() -> None:
@@ -741,6 +952,19 @@ def main() -> None:
               f"[{b.get('kaynak')}, {govde}]")
     for anahtar, sebep in eksik:
         print(f"    [DIKKAT] {anahtar}: sonuc govdesi alinamadi — {sebep}")
+
+    # --- Sistemin acik/kapali dugmesi ---------------------------------
+    ayar_yolu = sunucu_ayari_yaz(cikti, colab_bagini_bul(paketler))
+    try:
+        _ayar = json.loads(ayar_yolu.read_text(encoding="utf-8"))
+        _adres = (_ayar.get("adres") or "").strip()
+    except (OSError, ValueError) as exc:
+        _adres = ""
+        print(f"    [DIKKAT] {ayar_yolu} okunamadi ({exc}); sayfa her "
+              f"durumda 'sistem kapali' gosterecek.")
+    print(f"    [sunucu] {ayar_yolu.name}: "
+          + (f"adres={_adres} (sayfa yoklayacak)" if _adres else
+             "adres BOS -> sayfa dogrudan 'sistem kapali' diyecek"))
 
     # --- Eski adresler kirilmasin -------------------------------------
     if paketler and not args.yonlendirme_yok:

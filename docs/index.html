@@ -141,6 +141,20 @@ footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
 @media (prefers-color-scheme: dark){ .bolum-alt{color:#9a9aa2} }
 @media print { .hedef-secici { display:none; } .hedef-bolum[hidden]{display:block} }
 
+.hesapla { border:1px solid #c9dcf1; background:#eef4fb; border-radius:8px;
+           padding:1.1rem 1.2rem; margin:0 0 1.8rem; }
+.hesapla h2 { margin:0 0 .3rem; font-size:1.2rem; }
+.hesapla p { margin:.45rem 0; }
+.hesapla-tus { display:inline-block; background:#1f4e79; color:#fff;
+               text-decoration:none; font-weight:600; padding:.6rem 1.1rem;
+               border-radius:6px; margin:.5rem .5rem .2rem 0; }
+.hesapla-tus:hover { background:#163a5a; text-decoration:none; }
+.hesapla-tus:focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
+.hesapla-pencere { width:100%; height:820px; border:1px solid #c9dcf1;
+                   border-radius:6px; background:#fff; margin-top:.8rem; }
+.hesapla-kucuk { font-size:.85rem; color:#4a5b6b; }
+@media print { .hesapla { display:none; } }
+
 :root { color-scheme: light; }
 @media (prefers-color-scheme: dark){
   body { background:#fff; color:#1a1f24; }
@@ -161,12 +175,44 @@ footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
 <strong>aracı</strong>. İlk hedefi glioblastoma.</p>
 <p class="alt">onkosilico.me</p>
 
+
+<div class="hesapla" id="hesapla-kutu">
+<h2>Kendi molekülünle dene</h2>
+
+<p id="hesapla-durum" hidden>Sistemin açık olup olmadığına bakılıyor…</p>
+
+<div id="hesapla-acik" hidden>
+  <p><strong>Sistem açık.</strong> Hesaplama arayüzü aşağıda, bu sayfanın
+  içinde. Hedefini seç, molekülünü ver, ne olacağını oku ve başlat.</p>
+  <p><a class="hesapla-tus" id="hesapla-yeni-sekme" href="#"
+     target="_blank" rel="noopener noreferrer">Yeni sekmede aç</a></p>
+  <div id="hesapla-cerceve"></div>
+  <p class="hesapla-kucuk">Bu sayfa yalnızca &quot;o adreste bir sunucu
+  yanıt verdi mi?&quot; diye bakabiliyor; hesaplamanın sağlıklı olduğunu
+  buradan anlayamaz. Arayüz açılmazsa sistem yeni kapanmış olabilir.</p>
+</div>
+
+<div id="hesapla-kapali">
+  <p><strong>Sistem şu an kapalı.</strong> Başka bir zaman yükleme
+  yapabilir ya da sistem açıldığında molekülünüzü yükleyebilirsiniz.</p>
+  <p>Beklemek istemiyorsan tek seçeneğin var: aynı taramayı
+  <strong>kendi Google Colab hesabında</strong>, kendi ücretsiz kotanla
+  koşturabilirsin. Kurulum gerekmez.</p>
+  <p><a class="hesapla-tus" id="hesapla-bag" href="#" target="_blank"
+     rel="noopener noreferrer">Colab'da aç &#9655;</a></p>
+  <p class="hesapla-kucuk">Sıra yok, bekleme yeri yok, takip kodu yok:
+  sistem kapalıyken molekülün <strong>hiçbir yere yüklenmez ve hiçbir
+  yerde saklanmaz</strong>. Aşağıdaki örnek koşumlar her zaman açık.</p>
+</div>
+</div>
+
+
 <div class="not">
 <strong>Aşağıdakiler bu araçla yapılmış örnek koşumlardır.</strong>
 Bir keşif iddiası, bir bulgu duyurusu ya da bitmiş bir çalışma değildir;
 aracın ne ürettiğini göstermek için buradalar. Aynı koşumu kendi
-molekülünüzle siz de yapabilirsiniz — bağlantısı aşağıda, seçtiğin hedefin
-bölümünde.
+molekülünüzle siz de yapabilirsiniz — yukarıdaki <em>Kendi molekülünle
+dene</em> kutusundan.
 </div>
 
 <h2>Ana hedefler</h2>
@@ -451,6 +497,76 @@ Object.keys(VERILER).forEach(anahtar => ciz(anahtar, suzgecli(anahtar)));
 // hala DOGRU hedefi aciyor, yalnizca kapagi degil.
 const ilk = location.hash.replace('#', '');
 hedefSec(VERILER[ilk] ? ilk : Object.keys(VERILER)[0], false);
+</script>
+<script>
+(function () {
+  const kutu = document.getElementById('hesapla-kutu');
+  if (!kutu) return;
+  const durumEl = document.getElementById('hesapla-durum');
+  const acikEl = document.getElementById('hesapla-acik');
+  const kapaliEl = document.getElementById('hesapla-kapali');
+  const cerceveYeri = document.getElementById('hesapla-cerceve');
+  const bagEl = document.getElementById('hesapla-bag');
+
+  function goster(hangi) {
+    durumEl.hidden = (hangi !== 'bakiliyor');
+    acikEl.hidden = (hangi !== 'acik');
+    kapaliEl.hidden = (hangi !== 'kapali');
+  }
+
+  function kapaliyaDus() { goster('kapali'); }
+
+  fetch('sunucu.json', {cache: 'no-store'})
+    .then(y => y.json())
+    .then(ayar => {
+      const adres = (ayar && ayar.adres ? String(ayar.adres) : '').trim();
+      if (ayar && ayar.colab && bagEl) bagEl.href = ayar.colab;
+      // Adres hic verilmemisse yoklama bile yapilmiyor: bos bir adrese
+      // istek atmak, kullaniciyi bekletmekten baska bir sey yapmazdi.
+      if (!adres) { kapaliyaDus(); return; }
+      // Adres ya https olmali, ya da AYNI MAKINEDEKI bir adres
+      // (localhost / 127.0.0.1). Sebep: sayfa https'ten servis edilince
+      // duz http bir adrese istek "karisik icerik" diye tarayici
+      // tarafindan engellenir ve sayfa sebebini hic soylemeden
+      // "kapali" gorunur. Yerel adresler bu kuralin disinda: tarayici
+      // onlari guvenli sayiyor. Bu istisna bilerek var -- Arat
+      // sunucuyu kendi bilgisayarinda calistirip GERCEK siteyle
+      // deneyebilsin diye.
+      const yerel = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(adres);
+      if (!/^https:\/\//.test(adres) && !yerel) {
+        console.warn('sunucu.json adresi https degil ve yerel degil, '
+                     + 'yoklanmadi:', adres);
+        kapaliyaDus(); return;
+      }
+      const sure = Number(ayar.yoklama_ms) > 0 ? Number(ayar.yoklama_ms) : 6000;
+      const kes = new AbortController();
+      const saat = setTimeout(() => kes.abort(), sure);
+      fetch(adres, {mode: 'no-cors', cache: 'no-store', signal: kes.signal})
+        .then(() => {
+          clearTimeout(saat);
+          goster('acik');
+          if (cerceveYeri && !cerceveYeri.firstChild) {
+            const c = document.createElement('iframe');
+            // Arayuzu AYNI renk kipine zorluyoruz. Sebep (ekranda
+            // goruldu): sayfa acik kipte, cerceve icindeki arayuz
+            // tarayicinin karanlik tercihine uyup simsiyah aciliyordu.
+            // Acik bir sayfanin ortasindaki siyah kutu, tam da A33'un
+            // istemedigi sey: "iki ayri dunya" gorunumu. `__theme`
+            // arayuzun kendi destekledigi ayar; kod degismiyor.
+            c.src = adres + (adres.includes('?') ? '&' : '?')
+                    + '__theme=light';
+            c.title = 'OnkoSilico hesaplama arayüzü';
+            c.loading = 'lazy';
+            c.className = 'hesapla-pencere';
+            cerceveYeri.appendChild(c);
+          }
+          const ac = document.getElementById('hesapla-yeni-sekme');
+          if (ac) ac.href = adres;
+        })
+        .catch(() => { clearTimeout(saat); kapaliyaDus(); });
+    })
+    .catch(kapaliyaDus);
+})();
 </script>
 </body>
 </html>

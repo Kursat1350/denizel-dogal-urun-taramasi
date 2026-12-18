@@ -679,8 +679,21 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   gövdesi, o hedefin yayınlanmış sayfasından olduğu gibi alındı (A25'teki
   ilkenin aynısı). Yeni modül `src/sonuc_gorunumu.py`, yeni süit
   `tests/test_tek_sayfa.py` (84 denetim). Ayrıntı: `DEVAM.md` §2.25.
-- **AÇIK KALAN parçalar:** (b) siteyle birleşme + kapalıyken davranış
-  (A32), (c) kendi hedefini arayüzden ekleme (A27). Ayrıca çok hedefi
+- **3. PARÇA BİTTİ (18 Aralık 2026, gece):** Site ve hesaplama arayüzü
+  artık tek kapı. Ana sayfanın en üstünde "Kendi molekülünle dene"
+  kutusu var ve iki hâli kendi anlıyor. **Kapalıyken** (varsayılan):
+  Arat'ın yazdırdığı cümle + tek seçenek Colab; sıra yok, bekleme yeri
+  yok, takip kodu yok, yükleme kutusu yok — yani hiçbir kullanıcı
+  molekülü saklanmaz. **Açıkken**: hesaplama arayüzü aynı sayfanın
+  içinde, çerçevede açılıyor. Açma/kapama `docs/sunucu.json` dosyasının
+  tek alanıyla yapılıyor; siteyi yeniden üretmek gerekmiyor ve üretim
+  o dosyaya dokunmuyor. Varsayılan adres BOŞ: hiçbir makine istemeden
+  dışarıya açılmış görünmüyor. Ayrıntı: `DEVAM.md` §2.26,
+  kurulum: `YAYINLA.md` §3c.
+- **AÇIK KALAN parçalar:** (c) kendi hedefini arayüzden ekleme (A27).
+  Ayrıca A32'nin asıl riski (Arat'ın bilgisayarını dışarıya açmak)
+  DURUYOR: sayfa tarafı hazır ama tüneli kurmak ve güvenliğine karar
+  vermek Arat'ın açık eylemi. Ayrıca çok hedefi
   AYNI ANDA seçip tek tabloda birlikte görmek (A33'ün 2. maddesindeki
   "hedef sütunları, ortak sıralama") henüz YOK: bugün hedefler tek tek
   seçiliyor. Karşılaştırma şimdilik arayüzün "Çapraz hedef" sekmesinde.
@@ -1032,3 +1045,15 @@ girmez (kural 7).
   Ayrıca `tests/test_baslatici.py` yeni modülün dağıtım listesinde
   olmadığını yakaladı (kusur 27'nin dördüncü tekrarı). 22 süit, 1744
   denetim geçti; sayfa tarayıcıda gerçekten açılıp denendi.
+- **18 Aralık 2026 (gece, A33 3. parça):** Site ve hesaplama arayüzü
+  birleşti. Ana sayfaya "Kendi molekülünle dene" kutusu eklendi; kutu
+  `docs/sunucu.json` dosyasını okuyup sistemin açık olup olmadığına
+  bakıyor. Kapalıyken Arat'ın belirlediği mesaj + yalnızca Colab;
+  açıkken arayüz aynı sayfada çerçevede. Yoklama hesaplama sunucusunda
+  hiçbir değişiklik gerektirmiyor (`no-cors`), karşılığında yalnızca
+  "bir sunucu yanıt verdi mi?" diyebiliyor — bu sınır sayfada yazılı.
+  İki kusur denerken bulundu: çerçeve içindeki arayüz koyu açılıp
+  "iki ayrı dünya" görüntüsü veriyordu (aynı renk kipine zorlandı);
+  yoklama yalnızca https kabul ettiği için Arat kendi makinesinde
+  deneyemiyordu (yerel adresler açıldı). 22 süit, 1773 denetim geçti;
+  hem açık hem kapalı hâl tarayıcıda gerçekten denendi.

@@ -199,6 +199,78 @@ da olur.
 adım hazır ama **başlamadı**. Pages'i açmak siteyi **herkese açık** hale
 getirir; bu senin kararın, kod tarafında yapılacak bir şey kalmadı.
 
+## 3c. Siteyle hesaplama arayüzünün birleşmesi (A33 + A32)
+
+Site (`onkosilico.me`) GitHub Pages'te **duran** bir sayfadır: kendisi
+hiçbir hesap yapamaz. Hesaplama için arkada çalışan bir sunucu gerekir.
+Bu yüzden sayfanın **iki hâli** vardır ve hangisinin görüneceğine sayfa
+kendi karar verir.
+
+### Kapalı (varsayılan)
+
+`docs/sunucu.json` içindeki `adres` **boşsa**, sayfa hiç yoklama bile
+yapmaz ve şunu yazar:
+
+> Sistem şu an kapalı. Başka bir zaman yükleme yapabilir ya da sistem
+> açıldığında molekülünüzü yükleyebilirsiniz.
+
+Yanında **tek seçenek** vardır: Colab. "Kendi bilgisayarında çalıştır"
+diye bir seçenek **sunulmaz**. Sıra, bekleme yeri ve takip kodu **yoktur**;
+bu yüzden kapalıyken sayfada **yükleme kutusu da yoktur** — hiçbir
+kullanıcı molekülü saklanmaz, çünkü hiç alınmaz. Örnek koşumlar her
+zaman açıktır, sayfa kırılmaz.
+
+**Varsayılanın boş olmasının sebebi:** hiçbir makine, sahibi açıkça
+yazmadan dışarıya açılmış görünmesin.
+
+### Açmak
+
+1. Arayüzü kendi bilgisayarında başlat:
+
+   ```
+   python app/arayuz.py --acik
+   ```
+
+2. O adresi dışarıdan erişilebilir hâle getir (örnek: bir tünel
+   hizmeti). Bu adımın **güvenlik sonuçları vardır**; `DUZELTILECEKLER.md`
+   A32 maddesini okumadan herkese açma.
+
+3. `docs/sunucu.json` içindeki `adres` alanına o adresi yaz, dosyayı
+   depoya gönder:
+
+   ```json
+   { "adres": "https://onko.senin-tunelin.app" }
+   ```
+
+Birkaç dakika içinde sayfa "Sistem açık" der ve arayüzü **aynı sayfanın
+içinde**, çerçevede açar. Kapatmak için `adres` alanını yeniden boşalt.
+
+### Neden ayrı bir dosya
+
+`sunucu.json` sayfadan **ayrı** durur. Böylece sistemi açıp kapatmak için
+siteyi yeniden üretmek gerekmez: tek bir alanı değiştirip göndermek
+yeterlidir. `python src/kapak.py` bu dosyayı **varsa hiç ellemez** — aksi
+hâlde sistemi açtıktan sonra ilk üretim onu sessizce kapatırdı.
+
+### Adres kuralları
+
+* Adres ya `https://` ile başlamalı, ya da `http://localhost` /
+  `http://127.0.0.1` olmalı. Sebep: `https` bir sayfadan düz `http` bir
+  adrese istek tarayıcı tarafından engellenir ve sayfa sebebini hiç
+  söylemeden "kapalı" görünür. Yerel adresler bu kuralın dışındadır —
+  bu istisna bilerek vardır, sistemi kendi bilgisayarında gerçek siteyle
+  deneyebilesin diye.
+* Yoklama `yoklama_ms` kadar bekler (varsayılan 6 saniye); yanıt gelmezse
+  kapalı sayılır.
+
+### Bu yoklamanın söylemediği şey
+
+Sayfa yalnızca **"o adreste bir sunucu yanıt verdi mi?"** diye bakabilir.
+Hesaplamanın sağlıklı olduğunu buradan anlayamaz. Bu sınır sayfada da
+yazılıdır, gizlenmiyor. Yoklama için hesaplama sunucusunda **hiçbir
+değişiklik gerekmez** — çalışan bir kurulumu bozma riski sıfır olsun diye
+böyle seçildi.
+
 ## 4. Yayınlamadan önce 60 saniyelik kontrol
 
 1. `docs/index.html`'i (ya da `<hedef>/site/index.html`) **çift tıkla,

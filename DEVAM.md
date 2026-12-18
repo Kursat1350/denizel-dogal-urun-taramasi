@@ -2049,6 +2049,90 @@ doldu (8/20/21/21/21 satır), 50 figürün hiçbiri kırık değil, eski adres
 sıralama") henüz yok; bugün hedefler tek tek seçiliyor. Karşılaştırma
 şimdilik arayüzün "Çapraz hedef" sekmesinde yapılıyor.
 
+### 2.26 SİTE VE HESAPLAMA ARAYÜZÜ TEK KAPI OLDU (18 Aralık 2026) — A33, 3. parça
+
+**Neden:** Arat'ın isteği: *"site ve arayüz birleşsin kısmını da
+istiyorum."* Bugüne kadar iki ayrı dünya vardı: `onkosilico.me` duran
+bir sonuç sitesi, hesaplama arayüzü ise ayrı çalışan bir program. Siteye
+gelen biri kendi molekülünü deneyemiyordu; yalnızca Colab bağlantısı
+vardı ve o da sayfanın içinde bir şerit olarak duruyordu.
+
+**Yapılan:** Ana sayfanın en üstüne, örnek koşumlardan ÖNCE, "Kendi
+molekülünle dene" kutusu kondu. Kutunun üç hâli var; hangisinin
+görüneceğine tarayıcı karar veriyor.
+
+**KAPALI (varsayılan hâl).** Arat'ın 18 Aralık akşamı verdiği son karar
+burada birebir uygulandı:
+
+* Mesaj: *"Sistem şu an kapalı. Başka bir zaman yükleme yapabilir ya da
+  sistem açıldığında molekülünüzü yükleyebilirsiniz."*
+* Tek seçenek **Colab**. "Kendi bilgisayarında çalıştır" seçeneği
+  **sunulmuyor**.
+* **Sıra yok, bekleme yeri yok, takip kodu yok.** Bu yüzden kapalıyken
+  sayfada **yükleme kutusu da yok** — hiçbir kullanıcı molekülü
+  saklanmıyor, çünkü hiç alınmıyor. A32'nin veri/gizlilik riski bu
+  kararla büyük ölçüde ortadan kalkıyor.
+* Örnek koşumlar her zaman açık; sayfa kırılmıyor.
+
+**AÇIK hâl.** Hesaplama arayüzü **aynı sayfanın içinde**, çerçevede
+açılıyor. Yanında "yeni sekmede aç" da var. Ziyaretçi başka bir ürüne
+geçmiş gibi hissetmiyor — A33'ün istediği tam buydu.
+
+**Açma/kapama düğmesi: `docs/sunucu.json`.** Sayfadan AYRI duran küçük
+bir dosya. İçindeki `adres` alanı doluysa sayfa o adresi yokluyor,
+boşsa doğrudan "kapalı" diyor.
+
+* **Neden ayrı dosya:** sistemi açıp kapatmak için siteyi yeniden
+  üretmek gerekmesin. Tek alan değişir, gönderilir, biter.
+* **`kapak.py` bu dosyaya VARSA hiç dokunmuyor.** Dokunsaydı, Arat
+  sistemi açtıktan sonra ilk üretim onu sessizce kapatırdı.
+* **Varsayılan adres BOŞ.** Hiçbir makine, sahibi açıkça yazmadan
+  dışarıya açılmış görünmesin. Testte bu ayrıca ölçülüyor: yayına
+  kazara bir makine adresi girerse süit düşer.
+
+**Yoklama nasıl yapılıyor ve ne söylemiyor.** Tarayıcı `no-cors` bir
+istek atıyor. Bunun değeri: hesaplama sunucusunda **hiçbir değişiklik
+gerektirmiyor**, yani çalışan bir kurulumu bozma riski sıfır. Bedeli:
+yanıtın içeriği okunamıyor. Yani bu yoklama *"o adreste bir sunucu yanıt
+verdi"* der, *"hesaplama sağlıklı"* DEMEZ. Bu sınır sayfanın kendisinde
+de yazılı — gizlenmiyor.
+
+**JavaScript kapalıysa** görünen hâl KAPALI olur. Yani en kötü durumda
+ziyaretçi doğru mesajı görür; boş ya da kırık bir kutu değil. Bu da
+testte ölçülüyor.
+
+**Denerken çıkan iki kusur:**
+
+* **Kusur 36 — çerçevedeki arayüz "ikinci bir ürün" gibi görünüyordu.**
+  Sayfa açık renkte, çerçeve içindeki arayüz tarayıcının karanlık
+  tercihine uyup simsiyah açılıyordu. Açık bir sayfanın ortasındaki
+  siyah kutu, tam da A33'ün istemediği "iki ayrı dünya" görüntüsüydü.
+  Arayüz artık aynı renk kipine zorlanıyor (`__theme=light`); arayüz
+  kodunda değişiklik yok.
+* **Kusur 37 — Arat kendi makinesinde deneyemezdi.** Yoklama yalnızca
+  `https://` adresleri kabul ediyordu. Doğru bir kuraldı (https bir
+  sayfadan düz http'ye istek tarayıcı tarafından engellenir ve sayfa
+  sebebini söylemeden "kapalı" görünür), ama `http://localhost` ve
+  `http://127.0.0.1` adreslerini de eliyordu — oysa tarayıcılar onları
+  güvenli sayıyor. Yerel adresler istisna edildi; böylece sunucu kendi
+  bilgisayarında çalışırken gerçek siteyle denenebiliyor. (Bu istisna
+  sayesinde bu oturumda açık hâl gerçekten denendi.)
+
+**Doğrulama:** 22 süit, 1773 denetim. `tests/test_tek_sayfa.py` 84 →
+113 denetim. Ölçülenler arasında: JavaScript kapalıyken kapalı hâlin
+görünmesi, Arat'ın cümlesinin birebir durması, "kendi bilgisayarında
+çalıştır"ın sunulmaması, sıra/takip kodu vaat edilmemesi, kapalı kutuda
+hiç `<input>` olmaması, varsayılan adresin boş olması ve var olan ayarın
+üzerine yazılmaması. Sayfa ayrıca tarayıcıda **iki hâlde de** açıldı:
+önce kapalı (Colab bağlantısı doğru dolu, yükleme alanı yok), sonra
+gerçek arayüz yerelde çalışırken açık (altı adımlı akış çerçevenin
+içinde göründü).
+
+**Açık kalan ve Arat'ın kararına bağlı olan:** A32'nin asıl riski
+duruyor. Sayfa tarafı hazır, ama Arat'ın bilgisayarını dışarıya açacak
+tüneli kurmak ve güvenliğine karar vermek onun açık eylemi. Bu oturumda
+hiçbir makine dışarıya açılmadı; yayına giden `adres` alanı BOŞ.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.

@@ -271,5 +271,101 @@ if ana and ana.exists():
 else:
     print("  [ATLANDI] docs/index.html yok")
 
+# ===========================================================================
+baslik("9) Siteyle hesaplama arayuzunun birlesmesi (A33 3. parca + A32)")
+# Arat'in SON karari (18 Aralik aksam): sistem kapaliyken BEKLEME SIRASI
+# YOK, tek secenek Colab, "kendi bilgisayarinda calistir" SUNULMAZ ve
+# hicbir kullanici molekulu saklanmaz. Bunlarin hepsi tek bir HTML
+# metni; testsiz kalirsa bir sonraki duzenlemede sessizce geri gelir.
+_hb = kapak.hesapla_blogu()
+ko("kutu sayfada var", 'id="hesapla-kutu"' in _hb)
+ko("uc halin ucu de sayfada", all(
+    f'id="hesapla-{h}"' in _hb for h in ("durum", "acik", "kapali")))
+# JS hic calismazsa (JavaScript kapali) GORUNEN hal KAPALI olmali:
+# ziyaretci en kotu durumda dogru mesaji gorur, bos kutu degil.
+ko("JavaScript yoksa gorunen hal KAPALI",
+   'id="hesapla-kapali">' in _hb
+   and 'id="hesapla-acik" hidden' in _hb
+   and 'id="hesapla-durum" hidden' in _hb)
+ko("Arat'in kapali mesaji birebir yaziyor",
+   "Sistem şu an kapalı" in _hb
+   and "sistem açıldığında molekülünüzü yükleyebilirsiniz" in _hb)
+ko("kapaliyken Colab sunuluyor", 'id="hesapla-bag"' in _hb)
+ko("'kendi bilgisayarinda calistir' SUNULMUYOR",
+   "kendi bilgisayarında çalıştır" not in _hb.lower()
+   and "kendi bilgisayarinda calistir" not in _hb.lower())
+ko("sira / bekleme yeri / takip kodu VAAT EDILMIYOR",
+   "Sıra yok" in _hb and "takip kodu yok" in _hb)
+# Metin HTML icinde satirlara bolundugu icin bosluklar onemsizlestiriliyor;
+# olctugumuz sey CUMLENIN kendisi, nerede satir atladigi degil.
+_hb_tek = re.sub(r"\s+", " ", _hb)
+ko("kapaliyken molekulun saklanmadigi yaziliyor",
+   "hiçbir yere yüklenmez ve hiçbir yerde saklanmaz" in _hb_tek)
+ko("kapali kutuda dosya yukleme ALANI yok", "<input" not in _hb)
+ko("acik halde arayuz AYNI sayfada aciliyor", 'id="hesapla-cerceve"' in _hb)
+ko("acik halde yeni sekme secenegi de var", 'id="hesapla-yeni-sekme"' in _hb)
+# Yoklamanin siniri gizlenmiyor.
+ko("yoklamanin siniri sayfada yaziyor",
+   "hesaplamanın sağlıklı olduğunu" in _hb)
+
+_js = kapak.SUNUCU_JS
+ko("yoklama sunucu.json'dan okuyor", "'sunucu.json'" in _js)
+ko("adres bossa yoklama HIC yapilmiyor", "if (!adres)" in _js)
+ko("yoklama sunucuda degisiklik gerektirmiyor (no-cors)",
+   "mode: 'no-cors'" in _js)
+ko("yoklamanin zaman siniri var", "AbortController" in _js)
+ko("https disi adres yalnizca yerelde kabul ediliyor",
+   "localhost" in _js and "127\\.0\\.0\\.1" in _js)
+ko("hata durumunda KAPALI'ya dusuluyor", _js.count("kapaliyaDus") >= 4)
+ko("cerceve arayuzu ayni renk kipine zorluyor", "__theme=light" in _js)
+
+baslik("9b) sunucu.json: acma/kapama dugmesi")
+_g = Path(tempfile.mkdtemp(prefix="onko_sunucu_"))
+try:
+    y = kapak.sunucu_ayari_yaz(_g, "https://colab.research.google.com/x")
+    ko("yoksa olusturuluyor", y.exists())
+    _d = json.loads(y.read_text(encoding="utf-8"))
+    ko("VARSAYILAN adres BOS (hicbir makine istemeden acilmaz)",
+       _d.get("adres") == "", repr(_d.get("adres")))
+    ko("colab bagi yaziliyor", _d.get("colab", "").startswith("https://"))
+    # Arat sistemi actiktan sonra sayfayi yeniden uretmek onu
+    # SESSIZCE kapatmamali.
+    _d["adres"] = "https://ornek.tunel.app"
+    y.write_text(json.dumps(_d, ensure_ascii=False, indent=2) + "\n",
+                 encoding="utf-8", newline="\n")
+    kapak.sunucu_ayari_yaz(_g, "https://colab.research.google.com/x")
+    _d2 = json.loads(y.read_text(encoding="utf-8"))
+    ko("VAR OLAN ayarin ustune YAZILMIYOR",
+       _d2.get("adres") == "https://ornek.tunel.app", repr(_d2.get("adres")))
+finally:
+    shutil.rmtree(_g, ignore_errors=True)
+
+if paketler:
+    ko("colab bagi kunyeden okunuyor",
+       kapak.colab_bagini_bul(paketler).startswith(
+           "https://colab.research.google.com/"),
+       kapak.colab_bagini_bul(paketler))
+
+baslik("9c) Yayindaki dosya")
+_sj = docs / "sunucu.json" if docs.is_dir() else None
+if _sj and _sj.exists():
+    _y = json.loads(_sj.read_text(encoding="utf-8"))
+    ko("yayindaki sunucu.json gecerli JSON", True)
+    # EN ONEMLI DENETIM: yayina Arat'in kendi makinesinin adresi
+    # kazara girmesin. Bos olmali; acmak Arat'in ACIK eylemi.
+    ko("yayindaki adres BOS (kazara bir makine yayinlanmamis)",
+       (_y.get("adres") or "") == "", repr(_y.get("adres")))
+    ko("yayindaki colab bagi dolu",
+       (_y.get("colab") or "").startswith(
+           "https://colab.research.google.com/"))
+    if (docs / "index.html").exists():
+        _m2 = (docs / "index.html").read_text(encoding="utf-8")
+        ko("yayindaki sayfada hesapla kutusu var",
+           'id="hesapla-kutu"' in _m2)
+        ko("yayindaki sayfa sunucu.json'u okuyor", "sunucu.json" in _m2)
+else:
+    print("  [ATLANDI] docs/sunucu.json yok")
+
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)
