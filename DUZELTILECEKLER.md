@@ -1057,3 +1057,23 @@ girmez (kural 7).
   yoklama yalnızca https kabul ettiği için Arat kendi makinesinde
   deneyemiyordu (yerel adresler açıldı). 22 süit, 1773 denetim geçti;
   hem açık hem kapalı hâl tarayıcıda gerçekten denendi.
+- **18 Aralık 2026 (gece, ikinci tur):** Arat iki şey söyledi: *"sitenin
+  ekseni kaymış"* ve *"sistem açıkken kapalı diyor... benim bilgisayarımı
+  dışarıya aç demiyorum ama en azından arayüz açık olsun, form falan
+  kısımları görünsün; bağlı olmadığına dair kırmızı bir uyarı koyabilirsin
+  köşeye."* İkisi de yapıldı. **Kusur 38 (eksen):** hedef sayfalarının
+  biçimi ana sayfaya da giriyor ve içinde `th,td { white-space:nowrap }`
+  var; bu biçim ana sayfanın CSS'inden sonra yazıldığı için kapağın
+  tablolarını da eziyordu. Açıklama metni hiç sarmıyor, tablo 1554 piksele
+  uzuyor, bütün sayfa yana kayıyordu. Kapağın kendi tabloları geri alındı
+  (sarma + sabit sütun genişlikleri + kaydırma kutusu); hedef bölümlerinin
+  kendi tabloları olduğu gibi bırakıldı. **Örnek görünüm:** kapalı hâlde
+  artık arayüzün altı adımı da görünüyor, köşede kırmızı "BAĞLI DEĞİL —
+  ÖRNEK GÖRÜNÜM" rozeti var. Bölüm bilerek cansız: içinde tek bir
+  `<input>`, `<form>`, `<button>`, `<select>` ya da `<textarea>` yok, yani
+  kazara bir şey yollanması mümkün değil. Bir test bunu ölçüyor, bir
+  başkası da örnek görünümün altı adımının `app/arayuz.py`'dekilerle aynı
+  kalmasını. `src/kapak.py` başına Arat için "bağlamak istediğinde ne
+  yapacaksın" notu yazıldı. 22 süit, 1796 denetim geçti; masaüstü ve
+  telefon genişliğinde tarayıcıda denendi. Hiçbir makine dışarıya
+  açılmadı: `docs/sunucu.json` içindeki adres hâlâ boş.

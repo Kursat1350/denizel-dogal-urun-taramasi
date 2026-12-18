@@ -319,6 +319,49 @@ ko("https disi adres yalnizca yerelde kabul ediliyor",
 ko("hata durumunda KAPALI'ya dusuluyor", _js.count("kapaliyaDus") >= 4)
 ko("cerceve arayuzu ayni renk kipine zorluyor", "__theme=light" in _js)
 
+baslik("9d) Kapali halde ORNEK GORUNUM (Arat'in istegi, 18 Aralik gece)")
+# Arat: "sistem acik olsun demiyorum ama en azindan arayuz acik olsun,
+# form falan kisimlari gorunsun; benim bilgisayarima bagli olmadigina
+# dair kirmizi bir uyari koy."
+ko("ornek gorunum kapali halin ICINDE", _hb.index('class="tanitim"')
+   > _hb.index('id="hesapla-kapali"'))
+ko("kosede BAGLI DEGIL rozeti var",
+   "BAĞLI DEĞİL" in _hb and 'class="tanitim-rozet"' in _hb)
+ko("calismadigi acikca yaziliyor",
+   "hiçbir düğme bir şey yapmaz" in _hb_tek)
+# EN ONEMLISI: ornek gorunum CANSIZ olmali. Tek bir gercek form ogesi
+# bile kazara bir molekulun yollanmasina yol acabilirdi.
+for _oge in ("<input", "<form", "<button", "<select", "<textarea"):
+    ko(f"ornek gorunumde {_oge}> YOK", _oge not in _hb)
+ko("ornek gorunum ekran okuyuculardan gizli", 'aria-hidden="true"' in _hb)
+ko("tiklamalar olu", "pointer-events:none" in kapak.CSS_HESAPLA)
+
+# Ornek gorunum GERCEK arayuzle ayni adimlari gostermeli. Arayuz
+# degisip burasi kalirsa ziyaretciye yanlis sey gosterilir; bu denetim
+# o sapmayi yakalar.
+_ar_yol = KOK / "app" / "arayuz.py"
+if _ar_yol.exists():
+    _ar_metin = _ar_yol.read_text(encoding="utf-8")
+    _gercek = re.findall(r'gr\.Markdown\("## ([1-6])\. ([^"]+)"\)', _ar_metin)
+    ko("arayuzde alti adim bulundu", len(_gercek) == 6, str(len(_gercek)))
+    for _no, _ad in _gercek:
+        # Arayuz Turkce karaktersiz yaziyor, sayfa yaziyor: yalnizca
+        # numara ve ilk kelime karsilastiriliyor.
+        ko(f"ornek gorunumde {_no}. adim var", f"<h3>{_no}. " in _hb, _ad)
+
+baslik("9e) Kusur 38 — sayfanin ekseni kaymasin")
+ko("tablolar kaydirma kutusunda", 'class="tablo-kaydir"' in kapak._tablo([]))
+ko("sutun genislikleri sabit", "table-layout:fixed" in kapak.CSS)
+ko("uzun parcalar bolunebiliyor", "overflow-wrap:anywhere" in kapak.CSS)
+# Asil sebep: hedef sayfalarinin bicimi kapagin tablolarini da eziyordu.
+ko("hedef biciminin nowrap kurali geri aliniyor",
+   ".tablo-kaydir th, .tablo-kaydir td { white-space:normal" in kapak.CSS)
+ko("sayi sutunlari yine saga dayali",
+   ".tablo-kaydir td.sayi { text-align:right" in kapak.CSS)
+if (docs / "index.html").exists():
+    _m3 = (docs / "index.html").read_text(encoding="utf-8")
+    ko("yayindaki sayfada kaydirma kutusu var", 'class="tablo-kaydir"' in _m3)
+
 baslik("9b) sunucu.json: acma/kapama dugmesi")
 _g = Path(tempfile.mkdtemp(prefix="onko_sunucu_"))
 try:

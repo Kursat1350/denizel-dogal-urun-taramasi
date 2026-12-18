@@ -2133,6 +2133,51 @@ duruyor. Sayfa tarafı hazır, ama Arat'ın bilgisayarını dışarıya açacak
 tüneli kurmak ve güvenliğine karar vermek onun açık eylemi. Bu oturumda
 hiçbir makine dışarıya açılmadı; yayına giden `adres` alanı BOŞ.
 
+**Sonradan eklenenler (18 Aralık 2026, gece, Arat'ın iki uyarısı üzerine):**
+
+**Kusur 38 — sayfanın ekseni kaymıştı.** Arat ekran görüntüsünde gösterdi:
+sayfanın altında yatay bir kaydırma çubuğu vardı, başlıklar ortadan
+kaçmıştı. Sebep ilk bakışta göründüğünden derindi. Hedef sayfalarının
+kendi biçimi (artık ana sayfanın içine giriyor) `th,td { white-space:
+nowrap; text-align:right }` diyor. Bu biçim ana sayfanın kendi CSS'inden
+**sonra** yazıldığı için kapağın tablolarını da eziyordu: "Glioblastomadaki
+rolü" sütunundaki uzun açıklama hiç sarmıyor, tablo 1554 piksele uzuyor ve
+896 pikselik kutuya sığmadığı için **bütün sayfayı** yana kaydırıyordu.
+Üç katmanlı düzeltildi: kapağın kendi tablolarında sarma geri açıldı
+(hedef bölümlerinin tablolarına dokunulmadan), sütun genişlikleri yüzdeyle
+sabitlendi, ve tablolar bir kaydırma kutusuna alındı — böylece bundan
+sonra sığmayan bir tablo olursa yana kayan şey yalnızca o tablo olur,
+sayfa değil. Masaüstü (1009 piksel) ve telefon (375 piksel) genişliğinde
+ölçüldü: sayfa her ikisinde de kaymıyor.
+
+**Kapalı hâlde ÖRNEK GÖRÜNÜM.** Arat: *"sistem açık olsun demiyorum ama en
+azından arayüz açık olsun, form falan kısımları görünsün; bağlı olmadığına
+dair kırmızı bir uyarı koyabilirsin köşeye."* Kapalı hâl artık yalnızca
+mesaj ve Colab düğmesinden ibaret değil: altında arayüzün **altı adımı da**
+görünüyor — hedef seçimi, molekül yükleme kutusu, "ne olacak?", başlat ve
+durdur düğmeleri, ilerleme çubuğu, sonuç. Köşede kırmızı bir rozet var:
+**BAĞLI DEĞİL — ÖRNEK GÖRÜNÜM**. Üstünde de düz cümleyle yazıyor: hiçbir
+düğme bir şey yapmaz, hiçbir kutu dosya kabul etmez.
+
+Bu bölüm **bilerek cansız**. İçinde tek bir `<input>`, `<form>`,
+`<button>`, `<select>` ya da `<textarea>` yok; hepsi görünüşte öyle duran
+`<div>` ve `<span>`. Yani ziyaretçi ne kadar uğraşırsa uğraşsın kazara bir
+molekül yollayamaz — "kapalıyken hiçbir kullanıcı molekülü saklanmaz"
+sözü teknik olarak da tutuyor, yalnızca niyette değil. Bir test bu beş
+etiketin yokluğunu ayrı ayrı ölçüyor.
+
+**Sapma koruması.** Örnek görünüm, gerçek arayüzün altı adımını
+gösteriyor. Arayüz değişip burası kalsaydı ziyaretçiye yanlış bir şey
+gösterilirdi. Bir test `app/arayuz.py` dosyasını okuyup altı adım
+başlığını çıkarıyor ve her birinin örnek görünümde de bulunduğunu
+doğruluyor.
+
+**Arat için kod notu.** `src/kapak.py` başına, sistemi kendi bilgisayarına
+bağlamak istediği gün izleyeceği adımlar yazıldı: arayüzü başlat, tünelle
+dışarı aç (A32'yi okumadan yapma), `docs/sunucu.json` içindeki `adres`
+alanını doldur, kapatmak için yeniden boşalt. Notta ayrıca şu da yazılı:
+bağlamak için **o dosyada değişiklik yapması gerekmiyor**.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.

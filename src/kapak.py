@@ -51,7 +51,34 @@ h2 { font-size: 1.15rem; margin:2.5rem 0 .25rem; letter-spacing:-.01em; }
 h2 + .alt { margin-bottom:.9rem; font-size:.9rem; }
 @media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
 table { border-collapse: collapse; width:100%; font-size:.95rem; }
-th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left; }
+th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left;
+        overflow-wrap:anywhere; }
+/* KUSUR 38 — sayfanin ekseni kaymisti. Tablo hucrelerinde bolunemeyen
+   uzun parcalar var (ornek: doi:10.1016/j.ctrv.2019.101896). Tarayici
+   boyle bir parcayi kirpmaz, tabloyu genisletir; tablo 1554 piksele
+   cikinca BUTUN sayfa yana kaydi ve basliklar ortadan kacti.
+   Iki katmanli cozum: (1) hucrelerde uzun parcalar artik bolunebiliyor,
+   (2) yine de sigmazsa yana kayan sey yalnizca TABLO olur, sayfa degil. */
+.tablo-kaydir { overflow-x:auto; }
+/* Sutun genisliklerini SABITLIYORUZ. Sebep: serbest birakilinca
+   tarayici "Glioblastomadaki rolu" sutununu sarmak yerine 1018 piksele
+   uzatiyor ve tablo kutuya hic sigmiyordu. Yuzdelerin toplami 100. */
+.tablo-kaydir table { table-layout:fixed; min-width:40rem; }
+/* KUSUR 38'in ASIL SEBEBI. Hedef sayfalarinin kendi bicimi bu sayfaya
+   da giriyor ve icinde `th,td { white-space:nowrap; text-align:right }`
+   var. O bicim ana sayfanin CSS'inden SONRA yaziliyor, bu yuzden
+   kapagin kendi tablolarini da eziyordu: aciklama metni hic sarmiyor,
+   tablo 1554 piksele uzuyor, sayfa yana kayiyordu. Asagidaki iki
+   satir yalnizca KAPAGIN tablolarini geri aliyor; hedef bolumlerinin
+   kendi tablolari oldugu gibi kaliyor. */
+.tablo-kaydir th, .tablo-kaydir td { white-space:normal; text-align:left; }
+.tablo-kaydir th.sayi, .tablo-kaydir td.sayi { text-align:right; }
+.tablo-kaydir th:nth-child(1) { width:8%; }
+.tablo-kaydir th:nth-child(2) { width:43%; }
+.tablo-kaydir th:nth-child(3) { width:15%; }
+.tablo-kaydir th:nth-child(4) { width:7%; }
+.tablo-kaydir th:nth-child(5) { width:17%; }
+.tablo-kaydir th:nth-child(6) { width:10%; }
 @media (prefers-color-scheme: dark){ th,td{border-bottom-color:#2a2b31} }
 th { font-weight:600; font-size:.8rem; text-transform:uppercase;
      letter-spacing:.04em; color:#666; }
@@ -131,6 +158,43 @@ CSS_TEK_KIP = """
 #            BEKLEME SIRASI YOK. Sayfa yalnizca "sistem su an kapali"
 #            der ve TEK secenek sunar: Colab. "Kendi bilgisayarinda
 #            calistir" secenegi SUNULMAZ.
+#
+# ===========================================================================
+# ARAT ICIN NOT — SISTEMI KENDI BILGISAYARINA BAGLAMAK ISTEDIGINDE
+# ===========================================================================
+# Bugun (18 Aralik 2026) sayfa HICBIR bilgisayara bagli degil ve bu
+# bilerek boyle. Kapali halde arayuzun yalnizca CANSIZ bir ornek
+# gorunumu var; kosede kirmizi "BAGLI DEGIL" yaziyor.
+#
+# Baglamak istedigin gun yapman gerekenler, sirayla:
+#
+#   1. Arayuzu kendi bilgisayarinda baslat:
+#          python app/arayuz.py --acik
+#      (`--acik` sifre sormaz. Disariya acacaksan sifre koy:
+#       `--kullanici ... --sifre ...`)
+#
+#   2. O adresi disaridan erisilebilir hale getir. Ev bilgisayarini
+#      dogrudan internete acma; bir tunel hizmeti kullan. BU ADIMIN
+#      GUVENLIK SONUCLARI VAR: DUZELTILECEKLER.md A32 maddesini
+#      okumadan herkese acma.
+#
+#   3. docs/sunucu.json icindeki "adres" alanina o adresi yaz ve
+#      depoya gonder. Baska hicbir sey degistirme; sayfayi yeniden
+#      uretmene de gerek yok.
+#
+#   4. Kapatmak icin ayni alani yeniden BOSALT.
+#
+# Sayfa adresi gorur gormez kendiliginden "Sistem acik" der, ornek
+# gorunumu kaldirir ve GERCEK arayuzu cerceve icinde acar. Yani
+# baglamak icin bu dosyada DEGISIKLIK YAPMAN GEREKMIYOR.
+#
+# Adres kurali: ya `https://` olmali, ya da `http://localhost` /
+# `http://127.0.0.1`. Duz http bir dis adres tarayici tarafindan
+# engellenir ve sayfa sebebini soylemeden "kapali" gorunur.
+#
+# Adim adim anlatim: YAYINLA.md -> "3c. Siteyle hesaplama arayuzunun
+# birlesmesi".
+# ===========================================================================
 #
 # NEDEN SIRA YOK (Arat'in gerekcesi): sira, hep acik bir bekleme yeri,
 # veri saklama ve gizlilik kurali gibi ek dertler getirirdi. Bu yuzden
@@ -228,6 +292,38 @@ CSS_HESAPLA = """
                    border-radius:6px; background:#fff; margin-top:.8rem; }
 .hesapla-kucuk { font-size:.85rem; color:#4a5b6b; }
 @media print { .hesapla { display:none; } }
+
+/* Kapali haldeki ORNEK GORUNUM. Arat'in istegi (18 Aralik, gece):
+   sistem kapaliyken de ziyaretci arayuzun neye benzedigini gorsun,
+   ama bunun gercek olmadigi kosede KIRMIZI yazsin. Burasi bilerek
+   cansiz: tek bir <input>, <form> ya da <button> yok, oyle ki yanlislikla
+   bir sey yollanmasi MUMKUN degil. Gri ton da bunu anlatiyor. */
+.tanitim { position:relative; margin-top:1.4rem; padding:2.6rem 1.1rem 1.1rem;
+           border:1px dashed #b9c6d4; border-radius:8px; background:#fff; }
+.tanitim-rozet { position:absolute; top:0; right:0;
+                 background:#c0392b; color:#fff; font-size:.72rem;
+                 font-weight:700; letter-spacing:.05em;
+                 padding:.3rem .65rem; border-radius:0 7px 0 7px; }
+.tanitim-ust { margin:0 0 1rem; font-size:.85rem; color:#4a5b6b; }
+.tanitim-icerik { color:#8795a3; pointer-events:none; user-select:none; }
+.tanitim-icerik h3 { font-size:1rem; margin:1.3rem 0 .35rem; color:#5c6b7a; }
+.tanitim-icerik h3:first-child { margin-top:0; }
+.tanitim-icerik p { margin:.3rem 0 .6rem; font-size:.9rem; }
+.tanitim-satir { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center;
+                 margin:.5rem 0 .2rem; }
+.tanitim-secim { flex:1 1 14rem; border:1px solid #d3dbe3; border-radius:5px;
+                 padding:.5rem .7rem; background:#f7f9fb; font-size:.9rem; }
+.tanitim-dugme { border:1px solid #c6d2dd; border-radius:5px;
+                 padding:.5rem .9rem; background:#eef2f6; font-size:.85rem;
+                 font-weight:600; }
+.tanitim-buyuk { flex:1 1 14rem; text-align:center; }
+.tanitim-dur { color:#a86a63; }
+.tanitim-kutu { border:1px dashed #d3dbe3; border-radius:5px; background:#f7f9fb;
+                padding:1.3rem; text-align:center; font-size:.88rem; }
+.tanitim-cubuk { height:9px; border-radius:5px; background:#e6ebf0;
+                 overflow:hidden; margin:.5rem 0 .2rem; }
+.tanitim-cubuk span { display:block; width:38%; height:100%;
+                      background:#b9c6d4; }
 """
 
 
@@ -268,6 +364,52 @@ def hesapla_blogu() -> str:
   <p class="hesapla-kucuk">Sıra yok, bekleme yeri yok, takip kodu yok:
   sistem kapalıyken molekülün <strong>hiçbir yere yüklenmez ve hiçbir
   yerde saklanmaz</strong>. Aşağıdaki örnek koşumlar her zaman açık.</p>
+
+  <div class="tanitim">
+    <div class="tanitim-rozet">BAĞLI DEĞİL — ÖRNEK GÖRÜNÜM</div>
+    <p class="tanitim-ust">Arayüz sistem açıkken tam olarak böyle
+    görünür. Aşağıdakiler <strong>çalışmıyor</strong>: hiçbir düğme bir
+    şey yapmaz, hiçbir kutu dosya kabul etmez.</p>
+
+    <div class="tanitim-icerik" aria-hidden="true">
+      <h3>1. Hangi hedefe bakalım?</h3>
+      <p>Hedef, tümör hücresinde rol oynayan bir <b>protein</b>dir.
+      Moleküller bu proteine bağlanıp onu durdurabiliyor mu diye
+      bakacağız. Bir hedef seç ve <b>Hedefi uygula</b>'ya bas.</p>
+      <div class="tanitim-satir">
+        <span class="tanitim-secim">egfr — EGFR</span>
+        <span class="tanitim-dugme">Hedefi uygula</span>
+      </div>
+
+      <h3>2. Hangi moleküllere bakalım?</h3>
+      <p>Araç, deniz canlılarından elde edilmiş doğal moleküllerden
+      oluşan bir kütüphaneyi tarar. Burada kendi molekül dosyanı da
+      yükleyebilirsin: SDF, CSV, TSV, SMI.</p>
+      <div class="tanitim-kutu">Dosyanı buraya bırak</div>
+
+      <h3>3. Başlamadan önce: ne olacak?</h3>
+      <p>Koşu başlamadan önce burada şunları okursun: ne kadar sürer,
+      hangi kapı eleyecek, hangi ölçümler yalnızca etiket olarak
+      yazılacak, ne kadar veri inecek ve bütçe sınırın ne.</p>
+
+      <h3>4. Başlat</h3>
+      <div class="tanitim-satir">
+        <span class="tanitim-dugme tanitim-buyuk">&#9654; TARAMAYI
+        BAŞLAT</span>
+        <span class="tanitim-dugme tanitim-dur">&#9632; DURDUR</span>
+      </div>
+
+      <h3>5. Koşuyu izle</h3>
+      <p>Hangi adımda olduğunu sade adıyla yazar; yanında teknik
+      karşılığı da durur. İlerleme çubuğu ve uyarılar burada.</p>
+      <div class="tanitim-cubuk"><span></span></div>
+
+      <h3>6. Sonucunu aç</h3>
+      <p>Koşu bitince sonucun tek bir sayfada toplanır: hangi
+      moleküller, hangi sırayla, neye göre — ve nelerin yapılamadığı.
+      Aynı sayfayı indirip başkasına da gönderebilirsin.</p>
+    </div>
+  </div>
 </div>
 </div>
 """
@@ -578,7 +720,10 @@ def hedefleri_ayir(kosumlar: List[Dict],
 def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü",
            ic_bag: bool = False) -> str:
     satirlar = "\n".join(_satir(b, ic_bag) for b in kosumlar)
-    return f"""<table>
+    # Sarmalayici KUSUR 38 icin: tablo sigmazsa yana kayan sey TABLO
+    # olsun, sayfanin tamami degil.
+    return f"""<div class="tablo-kaydir">
+<table>
   <thead><tr>
     <th>Hedef</th><th>{html.escape(sutun)}</th><th>Ön eleme kapısı</th>
     <th class="sayi">Aday</th>
@@ -587,7 +732,8 @@ def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü",
   <tbody>
 {satirlar}
   </tbody>
-</table>"""
+</table>
+</div>"""
 
 
 def _bolumler_blogu(paketler: List[Dict], yanlar: set) -> str:
