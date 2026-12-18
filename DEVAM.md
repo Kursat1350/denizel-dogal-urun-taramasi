@@ -17,7 +17,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 19 test süiti, 1396 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 20 test süiti, 1432 denetim, hepsi geçiyor.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -1530,6 +1530,63 @@ kip, kapının iki davranışı, operatör yolu, üç başlatıcı, hedefe göre
 uçtan uca deneme) açık duruyor.
 
 **Süit:** 19 süit, **1396 denetim**, hepsi geçiyor (+52).
+
+### 2.18 KAPAK SAYFASI: NE OLDUĞUNU SÖYLÜYOR (18 Aralık 2026) — A1 + A18 fark 1
+
+Kapak (`src/kapak.py`, canlıda <https://onkosilico.me>) iki ayrı yanlış
+izlenim veriyordu ve **ikisi de yayındaydı**.
+
+**1. "Tamamlanmış koşumlar".** Sayfa kendini bitmiş bir çalışmanın
+sonuç sayfası gibi sunuyordu. Oysa bunlar aracın ne ürettiğini göstermek
+için yapılmış **örnek koşumlar**. Başlık artık "Hedefi seçilebilir denizel
+doğal ürün sanal tarama **aracı**. İlk hedefi glioblastoma." diyor ve
+tablonun üstünde, gözden kaçmayacak bir kutuda şu yazıyor: bunlar bu
+araçla yapılmış örnek koşumlardır, bir keşif iddiası ya da bitmiş bir
+çalışma değildir, aynı koşumu kendi molekülünüzle siz de yapabilirsiniz.
+
+**2. AChE ve MAO-B ana hedef gibi görünüyordu (A1).** Bu ikisi bugün
+yalnızca glioblastoma adaylarının **yan etki kontrolü** için koşuyor, ama
+kapakta öteki üç hedefle tek ve eşit bir tabloda listeleniyorlardı. Site
+"Alzheimer ve Parkinson ilacı da arıyoruz" diye okunuyordu — kimse böyle
+bir şey iddia etmemişti. Arat'ın seçimi (18 Aralık): **ikiye ayır**.
+Artık iki başlık var:
+- **Ana hedefler** — EGFR, VEGFR2, c-MET. "Tarama bu hedefler için yapıldı."
+- **Güvenlik taraması (yan hedefler)** — AChE, MAO-B. "Bu hedeflerde ilaç
+  aranmadı; yukarıdaki adayların buralara da bağlanıp bağlanmadığını
+  ölçmek için koşuldu."
+
+Hiçbir koşum gizlenmedi, hiçbir sayfa kaldırılmadı, hiçbir sayı değişmedi.
+Ayrım `config.YAN_HEDEFLER`'den geliyor (tek doğruluk kaynağı, yan hedef
+işaretlemesiyle aynı liste). A19'da bu ikisi başka bir hastalık profilinin
+**ana** hedefi olursa yalnızca o liste değişecek; `kapak.py` değişmeyecek.
+
+**Yol boyu çıkanlar.**
+- `kapak.py`'nin **hiç testi yoktu** — 17 Aralık'ta yayına testsiz çıkmış.
+  Yeni süit `tests/test_kapak.py` (36 denetim): ayrımın hiçbir koşumu
+  kaybetmediği ve hiçbirini iki kere saymadığı, boş tablo üretilmediği,
+  HTML kaçışının çalıştığı, olmayan bir sayfaya link verilmediği.
+- Katalogda olmayan bir anahtar (kullanıcının kendi CHEMBL/PDB hedefi)
+  **ana** hedef sayılıyor. Bilmediğimiz bir hedefi "güvenlik taraması"
+  diye etiketlemek, kullanıcının asıl işini kontrol kutusuna düşürürdü.
+- Yalnızca ana ya da yalnızca yan hedef varsa **boş başlık basılmıyor**.
+
+**DOĞRUDAN SÖYLENMESİ GEREKEN SINIR.** `docs/index.html` bu bilgisayarda
+`src/kapak.py --cikti docs` ile **yeniden üretilemedi**: kapak, sayıları
+her hedefin koşum kökündeki `logs/06_consensus_ranking_summary.json`
+dosyasından okuyor, o koşumlar WSL'de yapılmıştı ve bu çalışma kopyasında
+yoklar (`docs/<hedef>/` altında yalnızca yayınlanmış sayfa ve `veri.json`
+var, 06 özeti yok). Sayfa şöyle üretildi: yayındaki `docs/index.html`'in
+kendi satırlarındaki sayılar okundu ve **aynı `kapak_html()` fonksiyonuna**
+verildi. Yani düzen ve metin koddan geliyor, sayılar yayındakinin
+birebir aynısı; hiçbir sayı yeniden hesaplanmadı veya tahmin edilmedi.
+**Açık iş (DUZELTILECEKLER A25):** aşama 7, kapağın ihtiyaç duyduğu özeti
+`docs/<hedef>/` içine de yazsın ki kapak her zaman yayından yeniden
+üretilebilsin.
+
+**Canlı bakıldı:** sayfa tarayıcıda açıldı, iki başlık, iki tablo ve
+uyarı kutusu yerinde göründü.
+
+**Süit:** 20 süit, **1432 denetim**, hepsi geçiyor (+36).
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

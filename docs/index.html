@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OnkoSilico — denizel doğal ürün sanal taraması</title>
 <meta name="description" content="Hedefi seçilebilir denizel doğal ürün
-sanal tarama boru hattı. Tamamlanmış koşumların sonuçları.">
+sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır.">
 <style>
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
@@ -14,7 +14,9 @@ body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,
 @media (prefers-color-scheme: dark){ body{background:#15161a;color:#e8e8ea} }
 .kutu { max-width: 56rem; margin: 0 auto; }
 h1 { font-size: 2rem; margin:0 0 .25rem; letter-spacing:-.02em; }
+h2 { font-size: 1.15rem; margin:2.5rem 0 .25rem; letter-spacing:-.01em; }
 .alt { color:#666; margin:0 0 2rem; }
+h2 + .alt { margin-bottom:.9rem; font-size:.9rem; }
 @media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
 table { border-collapse: collapse; width:100%; font-size:.95rem; }
 th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left; }
@@ -36,10 +38,19 @@ footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
 <body>
 <div class="kutu">
 <h1>OnkoSilico</h1>
-<p class="alt">Denizel doğal ürün sanal tarama boru hattı — tamamlanmış
-koşumlar</p>
+<p class="alt">Hedefi seçilebilir denizel doğal ürün sanal tarama
+<strong>aracı</strong>. İlk hedefi glioblastoma.</p>
 <p class="alt">onkosilico.me</p>
 
+<div class="not">
+<strong>Aşağıdakiler bu araçla yapılmış örnek koşumlardır.</strong>
+Bir keşif iddiası, bir bulgu duyurusu ya da bitmiş bir çalışma değildir;
+aracın ne ürettiğini göstermek için buradalar. Aynı koşumu kendi
+molekülünüzle siz de yapabilirsiniz — her hedefin sayfasında bağlantısı var.
+</div>
+
+<h2>Ana hedefler</h2>
+<p class="alt">Tarama bu hedefler için yapıldı.</p>
 <table>
   <thead><tr>
     <th>Hedef</th><th>Hastalık</th><th class="sayi">Aday</th>
@@ -48,9 +59,20 @@ koşumlar</p>
   <tbody>
     <tr><td><a href="egfr/">EGFR</a></td><td>Glioblastoma (GBM)</td><td class="sayi">8</td><td>Erlotinib_control<br><span style="color:#777">-7.42 kcal/mol</span></td><td class="sayi">2 / 7</td></tr>
     <tr><td><a href="vegfr2/">VEGFR2</a></td><td>anjiyogeneze bağımlı solid tümörler</td><td class="sayi">20</td><td>Axitinib_control<br><span style="color:#777">-9.74 kcal/mol</span></td><td class="sayi">0 / 19</td></tr>
+    <tr><td><a href="met/">c-MET</a></td><td>MET-amplifiye glioblastoma; MET-değişimli NSCLC</td><td class="sayi">21</td><td>Crizotinib_control<br><span style="color:#777">-10.04 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
+  </tbody>
+</table>
+
+<h2>Güvenlik taraması (yan hedefler)</h2>
+<p class="alt">Bu hedeflerde <em>ilaç aranmadı</em>. Yukarıdaki adayların istenmeyen bir şekilde buralara da bağlanıp bağlanmadığını ölçmek için koşuldu; sonuçlar kontrol amaçlıdır.</p>
+<table>
+  <thead><tr>
+    <th>Hedef</th><th>Hastalık</th><th class="sayi">Aday</th>
+    <th>Referans ilaç eşiği</th><th class="sayi">Eşiği geçen</th>
+  </tr></thead>
+  <tbody>
     <tr><td><a href="ache/">AChE</a></td><td>Alzheimer hastalığı</td><td class="sayi">21</td><td>Donepezil_control<br><span style="color:#777">-11.64 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
     <tr><td><a href="maob/">MAO-B</a></td><td>Parkinson hastalığı</td><td class="sayi">21</td><td>Safinamide_control<br><span style="color:#777">-10.03 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
-    <tr><td><a href="met/">c-MET</a></td><td>MET-amplifiye glioblastoma; MET-değişimli NSCLC</td><td class="sayi">21</td><td>Crizotinib_control<br><span style="color:#777">-10.04 kcal/mol</span></td><td class="sayi">0 / 20</td></tr>
   </tbody>
 </table>
 
@@ -65,7 +87,7 @@ doğrulama yerine geçmez.
 </div>
 
 <footer>
-Üretim: <code>python src/kapak.py</code> — 16.12.2026.
+Üretim: <code>python src/kapak.py</code> — 18.12.2026.
 Yöntem, sınırlar ve ham tablolar her hedefin kendi sayfasında.
 </footer>
 </div>

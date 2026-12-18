@@ -31,7 +31,7 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 ## A. AÇIK MADDELER
 
-### A1. AChE ve MAO-B sitede ana hedef gibi görünüyor — YÜKSEK
+### A1. AChE ve MAO-B sitede ana hedef gibi görünüyor — KAPANDI (18 Aralık 2026) — YÜKSEK
 - **Sorun:** Bu iki hedef (Alzheimer ve Parkinson ilaç hedefleri) şu an
   yalnızca glioblastoma adaylarının **yan etki kontrolü** için var. Ama 17
   Aralık'ta site yayınlanırken beş hedefin hepsi kapak sayfasına eşit
@@ -42,11 +42,18 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   Parkinson/Alzheimer için de kullanılabilsin. Yani AChE ve MAO-B
   **silinmeyecek**; bugün "yan hedef", ileride başka bir hastalık
   profilinin "ana hedefi" olabilir (bkz. A19).
-- **Ne yapılacak (Arat seçecek):** (1) kapakta "Ana hedefler" ve "Güvenlik
-  taraması (yan hedefler)" diye ayırmak [önerilen], (2) kapaktan kaldırmak,
-  (3) katalogdan çıkarmak [önerilmez].
-- **Dokunulacak yerler:** `src/kapak.py`, `docs/` yeniden üretimi.
-- **Durum:** Arat'ın seçimini bekliyor. Canlı kapak sayfasına henüz bakılmadı.
+- **Arat'ın seçimi (18 Aralık 2026):** (1) kapakta **"Ana hedefler"** ve
+  **"Güvenlik taraması (yan hedefler)"** diye ayırmak. (Öteki iki seçenek —
+  kapaktan kaldırmak, katalogdan çıkarmak — seçilmedi.)
+- **Yapıldı:** `src/kapak.py` iki başlık basıyor; ayrım `config.YAN_HEDEFLER`
+  listesinden geliyor (yan hedef işaretlemesiyle **aynı** liste, tek
+  doğruluk kaynağı). Hiçbir koşum gizlenmedi, hiçbir sayfa kaldırılmadı,
+  hiçbir sayı değişmedi. Yan hedef tablosunun üstünde "bu hedeflerde ilaç
+  aranmadı" yazıyor. A19'da bu ikisi başka bir profilin ana hedefi olursa
+  yalnızca `YAN_HEDEFLER` değişecek, `kapak.py` değişmeyecek.
+- **Testler:** yeni süit `tests/test_kapak.py` (36 denetim) — `kapak.py`'nin
+  o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
+  sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
 ### A2. ADMET VE FİLTRE KAPSAMI — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
 - **KAPANAN KISIM (ilaç benzerliği kuralları + yapısal uyarılar + doğal ürün
@@ -180,7 +187,7 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 
 | # | Fark | Kodda nerede | Doğrulama |
 |---|---|---|---|
-| 1 | Kapak sayfası yalnızca tamamlanmış koşumları listeliyor; kimin koştuğunu söylemiyor, kullanıcının kendi koşusu oraya hiç giremiyor | `src/kapak.py:138` | DOĞRULANDI |
+| 1 | Kapak sayfası yalnızca tamamlanmış koşumları listeliyor; kimin koştuğunu söylemiyor, kullanıcının kendi koşusu oraya hiç giremiyor | `src/kapak.py:138` | **KAPANDI (18 Aralık 2026)** — sayfa artık "bu araçla yapılmış örnek koşumlar" diyor ve kendi koşumunu yapma bağlantısına işaret ediyor; A1 ile birlikte. Kullanıcının koşumunun **kapağa girmesi** ayrı bir şey ve istenmiyor (her alan kendine ait). |
 | 2 | İki kip: havuz <= 50 → `kontrol` (hepsi), > 50 → `tarama` (üst dilim) | `03_dl_screening.py:aday_sayisi_belirle` | DOĞRULANDI |
 | 3 | Kapı küçük girdide `tamamlama` ile molekül geri alıyor, büyükte almıyor | `02_bbb_admet.py:tamamlama_plani` | DOĞRULANDI |
 | 4 | Operatör yolu: `ONKO_*` ortam değişkenleri, `--butce`, `--es-zamanli`, `ONKO_ONBELLEK_LIGAND`, `app/temizlik.py`, `--colab-depo` — hiçbiri arayüzde yok | `app/arayuz.py:1276-1281`, `src/onbellek.py:96` | DOĞRULANDI |
@@ -191,6 +198,9 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 | **9 (yeni)** | **Yayın tek yönlü.** Kullanıcının `<alan>/site/index.html` dosyası var ama arayüz onu açıp göstermiyor; yalnızca "bu klasörü bir GitHub deposuna koyup Pages'i açmak yeterli" diyor. | `app/sonuclar.py:340-345` | YENİ BULGU |
 
 **Doğrulanmayan tek şey:** 7. maddenin uçtan uca denemesi (A18 adım 3).
+
+**Kapanan farklar:** 9 ve 8 (18 Aralık, `DEVAM.md` §2.17), 1 (18 Aralık,
+`DEVAM.md` §2.18). **Açık kalan:** 2, 3, 4, 5, 6, 7.
 
 
 ### A19. Hastalık profili: önce glioblastoma, sonra genişleme — YÜKSEK
@@ -398,6 +408,24 @@ okundu; **altısı doğrulandı, biri (7) kısmen**, ve listede olmayan
 ### A15. `yerel_kur.sh` yalnızca sözdizimi denetlendi — DÜŞÜK
 - Davranışı (apt, Vina/GNINA kurulumu) Codespaces/WSL2'de sınanmadı.
 
+### A25. Kapak, yayından yeniden üretilemiyor — ORTA
+- **Sorun:** `src/kapak.py` her hedefin **koşum kökündeki**
+  `logs/06_consensus_ranking_summary.json` dosyasını okuyor. Yayınlanmış
+  `docs/<hedef>/` klasöründe o dosya yok (yalnızca sayfa ve `veri.json`
+  var). Koşum kökü silinince ya da başka bir bilgisayara geçilince kapak
+  **yeniden üretilemiyor**.
+- **Nerede görüldü:** 18 Aralık 2026, A1 düzeltilirken. Koşumlar WSL'de
+  yapılmıştı; Windows kopyasında yoktular. `docs/index.html` o yüzden
+  yayındaki kendi satırları okunup aynı `kapak_html()` fonksiyonuna
+  verilerek üretildi. Sayılar birebir korundu, hiçbiri yeniden
+  hesaplanmadı — ama bu tek seferlik bir yoldu, tekrarlanabilir değil.
+- **Ne yapılacak:** Aşama 7, kapağın ihtiyaç duyduğu özeti (aday sayısı,
+  referans ilaç adı ve Vina skoru, eşiği geçen sayısı) `docs/<hedef>/`
+  içine de yazsın; `kapak.py` önce oraya baksın. O zaman kapak her zaman
+  yayından yeniden üretilebilir.
+- **Dokunulacak yerler:** `src/07_yayinla.py`, `src/kapak.py`,
+  `tests/test_kapak.py`.
+
 ### A16. GitHub bağlantısı (`plugin:github:github`) bozuk — DÜŞÜK
 - "Authorization header is badly formatted". Push'u engellemiyor ama
   Claude'un bazı GitHub araçları kullanılamıyor.
@@ -581,3 +609,7 @@ girmez (kural 7).
   Parkinson/Alzheimer. A1 yeniden yazıldı; A19 (hastalık profili), A20
   (çok hedefli ölçüm isteğe bağlı) ve A21 (yan hedef ölçümü yalnızca kesişen
   moleküllerde olabilir) eklendi. Kod değişmedi.
+- **18 Aralık 2026 (A1 + A18 fark 1):** Kapak sayfası ikiye ayrıldı (Ana
+  hedefler / Güvenlik taraması) ve "bu araçla yapılmış örnek koşumlar"
+  çerçevesi eklendi. `kapak.py`'nin ilk test süiti yazıldı (36 denetim).
+  Yeni açık iş: **A25** (kapak yayından yeniden üretilemiyor).

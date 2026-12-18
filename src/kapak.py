@@ -35,7 +35,9 @@ body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,
 @media (prefers-color-scheme: dark){ body{background:#15161a;color:#e8e8ea} }
 .kutu { max-width: 56rem; margin: 0 auto; }
 h1 { font-size: 2rem; margin:0 0 .25rem; letter-spacing:-.02em; }
+h2 { font-size: 1.15rem; margin:2.5rem 0 .25rem; letter-spacing:-.01em; }
 .alt { color:#666; margin:0 0 2rem; }
+h2 + .alt { margin-bottom:.9rem; font-size:.9rem; }
 @media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
 table { border-collapse: collapse; width:100%; font-size:.95rem; }
 th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left; }
@@ -118,8 +120,55 @@ def _satir(b: Dict) -> str:
             f'<td class="sayi">{gecen}</td></tr>')
 
 
-def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
+def hedefleri_ayir(kosumlar: List[Dict],
+                   yanlar: Optional[List[str]] = None) -> tuple:
+    """Kosumlari (ana hedefler, yan hedefler) diye ikiye ayirir.
+
+    NEDEN: AChE (Alzheimer) ve MAO-B (Parkinson) bugun yalnizca
+    glioblastoma adaylarinin YAN ETKI KONTROLU icin kosuyor. Kapakta
+    otekilerle ayni tabloda listelendiklerinde site "Alzheimer ilaci da
+    ariyoruz" diye okunuyordu -- kimse boyle bir sey iddia etmemisti.
+    Ayirmak hicbir kosumu gizlemiyor, yalnizca hangisinin NE ICIN
+    kostugunu yaziyor. Ileride bu ikisi baska bir hastalik profilinin
+    ANA hedefi olursa (DUZELTILECEKLER A19), yalnizca `YAN_HEDEFLER`
+    degisir, bu fonksiyon degismez.
+    """
+    kume = set(yanlar if yanlar is not None else config.YAN_HEDEFLER)
+    ana = [b for b in kosumlar if b.get("anahtar") not in kume]
+    yan = [b for b in kosumlar if b.get("anahtar") in kume]
+    return ana, yan
+
+
+def _tablo(kosumlar: List[Dict]) -> str:
     satirlar = "\n".join(_satir(b) for b in kosumlar)
+    return f"""<table>
+  <thead><tr>
+    <th>Hedef</th><th>Hastalık</th><th class="sayi">Aday</th>
+    <th>Referans ilaç eşiği</th><th class="sayi">Eşiği geçen</th>
+  </tr></thead>
+  <tbody>
+{satirlar}
+  </tbody>
+</table>"""
+
+
+def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
+    ana, yan = hedefleri_ayir(kosumlar)
+    bolumler = []
+    if ana:
+        bolumler.append("<h2>Ana hedefler</h2>\n"
+                        '<p class="alt">Tarama bu hedefler için yapıldı.</p>\n'
+                        + _tablo(ana))
+    if yan:
+        bolumler.append(
+            "<h2>Güvenlik taraması (yan hedefler)</h2>\n"
+            '<p class="alt">Bu hedeflerde <em>ilaç aranmadı</em>. Yukarıdaki '
+            "adayların istenmeyen bir şekilde buralara da bağlanıp "
+            "bağlanmadığını ölçmek için koşuldu; sonuçlar kontrol amaçlıdır."
+            "</p>\n" + _tablo(yan))
+    if not bolumler:
+        bolumler.append("<p>Henüz yayınlanmış koşum yok.</p>")
+    govde = "\n\n".join(bolumler)
     bugun = datetime.now(timezone.utc).strftime("%d.%m.%Y")
     adres = (f'<p class="alt">{html.escape(alan_adi)}</p>' if alan_adi else "")
     return f"""<!DOCTYPE html>
@@ -129,25 +178,24 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "") -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OnkoSilico — denizel doğal ürün sanal taraması</title>
 <meta name="description" content="Hedefi seçilebilir denizel doğal ürün
-sanal tarama boru hattı. Tamamlanmış koşumların sonuçları.">
+sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır.">
 <style>{CSS}</style>
 </head>
 <body>
 <div class="kutu">
 <h1>OnkoSilico</h1>
-<p class="alt">Denizel doğal ürün sanal tarama boru hattı — tamamlanmış
-koşumlar</p>
+<p class="alt">Hedefi seçilebilir denizel doğal ürün sanal tarama
+<strong>aracı</strong>. İlk hedefi glioblastoma.</p>
 {adres}
 
-<table>
-  <thead><tr>
-    <th>Hedef</th><th>Hastalık</th><th class="sayi">Aday</th>
-    <th>Referans ilaç eşiği</th><th class="sayi">Eşiği geçen</th>
-  </tr></thead>
-  <tbody>
-{satirlar}
-  </tbody>
-</table>
+<div class="not">
+<strong>Aşağıdakiler bu araçla yapılmış örnek koşumlardır.</strong>
+Bir keşif iddiası, bir bulgu duyurusu ya da bitmiş bir çalışma değildir;
+aracın ne ürettiğini göstermek için buradalar. Aynı koşumu kendi
+molekülünüzle siz de yapabilirsiniz — her hedefin sayfasında bağlantısı var.
+</div>
+
+{govde}
 
 <div class="not">
 <strong>Bu sayılar ne demek değil.</strong> &quot;Eşiği geçen&quot;, adayın

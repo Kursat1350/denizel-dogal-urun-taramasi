@@ -77,6 +77,8 @@ def plan(gecici: Path):
          "referans ilac esigi, capraz hedef kesisimi, yan hedef isareti"),
         ("test_filtreler.py", [str(KOK)],
          "etiket filtreleri: hicbiri elemiyor, her esigin kaynagi yazili"),
+        ("test_kapak.py", [str(KOK)],
+         "kapak sayfasi: ana hedef / yan hedef ayrimi, 'ornek kosum' cercevesi"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.
