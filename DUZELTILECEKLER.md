@@ -873,6 +873,51 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 
 ---
 
+### A38. COLAB DENEYİMİ: TEK TIK, KOD YAPIŞTIRMA YOK — YÜKSEK (Arat'ın isteği, 20 Aralık 2026)
+
+**Neden:** Kullanıcıların çoğu Colab seçeneğini kullanacak; kendi
+bilgisayarında çalıştırmanın sınırları belli. Bugün Colab kullanımı
+karışık: kullanıcı arayüze ulaşmadan önce anlamadığı şeyler yapıyor.
+
+**Bugünkü sorunlar (19-20 Aralık'ta dosyalara bakılarak çıkarıldı):**
+- Üç ayrı başlangıç dosyası (`ARAYUZ_BASLAT.py`, `KUR_VE_CALISTIR.py`,
+  `COLAB_BASLAT.py`) ve "hangisini seçeyim" tablosu. Normal kullanıcı için
+  cevap hep aynı, yani soru gereksiz (A9 ile aynı kök).
+- 262 satırlık kodu bir hücreye yapıştırmak gerekiyor.
+- Google Drive izin penceresi (`drive.mount`, ARAYUZ_BASLAT.py ~107) ve dosya
+  yükleme penceresi (`files.upload`, ~132); neden istendiği ekranda yazmıyor.
+- "Önce çalışma zamanını T4 GPU yap, sonra çalıştır" sırası yalnızca metin;
+  yanlış sırada paketler siliniyor.
+- İki defter var (`OnkoSilico_Colab.ipynb` 26 hücre, `KENDI_MOLEKULUNU_DENE.ipynb`
+  16 hücre); yeni kullanıcı hangisinden başlayacağını bilemiyor.
+
+**Arat'ın kararı (20 Aralık):** aşağıdaki öneriler olduğu gibi kabul edildi.
+İşe BU oturumda başlanmadı; ayrı bir oturumda yaptırılacak.
+
+**Yapılacaklar:**
+1. Siteden tek bir "Colab'da Aç" düğmesi; düğme hazır bir defteri açar.
+   Yapıştırılacak kod kalmaz.
+2. Defterde TEK bir "▶ Başlat" hücresi. Kodu Colab'ın form özelliğiyle
+   gizli kalır; kod GitHub'dan kendisi iner.
+3. Hücre bitince tek bir "Arayüzü açmak için tıkla" bağlantısı çıkar.
+   Hedef seçimi bugünkü ARAYÜZDE kalır (A33 ile uyumlu), defterde değil.
+4. GPU kontrolü: T4 seçili değilse hücre açıkça "önce şunu yap" der;
+   sessizce yavaş çalışmaz.
+5. Drive İSTEĞE BAĞLI: varsayılan sorulmaz; kalıcılık isteyen "sonuçlarımı
+   kaydet" kutusunu işaretler. Bedeli açıkça yazılmalı: oturum düşerse
+   uzun bir tarama baştan başlar.
+6. Üç başlangıç dosyası tek dosyada birleşir (A9 kapanır); "hangisini
+   seçeyim" bloğu ve onu zorunlu kılan test (üç dosyada aynı olması)
+   birlikte kalkar.
+7. Uzun aşama-aşama defter (`OnkoSilico_Colab.ipynb`) "ileri düzey" diye
+   ayrılır; ana yola yalnızca yeni basit defter konur.
+8. Hata mesajları: Python hata dökümü yerine "şunu yap" cümlesi.
+
+**Sınır (yazılı kalsın):** Colab'a bu ortamdan erişilemiyor. Değişiklik
+yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
+kendi Colab'ında olur. A9'da yazıldığı gibi birleşme Colab'da denenmeden
+kapatılmamalı. Not: `--smoke`/hızlı mod ile gerçek GPU koşumu ayrı ölçülür.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -965,7 +1010,11 @@ tarihle eklenir.
   Ölçülen: `test_giris.py` 86/86; tüm süitlerde 0 başarısızlık (ayrıntı
   tabloda değil; son süit ayrıca 83/83). **NOT:** Copilot'un kendi dosyasındaki
   "A34" numarası bu dosyadaki A34 (Kodun korunması) ile ÇAKIŞIYOR; Codespace'ten
-  push edilince Copilot'unki A38 olarak yeniden numaralanacak.
+  push edilince Copilot'unki A39 olarak yeniden numaralanacak (A38 artık Colab deneyimi).
+- **20 Aralık 2026 (A38):** Arat Colab deneyimini sadeleştirmek istedi
+  (kullanıcıların çoğu Colab kullanacak). Dosyalara bakılarak sorunlar
+  çıkarıldı, öneriler Arat'ça kabul edildi, A38 olarak yazıldı. Kod
+  DEĞİŞMEDİ; iş ayrı bir oturumda yapılacak.
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
