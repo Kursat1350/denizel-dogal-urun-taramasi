@@ -945,6 +945,16 @@ karışık: kullanıcı arayüze ulaşmadan önce anlamadığı şeyler yapıyor
     listesiyle aşama 5 Colab'da koşturulup şunlar ÖLÇÜLÜR: 1,9 GB indirme
     süresi, aşama süresi, hata var mı, sonuçlar makul mü. İyi çıkarsa A6
     kapanır; çıkmazsa sitedeki "ikinci puanlama yok" notu aynen kalır.
+11. **Colab'da aşama 4 (Vina) süresi de ölçülür** (Arat onayladı, 20 Aralık).
+    Vina işlemcide koşar, GPU hızlandırmaz. Colab'ın CPU ve T4 çalışma
+    zamanlarında 2 çekirdek ve ~12 GB bellek verildiği bildirilmiş (ücretli
+    katmandaki ölçüme dayanan harici bir kaynaktan; ücretsiz katman için ayrıca
+    DOĞRULANMADI). Yerelde ligand başına ~88 s ölçülmüştü. Colab'da ligand
+    başına süre ölçülmeden "tahmini süre" kutusuna Colab için sayı yazılmaz;
+    ölçülen çekirdek sayısı ve süre kutuya gerçek değer olarak girer.
+    Not: ücretsiz katmanda GPU türü ve çekirdek sayısı zamanla değişir ve
+    Google bunları yayımlamıyor; kutudaki süre her zaman "bu oturumda ölçülen
+    çekirdek sayısına göre" diye yazılmalı.
 
 **Sınır (yazılı kalsın):** Colab'a bu ortamdan erişilemiyor. Değişiklik
 yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
