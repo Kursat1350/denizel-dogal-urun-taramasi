@@ -17,6 +17,11 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
    Copilot'un raporudur. Her bulguyu DÜZELTMEDEN ÖNCE kodda/ölçümle doğrula;
    Copilot yanılabilir. Doğrulanan bulguyu DUZELTILECEKLER.md'ye yeni numarayla
    al, issue'ya sonucu yaz.
+5. **Bekleyen commit'ler:** `git status -sb` ve `git log origin/main..HEAD --oneline`
+   ile gönderilmemiş commit var mı bak. Varsa ve bu oturum kullanıcının
+   bilgisayarında GitHub'a yükleme yapabiliyorsa `git push` yap (Arat'ın
+   kalıcı izni var: commit ve push için sormaya gerek yok). Bulut oturumunda
+   push engellidir ("Cowork blocked"); orada yapma, kullanıcıya söyle.
 
 ## Arat'ın kararları (kısa)
 
