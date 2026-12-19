@@ -934,6 +934,12 @@ karışık: kullanıcı arayüze ulaşmadan önce anlamadığı şeyler yapıyor
    - Zip'in hangi sürümle üretildiği ve hangi hedefe ait olduğu içinde
      yazılı olmalı (hedef/ayar uyuşmazlığı sessizce yanlış sonuç vermesin).
    - Kısmi sonuçlar da indirilebilmeli, "tamamlandı" demeden.
+10. **Colab'da GNINA (aşama 5) gerçek denemesi** (Arat onayladı, 20 Aralık).
+    Bugüne kadar GNINA hiç koşmadı (A6; o kayıt GPU'suz yerel makine içindi),
+    Colab'da denendiğine dair kayıt yok. A38 yapılırken küçük bir molekül
+    listesiyle aşama 5 Colab'da koşturulup şunlar ÖLÇÜLÜR: 1,9 GB indirme
+    süresi, aşama süresi, hata var mı, sonuçlar makul mü. İyi çıkarsa A6
+    kapanır; çıkmazsa sitedeki "ikinci puanlama yok" notu aynen kalır.
 
 **Sınır (yazılı kalsın):** Colab'a bu ortamdan erişilemiyor. Değişiklik
 yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
