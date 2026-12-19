@@ -11,6 +11,12 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
 2. `DEVAM.md`: projenin tam durumu ve tasarım ilkeleri (AMAÇ paragrafı dahil).
 3. `git status` ve `git log -10`: başka oturum yarım iş bırakmış olabilir.
    Başkasının commit edilmemiş değişikliğine dokunma, üstüne yazma.
+4. **Copilot bulguları:** `curl -s https://api.github.com/repos/Kursat1350/denizel-dogal-urun-taramasi/issues?state=open&per_page=30`
+   ile açık issue'lara ve `.../pulls?state=open` ile açık PR'lara bak
+   (herkese açık depo, giriş gerekmez). Etiketi `copilot-bulgu` olanlar
+   Copilot'un raporudur. Her bulguyu DÜZELTMEDEN ÖNCE kodda/ölçümle doğrula;
+   Copilot yanılabilir. Doğrulanan bulguyu DUZELTILECEKLER.md'ye yeni numarayla
+   al, issue'ya sonucu yaz.
 
 ## Arat'ın kararları (kısa)
 

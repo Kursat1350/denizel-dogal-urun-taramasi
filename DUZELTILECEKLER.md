@@ -785,6 +785,92 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   isteğe bağlı), A27 (kendi reseptörünü ekle), A29 (indirme boyutu), A30
   (eksik kütüphane), A32 (hesaplamayı Arat'ın bilgisayarında sunma).
 
+### A34. KODUN KORUNMASI (çalınma riski) — YÜKSEK (Arat'ın sorusu, 18 Aralık akşam)
+- **Soru (Arat):** Colab'da çalıştıran biri ya da GitHub'dan biri bütün
+  projeyi çalabilir mi? Nasıl korunur?
+- **Gerçek durum (18 Aralık 2026, ölçüldü):** Depo **public**; herkes kodu
+  görebilir, kopyalayabilir, Colab'da çalıştırabilir. Depoda **LICENSE
+  dosyası yok**, README'de de lisans geçmiyor. Lisanssız kod hukuken
+  "tüm hakları saklıdır" sayılır, ama kimse neyin serbest olduğunu bilmez
+  ve ihlali ispatlamak zorlaşır. Git geçmişi (37 commit) kodu 9 Aralık'tan
+  beri senin yazdığının değiştirilemez kanıtı.
+- **Zaten korunan:** molekül kütüphanesi (`input/`), tüm sonuç/model
+  klasörleri ve Vina/GNINA ikilileri git'e GİRMİYOR. Sentry anahtarı koda
+  gömülü değil.
+- **Seçenekler ve bedelleri:**
+  1. **Lisans + atıf (önerilen):** kullanım koşulunu yazılı yapar (ör.
+     ticari olmayan kullanım serbest, ticari için izin; atıf şartı).
+     Kopyalamayı teknik olarak durdurmaz, hukuki zemin verir. Lisans
+     türünü Arat seçecek: kimse ticari kullanamasın mı, yoksa serbest ama
+     atıflı mı?
+  2. **Zenodo ile DOI:** kod "şu tarihte, şu kişi tarafından yayımlandı"
+     diye kalıcı kayıt altına girer; atıf cümlesi README'ye konur.
+  3. **Depoyu private yapmak:** Colab'ın `github/` yükleyicisini ve
+     "Kendi molekülünü dene" notebook'unu bozar; Pages'in private depoda
+     çalışıp çalışmadığı DOĞRULANMADI. Şimdilik önerilmez (A33/A32 ile
+     çelişir).
+  4. **Kodu ikiye bölmek:** çekirdeği (puanlama, kapı mantığı) private
+     tutup yalnızca arayüz/kabuğu public bırakmak. Büyük yeniden
+     düzenleme.
+  5. **Hesaplamayı kendi sunucunda tutmak (A32):** kullanıcı kodu hiç
+     indirmez; gerçek koruma bu. Ama Colab seçeneği (A36) sunulduğu sürece
+     o yoldan kod yine görülür.
+- **Not:** Kod lisansı ile veri lisansı ayrıdır. ChEMBL'den türeyen
+  veriler, kodun lisansı ne olursa olsun CC BY-SA kalır (bkz. A35).
+- **Önemli:** Bu bir hukuki danışmanlık değil. Tez/akademik çalışma
+  olduğu için **üniversitenin fikri mülkiyet kuralları** da geçerli
+  olabilir; lisans seçmeden önce üniversitenin teknoloji transfer
+  ofisine/hukuk birimine sorulması önerilir.
+- **Yapılacak:** (a) Arat lisans türünü seçer; (b) LICENSE dosyası +
+  README atıf bölümü; (c) Zenodo DOI; (d) üniversite danışması.
+
+### A35. DIŞ ARAÇ VE VERİ LİSANSLARI — YÜKSEK (Arat'ın sorusu, 18 Aralık akşam)
+- **Soru (Arat):** Pipeline Vina, GNINA, ChEMBL gibi dış araç ve verileri
+  kullanıyor; telif sorunu yaşar mıyım?
+- **Yapıldı (18 Aralık 2026):** `KAYNAKLAR_VE_LISANSLAR.md` yazıldı. Resmi
+  sayfalardan DOĞRULANAN: Vina Apache 2.0; GNINA Apache 2.0 + GPL-2.0
+  çift lisans; B3DB CC0-1.0. Projenin kendi notundan: ChEMBL CC BY-SA
+  3.0. **Doğrulanmayan** (hafızadan): RDKit, Chemprop, Gradio, Open
+  Babel, PLIP, Meeko, PDB.
+- **Temel güvence:** araç ikilileri depoda değil, kurulumda indiriliyor;
+  GPL araçlar ayrı program olarak çağrılıyor, koda gömülmüyor. Bu düzen
+  bozulmamalı (zip'e/depoya ikili koymak yasak).
+- **AÇIK — CMNPD:** resmi sayfada lisans/kullanım şartı BULUNAMADI.
+  Yayınlanan sayfalarda CMNPD kimlikleri ve molekül bilgileri var; uygun
+  olup olmadığı belirsiz. Yapılacak: sahiplerine (iletişim: Dr. Zhenming
+  Liu, veri katalogunda) yazılı izin/şart sorusu; o zamana kadar sayfalara
+  kaynak atfı notu.
+- **AÇIK — ChEMBL (CC BY-SA 3.0):** ham aktivite değerleri yeniden
+  yayınlanıyor mu kontrol edilmeli; yayınlanıyorsa "aynı lisans" koşulu o
+  veriye uygulanır.
+- **AÇIK — doğrulanmayan lisanslar** ilgili projelerin kendi sayfalarından
+  teyit edilecek.
+- **AÇIK — "SeaMDock":** Arat'ın mesajında geçen bu ad projede YOK;
+  kastedilen araç netleşmedi (kodda yalnızca Vina ve GNINA var).
+
+### A36. Colab seçeneği: web sitesindeki gibi arayüz, ayrı bir sitede — YÜKSEK (Arat'ın isteği, 18 Aralık akşam)
+- **İstek (Arat):** Google Colab seçeneği kullanılınca kullanıcı, web
+  sitesindeki gibi bir **arayüze**, **ayrı bir sitede** yönlendirilsin ve
+  Colab üzerinden **o arayüzde** çalışsın — "eskiden olduğu gibi".
+- **Şu anki durum (kodda görüldü):** `ARAYUZ_BASLAT.py` zaten bir Colab
+  hücresi; kurulumu yapıp Gradio arayüzünü `share=True` ile açıyor ve
+  `https://....gradio.live` bağlantısı basıyor (şifre korumalı, ~72 saat).
+  Kullanıcı o bağlantıdan arayüzü kullanıyor. Hücre çalışır durumda
+  kalmalı, yoksa bağlantı kapanır.
+- **Eksik olan:** (1) siteden Colab'a tek tıkla geçiş (onkosilico.me'de
+  "Colab'da aç" düğmesi, hazır bir notebook'u doğrudan açar); (2) kullanıcı
+  Colab'da kodu/komutu görmeden doğrudan arayüze ulaşır; (3) arayüz
+  A33'teki sade tek ana sayfa olur, siteyle aynı görünür (A18).
+- **Anlayış (Arat teyit etsin):** "ayrı bir site" = Colab'ın verdiği
+  gradio.live bağlantısı (onkosilico.me'den ayrı adres). İstenen şey
+  başka bir şeyse (ör. kendi alan adında ayrı bir sayfa) belirtilmeli.
+- **Riskler:** gradio.live bağlantısını bulan herkes arayüzü kullanabilir
+  (şifre var, ama paylaşılırsa açılır); Colab oturumu kendiliğinden
+  kapanır; ücretsiz Colab'da GPU garantisi yok (GNINA zaten atlanıyor,
+  A29); kod bu yolda kullanıcıya görünür olur (A34).
+- **Bağlantılı:** A33 (tek ana sayfa), A32 (sunucu; Colab ikinci yol),
+  A29 (ilk kurulum indirme boyutu), A30 (eksik kütüphane).
+
 ---
 
 ## B. KAPANANLAR
@@ -796,6 +882,23 @@ tarihle eklenir.
 - **A10 (18 Aralık 2026, KAPANDI):** Enforce HTTPS'i Arat GitHub'da kendisi
   açtı. Açılmadan önce ölçüldü: `https://onkosilico.me` geçerli sertifikayla
   açılıyor, karışık içerik yok; `http://` adresi yönlendirilmiyordu.
+- **A37 (19 Aralık 2026, KAPANDI): Kaynakta düz metin kullanıcı adı ve
+  şifre vardı.** Copilot'un yüksek önemli bulgusu; kodda doğrulandı:
+  `app/arayuz.py` ve `ARAYUZ.md` içinde yazılıydı, depo herkese açık,
+  9 Aralık'taki ilk commit'ten beri git geçmişinde. Arat "Colab seçeneğini
+  isteyen herkes kullansın" dediği için giriş kaldırıldı. Yapılan:
+  varsayılan artık ŞİFRESİZ; giriş yalnızca `ONKO_KULLANICI` ve `ONKO_SIFRE`
+  İKİSİ BİRDEN verilirse sorulur; yalnız biri verilirse sunucu BAŞLAMAZ
+  (sessizce şifresiz kalmasın); şifresiz ve dışarıya açıkken konsola uyarı
+  yazılır; konsol şifreyi artık YAZMAZ. `ARAYUZ.md`, `ARAYUZ_BASLAT.py`,
+  `app/Dockerfile` ve `tests/test_giris.py` buna göre güncellendi; test artık
+  65 dosyayı tarayıp eski bilginin hiçbirinde kalmadığını doğruluyor.
+  **Sınır:** eski şifre git geçmişinde DURUYOR (geçmişi silmek yayını
+  bozar); artık hiçbir yerde kullanılmıyor ama başka yerde kullanıldıysa
+  değiştirilmeli. Şifresizken `gradio.live` bağlantısını bilen o oturumda
+  koşu başlatabilir. Bu, Arat'ın bilinçli kararı. A34'ün "kod koruması"
+  kapsamında not edildi. Copilot'un 2. bulgusu (Dockerfile `--acik`) artık
+  tutarlı: varsayılan zaten şifresiz, yorum bunu açıkça söylüyor.
 
 ---
 
@@ -849,6 +952,20 @@ tarihle eklenir.
   açıldığında yükleyin" mesajı. Önceki sıra/bekleme yeri/takip kodu satırları
   geçersiz; A33 güncellendi.
 
+- **18 Aralık 2026 (akşam, A34-A36):** Arat üç şey sordu/istedi: kodun
+  çalınma riski (A34), dış araç/veri telif riski (A35), Colab seçeneğinin
+  siteye benzer ayrı bir arayüze yönlendirmesi (A36). Üçü de yazıldı, kod
+  DEĞİŞMEDİ. `KAYNAKLAR_VE_LISANSLAR.md` eklendi. Resmi sayfalardan
+  doğrulananlar: Vina Apache 2.0, GNINA Apache 2.0 + GPL-2.0, B3DB CC0.
+  **CMNPD'nin resmi sayfasında lisans/şart bulunamadı** (A35'te açık).
+  "SeaMDock" projede yok, netleşmesi bekleniyor.
+- **19 Aralık 2026 (A37):** Arat giriş bilgisinin kaldırılmasını istedi
+  (Colab seçeneği herkes için). Kod değişti (`app/arayuz.py`,
+  `ARAYUZ_BASLAT.py`, `app/Dockerfile`, `ARAYUZ.md`, `tests/test_giris.py`).
+  Ölçülen: `test_giris.py` 86/86; tüm süitlerde 0 başarısızlık (ayrıntı
+  tabloda değil; son süit ayrıca 83/83). **NOT:** Copilot'un kendi dosyasındaki
+  "A34" numarası bu dosyadaki A34 (Kodun korunması) ile ÇAKIŞIYOR; Codespace'ten
+  push edilince Copilot'unki A38 olarak yeniden numaralanacak.
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)

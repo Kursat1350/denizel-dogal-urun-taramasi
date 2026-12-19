@@ -66,7 +66,8 @@ docker run -d --restart unless-stopped -p 7860:7860 \
 * `--gpus all` yoksa AŞAMA 0-4 ve 6 çalışır, **AŞAMA 5 (GNINA) atlanır.**
 * Dockerfile'daki `CMD` kimlik doğrulamayı kapalı bırakır (`--acik`), çünkü
   normalde önünde nginx/Cloudflare Access gibi bir katman olur. **Doğrudan
-  internete açıyorsan** `--acik` yerine `--sifre <sifre>` ver.
+  internete açıyorsan** `--acik`'ı çıkar ve konteyneri
+  `-e ONKO_KULLANICI=... -e ONKO_SIFRE=...` ile (ikisi birden) çalıştır.
 
 Docker'sız, doğrudan:
 
@@ -83,40 +84,41 @@ ONKO_ROOT=/veri/OnkoSilico python app/arayuz.py --adres 0.0.0.0
 | `--port 7860` | dinlenecek port |
 | `--adres 0.0.0.0` | aynı ağdaki herkes erişsin |
 | `--paylas` | geçici herkese açık bağlantı (`*.gradio.live`) |
-| `--kullanici` / `--sifre` | giriş bilgilerini değiştir |
-| `--acik` | şifre sorma (yalnızca güvenli ağda ya da vekil arkasında) |
+| `--kullanici` / `--sifre` | giriş iste (ikisi birden; ya da `ONKO_KULLANICI` + `ONKO_SIFRE`). Verilmezse giriş sorulmaz |
+| `--acik` | giriş sorma. Artık varsayılan zaten şifresiz; bayrak eski komutlar bozulmasın diye duruyor |
 
 ---
 
-## Giriş bilgileri
+## Giriş bilgileri (isteğe bağlı)
 
-Kullanıcı adı:
+**Varsayılan: şifre yok.** Colab seçeneğini kullanan herkes kendi çalışma
+ortamında arayüzü açar ve kendi rastgele `gradio.live` bağlantısını alır.
 
-```
-Biyoinformatik Uzmanı murat ülker tarafından bilgisayarımda ve neurolinkimde  yapılacak tüm mining ve benzeri işlemlerini kabul ediyorum.
-```
-
-Şifre:
+Şifre istersen sunucuyu başlatmadan önce **iki** ortam değişkeni ver:
 
 ```
-Hatay soslu zurna dürümden sonra bilime yapılan en büyük ayıp
+ONKO_KULLANICI=<kullanıcı adın>
+ONKO_SIFRE=<şifren>
 ```
 
-İkisi de birer cümle; **elle yazmak yerine kopyalayıp yapıştır.** İkisinde de
-göze görünmeyen birer tuzak var — kullanıcı adında "neurolinkimde" ile
-"yapılacak" arasında **çift boşluk**, şifrenin **sonunda bir boşluk**. Bunları
-harfi harfine yazmak zorunda kalmamak için doğrulama boşlukları sadeleştirerek
-karşılaştırıyor: ardışık boşluklar tek boşluk sayılır, baştaki/sondaki
-boşluklar atılır, büyük/küçük harf farkı önemsenmez. Yukarıdaki iki blok
-(sondaki boşluk olmadan bile) olduğu gibi çalışır.
+(ya da `--kullanici` / `--sifre`; ama komut satırına yazılan şifre kabuk
+geçmişinde kalır, ortam değişkeni daha iyidir). **İkisini birden** vermezsen
+sunucu başlamaz: yalnız biri verilirse sessizce şifresiz çalışmak,
+şifre koyduğunu sanan kişiyi korumasız bırakırdı. Büyük/küçük harf ve
+fazla boşluk farkı önemsenmez.
 
-Her ikisi de `app/arayuz.py` içinde **tek yerde** duruyor (`KULLANICI`,
-`SIFRE`); `ARAYUZ_BASLAT.py` kopyalamıyor, oradan okuyor. Değiştirmek için ya o
-iki satırı düzenle ya da `--kullanici` / `--sifre` bayraklarını ver.
+**Bilgiyi koda, belgeye ya da depoya yazma.** Depo herkese açık; oraya yazılan
+her şeyi herkes okur (ve git geçmişinde sonsuza kadar kalır).
 
-**Not:** bilgiler kodun içinde yazılı olduğu için zip'i verdiğin herkes şifreyi
-görebilir. Bağlantıyı tanımadığın kişilere açacaksan `--sifre <yeni_sifre>` ile
-başka bir şifre ver.
+**Şifresiz kullanmanın bedeli (bilerek kabul edildi):** bağlantıyı bilen
+herkes o oturumda koşu başlatabilir ve dosya yükleyebilir. Bağlantıyı yalnız
+güvendiğin kişilerle paylaş. Arayüz, şifresiz ve dışarıya açıkken bunu
+konsola yazar.
+
+**Eski şifre hakkında:** 9-18 Aralık 2026 arasında bir kullanıcı adı ve şifre
+bu depoda düz metin olarak yazılıydı ve git geçmişinde hâlâ duruyor. Artık
+hiçbir yerde kullanılmıyor. Aynı şifreyi başka bir yerde kullandıysan onu
+değiştir.
 
 ---
 

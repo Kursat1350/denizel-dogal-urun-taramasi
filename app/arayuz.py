@@ -141,22 +141,33 @@ def alanli(fn=None, *, olustur: bool = False):
     return sar if fn is None else sar(fn)
 
 # ---------------------------------------------------------------------------
-# Giris bilgileri
+# Giris bilgileri (ISTEGE BAGLI)
 #
-# Tek kaynak burasi: ARAYUZ_BASLAT.py de bu iki sabiti buradan okuyor, yoksa
-# iki dosyada ayri ayri degistirmek gerekir ve biri unutulur.
+# VARSAYILAN: SIFRE YOK. Colab'da arayuzu acan herkes kendi calisma
+# ortamini ve kendi rastgele baglantisini alir; herkesin kullanmasi istenen
+# yol bu.
 #
-# Ikisinde de goze gorunmeyen tuzak var: kullanici adinda "neurolinkimde" ile
-# "yapilacak" arasi CIFT bosluk, sifrenin sonunda bir bosluk. Harfi harfine
-# yazilmasini beklemek bunlari el ile girecek kimse icin imkansiza yakin, o
-# yuzden karsilastirma kimlik_fonksiyonu() icinde sadelestirilerek yapiliyor
-# (bosluk dizileri tek bosluk, bas/son bosluk atilir, buyuk/kucuk harf
-# onemsiz). Metinler yine kullanicinin yazdigi gibi saklaniyor.
+# ESKI HAL (kapandi, DUZELTILECEKLER A37): kullanici adi ve sifre bu
+# dosyaya ve ARAYUZ.md'ye DUZ METIN yazilmisti. Depo herkese acik oldugu
+# icin sifre herkesin okuyabilecegi yerdeydi (ve git gecmisinde kalir):
+# gercek bir koruma saglamiyor, ustelik "korunuyor" izlenimi veriyordu.
+# Sifre kaynaktan CIKARILDI. Yerine ISTEGE BAGLI bir giris var: sunucuyu
+# kuran kisi kendi bilgisini ortam degiskeninden verir.
+#
+#   ONKO_KULLANICI ve ONKO_SIFRE ikisi de doluysa giris SORULUR.
+#   Ikisi de yoksa giris sorulmaz.
+#   Yalniz biri varsa sunucu BASLAMAZ (yarim bilgi sessizce "sifresiz"
+#   gibi davranmasin).
+#
+# Bilgiyi kaynaga, belgeye ya da depoya YAZMA.
 # ---------------------------------------------------------------------------
-KULLANICI = ("Biyoinformatik Uzmanı murat ülker tarafından bilgisayarımda ve "
-             "neurolinkimde  yapılacak tüm mining ve benzeri işlemlerini "
-             "kabul ediyorum.")
-SIFRE = "Hatay soslu zurna dürümden sonra bilime yapılan en büyük ayıp "
+KULLANICI = config.ortam_oku("KULLANICI") or None
+SIFRE = config.ortam_oku("SIFRE") or None
+
+
+def giris_gerekli(kullanici, sifre) -> bool:
+    """Giris yalnizca IKI bilgi de dolu ise sorulur."""
+    return bool(kullanici) and bool(sifre)
 
 # Gradio'nun dosya ucu (`/gradio_api/file=...`) bu yollarin ALTINDAKI HER
 # dosyayi sunar. Eskiden burada config.PROJECT_ROOT vardi: yani baglantiya
@@ -190,9 +201,9 @@ INDIRILEBILIR_YOLLAR = _indirilebilir_yollar()
 
 GIRIS_NOTU = (
     "<div style='text-align:left;max-width:46rem;margin:0 auto'>"
-    "<b>Giriş</b><br>Kullanıcı adı ve şifre birer cümledir; elle yazmak yerine "
-    "<b>kopyalayıp yapıştır</b>. Fazla boşluk ve büyük/küçük harf farkı "
-    "sorun değil.</div>")
+    "<b>Giriş</b><br>Bu arayüzü kuran kişi bir giriş bilgisi tanımladı. "
+    "Kullanıcı adını ve şifreyi ona sor. Büyük/küçük harf ve fazla boşluk "
+    "farkı sorun değil.</div>")
 
 
 def _sadelestir(metin: str) -> str:
@@ -221,14 +232,13 @@ def kimlik_fonksiyonu(kullanici: str, sifre: str):
     return dogrula
 
 
-def giris_yazdir(kullanici: str, sifre: str) -> None:
-    """Giris bilgilerini konsola basar. Sondaki bosluk gibi gorunmeyen
-    karakterler fark edilsin diye koseli parantez arasinda."""
+def giris_yazdir(kullanici: str, sifre: str | None = None) -> None:
+    """Giris istendigini konsola yazar. SIFREYI YAZMAZ: konsol ve Colab
+    ciktilari paylasilir/kaydedilir; sifreyi veren kisi zaten bilir."""
     print("\n" + "=" * 70)
-    print("  GIRIS BILGILERI  (kopyala-yapistir; fazla bosluk ve buyuk/kucuk")
-    print("                    harf farki onemsiz)")
+    print("  GIRIS ISTENIYOR  (kullanici adi ve sifre senin verdigin bilgiler)")
     print(f"    kullanici : [{kullanici}]")
-    print(f"    sifre     : [{sifre}]")
+    print("    sifre     : (gizli; yazdirilmaz)")
     print("=" * 70)
 
 
@@ -1862,11 +1872,15 @@ def main() -> None:
     ap.add_argument("--paylas", action="store_true",
                     help="herkese acik gecici baglanti (*.gradio.live, ~72 saat)")
     ap.add_argument("--kullanici", default=KULLANICI,
-                    help="varsayilan: arayuz.py icindeki KULLANICI")
+                    help="giris istiyorsan: --sifre ile BIRLIKTE ver "
+                         "(ya da ONKO_KULLANICI). Verilmezse giris sorulmaz")
     ap.add_argument("--sifre", default=SIFRE,
-                    help="varsayilan: arayuz.py icindeki SIFRE")
+                    help="giris istiyorsan: --kullanici ile BIRLIKTE ver "
+                         "(ya da ONKO_SIFRE). Komut satirina yazilan sifre "
+                         "kabuk gecmisinde kalir; ortam degiskeni daha iyi")
     ap.add_argument("--acik", action="store_true",
-                    help="sifre SORMA (sadece yerel/guvenli agda kullan)")
+                    help="giris SORMA. Artik varsayilan zaten sifresiz; bu "
+                         "bayrak yalniz eski komutlar bozulmasin diye duruyor")
     ap.add_argument("--es-zamanli", dest="es_zamanli", type=int, default=None,
                     help=f"ayni anda kac kosu (varsayilan "
                          f"{IY.ES_ZAMANLI_SINIR}; fazlasi hepsini yavaslatir)")
@@ -1898,15 +1912,23 @@ def main() -> None:
 
     kimlik = None
     giris_notu = None
-    if not args.acik:
+    if not args.acik and bool(args.kullanici) != bool(args.sifre):
+        # Yarim bilgi: biri eksik. Sessizce "sifresiz" calismak, sifre
+        # koydugunu sanan kisiyi korumasiz birakir.
+        sys.exit("Giris bilgisi YARIM: kullanici adi ve sifre IKISI BIRDEN "
+                 "verilmeli (ONKO_KULLANICI + ONKO_SIFRE ya da --kullanici + "
+                 "--sifre). Ikisini de vermezsen giris sorulmaz.")
+    if not args.acik and giris_gerekli(args.kullanici, args.sifre):
         kimlik = kimlik_fonksiyonu(args.kullanici, args.sifre)
         giris_notu = GIRIS_NOTU
-        giris_yazdir(args.kullanici, args.sifre)
-    elif args.paylas:
-        # Acik + paylasimli: baglantiyi bulan herkes dosya yukleyip saatler
-        # suren is baslatabilir. Sessizce gecilmemeli.
-        print("\n!! UYARI: --acik ile --paylas birlikte verildi. Baglantiyi "
-              "ele geciren herkes kosu baslatabilir ve dosya yukleyebilir.\n")
+        giris_yazdir(args.kullanici)
+    elif args.paylas or args.adres not in ("127.0.0.1", "localhost", "::1"):
+        # Sifresiz ve disariya acik: baglantiyi/adresi bulan herkes kosu
+        # baslatabilir ve dosya yukleyebilir. Sessizce gecilmemeli.
+        print("\n!! UYARI: giris sifresi YOK ve arayuz disariya aciliyor. "
+              "Baglantiyi/adresi ele geciren herkes kosu baslatabilir ve "
+              "dosya yukleyebilir. Yalniz guvendigin kisilerle paylas; "
+              "sifre istersen ONKO_KULLANICI ve ONKO_SIFRE ver.\n")
     if args.paylas:
         # Calisma alanlari kullanicilarin verisini BIRBIRINDEN ayirir; ama
         # alan anahtari bir sifre degildir ve siteye giren herkes kosu

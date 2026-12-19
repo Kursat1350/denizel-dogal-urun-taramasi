@@ -34,6 +34,8 @@ ENV GBM_ROOT=/veri \
 EXPOSE 7860
 
 # --acik: kimlik dogrulama konteynerin onundeki ters vekil sunucuya (nginx /
-# Cloudflare Access / HF Spaces) birakilir. Dogrudan internete aciyorsan
-# --acik'i KALDIR ve --sifre ver.
+# Cloudflare Access / HF Spaces) birakilir. VARSAYILAN ARTIK ZATEN SIFRESIZ
+# (sifre kaynaktan cikarildi, DUZELTILECEKLER A37); bu bayrak yalniz niyeti
+# yazili kilar. Dogrudan internete aciyorsan --acik'i KALDIR ve calistirirken
+# -e ONKO_KULLANICI=... -e ONKO_SIFRE=... ver (ikisi birden).
 CMD ["python", "app/arayuz.py", "--adres", "0.0.0.0", "--port", "7860", "--acik"]

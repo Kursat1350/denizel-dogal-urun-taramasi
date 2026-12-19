@@ -4,13 +4,12 @@ Giris bilgilerinin testi (app/arayuz.py).
 
 Burada GERCEK modul import edilir (gradio dahil) ve gercek dogrulama
 fonksiyonu cagrilir. Test edilenler:
-  * iki sabit kullanicinin yazdigi gibi mi (cift bosluk / son bosluk dahil)
-  * harfi harfine giris geciyor mu
-  * bosluk ve harf buyuklugu toleransi calisiyor mu
-  * yanlis / eksik / parcali giris reddediliyor mu
-  * compare_digest Turkce harflerde TypeError atmiyor mu
-  * giris sayfasindaki not sifreyi SIZDIRMIYOR mu
-  * ARAYUZ_BASLAT.py bilgileri kopyalamiyor, arayuz'dan okuyor mu
+  * KAYNAKTA SIFRE YOK (A37): eski kullanici adi/sifre hicbir dosyada kalmadi
+  * giris VARSAYILAN olarak istenmiyor; ONKO_KULLANICI + ONKO_SIFRE ile isteniyor
+  * yarim bilgi (yalniz biri) sessizce sifresiz sayilmiyor
+  * dogrulama fonksiyonu: bosluk/harf toleransi, yanlis giris reddi, Turkce harf
+  * konsol ciktisi sifreyi YAZMIYOR
+  * ARAYUZ_BASLAT.py girisi arayuz'dan alip sifresiz yolu da biliyor
 
 Kullanim:  <python> test_giris.py <proje_koku>
 """
@@ -42,113 +41,139 @@ def ok(etiket: str, kosul: bool, ayrinti: str = "") -> None:
 KOK = Path(sys.argv[1]).resolve()
 GECICI = Path(tempfile.mkdtemp(prefix="giris_testi_"))
 os.environ["GBM_ROOT"] = str(GECICI)
+for _ad in ("ONKO_KULLANICI", "ONKO_SIFRE", "GBM_KULLANICI", "GBM_SIFRE"):
+    os.environ.pop(_ad, None)          # test, makinenin ortamina bagli olmasin
 sys.path.insert(0, str(KOK / "app"))
 sys.path.insert(0, str(KOK / "src"))
 
 import arayuz  # noqa: E402
 
-# --- 1) Sabitler kullanicinin yazdigi gibi mi -------------------------
-BEKLENEN_K = ("Biyoinformatik Uzmanı murat ülker tarafından bilgisayarımda ve "
-              "neurolinkimde  yapılacak tüm mining ve benzeri işlemlerini "
-              "kabul ediyorum.")
-BEKLENEN_S = "Hatay soslu zurna dürümden sonra bilime yapılan en büyük ayıp "
+# --- 1) Kaynakta sifre yok (A37) --------------------------------------
+# Eski kullanici adi/sifre depoda DUZ METIN yaziliydi; depo herkese acik.
+# Parcalar BILEREK bolunmus: bu test dosyasinin kendisi taramaya takilmasin.
+import re  # noqa: E402
 
-print("\n[1] Sabitler")
-ok("kullanici adi harfi harfine ayni", arayuz.KULLANICI == BEKLENEN_K,
-   f"{len(arayuz.KULLANICI)} karakter")
-ok("sifre harfi harfine ayni", arayuz.SIFRE == BEKLENEN_S,
-   f"{len(arayuz.SIFRE)} karakter")
-ok("kullanici adindaki cift bosluk korundu",
-   "neurolinkimde  yapılacak" in arayuz.KULLANICI)
-ok("sifrenin sonundaki bosluk korundu", arayuz.SIFRE.endswith(" "))
+ESKI_PARCALAR = ["Hatay sos" + "lu", "murat " + "ülker", "neurolink" + "imde",
+                 "zurna dür" + "üm"]
+print("\n[1] Kaynakta sifre yok")
+taranan = []
+for _desen in ("app/*.py", "src/*.py", "tests/*.py", "*.py", "*.md",
+               "notebooks/*.ipynb", "app/Dockerfile"):
+    taranan += sorted(KOK.glob(_desen))
+# DUZELTMELER.md GECMIS kaydidir (eski hatayi anlatir); o tarihi bozulmaz.
+taranan = [t for t in taranan if t.name != "DUZELTMELER.md"]
+bulunan = []
+for _dosya in taranan:
+    _metin = _dosya.read_text(encoding="utf-8", errors="replace").casefold()
+    for _p in ESKI_PARCALAR:
+        if _p.casefold() in _metin:
+            bulunan.append(f"{_dosya.name}: {_p[:8]}...")
+ok("eski kullanici adi/sifre hicbir dosyada kalmadi", not bulunan,
+   f"{len(taranan)} dosya tarandi; bulunan: {bulunan}")
+ok("tarama gercekten dosya buldu (bos tarama sahte basari olmasin)",
+   len(taranan) > 20, str(len(taranan)))
+ok("arayuz.KULLANICI ortam bos iken None", arayuz.KULLANICI is None)
+ok("arayuz.SIFRE ortam bos iken None", arayuz.SIFRE is None)
 
-# --- 2) Dogrulama ------------------------------------------------------
-print("\n[2] Dogrulama")
-dogrula = arayuz.kimlik_fonksiyonu(arayuz.KULLANICI, arayuz.SIFRE)
+# Ortam degiskeni verilince OKUNUYOR mu? Ayri surecte: modul import'ta okuyor.
+import subprocess  # noqa: E402
 
-ok("harfi harfine giris gecti", dogrula(BEKLENEN_K, BEKLENEN_S))
-ok("cift bosluk tek bosluk yazilsa da gecti",
-   dogrula(BEKLENEN_K.replace("neurolinkimde  ", "neurolinkimde "), BEKLENEN_S))
-ok("sondaki bosluk yazilmasa da gecti", dogrula(BEKLENEN_K, BEKLENEN_S.strip()))
+_ortam = dict(os.environ, GBM_ROOT=str(GECICI),
+              ONKO_KULLANICI="deneme-k", ONKO_SIFRE="deneme-s")
+_cikti = subprocess.run(
+    [sys.executable, "-c",
+     "import sys; sys.path[:0]=[sys.argv[1], sys.argv[2]]; import arayuz; "
+     "print(arayuz.KULLANICI, arayuz.SIFRE)", str(KOK / "app"), str(KOK / "src")],
+    env=_ortam, capture_output=True, text=True, timeout=120)
+ok("ONKO_KULLANICI/ONKO_SIFRE verilince okunuyor",
+   _cikti.stdout.strip().endswith("deneme-k deneme-s"),
+   (_cikti.stdout + _cikti.stderr)[-120:])
+
+# --- 2) Giris ne zaman soruluyor ---------------------------------------
+print("\n[2] Giris ne zaman soruluyor")
+ok("ikisi de dolu -> giris sorulur", arayuz.giris_gerekli("a", "b") is True)
+ok("ikisi de None -> sorulmaz", arayuz.giris_gerekli(None, None) is False)
+ok("ikisi de bos -> sorulmaz", arayuz.giris_gerekli("", "") is False)
+ok("yalniz kullanici -> sorulmaz (yarimlik main'de reddedilir)",
+   arayuz.giris_gerekli("a", None) is False)
+ok("yalniz sifre -> sorulmaz (yarimlik main'de reddedilir)",
+   arayuz.giris_gerekli(None, "b") is False)
+
+# --- 3) Dogrulama fonksiyonu -------------------------------------------
+print("\n[3] Dogrulama")
+K_, S_ = "Ali Veli  Deneme", "Gizli Sifre "
+dogrula = arayuz.kimlik_fonksiyonu(K_, S_)
+ok("harfi harfine giris gecti", dogrula(K_, S_))
+ok("cift bosluk tek bosluk yazilsa da gecti", dogrula("Ali Veli Deneme", S_))
+ok("sondaki bosluk yazilmasa da gecti", dogrula(K_, S_.strip()))
 ok("bastaki/sondaki fazla bosluk gecti",
-   dogrula("   " + BEKLENEN_K + "  ", "  " + BEKLENEN_S + "   "))
-ok("tumu kucuk harf gecti",
-   dogrula(BEKLENEN_K.lower(), BEKLENEN_S.lower()))
-ok("satir sonu/sekme bosluk sayildi",
-   dogrula(BEKLENEN_K.replace(" ", "\t", 1), BEKLENEN_S))
-
-ok("yanlis sifre reddedildi", not dogrula(BEKLENEN_K, "Hatay soslu zurna"))
-ok("yanlis kullanici reddedildi", not dogrula("gbm", BEKLENEN_S))
+   dogrula("   " + K_ + "  ", "  " + S_ + "   "))
+ok("tumu kucuk harf gecti", dogrula(K_.lower(), S_.lower()))
+ok("satir sonu/sekme bosluk sayildi", dogrula(K_.replace(" ", "\t", 1), S_))
+ok("yanlis sifre reddedildi", not dogrula(K_, "Gizli"))
+ok("yanlis kullanici reddedildi", not dogrula("gbm", S_))
 ok("bos giris reddedildi", not dogrula("", ""))
 ok("None reddedildi (cokmeden)", not dogrula(None, None))  # type: ignore[arg-type]
-ok("sifrenin bir parcasi reddedildi",
-   not dogrula(BEKLENEN_K, BEKLENEN_S[:20]))
-ok("sifreye ek karakter reddedildi",
-   not dogrula(BEKLENEN_K, BEKLENEN_S + "x"))
-ok("kullanici ve sifre yer degistirince reddedildi",
-   not dogrula(BEKLENEN_S, BEKLENEN_K))
-ok("ortadaki harf degisince reddedildi",
-   not dogrula(BEKLENEN_K, BEKLENEN_S.replace("zurna", "zurnaa")))
-ok("noktasi eksik kullanici reddedildi",
-   not dogrula(BEKLENEN_K.rstrip("."), BEKLENEN_S))
-
+ok("sifrenin bir parcasi reddedildi", not dogrula(K_, S_[:5]))
+ok("sifreye ek karakter reddedildi", not dogrula(K_, S_ + "x"))
+ok("kullanici ve sifre yer degistirince reddedildi", not dogrula(S_, K_))
 # Turkce harf + compare_digest tuzagi: str verilirse TypeError atar.
 try:
-    dogrula("ÇÖĞÜŞİı", "ÇÖĞÜŞİı")
-    ascii_disi_sorunsuz = True
-    hata = ""
+    arayuz.kimlik_fonksiyonu("ÇÖĞÜŞİı", "ÇÖĞÜŞİı")("ÇÖĞÜŞİı", "ÇÖĞÜŞİı")
+    ascii_disi_sorunsuz, hata = True, ""
 except TypeError as exc:
-    ascii_disi_sorunsuz = False
-    hata = str(exc)
+    ascii_disi_sorunsuz, hata = False, str(exc)
 ok("ASCII disi girdi TypeError atmadi", ascii_disi_sorunsuz, hata)
 
-# Ozel bayrakla verilen bilgiler de ayni mantikla dogrulanmali.
-ozel = arayuz.kimlik_fonksiyonu("ali", "veli")
-ok("--kullanici/--sifre ile verilen bilgi calisiyor", ozel("ali", "veli"))
-ok("ozel bilgide varsayilan reddedildi", not ozel(BEKLENEN_K, BEKLENEN_S))
-ok("ozel bilgide harf buyuklugu onemsiz", ozel("ALI", "VELI"))
-
-# --- 3) Giris sayfasi notu sifre sizdirmiyor ---------------------------
-print("\n[3] Giris sayfasi notu")
+# --- 4) Giris sayfasi notu ---------------------------------------------
+print("\n[4] Giris sayfasi notu")
 not_k = arayuz.GIRIS_NOTU
 ok("not bos degil", bool(not_k.strip()))
-ok("not sifreyi icermiyor", BEKLENEN_S.strip() not in not_k)
-ok("not kullanici adini icermiyor", BEKLENEN_K not in not_k)
-ok("not 'zurna' gibi bir parcayi da icermiyor", "zurna" not in not_k.lower())
-ok("not kopyala-yapistir diyor", "yapıştır" in not_k or "yapistir" in not_k)
+ok("not kullanici adi/sifre icermiyor",
+   K_ not in not_k and S_.strip() not in not_k)
 
-# --- 4) Konsol ciktisi -------------------------------------------------
-print("\n[4] Konsol ciktisi")
+# --- 5) Konsol ciktisi SIFREYI YAZMIYOR ---------------------------------
+print("\n[5] Konsol ciktisi")
 import io  # noqa: E402
 import contextlib  # noqa: E402
 
 tampon = io.StringIO()
 with contextlib.redirect_stdout(tampon):
-    arayuz.giris_yazdir(arayuz.KULLANICI, arayuz.SIFRE)
+    arayuz.giris_yazdir("kullanici-ornek", "cok-gizli-parola-123")
 cikti = tampon.getvalue()
-ok("konsol kullanici adini yazdi", BEKLENEN_K in cikti)
-ok("konsol sifreyi yazdi", BEKLENEN_S in cikti)
-ok("gorunmeyen bosluk koseli parantezle belirtildi",
-   f"[{BEKLENEN_S}]" in cikti)
+ok("konsol kullanici adini yazdi", "kullanici-ornek" in cikti)
+ok("konsol SIFREYI YAZMADI", "cok-gizli-parola-123" not in cikti, cikti[-80:])
+tampon = io.StringIO()
+with contextlib.redirect_stdout(tampon):
+    arayuz.giris_yazdir("yalniz-kullanici")        # sifre parametresi yok
+ok("sifresiz cagri da calisiyor", "yalniz-kullanici" in tampon.getvalue())
 
-# --- 5) ARAYUZ_BASLAT.py bilgileri kopyalamiyor ------------------------
-print("\n[5] Colab baslaticisi")
+# --- 5b) Kaynak: yarim bilgi reddi + sifresiz uyari ---------------------
+kaynak = (KOK / "app" / "arayuz.py").read_text(encoding="utf-8")
+ok("yarim bilgi sunucuyu BASLATMIYOR (sys.exit)",
+   "Giris bilgisi YARIM" in kaynak and
+   "bool(args.kullanici) != bool(args.sifre)" in kaynak)
+ok("sifresiz ve disariya acikken uyari var",
+   "giris sifresi YOK ve arayuz disariya aciliyor" in kaynak)
+ok("giris yalnizca iki bilgi de doluysa kuruluyor",
+   "giris_gerekli(args.kullanici, args.sifre)" in kaynak)
+
+# --- 5c) ARAYUZ_BASLAT.py ------------------------------------------------
+print("\n[5c] Colab baslaticisi")
 baslatici = (KOK / "ARAYUZ_BASLAT.py").read_text(encoding="utf-8")
-ok("baslatici sifreyi kopyalamiyor", BEKLENEN_S not in baslatici)
-ok("baslatici kullanici adini kopyalamiyor", BEKLENEN_K not in baslatici)
-ok("baslatici arayuz.KULLANICI kullaniyor", "arayuz.KULLANICI" in baslatici)
-ok("baslatici arayuz.SIFRE kullaniyor", "arayuz.SIFRE" in baslatici)
-ok("baslatici dogrulama fonksiyonunu veriyor",
-   "arayuz.kimlik_fonksiyonu(" in baslatici)
+ok("baslatici arayuz.KULLANICI/SIFRE'yi arayuz'dan okuyor",
+   "arayuz.KULLANICI" in baslatici and "arayuz.SIFRE" in baslatici)
+ok("baslatici girisi giris_gerekli ile sartli kuruyor",
+   "arayuz.giris_gerekli(" in baslatici)
+ok("baslatici sifresiz yolda auth=None veriyor", "if _giris else None" in baslatici)
+ok("baslatici yarim bilgide duruyor", "Giris bilgisi YARIM" in baslatici)
+ok("baslatici sifresiz oldugunu ekrana yaziyor", "Giris sifresi YOK" in baslatici)
 ok("eski sabit 'gbm' kullanici adi kalmadi",
    'auth=("gbm"' not in baslatici and "auth=('gbm'" not in baslatici)
-ok("rastgele sifre uretimi kaldirildi", "token_urlsafe" not in baslatici)
+ok("rastgele sifre uretimi yok", "token_urlsafe" not in baslatici)
 ok("import arayuz, yazdirmadan ONCE geliyor",
    baslatici.index("import arayuz") < baslatici.index("arayuz.giris_yazdir"))
-
-kaynak = (KOK / "app" / "arayuz.py").read_text(encoding="utf-8")
-ok("arayuz.py'de eski varsayilan 'gbm' kalmadi",
-   'default="gbm"' not in kaynak)
+ok("arayuz.py'de eski varsayilan 'gbm' kalmadi", 'default="gbm"' not in kaynak)
 ok("auth_message launch'a veriliyor", "auth_message=" in kaynak)
 
 # --- 6) Butonlar AŞAMA 7'yi (statik yayin) kapsiyor mu ----------------

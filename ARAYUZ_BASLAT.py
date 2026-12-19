@@ -234,17 +234,29 @@ os.chdir(ROOT)
 
 import arayuz  # noqa: E402  (ROOT/app icinden)
 
-# Giris bilgileri app/arayuz.py icinde tanimli; burada kopyasi TUTULMUYOR ki
-# iki dosya birbirinden ayrilmasin.
+# VARSAYILAN: SIFRE YOK. Istersen bu hucreden ONCE ONKO_KULLANICI ve
+# ONKO_SIFRE ortam degiskenlerini ver; ikisi de doluysa giris sorulur.
+# Giris bilgisi kodda/depoda TUTULMAZ (DUZELTILECEKLER A37).
+if bool(arayuz.KULLANICI) != bool(arayuz.SIFRE):
+    raise SystemExit("Giris bilgisi YARIM: ONKO_KULLANICI ve ONKO_SIFRE "
+                     "IKISI BIRDEN verilmeli (ya da ikisi de bos birakilmali).")
+_giris = arayuz.giris_gerekli(arayuz.KULLANICI, arayuz.SIFRE)
+
 print("\n" + "=" * 70)
 print("  ARAYUZ BASLIYOR")
 print("  Asagida 'Running on public URL: https://....gradio.live' satirini bul.")
 print("  O baglantiyi paylasabilirsin (yaklasik 72 saat gecerli).")
-arayuz.giris_yazdir(arayuz.KULLANICI, arayuz.SIFRE)
+if _giris:
+    arayuz.giris_yazdir(arayuz.KULLANICI)
+else:
+    print("  Giris sifresi YOK: baglantiyi bilen herkes bu oturumda kosu")
+    print("  baslatabilir. Baglantiyi yalniz guvendigin kisilerle paylas.")
 print()
 
 demo = arayuz.arayuz_kur()
 demo.queue(max_size=32).launch(
-    share=True, auth=arayuz.kimlik_fonksiyonu(arayuz.KULLANICI, arayuz.SIFRE),
-    auth_message=arayuz.GIRIS_NOTU, show_error=True,
+    share=True,
+    auth=(arayuz.kimlik_fonksiyonu(arayuz.KULLANICI, arayuz.SIFRE)
+          if _giris else None),
+    auth_message=arayuz.GIRIS_NOTU if _giris else None, show_error=True,
     allowed_paths=arayuz.INDIRILEBILIR_YOLLAR)
