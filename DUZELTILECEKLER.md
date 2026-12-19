@@ -901,8 +901,13 @@ karışık: kullanıcı arayüze ulaşmadan önce anlamadığı şeyler yapıyor
    gizli kalır; kod GitHub'dan kendisi iner.
 3. Hücre bitince tek bir "Arayüzü açmak için tıkla" bağlantısı çıkar.
    Hedef seçimi bugünkü ARAYÜZDE kalır (A33 ile uyumlu), defterde değil.
-4. GPU kontrolü: T4 seçili değilse hücre açıkça "önce şunu yap" der;
-   sessizce yavaş çalışmaz.
+4. GPU kontrolü (Arat'ın eklemesi, 20 Aralık): hücre GPU'yu kendisi bulur ve
+   hangisinin verildiğini yazar (T4 ya da başka). Seçili değilse "önce şunu
+   yap" der, sessizce yavaş çalışmaz. GPU YOKSA ya da verilmediyse kullanıcıya
+   açıkça söyler: "GPU yok; aşama 5 (GNINA) şu kadar yavaş olacak, ya da
+   atlayabilirsin" (iki seçenek, karar kullanıcının). Süre SAYISI ancak
+   GPU'suz GNINA ölçüldükten sonra yazılır; ölçülmeden tahmin yazılmaz.
+   Metinde "T4" yerine "GPU" denir; T4 adı kullanıcıya bir şey ifade etmiyor.
 5. Drive İSTEĞE BAĞLI: varsayılan sorulmaz; kalıcılık isteyen "sonuçlarımı
    kaydet" kutusunu işaretler. Bedeli açıkça yazılmalı: oturum düşerse
    uzun bir tarama baştan başlar.
