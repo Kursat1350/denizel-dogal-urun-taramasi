@@ -912,6 +912,28 @@ karışık: kullanıcı arayüze ulaşmadan önce anlamadığı şeyler yapıyor
 7. Uzun aşama-aşama defter (`OnkoSilico_Colab.ipynb`) "ileri düzey" diye
    ayrılır; ana yola yalnızca yeni basit defter konur.
 8. Hata mesajları: Python hata dökümü yerine "şunu yap" cümlesi.
+9. **Drive'sız kullanımda veri kaybı çaresi: İNDİR ve KALDIĞI YERDEN DEVAM ET**
+   (Arat'ın isteği, 20 Aralık). İki parça:
+   a. **İş bitince indirme:** sonuçlar tek bir zip olarak "İndir" düğmesiyle
+      verilir (arayüzde ve defterde). Oturum kapanınca silineceği düğmenin
+      yanında açıkça yazar.
+   b. **Yarım kalan işi sürdürme:** kullanıcı herhangi bir aşamada o ana kadarki
+      ara verileri (aşama çıktıları) zip olarak indirebilir; sonra yeni bir
+      oturumda o zip'i yükleyip ARAYÜZDEN "kaldığım aşamadan devam et" der.
+      Bugün `run_all.py --from <aşama>` zaten var (Drive kalıcılığına dayanıyor);
+      burada aynı mantık Drive yerine yüklenen zip ile çalışır.
+   **Dikkat edilecekler (kod yazılırken):**
+   - Zip yalnızca devam için GEREKEN ara dosyaları taşımalı; GNINA gibi
+     gigabaytlık ikili dosyalar (`bin/`) ve molekül kütüphanesi konmamalı,
+     yoksa zip indirilemeyecek kadar şişer. Boyut ölçülüp kullanıcıya yazılmalı.
+   - Yüklenen zip'e GÜVENİLMEZ: yol geçişi (`../`), aşırı büyük içerik ve
+     beklenmeyen dosya türü reddedilmeli; yalnızca bilinen aşama dosyaları
+     açılmalı (A27'deki yükleme güvenliğiyle aynı özen).
+   - Devam ederken kaldığı aşamanın girdileri eksikse sessizce başlamamalı;
+     "şu dosyalar zip'te yok, şu aşamadan başlayabilirsin" demeli.
+   - Zip'in hangi sürümle üretildiği ve hangi hedefe ait olduğu içinde
+     yazılı olmalı (hedef/ayar uyuşmazlığı sessizce yanlış sonuç vermesin).
+   - Kısmi sonuçlar da indirilebilmeli, "tamamlandı" demeden.
 
 **Sınır (yazılı kalsın):** Colab'a bu ortamdan erişilemiyor. Değişiklik
 yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
@@ -1015,6 +1037,8 @@ tarihle eklenir.
   (kullanıcıların çoğu Colab kullanacak). Dosyalara bakılarak sorunlar
   çıkarıldı, öneriler Arat'ça kabul edildi, A38 olarak yazıldı. Kod
   DEĞİŞMEDİ; iş ayrı bir oturumda yapılacak.
+  Aynı gün Arat 9. maddeyi ekletti: iş bitince indirme + yarım işi zip ile
+  kaldığı aşamadan sürdürme (Drive'sız veri kaybına çare).
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
