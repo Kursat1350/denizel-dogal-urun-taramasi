@@ -1,0 +1,465 @@
+# =====================================================================
+#  OnkoSilico — TEK BASLATICI
+#
+#  Eskiden uc ayri baslangic dosyasi vardi (ARAYUZ_BASLAT.py,
+#  KUR_VE_CALISTIR.py, COLAB_BASLAT.py) ve kullanicinin ilk isi
+#  "hangisini secmeliyim?" sorusuna cevap vermekti. Normal kullanici icin
+#  cevap HER ZAMAN ayniydi, yani soru gereksizdi (DUZELTILECEKLER A9 +
+#  A38 madde 6). Artik tek dosya var ve varsayilan hali arayuzu acar.
+#
+#  KIPLER (vermezsen: --arayuz)
+#    --arayuz           Kurar ve web arayuzunu acar. Bundan sonra kimse
+#                       komut yazmaz: hedefi sec, molekulunu yukle, basla.
+#    --kosum            Arayuz acmadan tek bir kosum baslatir.
+#    --yalniz-kurulum   Yalnizca kurar; hicbir sey kosturmaz.
+#
+#  SECENEKLER
+#    --kalici           Sonuclar Google Drive'a yazilsin (izin penceresi
+#                       acilir). Vermezsen Drive HIC istenmez ve sonuclar
+#                       Colab oturumu kapaninca SILINIR.
+#    --dal <ad>         Kodun hangi dalindan inecegi (varsayilan: main).
+#    --kod <dizin>      Kodu indirme, su dizindekini kullan (gelistirme).
+#
+#  Bu dosya Colab icin yazildi ama Colab disinda da calisir: orada Drive
+#  ve GPU adimlari kendiliginden atlanir.
+# =====================================================================
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+# Kod buradan iner. Depo herkese acik; indirme icin hesap/anahtar gerekmez.
+DEPO = "https://github.com/Kursat1350/denizel-dogal-urun-taramasi.git"
+
+# Kodun indigi yer ile SONUCLARIN yazildigi yer AYRI.
+#   * Kod her oturumda yeniden inebilir (kucuk, saniyeler surer) ve
+#     yeniden inmesi iyidir: boylece kullanici her zaman guncel surumu alir.
+#   * Sonuclar ise saatler suren bir hesabin urunu; onlari kullanici
+#     isterse Drive'a koyuyoruz.
+# Eskiden ikisi ayni klasordu (Drive icindeki OnkoSilico); kodu Drive'a
+# yazmak hem yavasti hem de eski bir kopya orada kalip guncel surumun
+# uzerine karisabiliyordu.
+KOD_DIZINI = Path("/content/onkosilico-kod")
+GECICI_KOK = Path("/content/OnkoSilico")
+DRIVE_KOK = Path("/content/drive/MyDrive/OnkoSilico")
+DRIVE_BAGLANTI_NOKTASI = Path("/content/drive/MyDrive")
+
+KIPLER = ("--arayuz", "--kosum", "--yalniz-kurulum")
+
+
+# --- Sade dille konusan yardimcilar -----------------------------------
+# A38 madde 8: kullaniciya Python hata dokumu degil "sunu yap" cumlesi.
+# Bu fonksiyonlar SAF: disariyla hicbir isleri yok, bu yuzden testten
+# dogrudan cagrilabiliyorlar.
+
+def sorun_metni(ne_oldu: str, ne_yapmali: str) -> str:
+    """Bir aksaklgi iki satirda anlatir: ne oldu, ne yapmali.
+
+    Ikisi birden ZORUNLU. 'Ne yapmali' satiri olmayan bir hata mesaji,
+    kullaniciyi ekrandaki metni arama motoruna yapistirmaya birakir.
+    """
+    if not ne_oldu.strip() or not ne_yapmali.strip():
+        raise ValueError("sorun_metni: iki satir da dolu olmali")
+    return ("\n" + "=" * 68 + "\nOLMADI — " + ne_oldu.strip()
+            + "\nNE YAPMALISIN: " + ne_yapmali.strip()
+            + "\n" + "=" * 68)
+
+
+def dur(ne_oldu: str, ne_yapmali: str) -> "None":
+    raise SystemExit(sorun_metni(ne_oldu, ne_yapmali))
+
+
+def gpu_mesaji(gpu_adi: str | None) -> str:
+    """GPU durumunu kullaniciya anlatan metin.
+
+    KURALLAR (A38 madde 4, Arat'in istegi):
+      * Kart adi yerine "GPU" denir; 'T4' kullaniciya bir sey ifade etmiyor.
+        (Bulunan kartin adi yine de yazilir — hangisinin verildigini
+        gormek isteyen gorsun.)
+      * GPU yoksa SESSIZCE yavas calisilmaz: ne olacagi ve iki secenek
+        acikca yazilir.
+      * SURE SAYISI YAZILMAZ. GPU'suz GNINA bu projede hic olculmedi;
+        olculmemis bir sayiyi tahmin etmek, kullaniciya yanlis bir soz
+        vermektir (A38 madde 10'da olcum ayri bir is olarak duruyor).
+    """
+    if gpu_adi:
+        return (f"GPU VAR ({gpu_adi}). Butun asamalar calisir; "
+                "yerlesimleri yeniden puanlama (asama 5) da yapilabilir.")
+    return (
+        "GPU YOK — bu oturuma ekran karti verilmemis.\n"
+        "  Ne anlama geliyor: asama 1-4 (molekul hazirligi, eleme, tahmin,\n"
+        "  hedefe yerlestirme) normal calisir. Yalnizca asama 5, yani\n"
+        "  yerlesimlerin GNINA ile YENIDEN puanlanmasi, islemcide cok yavas\n"
+        "  kosar. Ne kadar yavas oldugu bu projede HENUZ OLCULMEDI, o yuzden\n"
+        "  buraya bir sure yazmiyorum.\n"
+        "  Iki secenegin var:\n"
+        "   1) GPU iste: ustteki menuden Runtime -> Change runtime type ->\n"
+        "      donanim hizlandirici olarak GPU -> Save. Sonra bu hucreyi\n"
+        "      tekrar calistir. (Once bunu yap: calisma zamanini degistirmek\n"
+        "      kurulan paketleri siler.)\n"
+        "   2) Asama 5'i atla: sonuclarin geri kalani etkilenmez, yalnizca\n"
+        "      ikinci puanlama olmaz. Yayindaki bes ornek kosumun hepsi\n"
+        "      zaten GNINA'siz yapildi, yani bu bir sapma degil.")
+
+
+def kok_sec(kalici: bool) -> Path:
+    """Sonuclarin yazilacagi klasor.
+
+    A38 madde 5: Drive VARSAYILAN OLARAK SORULMAZ. Eskiden her baslangicta
+    bir Google izin penceresi aciliyordu ve neden istendigi ekranda
+    yazmiyordu. Artik yalnizca kullanici kaliciligi kendisi isterse.
+    """
+    return DRIVE_KOK if kalici else GECICI_KOK
+
+
+def kalicilik_metni(kalici: bool) -> str:
+    """Secimin BEDELINI acikca yazar (A38 madde 5)."""
+    if kalici:
+        return ("SONUCLAR KALICI: Google Drive'ina yazilacak. Birazdan bir\n"
+                "  izin penceresi acilacak; o pencere Drive'a yazabilmek icin.\n"
+                "  Oturum kapansa bile sonuclarin durur ve sonraki sefer\n"
+                "  kaldigi yerden devam edebilirsin.")
+    return ("SONUCLAR GECICI: bu Colab oturumunun icinde duracak ve oturum\n"
+            "  kapaninca SILINECEK. Uzun bir tarama yarim kalirsa bastan\n"
+            "  baslamak gerekir.\n"
+            "  Iki caren var: (1) is bitince arayuzdeki 'Sonuclari indir'\n"
+            "  dugmesiyle zip'i kendi bilgisayarina al; (2) kaliciligi\n"
+            "  istiyorsan bu hucreyi 'sonuclarimi kaydet' secili calistir.\n"
+            "  Drive izni ISTENMEYECEK.")
+
+
+def kipi_coz(argumanlar: list) -> str:
+    """Komut satirindan kipi secer; hicbiri verilmezse arayuz.
+
+    Birden fazla kip verilirse SESSIZCE birini secmiyoruz: kullanici iki
+    sey istedigini saniyor, biri hic olmuyor.
+    """
+    verilen = [a for a in argumanlar if a in KIPLER]
+    if len(verilen) > 1:
+        raise ValueError("Tek kip sec: " + ", ".join(verilen))
+    return verilen[0] if verilen else "--arayuz"
+
+
+def bayrak_degeri(argumanlar: list, ad: str, varsayilan: str = "") -> str:
+    """--dal main / --dal=main bicimlerinin ikisini de okur."""
+    for i, a in enumerate(argumanlar):
+        if a == ad and i + 1 < len(argumanlar):
+            return argumanlar[i + 1]
+        if a.startswith(ad + "="):
+            return a.split("=", 1)[1]
+    return varsayilan
+
+
+# --- Ortam ------------------------------------------------------------
+
+def colab_mi() -> bool:
+    return "google.colab" in sys.modules or Path("/content").is_dir()
+
+
+def gpu_adi() -> "str | None":
+    """Ekran kartini torch'u import ETMEDEN bulur.
+
+    torch import etmek yuz megabaytlarca modulu yukluyor ve GPU sorusunu
+    cevaplamak icin gereksiz; ustelik torch kurulu degilse eski kod
+    sessizce 'GPU var mi' sorusunu hic sormuyordu (except ImportError: pass).
+    nvidia-smi her zaman kurulu olur, kart olmasa bile.
+    """
+    yol = shutil.which("nvidia-smi")
+    if not yol:
+        return None
+    try:
+        c = subprocess.run([yol, "--query-gpu=name", "--format=csv,noheader"],
+                           capture_output=True, text=True, timeout=30)
+    except Exception:  # noqa: BLE001
+        return None
+    ad = (c.stdout or "").strip().splitlines()
+    return ad[0].strip() if c.returncode == 0 and ad and ad[0].strip() else None
+
+
+def drive_bagla() -> None:
+    if DRIVE_BAGLANTI_NOKTASI.exists():
+        print("  Drive zaten bagli.")
+        return
+    try:
+        from google.colab import drive  # type: ignore
+    except ImportError:
+        dur("Google Drive yalnizca Colab'da baglanabilir, burasi Colab degil.",
+            "Bu bilgisayarda calistiriyorsan 'sonuclarimi kaydet' secenegini "
+            "kapat; sonuclar zaten diskinde kalir.")
+    print("  Drive baglaniyor — acilan pencerede hesabini sec ve izin ver.")
+    drive.mount("/content/drive")
+    if not DRIVE_BAGLANTI_NOKTASI.exists():
+        dur("Drive baglanmadi (izin verilmemis olabilir).",
+            "Hucreyi tekrar calistir ve acilan pencerede izni onayla; ya da "
+            "'sonuclarimi kaydet' secenegini kapatip gecici kipte devam et.")
+
+
+# --- Kodu indir -------------------------------------------------------
+
+def depo_adresi(deger: str = "") -> str:
+    """Depo adini tam indirme adresine cevirir.
+
+    Iki bicim de kabul ediliyor: 'kullanici/depo' ve tam bir https adresi.
+    Sebep tek kaynak: not defteri icindeki `DEPO = "kullanici/depo"` satirini
+    AŞAMA 7 yayin sirasinda kendisi gunceller (iki yerde elle tutulmasin
+    diye). Not defteri o adi oldugu gibi buraya geciriyor; catal bir depoda
+    calisan biri de kendi kopyasini cekmis oluyor.
+    """
+    d = (deger or "").strip() or DEPO
+    if "://" in d:
+        return d
+    if d.count("/") != 1 or not all(d.split("/")):
+        raise ValueError("Depo adi 'kullanici/depo' biciminde olmali: " + d)
+    return f"https://github.com/{d}.git"
+
+
+def kodu_getir(dal: str = "main", hazir_kod: str = "", depo: str = "") -> Path:
+    """Depoyu indirir ve kod dizinini dondurur.
+
+    NEDEN ZIP YUKLEME KALKTI. Eskiden kullanici elle bir
+    `OnkoSilico_FIXED.zip` secip yukluyordu ve baslatici o zip'in
+    uyelerini bir IZIN LISTESINE gore yerlerine dagitiyordu. O duzen dort
+    ayri kez sessizce kirildi: listeye eklenmeyen yeni bir modul Colab'a
+    hic kopyalanmiyor, ilk import'ta cokuyordu (DEVAM.md kusur 20, 27 ve
+    devami). Depo 17 Aralik'ta herkese acik oldugu icin artik kodu dogrudan
+    indirebiliyoruz: indirilen kopyada depodaki HER dosya var, yani 'listeye
+    eklemeyi unutma' tuzagi YAPISAL OLARAK ortadan kalkiyor. Ustelik
+    kullanicinin yapistiracagi kod ve secip yukleyecegi dosya da kalmiyor.
+    """
+    if hazir_kod:
+        yol = Path(hazir_kod).expanduser()
+        if not (yol / "src").is_dir():
+            dur(f"Verilen kod dizininde src/ klasoru yok: {yol}",
+                "--kod bayragini kaldir; kod GitHub'dan kendisi insin.")
+        print(f"  Kod indirilmedi, verilen dizin kullaniliyor: {yol}")
+        return yol
+
+    try:
+        adres = depo_adresi(depo)
+    except ValueError as e:
+        dur(str(e), "--depo bayragini kaldir; varsayilan depo kullanilsin.")
+
+    if not shutil.which("git"):
+        dur("Bu ortamda 'git' komutu yok, kod indirilemiyor.",
+            "Colab'da git kuruludur; kendi bilgisayarindaysan git kur ya da "
+            "depoyu elle indirip --kod <dizin> ile goster.")
+
+    if (KOD_DIZINI / ".git").is_dir():
+        print("  Kod zaten inmis, guncelleniyor…")
+        c = subprocess.run(["git", "-C", str(KOD_DIZINI), "pull", "--ff-only",
+                            "origin", dal], capture_output=True, text=True)
+        if c.returncode == 0:
+            return KOD_DIZINI
+        # Guncelleme tutmazsa (ornegin yerel degisiklik varsa) eski kopyayi
+        # DUZELTMEYE calismiyoruz: silip yeniden indirmek hem kesin hem
+        # hizli. Yarim duzeltilmis bir kopya en kotu sonuctur.
+        print("  Guncelleme tutmadi, kopya yenileniyor.")
+        shutil.rmtree(KOD_DIZINI, ignore_errors=True)
+
+    print(f"  Kod indiriliyor ({dal} dali) — birkac saniye…")
+    c = subprocess.run(["git", "clone", "--depth", "1", "--branch", dal,
+                        adres, str(KOD_DIZINI)], capture_output=True, text=True)
+    if c.returncode != 0:
+        dur("Kod indirilemedi (internet ya da GitHub erisimi).",
+            "Birkac dakika sonra hucreyi tekrar calistir. Surmesi halinde "
+            "github.com/Kursat1350/denizel-dogal-urun-taramasi adresini "
+            "tarayicida acip erisebiliyor musun diye bak.\n"
+            "git'in soyledigi: " + (c.stderr or "").strip()[-300:])
+    return KOD_DIZINI
+
+
+def kod_dogrula(kod: Path) -> None:
+    """Indirilen kopya gercekten calistirilabilir mi.
+
+    Dosya ADLARINI saymiyoruz: bir onceki duzende sayim 'tamam' diyor ama
+    eksik modul yine de cokertiyordu. Burada dogrudan boru hattinin ve
+    arayuzun GIRIS noktalarina bakiliyor.
+    """
+    gerekli = [kod / "src" / "run_all.py", kod / "src" / "config.py",
+               kod / "app" / "arayuz.py"]
+    eksik = [str(p.relative_to(kod)) for p in gerekli if not p.is_file()]
+    if eksik:
+        dur("Inen kopya eksik: " + ", ".join(eksik),
+            "Bu beklenmedik bir durum. /content/onkosilico-kod klasorunu sil "
+            "ve hucreyi tekrar calistir.")
+
+
+# --- Kurulum ----------------------------------------------------------
+
+def gradio_kur() -> None:
+    print("\nArayuz paketi kuruluyor (ilk kurulumda ~1 dakika)…")
+    kur = subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+                          "gradio>=4.44"], capture_output=True, text=True)
+    if kur.returncode != 0:
+        dur("Arayuz paketi (gradio) kurulamadi.",
+            "Menuden Runtime -> Restart session yap ve hucreyi tekrar "
+            "calistir.\npip'in soyledigi: " + (kur.stderr or "")[-300:])
+
+
+def klasorleri_ac(kok: Path) -> None:
+    # Asama klasorlerini (interim/results/...) BURADA ACMIYORUZ: hedef
+    # secilebilir oldugu icin her hedef kendi klasorunu kendisi aciyor.
+    for d in ("input", "bin", "alanlar"):
+        (kok / d).mkdir(parents=True, exist_ok=True)
+
+
+# --- Kosumu izle ------------------------------------------------------
+
+def kosumu_kostur(kod: Path, kok: Path, ek_bayraklar: list) -> int:
+    """Boru hattini alt surecte kosturur ve ciktisini hucreye basar.
+
+    Ciktiyi boruyla okuyup satir satir basiyoruz: Colab alt surecin dogrudan
+    yazdigi ciktiyi hucreye degil cekirdek gunluguna koyuyor, yani eskiden
+    kullanici hatalari HIC gormuyordu.
+    """
+    ortam = dict(os.environ, PYTHONUNBUFFERED="1", ONKO_ROOT=str(kok))
+    t0 = time.time()
+    surec = subprocess.Popen(
+        [sys.executable, "-u", str(kod / "src" / "run_all.py"),
+         "--from", "0"] + ek_bayraklar,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        bufsize=1, errors="replace", env=ortam, cwd=str(kod))
+    assert surec.stdout is not None
+
+    son_zaman = [time.time()]
+    son_satir = [""]
+    bitti = threading.Event()
+
+    def nabiz() -> None:
+        # Paket indirme ve konformer uretimi dakikalarca sessiz kalabiliyor.
+        # Nabiz olmadan "takildi mi, calisiyor mu" ayirt edilemiyor.
+        while not bitti.wait(20):
+            sessiz = time.time() - son_zaman[0]
+            if sessiz >= 60:
+                print(f"    ... {sessiz:.0f} saniyedir sessiz ama CALISIYOR "
+                      f"(toplam {(time.time() - t0)/60:.1f} dk). "
+                      f"Son satir: {son_satir[0][:90] or '(yok)'}", flush=True)
+                son_zaman[0] = time.time()
+
+    iplik = threading.Thread(target=nabiz, daemon=True)
+    iplik.start()
+    try:
+        for satir in surec.stdout:
+            son_zaman[0] = time.time()
+            if satir.strip():
+                son_satir[0] = satir.strip()
+            print(satir, end="", flush=True)
+        rc = surec.wait()
+    finally:
+        bitti.set()
+    print(f"\n(toplam sure: {(time.time() - t0)/60:.1f} dakika)")
+    return rc
+
+
+# --- Arayuzu baslat ---------------------------------------------------
+
+def arayuzu_baslat(kod: Path, kok: Path) -> None:
+    os.environ["ONKO_ROOT"] = str(kok)
+    os.environ["GBM_ROOT"] = str(kok)   # eski ad, geriye donuk uyum
+    sys.path.insert(0, str(kod / "app"))
+    sys.path.insert(0, str(kod / "src"))
+    os.chdir(kod)
+
+    import arayuz  # noqa: E402  (kod/app icinden)
+
+    # VARSAYILAN: SIFRE YOK (A37). Giris yalnizca ONKO_KULLANICI ve
+    # ONKO_SIFRE IKISI BIRDEN verilirse sorulur.
+    if bool(arayuz.KULLANICI) != bool(arayuz.SIFRE):
+        dur("Giris bilgisi yarim verilmis.",
+            "ONKO_KULLANICI ve ONKO_SIFRE degiskenlerinin IKISINI birden ver, "
+            "ya da ikisini de bos birak (o zaman giris sorulmaz).")
+    giris = arayuz.giris_gerekli(arayuz.KULLANICI, arayuz.SIFRE)
+
+    print("\n" + "=" * 68)
+    print("  ARAYUZ ACILIYOR")
+    print("  Asagida 'Running on public URL: https://....gradio.live' diye bir")
+    print("  satir cikacak. ARAYUZU ACMAK ICIN O BAGLANTIYA TIKLA.")
+    print("  Baglanti yaklasik 72 saat gecerli ve paylasilabilir.")
+    print("  Bu hucre CALISIR durumda kalmali: sunucu bu hucrenin icinde kosar.")
+    if giris:
+        arayuz.giris_yazdir(arayuz.KULLANICI)
+    else:
+        print("  Giris sifresi YOK: baglantiyi bilen herkes bu oturumda kosu")
+        print("  baslatabilir. Baglantiyi yalniz guvendigin kisilerle paylas.")
+    print("=" * 68 + "\n")
+
+    demo = arayuz.arayuz_kur()
+    demo.queue(max_size=32).launch(
+        share=True,
+        auth=(arayuz.kimlik_fonksiyonu(arayuz.KULLANICI, arayuz.SIFRE)
+              if giris else None),
+        auth_message=arayuz.GIRIS_NOTU if giris else None,
+        show_error=True, allowed_paths=arayuz.INDIRILEBILIR_YOLLAR)
+
+
+# --- Ana akis ---------------------------------------------------------
+
+def ana(argumanlar: list) -> int:
+    try:
+        kip = kipi_coz(argumanlar)
+    except ValueError as e:
+        dur(str(e), "Bir kip yeter: " + ", ".join(KIPLER))
+    kalici = "--kalici" in argumanlar
+    dal = bayrak_degeri(argumanlar, "--dal", "main")
+    hazir_kod = bayrak_degeri(argumanlar, "--kod")
+    depo = bayrak_degeri(argumanlar, "--depo")
+
+    print("=" * 68)
+    print("  OnkoSilico — denizel dogal urun sanal tarama araci")
+    print("=" * 68)
+
+    print("\n1) Ekran karti")
+    print("  " + gpu_mesaji(gpu_adi()).replace("\n", "\n  "))
+
+    print("\n2) Sonuclar nereye yazilacak")
+    print("  " + kalicilik_metni(kalici).replace("\n", "\n  "))
+    kok = kok_sec(kalici)
+    if kalici:
+        drive_bagla()
+    klasorleri_ac(kok)
+    print(f"  Klasor: {kok}")
+
+    print("\n3) Kod")
+    kod = kodu_getir(dal, hazir_kod, depo)
+    kod_dogrula(kod)
+    print(f"  Hazir: {kod}")
+
+    if kip == "--yalniz-kurulum":
+        print("\nKURULUM BITTI. Hicbir sey kosturulmadi (--yalniz-kurulum).")
+        print(f"  Kod    : {kod}")
+        print(f"  Sonuclar: {kok}")
+        return 0
+
+    if kip == "--kosum":
+        ek = [a for a in argumanlar
+              if a not in KIPLER and a != "--kalici"
+              and not a.startswith(("--dal", "--kod", "--depo"))]
+        # --dal main / --kod x bicimindeki AYRI degerleri de ayikla
+        for bayrak in ("--dal", "--kod", "--depo"):
+            deger = bayrak_degeri(argumanlar, bayrak)
+            if deger in ek:
+                ek.remove(deger)
+        print("\n4) Kosum basliyor — ilk kurulum birkac dakika surer")
+        rc = kosumu_kostur(kod, kok, ek)
+        if rc == 0:
+            print("\nBITTI. Sonuclar: " + str(kok))
+        else:
+            print(sorun_metni(
+                f"Kosum tamamlanmadi (cikis kodu {rc}).",
+                "Yukaridaki [DIKKAT] ve [UYARI] satirlarina bak; sorun orada "
+                "duz dille yaziyor. Molekul kutuphanesi eksikse input/ "
+                "klasorune koyup tekrar calistir."))
+        return rc
+
+    gradio_kur()
+    arayuzu_baslat(kod, kok)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(ana(sys.argv[1:]))

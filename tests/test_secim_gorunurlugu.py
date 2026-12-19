@@ -314,21 +314,27 @@ ok("alanin silinebilecegi soyleniyor", "silinebilir" in kk)
 ok("saklamak isteyene ne yapacagi soyleniyor", "indir" in kk)
 ok("degistirilebilir olmasinin acik is oldugu yaziyor", "A27" in kk)
 
-print("\n== A18 fark 5: uc baslaticinin karar blogu AYNI ==")
+print("\n== A9 / A38 madde 6: TEK baslatici ==")
+# ESKIDEN burasi UC baslatici dosyasindaki "HANGI HUCREYI SECMELIYIM?"
+# blogunun uc dosyada BIREBIR AYNI kalmasini zorluyordu. O blok, cevabi
+# normal kullanici icin her zaman ayni olan bir soruydu; A38 ile uc dosya
+# BASLAT.py'de birlesti ve soru da denetim de birlikte kalkti. Denetimin
+# yeni isi: birlesmenin GERI ALINMADIGINI sabitlemek.
 import io as _io
-bloklar = []
-for ad in ("COLAB_BASLAT.py", "KUR_VE_CALISTIR.py", "ARAYUZ_BASLAT.py"):
-    m = _io.open(KOK / ad, encoding="utf-8", newline="").read()
-    ok(f"{ad}: karar blogu var", "HANGI HUCREYI SECMELIYIM" in m)
-    bas = m.find("# =====")
-    son = m.find("# =====", m.find("HANGI HUCREYI"))
-    bloklar.append(m[bas:son + 70])
-ok("uc dosyadaki blok BIREBIR AYNI", len(set(bloklar)) == 1,
-   f"{len(set(bloklar))} farkli surum")
-b0 = bloklar[0]
-ok("hangisinin secilecegi yaziyor", "NORMALDE BUNU SEC" in b0)
-ok("ucunun de ayni sonucu urettigi yaziyor", "ayni sonuclari uretir" in b0)
-ok("birlestirmenin acik is oldugu yaziyor", "A9" in b0)
+_bs = _io.open(KOK / "BASLAT.py", encoding="utf-8", newline="").read()
+ok("tek baslatici var", (KOK / "BASLAT.py").is_file())
+ok("ucu de tek dosyada: kipler yazili",
+   all(k in _bs for k in ("--arayuz", "--kosum", "--yalniz-kurulum")))
+ok("kipsiz cagri arayuzu aciyor", 'return verilen[0] if verilen else "--arayuz"'
+   in _bs)
+for _ad in ("COLAB_BASLAT.py", "KUR_VE_CALISTIR.py", "ARAYUZ_BASLAT.py"):
+    _m = _io.open(KOK / _ad, encoding="utf-8", newline="").read()
+    # Eski dosyalar SILINMEDI: eski not defterlerinde ve Drive kopyalarinda
+    # hala duruyor olabilirler. Ise devrediyorlar, kendi kurulumlarini
+    # yapmiyorlar -- yoksa iki ayri kurulum mantigi tutulurdu.
+    ok(f"{_ad} ise devrediyor", "BASLAT.py" in _m and "runpy" in _m)
+    ok(f"{_ad} 'hangisini secmeliyim' sorusunu sormuyor",
+       "HANGI HUCREYI" not in _m.upper())
 
 print("\n" + "=" * 70)
 print(f"  GECEN: {GECEN}   KALAN: {KALAN}")

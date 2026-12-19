@@ -4,6 +4,6 @@
   "_adres_nedir": "Hesaplama arayuzunun ACIK adresi (ornek: https://onko.ornek-tunel.app). BOS birakilirsa sayfa hic yoklama yapmaz ve dogrudan 'sistem kapali' der. Varsayilan BOS: hicbir makine istemeden disariya acilmasin.",
   "yoklama_ms": 6000,
   "_yoklama_ms_nedir": "Sunucuya bu kadar milisaniye icinde yanit gelmezse kapali sayilir.",
-  "colab": "https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb",
+  "colab": "https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/BASLA.ipynb",
   "_colab_nedir": "Sistem kapaliyken sunulan TEK secenek. Ziyaretci kendi Colab kotasinda kosar."
 }

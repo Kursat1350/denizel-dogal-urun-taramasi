@@ -327,7 +327,7 @@ CSS_HESAPLA = """
 """
 
 
-def hesapla_blogu() -> str:
+def hesapla_blogu(colab: str = "") -> str:
     """Sayfanin en ustundeki "kendi molekulunle dene" bolumu.
 
     Uc hali var ve UCU DE sayfada duruyor; hangisinin gorunecegine
@@ -336,6 +336,9 @@ def hesapla_blogu() -> str:
     kotu durumda "sistem kapali, Colab'i dene" mesajini gorur, bos ya
     da kirik bir kutu degil.
     """
+    # Bag YOKSA dugme "#"e degil, deponun kendi sayfasina gider: olu bir
+    # dugme, nereye gidecegini soyleyen bir dugmeden kotudur.
+    _bag = html.escape(colab, quote=True) if colab else "#"
     return """
 <div class="hesapla" id="hesapla-kutu">
 <h2>Kendi molekülünle dene</h2>
@@ -359,7 +362,8 @@ def hesapla_blogu() -> str:
   <p>Beklemek istemiyorsan tek seçeneğin var: aynı taramayı
   <strong>kendi Google Colab hesabında</strong>, kendi ücretsiz kotanla
   koşturabilirsin. Kurulum gerekmez.</p>
-  <p><a class="hesapla-tus" id="hesapla-bag" href="#" target="_blank"
+  <p><a class="hesapla-tus" id="hesapla-bag" href="__KOLAB_BAG__"
+     target="_blank"
      rel="noopener noreferrer">Colab'da aç &#9655;</a></p>
   <p class="hesapla-kucuk">Sıra yok, bekleme yeri yok, takip kodu yok:
   sistem kapalıyken molekülün <strong>hiçbir yere yüklenmez ve hiçbir
@@ -412,7 +416,7 @@ def hesapla_blogu() -> str:
   </div>
 </div>
 </div>
-"""
+""".replace("__KOLAB_BAG__", _bag)
 
 
 # Tek sayfanin tablo motoru. 07_yayinla'nin sayfa ici JS'iyle AYNI isi
@@ -766,7 +770,14 @@ def _bolumler_blogu(paketler: List[Dict], yanlar: set) -> str:
 
 
 def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
-               paketler: Optional[List[Dict]] = None) -> str:
+               paketler: Optional[List[Dict]] = None,
+               colab: str = "") -> str:
+    # `colab`: "Colab'da ac" dugmesinin HTML icine YAZILAN adresi. Eskiden
+    # href="#" idi ve adres yalnizca JavaScript ile, sunucu.json okunduktan
+    # sonra konuyordu; JavaScript kapali bir tarayicida dugme hicbir yere
+    # gitmiyordu. Sayfanin kapali hali zaten "tek secenek Colab" diyor, yani
+    # tam o durumda calismayan dugme en kotu yerdeydi. Artik adres sayfada
+    # yazili; sunucu.json varsa yine onu EZER (operator degistirebilsin).
     # `ic_bag`: sonuc govdeleri bu sayfaya gomulduyse tablodaki hedef
     # adlari ayni sayfadaki bolume gider (#egfr), yoksa eski adrese
     # (egfr/). Tablolardan ONCE belirleniyor, cunku satirlari o kuruyor.
@@ -836,7 +847,7 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
     # ------------------------------------------------------------------
     yan_kume = set(config.YAN_HEDEFLER)
     if paketler:
-        hesapla = hesapla_blogu()
+        hesapla = hesapla_blogu(colab)
         secici = ('<h2>Sonuçlar</h2>\n'
                   '<p class="alt">Hedefi seç; sonuç aşağıda, aynı sayfada '
                   'değişir. Başka bir yere gitmiyorsun.</p>\n'
@@ -988,6 +999,23 @@ def sunucu_ayari_yaz(cikti: Path, colab: str = "") -> Path:
     """
     yol = cikti / "sunucu.json"
     if yol.exists():
+        # TEK ISTISNA: `colab` alani. O bir operator dugmesi DEGIL, kodun
+        # karari (hangi defter giris noktasi). A38'de defter degisti ve bu
+        # dosya dokunulmadigi icin sitedeki dugme hala eski deftere
+        # gidiyordu -- kirik olmadigi icin kimse fark etmezdi. `adres` ve
+        # geri kalan her alan OLDUGU GIBI korunuyor.
+        if colab:
+            try:
+                mevcut = json.loads(yol.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                print(f"  [UYARI] sunucu.json okunamadi, dokunulmadi: {e}")
+                return yol
+            if isinstance(mevcut, dict) and mevcut.get("colab") != colab:
+                mevcut["colab"] = colab
+                yol.write_text(
+                    json.dumps(mevcut, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
+                print(f"  sunucu.json: Colab defteri guncellendi -> {colab}")
         return yol
     ayar = dict(SUNUCU_VARSAYILAN)
     if colab:
@@ -997,17 +1025,43 @@ def sunucu_ayari_yaz(cikti: Path, colab: str = "") -> Path:
     return yol
 
 
+def defteri_guncelle(bag: str) -> str:
+    """Baglantidaki defter yolunu BUGUNKU giris defteriyle degistirir.
+
+    Depo ve dal yayinlanmis kunyeden gelir (tek kaynak), ama HANGI defterin
+    giris noktasi oldugu bir KOD kararidir ve zaman icinde degisir: A38 ile
+    siteden acilan defter tek tusluk `notebooks/BASLA.ipynb` oldu. Kunyeler
+    ise kosumun yapildigi gunku defteri yaziyor. Guncellenmezse site
+    ziyaretciyi hala 16 hucrelik ileri duzey deftere gonderirdi -- kirik bir
+    bag degil, ama yanlis deneyim; yani kimse fark etmezdi.
+    """
+    onek = "https://colab.research.google.com/github/"
+    if not bag.startswith(onek):
+        return bag
+    kuyruk = bag[len(onek):]
+    parcalar = kuyruk.split("/blob/", 1)
+    if len(parcalar) != 2:
+        return bag
+    depo = parcalar[0]
+    dal_ve_defter = parcalar[1].split("/", 1)
+    if len(dal_ve_defter) != 2:
+        return bag
+    dal = dal_ve_defter[0]
+    return f"{onek}{depo}/blob/{dal}/{config.COLAB_NOTEBOOK}"
+
+
 def colab_bagini_bul(paketler: List[Dict]) -> str:
     """Yayinlanmis kunyelerden Colab baglantisini okur.
 
     Bag zaten her hedefin `veri.json`'unda duruyor (07_yayinla yaziyor).
-    Ikinci kez elle yazmak yerine oradan aliniyor -- tek kaynak.
+    Ikinci kez elle yazmak yerine oradan aliniyor -- tek kaynak. Yalnizca
+    defter yolu bugunku giris defteriyle degistiriliyor (bkz. yukarisi).
     """
     for p in paketler:
         kunye = (p.get("veri") or {}).get("kunye") or {}
         bag = (kunye.get("colab_baglanti") or "").strip()
         if bag.startswith("https://colab.research.google.com/"):
-            return bag
+            return defteri_guncelle(bag)
     return ""
 
 
@@ -1082,7 +1136,8 @@ def main() -> None:
                 eksik.append((b["anahtar"], str(exc)))
 
     cikti.mkdir(parents=True, exist_ok=True)
-    (cikti / "index.html").write_text(kapak_html(kosumlar, alan, paketler),
+    (cikti / "index.html").write_text(
+        kapak_html(kosumlar, alan, paketler, colab_bagini_bul(paketler)),
                                       encoding="utf-8", newline="\n")
     boyut = (cikti / "index.html").stat().st_size / 1000
     print(f"  [ok] {cikti / 'index.html'}  ({len(kosumlar)} hedef, "

@@ -260,11 +260,14 @@ d, nereden = y7.colab_depo_coz(None, kok=KOK)
 ko("git deposu olmayan kokte depo cozulemiyor", d is None, f"{d} / {nereden}")
 
 # --- baglanti bicimi
-baglanti = y7.colab_baglantisi("kullanici/depo", "main",
-                               "notebooks/KENDI_MOLEKULUNU_DENE.ipynb")
+# Bicim denetimi SABIT bir yolla yapiliyor (adres kalibi degismesin diye),
+# gercek kosumla karsilastirilan baglanti ise config'ten geliyor: siteden
+# acilan defter degistiginde testin iki yerde elle guncellenmesi gerekmesin.
 ko("Colab URL'si beklenen bicimde",
-   baglanti == ("https://colab.research.google.com/github/kullanici/depo/"
-                "blob/main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb"), baglanti)
+   y7.colab_baglantisi("kullanici/depo", "main", "notebooks/X.ipynb")
+   == ("https://colab.research.google.com/github/kullanici/depo/"
+       "blob/main/notebooks/X.ipynb"))
+baglanti = y7.colab_baglantisi("kullanici/depo", "main", config.COLAB_NOTEBOOK)
 for dal, nb in (("..", "notebooks/x.ipynb"), ("main", "../gizli.ipynb"),
                 ("main", "notebooks/x.py"), ("ma in", "notebooks/x.ipynb")):
     try:
@@ -290,9 +293,7 @@ ko("serit ile 07_yayinla rc=0", rk.returncode == 0,
    (rk.stdout[-500:] + rk.stderr[-500:]))
 hk = idx.read_text(encoding="utf-8")
 ko("serit sayfada", 'class="kolab"' in hk)
-ko("serit dogru URL'yi tasiyor",
-   ("href=\"https://colab.research.google.com/github/kullanici/depo/blob/"
-    "main/notebooks/KENDI_MOLEKULUNU_DENE.ipynb\"") in hk,
+ko("serit dogru URL'yi tasiyor", f'href="{baglanti}"' in hk,
    str(re.findall(r'href="https://colab[^"]*"', hk))[:160])
 # Serit BASLIGIN USTUNDE olmali ama ince kalmali: ziyaretcinin %95'i sonuca
 # bakmaya geliyor, tablo ilk ekrandan dusmesin.
@@ -310,7 +311,7 @@ oz7 = json.loads((config.LOG_DIR / "07_yayinla_summary.json").read_text(
 ko("ozet colab_repo yaziyor", oz7.get("colab_repo") == "kullanici/depo",
    str(oz7.get("colab_repo")))
 ko("ozet colab_url yaziyor",
-   str(oz7.get("colab_url", "")).endswith("KENDI_MOLEKULUNU_DENE.ipynb"),
+   str(oz7.get("colab_url", "")).endswith(Path(config.COLAB_NOTEBOOK).name),
    str(oz7.get("colab_url")))
 ko("veri.json kunyesinde baglanti var",
    json.loads(vj.read_text(encoding="utf-8"))["kunye"]["colab_baglanti"]
@@ -341,7 +342,9 @@ ko("--colab-yok seridi kapatiyor",
 # --- notebook'un deposu buton ile AYNI yere isaret etmeli
 nb_dizin = KOK / "notebooks"
 nb_dizin.mkdir(parents=True, exist_ok=True)
-nb = nb_dizin / "KENDI_MOLEKULUNU_DENE.ipynb"
+# Hangi defterin guncellendigi config'ten gelir; ad sabitlenirse
+# defter degistiginde test yanlis dosyaya bakar.
+nb = nb_dizin / Path(config.COLAB_NOTEBOOK).name
 nb.write_text(json.dumps({
     "cells": [{"cell_type": "code", "execution_count": None, "metadata": {},
                "outputs": [],
@@ -369,7 +372,7 @@ ko("ayni depoyla ikinci kosum notebook'u tekrar yazmiyor",
 # Notebook yoksa serit yine yayinlanir ama UYARI verir
 nb.unlink()
 import shutil as _sh  # noqa: E402
-_yedek_nb = SRC.parent / "notebooks" / "KENDI_MOLEKULUNU_DENE.ipynb"
+_yedek_nb = SRC.parent / config.COLAB_NOTEBOOK
 _gercek_var = _yedek_nb.exists()
 if _gercek_var:
     _gecici_ad = _yedek_nb.with_suffix(".ipynb.testyedek")
@@ -386,6 +389,9 @@ finally:
 
 # --- teslimdeki gercek notebook saglam mi
 print("\n== ziyaretci notebook'u ==")
+# ILERI DUZEY defter: siteden acilan defter artik BASLA.ipynb (asagida
+# ayri olcumleri var), ama bu defter teslimde durmaya ve calismaya
+# devam ediyor -- asama asama ilerlemek isteyen onu kullaniyor.
 gercek_nb = SRC.parent / "notebooks" / "KENDI_MOLEKULUNU_DENE.ipynb"
 ko("notebook teslimde var", gercek_nb.exists(), str(gercek_nb))
 if gercek_nb.exists():
@@ -414,8 +420,6 @@ if gercek_nb.exists():
     ko("notebook redocking dogrulamasini anlatiyor", "redocking" in tum.lower())
     ko("notebook kendi sayfasini uretirken serit istemiyor",
        "--colab-yok" in tum)
-    ko("config'teki notebook yolu teslimdeki dosyayla ayni",
-       (SRC.parent / config.COLAB_NOTEBOOK).exists(), config.COLAB_NOTEBOOK)
 
     # Notebook Colab'da kosar, burada KOSTURULAMAZ. Kosturulamayan bir betigin
     # en sessiz bozulma bicimi: bir asamanin bayragini yeniden adlandirmak.
@@ -447,6 +451,55 @@ if gercek_nb.exists():
         ko(f"{betik} {bayrak} bayragini taniyor",
            f'"{bayrak}"' in (SRC / betik).read_text(encoding="utf-8"))
         ko(f"notebook {bayrak} bayragini kullaniyor", f"'{bayrak}'" in tum)
+
+# ------------------- SITEDEN ACILAN DEFTER (BASLA.ipynb) -------------
+# A38: kullanicinin gordugu ilk sey bu defter. Sozu su: TEK hucre, hicbir
+# yere kod yapistirmak yok, Drive sorulmuyor. Defter Colab'da kosar, burada
+# KOSTURULAMAZ; o yuzden sozun kendisi olculuyor.
+print("\n== siteden acilan defter ==")
+_basla = SRC.parent / config.COLAB_NOTEBOOK
+ko("config'teki defter teslimde var", _basla.exists(), config.COLAB_NOTEBOOK)
+if _basla.exists():
+    import ast as _ast  # noqa: E402
+    _b = json.loads(_basla.read_text(encoding="utf-8"))
+    _kod = [h for h in _b["cells"] if h["cell_type"] == "code"]
+    _tum = "".join("".join(h["source"]) for h in _b["cells"])
+    _kodmetni = "".join("".join(h["source"]) for h in _kod)
+    ko("gecerli ipynb (nbformat 4)", _b.get("nbformat") == 4)
+    # TEK hucre sarti A38'in birinci maddesi: "hangi hucreyi calistirayim"
+    # sorusu bir daha dogmasin diye.
+    ko("TEK kod hucresi var", len(_kod) == 1, f"{len(_kod)} hucre")
+    _hata = ""
+    try:
+        _ast.parse(_kodmetni)
+    except SyntaxError as e:
+        _hata = f"{e.lineno}: {e.msg}"
+    ko("kod hucresi ayristirilabiliyor", not _hata, _hata)
+    ko("DEPO satiri AŞAMA 7'nin aradigi bicimde",
+       any(s.startswith(config.COLAB_NOTEBOOK_ANAHTAR)
+           for h in _kod for s in h["source"]))
+    ko("defter baslaticiyi cagiriyor (is tek yerde)", "BASLAT.py" in _kodmetni)
+    ko("arayuz kipi veriliyor", "--arayuz" in _kodmetni)
+    # Drive VARSAYILAN OLARAK sorulmaz (A38 madde 5): defterde drive.mount
+    # cagrisi hic olmamali, kalicilik yalnizca kullanicinin kutusuna bagli.
+    ko("defter kendisi Drive baglamiyor",
+       "drive.mount" not in _kodmetni
+       and "google.colab import drive" not in _kodmetni)
+    ko("kalicilik kutusu var", "sonuclarimi_kaydet" in _kodmetni)
+    ko("kutu VARSAYILAN OLARAK kapali",
+       "sonuclarimi_kaydet = False" in _kodmetni)
+    ko("kutu isaretliyse kalici kip veriliyor", "--kalici" in _kodmetni)
+    # Gecici kipin BEDELI defterde yaziyor: kullanici saatler suren bir isin
+    # oturumla birlikte silinecegini SONRADAN ogrenmesin.
+    ko("gecici kipte verinin silinecegi yaziyor", "silinir" in _tum.lower())
+    ko("yapistirilacak kod olmadigi yaziyor",
+       "yapıştırman gerekmiyor" in _tum or "yapistirman gerekmiyor" in _tum)
+    ko("ileri duzey defterlere yol gosteriliyor",
+       "KENDI_MOLEKULUNU_DENE" in _tum and "OnkoSilico_Colab" in _tum)
+    # Indirme basarisiz olursa Python dokumu degil "sunu yap" cumlesi (A38/8).
+    ko("indirme hatasinda ne yapmali yaziyor", "NE YAPMALISIN" in _kodmetni)
+    ko("hucre durdurulursa baglantinin kapandigi yaziyor",
+       "durdurursan" in _tum)
 
 # ------------------- 07: notebook guncellemesi SATIR SONUNU KORUYOR
 print("\n== 07_yayinla: notebook yazilirken satir sonu korunuyor ==")

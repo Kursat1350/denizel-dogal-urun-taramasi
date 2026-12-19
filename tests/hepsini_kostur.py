@@ -91,17 +91,12 @@ def plan(gecici: Path):
         ("test_zaman_asimi.py", [str(KOK / "src"), str(gecici / "za")],
          "zaman asimi + surec agaci"),
     ]
-    if zip_yolu is not None:
-        isler.append(("test_baslatici.py",
-                      [str(KOK / "ARAYUZ_BASLAT.py"), str(zip_yolu)],
-                      f"zip yonlendirmesi ({zip_yolu.name})"))
-    else:
-        # ESKIDEN: zip yoksa bu suite listeye hic girmiyordu, yani ozette
-        # ne GECTI ne ATLANDI diye gorunuyordu — toplam suite sayisi
-        # sessizce 9'dan 8'e dusuyordu. Simdi gorunur bir ATLANDI.
-        isler.append(("test_baslatici.py", None,
-                      "ATLANDI: proje kokunde .zip yok "
-                      "(bu test zip'in nereye acildigini sinar)"))
+    # ESKIDEN bu suite proje kokunde bir .zip bulunmasina BAGLIYDI; zip yoksa
+    # atlaniyordu, yani denetimlerin bir kismi cogu makinede hic kosmuyordu.
+    # A38 ile zip yukleme kalkti (kod GitHub'dan iniyor), bu yuzden test artik
+    # hicbir dis dosyaya bagli degil ve HER ZAMAN kosuyor.
+    isler.append(("test_baslatici.py", [str(KOK / "BASLAT.py")],
+                  "tek baslatici: kipler, Drive istege bagliligi, GPU mesaji"))
     return isler
 
 

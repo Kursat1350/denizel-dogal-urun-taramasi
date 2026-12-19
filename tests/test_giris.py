@@ -9,7 +9,7 @@ fonksiyonu cagrilir. Test edilenler:
   * yarim bilgi (yalniz biri) sessizce sifresiz sayilmiyor
   * dogrulama fonksiyonu: bosluk/harf toleransi, yanlis giris reddi, Turkce harf
   * konsol ciktisi sifreyi YAZMIYOR
-  * ARAYUZ_BASLAT.py girisi arayuz'dan alip sifresiz yolu da biliyor
+  * BASLAT.py girisi arayuz'dan alip sifresiz yolu da biliyor
 
 Kullanim:  <python> test_giris.py <proje_koku>
 """
@@ -158,15 +158,22 @@ ok("sifresiz ve disariya acikken uyari var",
 ok("giris yalnizca iki bilgi de doluysa kuruluyor",
    "giris_gerekli(args.kullanici, args.sifre)" in kaynak)
 
-# --- 5c) ARAYUZ_BASLAT.py ------------------------------------------------
-print("\n[5c] Colab baslaticisi")
-baslatici = (KOK / "ARAYUZ_BASLAT.py").read_text(encoding="utf-8")
+# --- 5c) BASLAT.py -------------------------------------------------------
+# A38: uc baslatici tek dosyada birlesti (A9 kapandi). Giris mantigi artik
+# BASLAT.py icinde; eski uc dosya yalnizca ise devrediyor.
+print("\n[5c] Tek baslatici (BASLAT.py)")
+baslatici = (KOK / "BASLAT.py").read_text(encoding="utf-8")
 ok("baslatici arayuz.KULLANICI/SIFRE'yi arayuz'dan okuyor",
    "arayuz.KULLANICI" in baslatici and "arayuz.SIFRE" in baslatici)
 ok("baslatici girisi giris_gerekli ile sartli kuruyor",
    "arayuz.giris_gerekli(" in baslatici)
-ok("baslatici sifresiz yolda auth=None veriyor", "if _giris else None" in baslatici)
-ok("baslatici yarim bilgide duruyor", "Giris bilgisi YARIM" in baslatici)
+# Sifresiz yolda auth KESINLIKLE None olmali: giris_gerekli False donerken
+# bos bir kullanici/sifre ciftini Gradio'ya vermek, kimsenin giremedigi bir
+# sayfa uretirdi. Degisken adina degil, verilen degere bakiyoruz.
+ok("baslatici sifresiz yolda auth=None veriyor",
+   "if giris else None" in baslatici or "if _giris else None" in baslatici)
+ok("baslatici yarim bilgide duruyor",
+   "Giris bilgisi yarim" in baslatici)
 ok("baslatici sifresiz oldugunu ekrana yaziyor", "Giris sifresi YOK" in baslatici)
 ok("eski sabit 'gbm' kullanici adi kalmadi",
    'auth=("gbm"' not in baslatici and "auth=('gbm'" not in baslatici)

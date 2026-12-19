@@ -901,7 +901,7 @@ def hedef_baglami() -> str:
 # konsolda nasıl verileceği yazar.
 COLAB_DEPO = (ortam_oku("COLAB_DEPO") or "").strip() or None
 COLAB_DAL = (ortam_oku("COLAB_DAL") or "main").strip() or "main"
-COLAB_NOTEBOOK = "notebooks/KENDI_MOLEKULUNU_DENE.ipynb"
+COLAB_NOTEBOOK = "notebooks/BASLA.ipynb"
 # Ziyaretçi notebook'u içinde deponun yazılı olduğu satırın anahtarı. AŞAMA 7
 # depo adını çözdüğünde bu satırı notebook'a da yazar; iki yerde elle
 # güncellemek gerekmesin (biri güncellenip diğeri unutulursa buton açılıyor

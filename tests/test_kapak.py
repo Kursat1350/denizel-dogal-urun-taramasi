@@ -342,6 +342,41 @@ if cn.exists():
 else:
     print("  [ATLANDI] docs/CNAME yok")
 
+# ---------------------------------------------------------------- A38
+print("\n== A38: siteden acilan defter ==")
+# Baglantinin DEPOSU ve DALI yayinlanmis kunyeden gelir (tek kaynak), ama
+# hangi defterin giris noktasi oldugu bir KOD karari ve degisti. Kunyeler
+# kosum gunundeki defteri yaziyor; guncellenmezse site ziyaretciyi ileri
+# duzey deftere gonderir -- kirik bir bag degil, yanlis deneyim, yani
+# kimse fark etmez.
+_eski = ("https://colab.research.google.com/github/kullanici/depo/blob/"
+         "main/notebooks/ESKI_DEFTER.ipynb")
+_yeni = kapak.defteri_guncelle(_eski)
+ko("defter yolu bugunku giris defteriyle degistiriliyor",
+   _yeni.endswith(config.COLAB_NOTEBOOK), _yeni)
+ko("depo adi korunuyor", "/github/kullanici/depo/" in _yeni, _yeni)
+ko("dal adi korunuyor", "/blob/main/" in _yeni, _yeni)
+ko("baska dal da korunuyor",
+   "/blob/deneme/" in kapak.defteri_guncelle(_eski.replace("/main/",
+                                                           "/deneme/")))
+for _bozuk in ("", "https://ornek.com/x", "https://colab.research.google.com/"
+               "github/kullanici/depo"):
+    ko(f"bicimsiz adrese dokunulmuyor: {_bozuk[:40]!r}",
+       kapak.defteri_guncelle(_bozuk) == _bozuk)
+
+# JavaScript kapaliyken de dugmenin gidecegi bir yer olmali: sayfanin kapali
+# hali "tek secenek Colab" diyor, yani tam o durumda olu bir dugme en kotu
+# yerde olurdu.
+_hb = kapak.hesapla_blogu(_yeni)
+ko("dugmenin adresi HTML'e yaziliyor", f'href="{_yeni}"' in _hb, "")
+ko("bag yoksa yer tutucu kalmiyor",
+   "__KOLAB_BAG__" not in kapak.hesapla_blogu(""))
+ko("bag yoksa href bos degil", 'href="#"' in kapak.hesapla_blogu(""))
+_kotu = ('https://colab.research.google.com/github/a"><script>x</script>/'
+         'blob/main/x.ipynb')
+ko("adres HTML'e kacirilarak yaziliyor",
+   "<script>" not in kapak.hesapla_blogu(_kotu))
+
 try:
     import shutil
     shutil.rmtree(gecici)

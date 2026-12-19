@@ -288,8 +288,14 @@ ok("sunucu acilista DISK raporu basiyor",
    "TEM.alan_adaylari" in _ka and "DISK:" in _ka)
 ok("sunucu kendiliginden SILMIYOR",
    "TEM.sil(" not in _ka and "--uygula" in _ka)
-_kb = (PROJE / "ARAYUZ_BASLAT.py").read_text(encoding="utf-8")
-ok("temizlik.py dagitim paketine giriyor", '"temizlik.py"' in _kb)
+# ESKIDEN: baslaticinin dosya listesinde temizlik.py yaziyor mu diye
+# bakiliyordu (Colab'a yalnizca listedekiler kopyalaniyordu). A38 ile kod
+# GitHub'dan indigi icin liste diye bir sey kalmadi; modulun teslimde
+# bulunmasi yeterli ve baslaticinin liste TUTMAMASI gerekiyor.
+_kb = (PROJE / "BASLAT.py").read_text(encoding="utf-8")
+ok("baslatici dosya izin listesi tutmuyor",
+   "STAGE_FILES" not in _kb and "APP_FILES" not in _kb)
+ok("temizlik.py teslimde duruyor", (PROJE / "app" / "temizlik.py").is_file())
 
 # ===========================================================================
 print("\n" + "=" * 70)

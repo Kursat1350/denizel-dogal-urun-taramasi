@@ -49,7 +49,7 @@ import hata_bildirimi as HB  # noqa: E402
 
 KAYNAK = (KOK / "app" / "hata_bildirimi.py").read_text(encoding="utf-8")
 ARAYUZ = (KOK / "app" / "arayuz.py").read_text(encoding="utf-8")
-BASLAT = (KOK / "ARAYUZ_BASLAT.py").read_text(encoding="utf-8")
+BASLAT = (KOK / "BASLAT.py").read_text(encoding="utf-8")
 
 print("=" * 70)
 print("  HATA BILDIRIMI DENETIMLERI")
@@ -191,8 +191,14 @@ ok("arayuz.py modulu import ediyor",
 ok("arayuz.py acilista durumu BASIYOR",
    "HB.baslat()" in ARAYUZ)
 ok("durum satirinin etiketi var", "hata bildirimi" in ARAYUZ)
-ok("ARAYUZ_BASLAT.py pakete koyuyor (zip'ten kuran da alsin)",
-   '"hata_bildirimi.py"' in BASLAT)
+# ESKIDEN: baslaticinin dosya listesinde "hata_bildirimi.py" yaziyor mu diye
+# bakiliyordu, cunku Colab'a yalnizca listedeki dosyalar kopyalaniyordu ve
+# listeye girmeyen modul sessizce dusuyordu. A38 ile zip yukleme kalkti: kod
+# GitHub'dan iniyor, yani depodaki HER dosya gidiyor. Dogru denetim artik
+# "liste guncel mi" degil, "baslatici boyle bir liste TUTMUYOR mu".
+ok("baslatici dosya izin listesi TUTMUYOR (modul sessizce dusemez)",
+   "STAGE_FILES" not in BASLAT and "APP_FILES" not in BASLAT)
+ok("modul teslimde duruyor", (KOK / "app" / "hata_bildirimi.py").is_file())
 
 # ---------------------------------------------------------------- 10
 bolum("10) Kaynak guvenceleri")
