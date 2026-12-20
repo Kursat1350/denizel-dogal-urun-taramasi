@@ -1187,6 +1187,33 @@ D1 (SQL) 5 GB, günde 5 milyon satır okuma, 100.000 satır yazma; Queues günde
 istenip istenmediğine ve ücretsiz sınır dolunca davranışa bakmak, alan adı
 taşıma kararı, gizlilik metni sorumluluğu.
 
+**ARAT'IN ADIMLARI (20 Aralık; başka oturum bunları bilerek başlasın):**
+Bulgu (20 Aralık'ta bakıldı): R2'yi açarken büyük olasılıkla ÖDEME BİLGİSİ
+isteniyor (Cloudflare'ın kendi sayfası: "yalnızca aylık sınırı aşarsan
+ücretlendirilirsin"); belge R2 için "aylık kullanıma göre faturalanırsın" diyor.
+YANİ R2'de sınır aşımı ENGELLENMEZ, FATURALANIR. Worker ücretsiz planında ise
+sınır aşılınca işlemler hata verir (faturalanmaz); D1 için de aynı. Doğrulanmadı:
+R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
+1. Cloudflare hesabı aç (ücretsiz), e-postayı doğrula, iki adımlı doğrulamayı aç.
+2. Workers'ın ücretsiz planda olduğunu gör (varsayılan).
+3. R2'yi açmayı DENE (Panel → R2 → Overview). Ödeme istenirse ekranı oku;
+   karar Arat'ın. Kart verilmeyecekse YEDEK: parçalar D1/Durable Objects'te
+   tutulur (ücretsiz, aşımda hata verir, fatura yok); parça boyutları ölçülmeli.
+4. R2 açılırsa: kovayı ÖZEL bırak (herkese açık erişimi ve r2.dev'i AÇMA);
+   faturalama sayfasında kullanım/harcama uyarısı ara; varsa aç, yoksa bu
+   oturumda not et. Devam kodu alıcısı R2'ye Worker üzerinden yazar; saklama
+   süresi kısa tutulur (7 gün) ki depolama küçük kalsın.
+5. ALAN ADINI TAŞIMA YOK (şimdilik). Devam kodu alıcısı Cloudflare'ın verdiği
+   ücretsiz adreste çalışabilir (workers.dev; doğrulanmadı). Alan adı yalnızca
+   kalıcı oturum adresi (A41/3) ve büyük dosya dağıtımı (A41/4) için gerekir.
+   Taşınacaksa ÖNCE mevcut DNS kayıtlarının tamamının ekran görüntüsü alınır.
+6. Gizlilik kararları: saklama süresi (öneri 7 gün), iletişim e-postası, "hesap
+   yok, yalnızca devam kodu", ne saklandığı (moleküller + ara sonuçlar).
+   Metni başka oturum taslak yazar; ONAYLAYAN Arat.
+7. DAĞITIM: Kod/anahtar/şifre ASLA sohbete yapıştırılmaz. Dağıtım, Arat'ın
+   bilgisayarında `wrangler login` ile yapılır: tarayıcı açılır, Arat "Allow"
+   der; jeton sohbete hiç girmez.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
