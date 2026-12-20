@@ -1771,3 +1771,11 @@ girmez (kural 7).
   ligandlık GERÇEK bir koşumda hâlâ doğrulanmadı. Yeni `ara` paket
   kapsamı, `src/devam_paketi.py` içinde ve aynı tek paketleyiciden
   geçiyor.
+- 20 Aralık (gece): Arat'ın Colab koşusu incelendi (EGFR, `deneme_10_molekul.csv`, T4,
+  ÖNBELLEKLİ yani soğuk değil). 8 aşama 24,0 dk'da bitti. GNINA T4'te uçtan uca
+  çalıştı (7 poz, 0,79 s/poz); devam paketi indi (zip 4,5 MB, 156 dosya, açılmış 19,5 MB).
+  Vina: başarılı 7 ligandta 34-199 s (medyan 89 s), 2 iş paralel; dönebilen bağı 18 ve 20
+  olan 2 ligand 600 s sınırında elendi. A38/10 ve 11 için TEK koşu ölçümü; soğuk
+  (önbelleksiz) koşu ve 200 ligand ÖLÇÜLMEDİ. Gözlemler: koşu `Bitti` dedikten sonra
+  arayüz hâlâ 'Yarım kalmış iş duruyor' kutusunu gösterdi; site sayfası ligand defterini
+  üretmedi (hangi ligand neden elendi yalnızca günlükte, sitede yok).
