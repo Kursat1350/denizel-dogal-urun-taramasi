@@ -1349,6 +1349,33 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
    planda koştuğu doğrulanmadı — bu yüzden silme yalnızca cron'a
    bırakılmadı, her istekte de küçük bir temizlik turu atılıyor.
 
+### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
+
+**Ne oldu.** A41 işinden sonraki ilk tam süit koşumu
+`tekil kontrol: 2285 gecti, 1 kaldi / suite: 26 gecti, 1 basarisiz` dedi.
+Hemen ardından koşturulan **beş tam süit koşumunun hepsi temiz** geçti
+(2286 / 0, 27 süit). Yeni süit (`test_sunucu.py`) tek başına **altı kez**
+koşturuldu, altısında da 85/0.
+
+**Hangi süit olduğu BİLİNMİYOR.** O koşumda yalnızca özet satırını
+yakalamıştım; süit adını veren tablo satırını kaydetmedim ve
+`tests/_son_kosu/*.log` dosyaları sonraki koşumlarda üzerine yazıldı.
+Yani kanıt kayboldu — bu, benim yaptığım bir hata.
+
+**Neden kapatılmıyor.** "Bir daha olmadı" bir çözüm değil. Kararsız
+(flaky) bir denetim, gerçek bir kusuru rastgele gizleyebilir; üstelik
+CI'da (`.github/workflows/testler.yml`) rastgele kırmızı koşumlar üretir
+ve zamanla "zaten bazen kalıyor" diye bakılmaz hale gelir.
+
+**En olası adaylar** (ölçülmedi, yalnızca sıralama): zamana bağlı süitler
+`test_zaman_asimi.py` ve `test_arayuz.py`, ve çok sayıda geçici dizin
+açan süitlerde Windows dosya kilidi.
+
+**Yapılması gereken:** `hepsini_kostur.py` koşum günlüklerini **üzerine
+yazmak yerine** koşum başına ayrı bir klasöre (zaman damgalı) yazsın; o
+zaman böyle bir olay sonradan incelenebilir. Ayrıca süit N kez arka arkaya
+koşturulup kararsız denetim aranabilir.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -1486,6 +1513,9 @@ tarihle eklenir.
   değiştirmek hiçbir şeyi değiştirmiyordu; kendi testim yakaladı.
   Ortam notu: **Node.js 26.15.1 ve npm 11.21.3 bu makinede zaten kurulu**,
   yalnızca PATH'te değil (`C:\Program Files\nodejs`).
+  Ayrıca **A42 açıldı:** o gün tam süit bir kez `1 kaldi` dedi, ardından beş
+  koşum temiz geçti ve hangi süit olduğu belirlenemedi (günlükler üzerine
+  yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
