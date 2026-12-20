@@ -90,6 +90,8 @@ def plan(gecici: Path):
         ("satir_sonu_denetimi.py", [str(KOK)], "satir sonlari (CRLF/LF)"),
         ("test_zaman_asimi.py", [str(KOK / "src"), str(gecici / "za")],
          "zaman asimi + surec agaci"),
+        ("test_devam_paketi.py", [str(KOK / "src"), str(gecici / "dp")],
+         "sonuclari indirme ve kaldigi yerden devam (paket guvenligi)"),
     ]
     # ESKIDEN bu suite proje kokunde bir .zip bulunmasina BAGLIYDI; zip yoksa
     # atlaniyordu, yani denetimlerin bir kismi cogu makinede hic kosmuyordu.

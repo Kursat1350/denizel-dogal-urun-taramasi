@@ -23,6 +23,7 @@ SRC_DIR = APP_DIR.parent / "src"
 sys.path.insert(0, str(SRC_DIR))
 
 import config  # noqa: E402
+import devam_paketi as DP  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Gosterilecek tablolar: arayuz adi -> (dosya, aciklama, tercih edilen kolonlar)
@@ -902,57 +903,68 @@ def yayin_indir() -> Tuple[Optional[str], str]:
                     f"istemiyor.")
 
 
+def _paket_hedefi(kapsam: str) -> Path:
+    dizin = config.LOG_DIR / "arayuz"
+    dizin.mkdir(parents=True, exist_ok=True)
+    return dizin / (f"onkosilico_{config.HEDEF.anahtar}_{kapsam}_"
+                    f"{time.strftime('%Y%m%d_%H%M')}.zip")
+
+
+def _paketle(kapsam: str) -> Tuple[Optional[str], str]:
+    """Paketlemenin TEK yolu: src/devam_paketi.py.
+
+    ESKIDEN burada ayri bir zip uretici vardi ve paketin icinde ne oldugunu
+    yalnizca o biliyordu. Iki ayri paketleyici tutmak, yuklenen bir paketin
+    "taninmayan dosya" diye atlanmasina ya da -- daha kotusu -- kunyesiz
+    acilmasina yol acardi. Artik tek kod yolu var: indiren de, geri yukleyen
+    de ayni listeye bakiyor.
+    """
+    try:
+        bilgi = DP.paket_yap(config.PROJECT_ROOT, config.HEDEF.anahtar,
+                             _paket_hedefi(kapsam), kapsam)
+    except FileNotFoundError:
+        return None, ("Paketlenecek sonuc yok: bu calisma alaninda henuz "
+                      "tamamlanmis bir asama cikti uretmemis. Once bir kosu "
+                      "baslat.")
+    except (OSError, ValueError) as e:
+        return None, f"Paket uretilemedi: {e}"
+    return bilgi["zip_yolu"], DP.ozet_metni(bilgi)
+
+
 def paket_yap() -> Tuple[Optional[str], str]:
-    """results/ + figures/ + logs/*_summary.json -> tek zip. (yol, mesaj)."""
-    hedef_dizin = config.LOG_DIR / "arayuz"
-    hedef_dizin.mkdir(parents=True, exist_ok=True)
-    hedef = (hedef_dizin / f"{config.HEDEF.anahtar}_sonuclar_"
-             f"{time.strftime('%Y%m%d_%H%M')}.zip")
-    eklenen = 0
-    # DUZELTME (testte yakalandi): eskiden asama ozetleri de "sonuc" sayiliyordu,
-    # bu yuzden hicbir tablo/grafik uretilmemis bir projede ICI BOS bir zip
-    # indirilebiliyordu. Artik gercek cikti (tablo, grafik, poz) sayilir.
-    gercek_sonuc = 0
-    with zipfile.ZipFile(hedef, "w", zipfile.ZIP_DEFLATED) as z:
-        for dizin, on in ((config.RESULTS_DIR, "results"),
-                          (config.FIG_DIR, "figures")):
-            if not dizin.exists():
-                continue
-            for p in sorted(dizin.rglob("*")):
-                if p.is_file():
-                    z.write(p, f"{on}/{p.relative_to(dizin)}")
-                    eklenen += 1
-                    gercek_sonuc += 1
-        if config.LOG_DIR.exists():
-            for p in sorted(config.LOG_DIR.glob("*_summary.json")):
-                z.write(p, f"logs/{p.name}")
-                eklenen += 1
-        poz = config.DOCKING_DIR / "docking_poses_best.sdf"
-        if poz.exists():
-            z.write(poz, "docking/docking_poses_best.sdf")
-            eklenen += 1
-            gercek_sonuc += 1
-        for ad in ("grid_box.json", "receptor_clean.pdb"):
-            p = config.DOCKING_DIR / ad
-            if p.exists():
-                z.write(p, f"docking/{ad}")
-                eklenen += 1
-        # DUZELTME: AŞAMA 7'nin urettigi statik yayin pakete HIC girmiyordu.
-        # Projenin yayina cikacak teslimi tam olarak o klasor; indirme
-        # paketinde olmamasi onu arayuzden erisilemez kiliyordu.
-        yayin = config.SITE_DIR
-        if yayin.is_dir():
-            for p in sorted(yayin.rglob("*")):
-                if p.is_file():
-                    z.write(p, f"site/{p.relative_to(yayin).as_posix()}")
-                    eklenen += 1
-                    gercek_sonuc += 1
-    if gercek_sonuc == 0:
-        hedef.unlink(missing_ok=True)
-        return None, ("Paketlenecek sonuc yok: results/ ve figures/ bos. "
-                      "Once bir kosu tamamlanmali.")
-    return str(hedef), (f"{eklenen} dosya paketlendi "
-                        f"({hedef.stat().st_size/1e6:.2f} MB).")
+    """Sonuc paketi: tablolar, grafikler, sonuc sayfasi, en iyi pozlar."""
+    return _paketle("sonuc")
+
+
+def devam_paketi_yap() -> Tuple[Optional[str], str]:
+    """Devam paketi: sonuclara EK olarak ara dosyalar (A38 madde 9b).
+
+    Bunu indiren kullanici, Colab oturumu kapandiktan sonra yeni bir
+    oturumda paketi geri yukleyip kaldigi asamadan devam edebiliyor.
+    """
+    return _paketle("devam")
+
+
+def devam_paketi_ac(gecici_yol: str) -> str:
+    """Yuklenen devam paketini bu calisma alanina acar.
+
+    Yuklenen zip'e GUVENILMEZ: yol gecisi, zip bombasi ve taninmayan dosya
+    turleri devam_paketi.py tarafindan reddediliyor; hedef uyusmazligi da
+    sessizce gecilmiyor, cunku EGFR sonuclarini VEGFR2 klasorune dokmek
+    hatasiz ama YANLIS bir kosum uretirdi.
+    """
+    if not gecici_yol:
+        return "Dosya secilmedi."
+    kaynak = Path(gecici_yol)
+    if not kaynak.exists():
+        return f"Dosya bulunamadi: {gecici_yol}"
+    config.ensure_dirs()
+    try:
+        bilgi = DP.paketi_ac(kaynak, config.PROJECT_ROOT,
+                             config.HEDEF.anahtar)
+    except (ValueError, OSError, zipfile.BadZipFile) as e:
+        return f"Paket acilamadi. {e}"
+    return DP.acilis_metni(bilgi)
 
 
 def kutuphane_kaydet(gecici_yol: str) -> str:

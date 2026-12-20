@@ -1115,6 +1115,22 @@ def tus_paket():
 
 
 @alanli
+def tus_devam_paketi():
+    """Devam paketi: sonuclar + ara dosyalar (A38 madde 9b)."""
+    yol, mesaj = SON.devam_paketi_yap()
+    if yol is None:
+        return gr.update(value=None, visible=False), "⚠️ " + mesaj
+    return gr.update(value=yol, visible=True), "✅ " + mesaj
+
+
+@alanli
+def tus_devam_yukle(gecici):
+    """Yuklenen devam paketini bu alana acar ve ne bulundugunu yazar."""
+    return SON.devam_paketi_ac(gecici.name if hasattr(gecici, "name")
+                               else gecici)
+
+
+@alanli
 def yayin_goster():
     """Bu alanin AŞAMA 7 sayfasini arayuzun icinde goster (A18 fark 9)."""
     cerceve, mesaj = SON.yayin_sayfasi()
@@ -1662,10 +1678,37 @@ def arayuz_kur() -> "gr.Blocks":
                 tablo_bilgi = gr.Markdown("")
                 tablo_df = gr.Dataframe(label="Tablo icerigi", wrap=True)
 
+                # A38 madde 9: Colab'da Drive'a baglanmak artik istege
+                # bagli; baglanmayan kullanicinin sonuclari oturum kapaninca
+                # SILINIYOR. Iki care de burada: indir, ve yeni bir oturumda
+                # geri yukleyip kaldigi asamadan devam et.
+                gr.Markdown(
+                    "### Sonuclarini indir ve kaldigin yerden devam et\n"
+                    "Colab'da **sonuclarimi kaydet** kutusunu isaretlemediysen "
+                    "bu alandaki her sey oturum kapaninca **silinir**. "
+                    "Asagidaki paketi indirirsen hicbir sey kaybolmaz.")
                 with gr.Row():
-                    paket_tus = gr.Button("📦 Tum sonuclari zip olarak hazirla")
-                    paket_dosya = gr.File(label="Indir", visible=False)
+                    paket_tus = gr.Button("📦 Sonuc paketi (tablolar, "
+                                          "grafikler, sonuc sayfasi)")
+                    devam_tus = gr.Button("🧩 Devam paketi (sonuclar + ara "
+                                          "dosyalar)")
+                paket_dosya = gr.File(label="Indir", visible=False)
                 paket_mesaj = gr.Markdown("")
+                with gr.Accordion("Yarim kalan bir isi surdur "
+                                  "(devam paketi yukle)", open=False):
+                    gr.Markdown(
+                        "Onceki bir oturumda indirdigin **devam paketini** "
+                        "buraya yukle; dosyalar bu alana acilir ve hangi "
+                        "asamadan devam edebilecegin yazar. Sonra "
+                        "**Gelismis → Kaldigi yerden devam** ile o asamadan "
+                        "baslatabilirsin.\n\n"
+                        "Paketin icinde hangi hedefe ait oldugu yazili: "
+                        "baska bir hedefin paketi **acilmaz**, cunku yanlis "
+                        "hedefe acmak hatasiz ama yanlis bir kosum uretirdi.")
+                    devam_yukle = gr.File(
+                        label="Devam paketi (.zip)", file_types=[".zip"],
+                        file_count="single")
+                    devam_mesaj = gr.Markdown("")
 
                 with gr.Accordion("Ilk 10 aday — rapor metni "
                                   "(top10_summary.md)", open=False):
@@ -1680,6 +1723,10 @@ def arayuz_kur() -> "gr.Blocks":
                                  sonuc_cikti)
                 paket_tus.click(tus_paket, alan_durum,
                                 [paket_dosya, paket_mesaj])
+                devam_tus.click(tus_devam_paketi, alan_durum,
+                                [paket_dosya, paket_mesaj])
+                devam_yukle.upload(tus_devam_yukle,
+                                   [alan_durum, devam_yukle], devam_mesaj)
                 # Sayfa acilisi artik tek bir zincirde (demo.load) yapiliyor:
                 # alan anahtari COZULMEDEN once okuma yapilirsa yeni ve bos
                 # bir alan acilir ve kullanici kendi sonuclarini gormezdi.

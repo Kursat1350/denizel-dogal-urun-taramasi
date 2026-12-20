@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""devam_paketi.py — sonuclari indirme ve kaldigi yerden devam etme.
+
+NEDEN VAR (DUZELTILECEKLER A38 madde 9). Colab'da Drive'a baglanmak artik
+istege bagli; baglanmayan kullanicinin sonuclari oturum kapaninca silinir.
+Saatler suren bir taramanin boyle kaybolmasinin iki caresi var ve ikisi de
+burada:
+
+  a. **Indir:** is bitince (ya da yarim kalmisken) sonuclar tek bir zip
+     olarak kullanicinin bilgisayarina iner.
+  b. **Kaldigi yerden devam:** o zip yeni bir oturumda geri yuklenir ve
+     tarama kaldigi asamadan surer (`run_all.py --from <asama>`).
+
+TASARIM KARARLARI (hepsi olculerek verildi; olcum gercek bir EGFR
+kosumunda, 200 bilesiklik girdiyle yapildi):
+
+  * **`models/` PAKETE GIRMIYOR — 70 MB.** Icindeki BBB modeli ve ML modeli
+    birer ONBELLEK: silinirse yeniden egitiliyor, sonucu degistirmiyorlar.
+    70 MB'lik bir dosyayi indirmek, kullaniciyi zipi hic indirmemeye iter.
+  * **`input/` ve `bin/` ASLA GIRMIYOR.** Molekul kutuphanesi kullanicinin
+    kendi dosyasi (ve 11 MB), `bin/` ise Vina/GNINA ikilileri (GNINA tek
+    basina 1,9 GB). Ikisi de yeni oturumda yeniden saglaniyor.
+  * **`docking/` YALNIZCA devam paketinde.** 12 ligandlik kosumda 12,8 MB;
+    200 ligandda yuz megabaytlari bulur. Sonuc paketine girmesi gereksiz
+    (tablolar `results/` icinde), ama asama 5-6'dan devam etmek icin sart.
+  * **Boyut HER ZAMAN yaziliyor.** Kullanici 200 MB'lik bir indirmeye
+    farkinda olmadan girmesin.
+
+GUVENLIK (yuklenen zip'e GUVENILMEZ, A27'deki ozenin aynisi):
+  * Yol gecisi (`..`), mutlak yol, surucu harfi ve ters bolu REDDEDILIR.
+  * Yalnizca BILINEN klasorler ve uzantilar acilir; geri kalani atlanir ve
+    atlananlar SAYILARAK yazilir (sessizce atmak, eksik bir dosyanin
+    sebebini aranamaz yapar).
+  * Acilmis toplam boyut ve uye sayisi sinirlidir (zip bombasi).
+  * Paketin hangi hedefe ait oldugu ve hangi surumle uretildigi icinde
+    yazilidir; hedef uyusmazsa SESSIZCE devam EDILMEZ.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import config  # noqa: E402
+
+PAKET_SURUMU = 1
+KUNYE_ADI = "paket.json"
+
+# Hangi klasor hangi kapsamda tasiniyor. Siralama onemsiz; ad -> aciklama.
+SONUC_KLASORLERI = ("results", "figures", "site", "logs")
+DEVAM_EK_KLASORLERI = ("interim", "docking")
+TUM_KLASORLER = SONUC_KLASORLERI + DEVAM_EK_KLASORLERI
+
+# `docking/` bir butun olarak YALNIZCA devam paketinde; 12 ligandlik bir
+# kosumda 12,8 MB, 200 ligandda yuz megabaytlari buluyor. Ama icindeki uc
+# dosya sonucun KENDISI sayilir ve kucuktur: en iyi pozlarin SDF'i (3B
+# goruntuleyici onu okuyor), yerlestirme kutusu ve temizlenmis reseptor.
+# Bunlar olmadan indirilen sonuc paketiyle pozlara bakilamaz.
+SONUC_DOCKING_DOSYALARI = ("docking_poses_best.sdf", "grid_box.json",
+                           "receptor_clean.pdb")
+
+# Pakete girebilecek uzantilar. Liste DAR tutuldu: bilinmeyen bir uzanti
+# atlanir, cunku yuklenen zip'ten diske yazilan her dosya bir risktir.
+IZINLI_UZANTI = {".csv", ".json", ".sdf", ".pdb", ".pdbqt", ".txt", ".md",
+                 ".log", ".html", ".png", ".svg", ".xml", ".smi", ".tsv"}
+
+# Zip bombasi sinirlari. Gercek bir kosumun devam paketi ~20 MB; 2 GB ve
+# 50 000 uye, mesru her koşumun kat kat ustunde.
+EN_COK_UYE = 50_000
+EN_COK_ACILMIS = 2 * 1024 * 1024 * 1024
+
+# Hangi asamadan devam edebilmek icin hangi dosyalarin bulunmasi gerekiyor.
+# Bu tablo TAHMIN DEGIL: her asamanin kendi kodunda ZORUNLU tuttugu girdi.
+# (Ornegin asama 4, asama 3'un urettigi dl_selected_candidates.csv yoksa
+# FileNotFoundError ile cokuyor -- DEVAM.md 2. bolumde olculmustu.)
+ASAMA_GIRDILERI: Dict[int, Tuple[str, ...]] = {
+    2: ("interim/cmnpd_standardized.csv",),
+    3: ("interim/bbb_filtered_cmnpd.csv",),
+    4: ("interim/dl_selected_candidates.csv",),
+    5: ("results/docking_results.csv",),
+    6: ("results/docking_results.csv",),
+    7: ("results/consensus_ranking.csv",),
+}
+
+
+def _temiz_ad(ad: str) -> str:
+    return ad.replace("\\", "/").strip()
+
+
+def guvenli_uye_mi(ad: str) -> bool:
+    """Zip uyesi diske yazilabilir mi.
+
+    Tek bir 'hayir' sebebi bile yeterli; burada gevsetme yapilmiyor.
+    """
+    a = _temiz_ad(ad)
+    if not a or a.endswith("/"):
+        return False
+    if a.startswith("/") or ":" in a:          # mutlak yol / surucu harfi
+        return False
+    parcalar = a.split("/")
+    if any(p in ("", ".", "..") for p in parcalar):
+        return False
+    if a == KUNYE_ADI:
+        return True
+    # <hedef>/<klasor>/... bicimi
+    if len(parcalar) < 3:
+        return False
+    if parcalar[1] not in TUM_KLASORLER:
+        return False
+    return Path(a).suffix.lower() in IZINLI_UZANTI
+
+
+def klasorler(kapsam: str) -> Tuple[str, ...]:
+    if kapsam == "sonuc":
+        return SONUC_KLASORLERI
+    if kapsam == "devam":
+        return TUM_KLASORLER
+    raise ValueError(f"kapsam 'sonuc' ya da 'devam' olmali: {kapsam!r}")
+
+
+def icindekiler(kok: Path, hedef: str,
+                kapsam: str = "devam") -> List[Tuple[str, Path]]:
+    """Pakete girecek (zip icindeki ad, diskteki yol) ciftleri."""
+    secilen: List[Tuple[str, Path]] = []
+    if kapsam == "sonuc":
+        for ad in SONUC_DOCKING_DOSYALARI:
+            p = kok / hedef / "docking" / ad
+            if p.is_file() and not p.is_symlink():
+                secilen.append((f"{hedef}/docking/{ad}", p))
+    for klasor in klasorler(kapsam):
+        kaynak = kok / hedef / klasor
+        if not kaynak.is_dir():
+            continue
+        for p in sorted(kaynak.rglob("*")):
+            if not p.is_file() or p.is_symlink():
+                continue
+            if p.suffix.lower() not in IZINLI_UZANTI:
+                continue
+            ad = f"{hedef}/{klasor}/{p.relative_to(kaynak).as_posix()}"
+            if guvenli_uye_mi(ad):
+                secilen.append((ad, p))
+    return secilen
+
+
+def tamamlanan_asamalar(kok: Path, hedef: str) -> List[int]:
+    """Ciktilarina bakarak hangi asamalarin kostugunu soyler."""
+    tamam = []
+    for asama, girdiler in ASAMA_GIRDILERI.items():
+        # Asama N'in GIRDISI varsa, onu ureten asama (N-1) tamamlanmistir.
+        if all((kok / hedef / g).is_file() for g in girdiler):
+            tamam.append(asama - 1)
+    return sorted(set(tamam))
+
+
+def devam_edilebilir_asamalar(kok: Path, hedef: str) -> List[int]:
+    """Bu kokten hangi asamalarin BASLATILABILECEGI."""
+    return sorted(a for a, girdiler in ASAMA_GIRDILERI.items()
+                  if all((kok / hedef / g).is_file() for g in girdiler))
+
+
+def kunye(hedef: str, kapsam: str, dosyalar: List[str],
+          tamam: List[int], devam: List[int],
+          boyut: int) -> Dict:
+    """Paketin icine konan kunye.
+
+    Hedef ve surum ZORUNLU: baska bir hedefin paketini sessizce acmak,
+    hatasiz ama yanlis bir kosum uretir (ornegin EGFR sonuclarini VEGFR2
+    klasorune dokmek).
+    """
+    return {
+        "surum": PAKET_SURUMU,
+        "hedef": hedef,
+        "kapsam": kapsam,
+        "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "dosya_sayisi": len(dosyalar),
+        "acilmis_boyut": boyut,
+        "tamamlanan_asamalar": tamam,
+        "devam_edilebilir_asamalar": devam,
+        "iceri_girmeyenler": {
+            "models/": "onbellek; silinse yeniden egitiliyor (olculen: 70 MB)",
+            "input/": "senin molekul kutuphanen; yeni oturumda yeniden verilir",
+            "bin/": "Vina/GNINA ikilileri (GNINA tek basina 1,9 GB)",
+            "onbellek/": "paylasilan onbellek; yeniden olusturulur",
+        },
+        "not": ("Bu paket OnkoSilico ile uretildi. Yeni bir oturumda "
+                "arayuzden yukleyip kaldigin asamadan devam edebilirsin."),
+    }
+
+
+def gercek_cikti_var(secilen: List[Tuple[str, Path]]) -> bool:
+    """Pakette GERCEK bir cikti var mi.
+
+    Asama ozetleri (`logs/*_summary.json`) tek baslarina "sonuc" sayilmaz:
+    bir kosu baslayip hemen dustuyse yalnizca onlar olusur ve ICI BOS bir
+    zip indirilebilirdi. Bu daha once olculmus ve duzeltilmisti; paketleme
+    tek yola tasinirken ayni tuzaga dusuldu ve ayni test yakaladi.
+    """
+    return any(a.split("/")[1] != "logs" for a, _ in secilen)
+
+
+def paket_yap(kok: Path, hedef: str, cikti: Path,
+              kapsam: str = "devam") -> Dict:
+    """Zip'i uretir ve ne koydugunu anlatan ozeti dondurur."""
+    secilen = icindekiler(kok, hedef, kapsam)
+    if not secilen or not gercek_cikti_var(secilen):
+        raise FileNotFoundError(
+            f"{kok / hedef} icinde paketlenecek sonuc yok: tablo, grafik ya "
+            f"da ara dosya uretilmemis (yalnizca asama gunlukleri var). Once "
+            f"bir kosu tamamlanmali.")
+    boyut = sum(p.stat().st_size for _, p in secilen)
+    k = kunye(hedef, kapsam, [a for a, _ in secilen],
+              tamamlanan_asamalar(kok, hedef),
+              devam_edilebilir_asamalar(kok, hedef), boyut)
+    cikti.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(cikti, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(KUNYE_ADI, json.dumps(k, ensure_ascii=False, indent=2))
+        for ad, p in secilen:
+            z.write(p, ad)
+    k["zip_boyutu"] = cikti.stat().st_size
+    k["zip_yolu"] = str(cikti)
+    return k
+
+
+def paketi_oku(zip_yolu: Path) -> Dict:
+    """Kunyeyi zip'i ACMADAN okur (hedef/surum denetimi icin)."""
+    with zipfile.ZipFile(zip_yolu) as z:
+        if KUNYE_ADI not in z.namelist():
+            raise ValueError(
+                "Bu zip bir OnkoSilico devam paketi degil (paket.json yok). "
+                "Arayuzun 'Sonuclari indir' dugmesiyle uretilen dosyayi yukle.")
+        try:
+            k = json.loads(z.read(KUNYE_ADI).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as e:
+            raise ValueError(f"Paketin kunyesi okunamadi: {e}") from None
+    if not isinstance(k, dict) or not k.get("hedef"):
+        raise ValueError("Paketin kunyesinde hedef yazmiyor; acilmiyor.")
+    if int(k.get("surum", 0)) > PAKET_SURUMU:
+        raise ValueError(
+            f"Paket daha yeni bir surumle uretilmis (paket {k.get('surum')}, "
+            f"bu kurulum {PAKET_SURUMU}). Araci guncelle.")
+    return k
+
+
+def paketi_ac(zip_yolu: Path, kok: Path,
+              beklenen_hedef: Optional[str] = None) -> Dict:
+    """Paketi calisma alanina acar. GUVENILMEZ girdi varsayimiyla."""
+    k = paketi_oku(zip_yolu)
+    hedef = str(k["hedef"])
+    if beklenen_hedef and hedef != beklenen_hedef:
+        raise ValueError(
+            f"Paket '{hedef}' hedefine ait, sen '{beklenen_hedef}' "
+            f"calisiyorsun. Ya hedefi '{hedef}' yap ya da dogru paketi yukle. "
+            f"(Yanlis hedefe acmak hatasiz ama YANLIS bir kosum uretirdi.)")
+
+    yazilan, atlanan, toplam = [], [], 0
+    with zipfile.ZipFile(zip_yolu) as z:
+        bilgiler = z.infolist()
+        if len(bilgiler) > EN_COK_UYE:
+            raise ValueError(f"Pakette {len(bilgiler)} dosya var; sinir "
+                             f"{EN_COK_UYE}. Acilmiyor.")
+        acilmis = sum(b.file_size for b in bilgiler)
+        if acilmis > EN_COK_ACILMIS:
+            raise ValueError(
+                f"Paket acildiginda {acilmis/1e9:.1f} GB yer kaplıyor; sinir "
+                f"{EN_COK_ACILMIS/1e9:.1f} GB. Acilmiyor.")
+        for b in bilgiler:
+            ad = _temiz_ad(b.filename)
+            if ad == KUNYE_ADI:
+                continue
+            if not guvenli_uye_mi(ad) or ad.split("/")[0] != hedef:
+                atlanan.append(ad)
+                continue
+            varis = (kok / ad).resolve()
+            # Ikinci savunma hatti: cozulen yol gercekten kokun ICINDE mi.
+            # guvenli_uye_mi zaten eliyor, ama sembolik bag ya da garip bir
+            # kodlama ile kaciran bir ad olursa burada duruyor.
+            if not str(varis).startswith(str(kok.resolve())):
+                atlanan.append(ad)
+                continue
+            varis.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(b) as kaynak, open(varis, "wb") as hedef_dosya:
+                while True:
+                    parca = kaynak.read(1 << 20)
+                    if not parca:
+                        break
+                    hedef_dosya.write(parca)
+                    toplam += len(parca)
+            yazilan.append(ad)
+    return {"hedef": hedef, "kapsam": k.get("kapsam"),
+            "yazilan": yazilan, "atlanan": atlanan, "boyut": toplam,
+            "devam_edilebilir_asamalar": devam_edilebilir_asamalar(kok, hedef),
+            "kunye": k}
+
+
+def ozet_metni(bilgi: Dict) -> str:
+    """Kullaniciya gosterilecek sade ozet (indirme tarafı)."""
+    mb = bilgi.get("zip_boyutu", 0) / 1e6
+    kapsam = bilgi.get("kapsam")
+    ne = ("sonuc tablolari, grafikler ve sonuc sayfasi" if kapsam == "sonuc"
+          else "sonuclar + devam icin gereken ara dosyalar")
+    satir = [f"Paket hazir: {ne}.",
+             f"Dosya sayisi: {bilgi.get('dosya_sayisi')} — "
+             f"indirilecek boyut: {mb:.1f} MB."]
+    devam = bilgi.get("devam_edilebilir_asamalar") or []
+    if kapsam == "devam" and devam:
+        satir.append("Bu paketle su asamalardan devam edilebilir: "
+                     + ", ".join(str(a) for a in devam) + ".")
+    elif kapsam == "sonuc":
+        satir.append("Bu paket DEVAM ETMEK ICIN DEGIL, yalnizca sonuclari "
+                     "saklamak icin; devam etmek istersen 'devam paketi' indir.")
+    satir.append("Icinde OLMAYANLAR: molekul kutuphanen, program ikilileri ve "
+                 "yeniden uretilebilen model dosyalari (hepsi birlikte "
+                 "yuzlerce megabayt tutardi).")
+    return "\n".join(satir)
+
+
+def acilis_metni(bilgi: Dict) -> str:
+    """Kullaniciya gosterilecek sade ozet (yukleme tarafı)."""
+    satir = [f"Paket acildi: {len(bilgi['yazilan'])} dosya "
+             f"({bilgi['boyut']/1e6:.1f} MB), hedef: {bilgi['hedef']}."]
+    if bilgi["atlanan"]:
+        # Atlananlari SAYIYLA soylemek sart: sessizce atmak, eksik bir
+        # dosyanin sebebini aranamaz yapar.
+        satir.append(f"Taninmayan {len(bilgi['atlanan'])} dosya ATLANDI "
+                     f"(ornek: {', '.join(bilgi['atlanan'][:3])}).")
+    devam = bilgi.get("devam_edilebilir_asamalar") or []
+    if devam:
+        satir.append("Su asamalardan devam edebilirsin: "
+                     + ", ".join(str(a) for a in devam)
+                     + f". Onerilen: {max(devam)}.")
+    else:
+        # Eksik girdiyle sessizce baslamak en kotusu: asama ya cokluyor ya
+        # da eski/eksik veriyle yanlis sonuc uretiyor.
+        satir.append("DIKKAT: bu paketle hicbir asamadan devam edilemiyor — "
+                     "icindeki ara dosyalar eksik. Tarama bastan baslamali.")
+    return "\n".join(satir)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        description="Sonuclari paketle / devam paketini ac")
+    ap.add_argument("--hedef", default=None)
+    ap.add_argument("--kok", default=None)
+    ap.add_argument("--kapsam", choices=("sonuc", "devam"), default="devam")
+    ap.add_argument("--yaz", metavar="ZIP",
+                    help="paketi bu dosyaya yaz")
+    ap.add_argument("--ac", metavar="ZIP",
+                    help="bu paketi calisma alanina ac")
+    args = ap.parse_args()
+
+    kok = Path(args.kok).expanduser() if args.kok else config.PROJECT_ROOT
+    hedef = args.hedef or config.HEDEF.anahtar
+
+    if args.ac:
+        bilgi = paketi_ac(Path(args.ac), kok)
+        print(acilis_metni(bilgi))
+        return 0
+    cikti = Path(args.yaz) if args.yaz else (
+        kok / f"onkosilico_{hedef}_{args.kapsam}.zip")
+    bilgi = paket_yap(kok, hedef, cikti, args.kapsam)
+    print(ozet_metni(bilgi))
+    print(f"Yazildi: {bilgi['zip_yolu']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

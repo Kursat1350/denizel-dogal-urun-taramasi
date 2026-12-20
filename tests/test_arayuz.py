@@ -524,15 +524,21 @@ ok("paket uretildi", yol is not None, mesaj)
 if yol:
     with zipfile.ZipFile(yol) as z:
         uyeler = z.namelist()
-    ok("pakette results/ var", any(u.startswith("results/") for u in uyeler))
-    ok("pakette figures/ var", any(u.startswith("figures/") for u in uyeler))
-    ok("pakette logs ozetleri var", any(u.startswith("logs/") for u in uyeler))
+    # Uye adlari artik <hedef>/ ile basliyor: paketleme src/devam_paketi.py'ye
+    # tasindi ve paket hangi hedefe ait oldugunu ICINDE tasiyor (yanlis hedefe
+    # acilmasin diye). Onek testte de hedeften turetiliyor, elle yazilmiyor.
+    _h = config.HEDEF.anahtar
+    ok("pakette kunye var (hangi hedef, hangi surum)", "paket.json" in uyeler)
+    for _alt in ("results", "figures", "logs"):
+        ok(f"pakette {_alt}/ var",
+           any(u.startswith(f"{_h}/{_alt}/") for u in uyeler))
     ok("pakette poz SDF'i var",
-       "docking/docking_poses_best.sdf" in uyeler, str(len(uyeler)) + " uye")
+       f"{_h}/docking/docking_poses_best.sdf" in uyeler,
+       str(len(uyeler)) + " uye")
     ok("pakette statik yayin var (site/index.html)",
-       "site/index.html" in uyeler)
+       f"{_h}/site/index.html" in uyeler)
     ok("statik yayinin alt klasorleri de pakette",
-       "site/veri/tablo.json" in uyeler)
+       f"{_h}/site/veri/tablo.json" in uyeler)
 
 figs = SON.figurler()
 ok("figur listesi aciklamali", figs and "AŞAMA 4" in figs[0][1], str(figs[:1]))
