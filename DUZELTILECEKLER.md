@@ -1074,6 +1074,55 @@ arka planda yürütme yalnızca üst planlarda; web arayüzünden yoğun kullan�
    seçenek olarak yazılır, zorunlu değildir.
 7. **Yapılmayacak:** sahte etkinlik/oturumu canlı tutma hileleri (SSS yöntem
    vermiyor, kısıtları aşma girişimi oturumun sonlanmasına yol açabilir).
+8. **KULLANICI EN AZ İŞ YAPSIN: üç katmanlı otomatik kaydetme** (Arat onayladı,
+   20 Aralık: "3 ünü de yapalım"). Kod kendisi kaydeder; kullanıcının elle
+   yapacağı tek şey Google'ın izin penceresi ve (aşama 5'e gelirse) çalışma
+   zamanını GPU'ya çevirmek.
+   a. **Drive'a kendiliğinden kaydet (ana yol):** başta TEK düğme ("Sonuçlarımı
+      Drive'ıma kendiliğinden kaydet"), Google izni bir kez. Her parçadan sonra
+      yazılır; yeni oturumda defter klasörü kendisi bulup "kaldığın yerden devam
+      edilsin mi?" diye sorar. (Yeni oturumda iznin yeniden istenip istenmediği
+      DOĞRULANMADI.)
+   b. **Tarayıcıdan kendiliğinden indirme (yedek):** kod her parçadan sonra
+      indirmeyi tetikler. Sekme açık olmalı; tarayıcı "birden fazla indirme"
+      izni isteyebilir; DENENMEDİ, güvenilir sayılmaz.
+   c. **Proje sunucusunda saklama + kısa "devam kodu" (kullanıcıdan hiç izin
+      istemez):** defter her parçayı küçük bir alıcıya gönderir; oturum kapanırsa
+      yeni defterde kod ya da bağlantıyla iş sürer.
+   **Sunucu araştırması (20 Aralık, resmi fiyat/limit sayfaları; hiçbiri
+   denenmedi):** İhtiyaç küçük: yalnızca parça dosyalarını alıp saklayan,
+   hesaplama yapmayan bir alıcı.
+   - **Önerilen: Cloudflare Worker + R2.** R2 ücretsiz: ayda 10 GB-ay depolama,
+     1 milyon yazma, 10 milyon okuma işlemi, internete çıkış ücretsiz. Worker
+     ücretsiz: günde 100.000 istek, istek başına 10 ms işlemci süresi (yalnızca
+     aktarma için yeter). Workers KV ücretsizde günde yalnız 1000 yazma → KV
+     YAZMA için kullanılmaz, R2 kullanılır. Not: yükleme sıklığı günlük
+     100.000 isteği aşmayacak biçimde PARÇA başına (ligand başına değil) olmalı.
+     DOĞRULANMAMIŞ: R2 için kart istenip istenmediği ve ücretsiz sınır aşılırsa
+     faturalama/engelleme davranışı; ücretsiz planda istek gövdesi boyutu;
+     R2'de otomatik silme (yaşam döngüsü) kuralı. Hesap Arat'ın olur.
+   - Supabase ücretsiz: 1 GB dosya depolama, dosya başına 50 MB, bir hafta
+     etkinlik olmazsa proje DURAKLATILIR (devam kodu bir hafta sonra
+     çalışmazsa kullanıcı hata görür) → önerilmez.
+   - Oracle Always Free sanal makine: haziran 2026'da Ampere A1 limiti 4 çekirdek
+     24 GB'dan 2 çekirdek 12 GB'a indirildi (haberi, resmî duyuru yok),
+     boştaki makineler geri alınabilir (7 günde %20'nin altı işlemci kullanımı),
+     ayrıca bir sunucuyu kendimiz işletmek gerekir → önerilmez.
+   - Neon (Postgres) ücretsiz: 1 GB; dosya saklamak için uygun değil.
+   **Sunucu tasarım kuralları (yazılmadan önce kararlaştırılacak):**
+   - Hesap açma yok; kullanıcı yalnızca uzun, tahmin edilemez rastgele bir
+     "devam kodu" alır (anahtar odur).
+   - Saklama süresi kısa ve kullanıcıya YAZILI (öneri: 7 gün, sonra otomatik
+     silinir); kullanıcı isterse kendi kodunu silebilir.
+   - Kullanıcıya açıkça söylenir: "moleküllerin ve ara sonuçların bu süre boyunca
+     projenin sunucusunda durur". Gizlilik metni olmadan açılmaz.
+   - Kötüye kullanıma karşı: parça başına ve koşum başına boyut sınırı,
+     kod/IP başına istek sınırı, yalnızca bilinen dosya biçimi kabul edilir
+     (yüklenen içeriğe GÜVENİLMEZ, A27'deki özen).
+   - Sunucu çökerse ya da sınır dolarsa Colab sessizce takılmaz: Drive ve
+     indirme yedeğine düşer ve kullanıcıya söyler.
+   - ÖNCE ölçülecek: devam paketinin gerçek boyutu (ne kadar sunucu alanı
+     gerekir) ve bir koşumda kaç parça yüklenir.
 
 **Sınır:** hiçbiri ücretsiz Colab'ın kapanmayacağını GARANTİ etmez; amaç kapanmanın
 kaybını dakikalara indirmek. Gerçek doğrulama Arat'ın Colab'ında: oturumu bilerek
