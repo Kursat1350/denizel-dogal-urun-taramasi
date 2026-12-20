@@ -1352,3 +1352,25 @@ girmez (kural 7).
   adresi yazıyor ve "birkaç dakika sonra tekrar dene" demek yerine DEPO
   satırını göster"iyor — eski mesaj, hiçbir zaman işe yaramayacak bir
   tekrarı öneriyordu. 23 süit, **1931 denetim** geçiyor.
+
+- **20 Aralık 2026 (A39 — GPU uyarısı görünür, hazır deneme kümeleri):**
+  Arat ilk Colab denemesinde GPU uyarısını kaçırdı: "T4 seçilmediği çok
+  küçük bir uyarı olarak görünüyor, ben bile kaçırdım." Uyarı artık üç
+  yerde ve büyük: başlatıcıda ASCII çerçeve içinde, Colab'da büyük kırmızı
+  bir HTML kutusu olarak, ve **arayüz bağlantısının hemen üstünde bir kez
+  daha** (ilk kutunun üstüne onlarca satır kurulum çıktısı biniyor,
+  kullanıcının gözü ekranın alt ucunda oluyor). Aynı uyarı arayüz
+  sayfasının da en üstünde duruyor; arayüz GPU'yu `nvidia-smi` ile kendisi
+  arıyor. Metin ölçülmemiş süre tahmin etmiyor (A38/4 kuralı korundu).
+  İkinci iş: `ornek_kutuphaneler/` — CMNPD'den alınmış 10, 50, 250 ve 1000
+  moleküllük hazır deneme dosyaları ve onları üreten `src/ornek_kutuphane.py`.
+  Seçim rastgele değil, kimliğin sha256 özetine göre belirlenmiş: aynı
+  kaynaktan her zaman aynı dosya çıkıyor ve kümeler iç içe (10 ⊂ 50 ⊂ 250
+  ⊂ 1000). Arayüzde tek seçimle kullanılıyor; artık bir şeyin çalıştığını
+  görmek için cmnpd.org'dan 11 MB indirmek gerekmiyor. **Depoya CMNPD
+  verisi konması** `KAYNAKLAR_VE_LISANSLAR.md`'deki "veri dosyası depoya
+  girmiyor" kararından bir sapmadır; gerekçesi, sınırları ve geri alma
+  yolu oraya yazıldı. Gözle görülerek doğrulandı (tarayıcıda açıldı) ve bu
+  sırada gerçek bir kusur yakalandı: yeni düğme eklenirken `tus_yukle`'nin
+  `@alanli` sarmalayıcısı kazara sökülmüştü — kullanıcının yüklediği dosya
+  başka bir çalışma alanına yazabilirdi. 24 süit, **1982 denetim** geçiyor.

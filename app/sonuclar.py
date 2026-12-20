@@ -967,6 +967,97 @@ def devam_paketi_ac(gecici_yol: str) -> str:
     return DP.acilis_metni(bilgi)
 
 
+def _ornek():
+    import ornek_kutuphane as OK  # noqa: PLC0415
+    return OK
+
+
+def ornek_secenekler() -> List[str]:
+    """Depoyla gelen hazir deneme kutuphaneleri."""
+    try:
+        return _ornek().secenekler()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def ornek_kutuphane_kullan(secim: str) -> str:
+    """Secilen hazir deneme kutuphanesini input/ icine kopyala.
+
+    NEDEN: araci ilk kez deneyen kisi, bir seyin calisip calismadigini
+    gormek icin once cmnpd.org'dan 11 MB'lik bir dosya indirmek
+    zorundaydi. Bu dosyalar depoyla birlikte geliyor; tek secimle kosu
+    baslayabiliyor.
+    """
+    import shutil  # noqa: PLC0415
+
+    if not secim:
+        return "Once listeden bir boyut sec."
+    yol = _ornek().secimden_yol(secim)
+    if yol is None or not yol.exists():
+        return (f"'{secim}' bulunamadi. Depoda "
+                f"{_ornek().KLASOR_ADI}/ klasoru eksik olabilir.")
+    config.ensure_dirs()
+    hedef = config.INPUT_DIR / yol.name
+    shutil.copy2(yol, hedef)
+    sayi = max(0, sum(1 for _ in hedef.open(encoding="utf-8")) - 1)
+    return (f"✅ `{hedef.name}` kullanilacak ({sayi} molekul). "
+            "Bu bir DENEME kumesidir: CMNPD'den alinmis kucuk bir alt "
+            "kume, bilimsel bir sonuc degil. Gercek tarama icin tam "
+            "kutuphaneyi yukle.")
+
+
+def gpu_var_mi() -> "str | None":
+    """Bu makinede ekran karti var mi? Varsa adi.
+
+    nvidia-smi okunuyor, torch DEGIL: torch kurulu degilken `import torch`
+    ile bakmak "GPU yok" degil "bilmiyorum" demektir ve eskiden soru hic
+    sorulmuyordu (BASLAT.py'de ayni kusur vardi).
+    """
+    import shutil  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+
+    arac = shutil.which("nvidia-smi")
+    if not arac:
+        return None
+    try:
+        c = subprocess.run([arac, "--query-gpu=name",
+                            "--format=csv,noheader"],
+                           capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    ad = (c.stdout or "").strip().splitlines()
+    return ad[0].strip() if c.returncode == 0 and ad and ad[0].strip() else None
+
+
+def gpu_karti() -> str:
+    """Sayfanin EN USTUNDE duran GPU uyarisi.
+
+    KUSUR (20 Aralik 2026, Arat bildirdi): uyari yalnizca kurulum
+    ciktisinda, kucuk bir satir olarak gorunuyordu ve kaciriliyordu.
+    Kullanicinin asil baktigi yer bu sayfa; uyari burada da, kosu
+    baslamadan ONCE duruyor.
+    """
+    ad = gpu_var_mi()
+    if ad:
+        return (f"<div class='gbm-gpu gbm-gpu-var'>✅ <b>Ekran karti (GPU) "
+                f"bulundu:</b> {html.escape(ad)} — butun asamalar calisir.</div>")
+    return (
+        "<div class='gbm-gpu gbm-gpu-yok'>"
+        "<div class='gbm-gpu-bas'>⚠️ EKRAN KARTI (GPU) YOK</div>"
+        "<b>AŞAMA 1-4 normal calisir.</b> Yalnizca AŞAMA 5 (yerlesimlerin "
+        "GNINA ile yeniden puanlanmasi) islemcide <b>cok yavas</b> kosar. "
+        "Ne kadar yavas oldugu bu projede henuz olculmedi, o yuzden buraya "
+        "bir sure yazmiyoruz.<br><br>"
+        "<b>Colab'daysan:</b> ustteki menuden <b>Runtime → Change runtime "
+        "type → GPU → Save</b>, sonra baslatma hucresini <b>tekrar "
+        "calistir</b>. (Calisma zamanini degistirmek kurulan paketleri "
+        "siler, o yuzden once bunu yap.)<br>"
+        "<b>Boyle devam edersen:</b> kosu yine calisir, yalnizca ikinci "
+        "puanlama yapilmaz. Yayindaki bes ornek kosumun hepsi zaten "
+        "GNINA'siz yapildi."
+        "</div>")
+
+
 def kutuphane_kaydet(gecici_yol: str) -> str:
     """Yuklenen bilesik kutuphanesini input/ icine kopyala."""
     import shutil

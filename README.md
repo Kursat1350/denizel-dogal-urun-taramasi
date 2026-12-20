@@ -38,6 +38,13 @@
 
 
 
+> **Hemen denemek istiyorsan dosya indirmen gerekmiyor:** arayüzde
+> *2. Hangi moleküllere bakalım? → Hazır deneme kütüphanesi kullan*
+> bölümünden 10, 50, 250 ya da 1000 moleküllük bir küme seç. Bunlar
+> CMNPD'den alınmış küçük alt kümelerdir ve iç içedirler (10'luk küme
+> 50'liğin içindedir). **Bir sonuç değildirler** — boru hattını denemek
+> ve süre ölçmek içindir.
+
 > **CMNPD dosyasını buraya koy:** `/content/drive/MyDrive/OnkoSilico/input/` — [cmnpd.org](https://www.cmnpd.org/) → Downloads'tan indirdiğin tek dosya (`.sdf`, `.sdf.gz`, `.csv`, `.csv.gz`, `.tsv`, `.smi` veya `.zip`); SMILES kolonu otomatik bulunur.
 >
 > `input/` içinde başka tablolar da varsa (ör. `--external-admet` ile verilen ADMETlab çıktısı) dosya adında `cmnpd` geçen tercih edilir; `admet`, `swissadme`, `bbb_` gibi adlar kütüphane sayılmaz (`config.INPUT_EXCLUDE_PATTERNS`). Kesin olmak için: `python src/01_data_prep.py --input-file input/<dosya>`.
@@ -136,6 +143,7 @@ Boyutlar: Vina ~4 MB, **GNINA ~1.91 GB** (Drive'da + Colab diskinde birer kopya;
 | `src/06_consensus_ranking.py` | Z-score konsensüs → `top10_lead_candidates.csv` |
 | `src/07_yayinla.py` | Statik yayın: `site/index.html` + `veri.json` + "kendi molekülünü dene" Colab şeridi |
 | `YAYINLA.md` | Tek linkle yayınlama: GitHub Pages + Colab şeridi, 60 saniyelik kontrol listesi |
+| `ornek_kutuphaneler/` | **Hazır deneme kümeleri** (10/50/250/1000 molekül, CMNPD'den; indirme gerekmez) |
 | `BASLAT.py` | **Tek başlatıcı**: kurar ve arayüzü açar (`--kosum`, `--yalniz-kurulum` kipleri de onda) |
 | `notebooks/BASLA.ipynb` | Siteden açılan **tek hücrelik** defter; kodu GitHub'dan indirip `BASLAT.py`'yi çalıştırır |
 | `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | **İleri düzey:** aşamaları tek tek koşturmak isteyen ziyaretçi için |

@@ -1,0 +1,15 @@
+{
+  "kaynak_dosya": "CMNPD-birlesik-4269.sdf",
+  "kaynak_molekul_sayisi": 4269,
+  "veritabani": "CMNPD (Comprehensive Marine Natural Products Database)",
+  "adres": "https://www.cmnpd.org/",
+  "atif": "Lyu ve ark., CMNPD: a comprehensive marine natural products database towards facilitating drug discovery from the ocean, Nucleic Acids Res. 49(D1):D509-D515 (2021), doi:10.1093/nar/gkaa763",
+  "secim": "Kimligin sha256 ozetine gore belirlenmis sira; alt kumeler ic icedir (10 ⊂ 50 ⊂ 250 ⊂ 1000).",
+  "ne_degil": "Bu dosyalar bir sonuc degildir ve bilimsel bir iddia tasimazlar; boru hattini denemek icindir.",
+  "dosyalar": {
+    "10": "deneme_10_molekul.csv",
+    "50": "deneme_50_molekul.csv",
+    "250": "deneme_250_molekul.csv",
+    "1000": "deneme_1000_molekul.csv"
+  }
+}

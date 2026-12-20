@@ -53,6 +53,21 @@ lisansını etkileyebilir.
   Yanıt gelene kadar yayınlanan sayfalara kaynak atfı ve "veri CMNPD'den
   alınmıştır, yeniden dağıtım için kaynağa bakınız" notu konması
   önerilir.
+- **20 Aralık 2026 — depoya CMNPD molekülleri KONDU (bilinçli bir
+  değişiklik):** `ornek_kutuphaneler/` içinde 10, 50, 250 ve 1000
+  moleküllük hazır deneme dosyaları var; içlerinde CMNPD kimliği ve
+  SMILES bulunuyor. Gerekçe: aracı denemek isteyen kişi, bir şeyin
+  çalışıp çalışmadığını görmek için önce cmnpd.org'dan 11 MB'lık bir
+  dosya indirmek zorundaydı. **Bu, yukarıdaki "veri dosyası depoya
+  girmiyor" kararından bir sapmadır** ve CMNPD'nin yeniden dağıtım
+  koşulu hâlâ doğrulanmış değildir. Sınırları: en büyük dosya 1000
+  molekül, yani veritabanının yaklaşık %4'ü (CMNPD 30.000'den fazla
+  bileşik içerir); taşınan tek şey kimlik ve SMILES'tir, CMNPD'nin
+  hesapladığı ADMET/özellik kolonları taşınmaz; her dosyanın yanında
+  kaynağı ve atfı söyleyen `KAYNAK.json` durur. CMNPD'den yazılı yanıt
+  gelir ve bunu istemezse: `ornek_kutuphaneler/` klasörünü silmek
+  yeterlidir, arayüzdeki bölüm dosya yoksa kendiliğinden görünmez.
+
 - Atıf: Lyu ve ark., "CMNPD: a comprehensive marine natural products
   database towards facilitating drug discovery from the ocean",
   Nucleic Acids Res. 49(D1):D509-D515 (2021), DOI 10.1093/nar/gkaa763.

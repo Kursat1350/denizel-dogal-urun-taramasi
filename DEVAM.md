@@ -2359,6 +2359,79 @@ basınca gerçekten açılıyor mu" sorusunu ancak Arat kendi Colab'ında
 yanıtlayabilir. A9'un kapanışı da bu yüzden "başlatıcı kısmı kapandı" diye
 yazıldı.
 
+### 2.28 GPU UYARISI GÖRÜNÜR, HAZIR DENEME KÜMELERİ (20 Aralık 2026)
+
+#### "Ben bile kaçırdım"
+
+Arat'ın sözleri: *"T4 gpu seçilmediği çok küçük bir uyarı olarak
+gözüküyor ben bile kaçırdım."* Uyarının **metni** doğruydu (A38/4'te
+özenle yazılmıştı); görünürlüğü yanlıştı. Düz bir satır olarak basılıyor
+ve kurulum çıktısının onlarca satırı arasında kayboluyordu.
+
+Üç yerde düzeltildi:
+
+* **Başlatıcıda:** ASCII çerçeve içinde, başlığı büyük harfle. Çerçeve
+  metni kendisi sarmalıyor; eskiden metin elle 70 karaktere kırılmıştı ve
+  çerçeve onu bir kez daha kırınca liste okunmaz hâle geliyordu.
+* **Colab'da:** büyük, kırmızı, çerçeveli bir HTML kutusu. Colab tespiti
+  `COLAB_RELEASE_TAG` ortam değişkeniyle yapılıyor.
+* **Arayüz sayfasının en üstünde:** kullanıcının asıl baktığı yer burası.
+  Arayüz GPU'yu `nvidia-smi` ile kendisi arıyor — `import torch` ile
+  bakmak "GPU yok" değil "bilmiyorum" demektir, aynı tuzak başlatıcıda da
+  vardı.
+
+Ve en önemlisi: **uyarı tekrarlanıyor.** Arayüz bağlantısı ekranın alt
+ucunda çıkıyor, ilk kutunun üstüne ise onlarca satır kurulum çıktısı
+biniyor. GPU yoksa uyarı bağlantının hemen üstünde bir kez daha
+gösteriliyor. Bir test bunu ölçüyor: `gpu_goster` çağrısı birden fazla
+yerde geçmeli ve biri `arayuzu_baslat` çağrısından hemen önce olmalı.
+
+Süre sayısı yine **yazılmadı**: GPU'suz GNINA hâlâ ölçülmedi (A38/10).
+
+#### Hazır deneme kümeleri: `ornek_kutuphaneler/`
+
+İkinci engel şuydu: aracı denemek isteyen kişinin ilk işi cmnpd.org'a
+gidip 11 MB'lık bir dosya indirmekti. Bir şeyin çalışıp çalışmadığını
+görmek için fazla uzun bir yol.
+
+Artık depoyla birlikte dört küçük dosya geliyor: **10, 50, 250 ve 1000
+molekül**. Arayüzde *2. Hangi moleküllere bakalım?* altında tek seçimle
+kullanılıyor; dosya `input/` içine kopyalanıyor ve koşu başlayabiliyor.
+
+Seçim **rastgele değil**, molekül kimliğinin sha256 özetine göre
+belirlenmiş. Üç sonucu var: aynı kaynaktan her zaman aynı dosya çıkıyor
+(yeniden üretince diff boş); kümeler **iç içe** (10 ⊂ 50 ⊂ 250 ⊂ 1000),
+yani "10'da gördüğüm molekül 250'de niye yok?" sorusu doğmuyor; ve seçim
+kütüphanenin dosya sırasından bağımsız — ilk N molekülü almak,
+kütüphanenin bir ucundan örnek almak olurdu. Rastgele sayı üreteci
+kullanılmadı: tohum verilse bile Python sürümleri arasında aynı kalacağı
+garanti değildir, sha256'nınki garantidir.
+
+Dosyalarda yalnızca kimlik ve SMILES var; CMNPD'nin hesapladığı
+özellik kolonları taşınmıyor. Aşama 1 ile denendi: 10 molekülün onu da
+standartlaştırmadan geçti, hiçbiri düşmedi.
+
+**Lisans tarafı açıkça söylenmeli:** `KAYNAKLAR_VE_LISANSLAR.md`'de
+"CMNPD veri dosyası depoya girmiyor" diye yazılı bir karar vardı ve bu
+ondan bir sapmadır. CMNPD'nin yeniden dağıtım koşulu hâlâ doğrulanmış
+değil. Sınırlar not edildi (en büyük dosya veritabanının ~%4'ü, yalnızca
+kimlik ve SMILES, her dosyanın yanında `KAYNAK.json` künyesi) ve geri
+alma yolu yazıldı: klasörü silmek yeter, arayüzdeki bölüm dosya yoksa
+kendiliğinden görünmez.
+
+#### Gözle bakmak yine bir kusur yakaladı
+
+Arayüz tarayıcıda açılıp denendi ve ilk denemede hata verdi. Sebep
+beklenmedikti: yeni düğmenin işleyicisini eklerken, hemen altındaki
+`tus_yukle` fonksiyonunun `@alanli(olustur=True)` satırı kazara yeni
+fonksiyona bağlanmıştı. Sonuç: yeni düğme iki kez sarmalanmış (çalışmıyor),
+**`tus_yukle` ise hiç sarmalanmamış** — yani kullanıcının yüklediği dosya
+yanlış çalışma alanına yazılabilirdi. Görünür hata yeni düğmedeydi;
+tehlikeli olan, hata vermeyen diğeriydi.
+
+**Süit:** 23 → **24 süit, 1982 denetim**. Yeni süit
+`tests/test_ornek_kutuphane.py` (39 denetim), `test_baslatici.py` 59 → 71.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.

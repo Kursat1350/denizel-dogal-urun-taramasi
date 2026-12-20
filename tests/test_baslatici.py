@@ -43,7 +43,7 @@ METIN = BETIK.read_text(encoding="utf-8")
 agac = ast.parse(METIN)
 
 istenen_fn = {"sorun_metni", "gpu_mesaji", "kok_sec", "kalicilik_metni",
-              "kipi_coz", "bayrak_degeri"}
+              "kipi_coz", "bayrak_degeri", "kutu"}
 istenen_sabit = {"KIPLER", "DEPO", "KOD_DIZINI", "GECICI_KOK", "DRIVE_KOK"}
 parcalar = []
 for dugum in agac.body:
@@ -53,10 +53,12 @@ for dugum in agac.body:
         adlar = {t.id for t in dugum.targets if isinstance(t, ast.Name)}
         if adlar & istenen_sabit:
             parcalar.append(dugum)
-ortam: dict = {"Path": Path, "annotations": None}
+ortam: dict = {"Path": Path, "annotations": None,
+               "GPU_BASLIK_YOK": "", "GPU_BASLIK_VAR": ""}
 exec(compile(ast.Module(body=parcalar, type_ignores=[]), "<baslatici>",
              "exec"), ortam)
 
+kutu = ortam["kutu"]
 sorun_metni = ortam["sorun_metni"]
 gpu_mesaji = ortam["gpu_mesaji"]
 kok_sec = ortam["kok_sec"]
@@ -203,6 +205,42 @@ print("\n--- 9) Tek baslatici gercekten tek ---")
 ok("BASLAT.py kokte", (KOK / "BASLAT.py").is_file())
 ok("baslatici arayuz/kosum/kurulum kiplerinin ucunu de biliyor",
    set(KIPLER) == {"--arayuz", "--kosum", "--yalniz-kurulum"}, str(KIPLER))
+
+print("\n--- 10) GPU uyarisi KACIRILAMAZ olmali ---")
+# KUSUR (20 Aralik 2026, Arat bildirdi): "T4 secilmedi" uyarisi duz bir
+# satirdi ve kurulum ciktisinin icinde kayboluyordu -- projeyi yazan kisi
+# bile kacirdi. Olculen: uyari cerceveli, buyuk harfli ve TEKRARLANIYOR.
+cerceve = kutu("BASLIK", "govde metni", "!")
+_satirlar = cerceve.splitlines()
+ok("cerceve ciziliyor", len(_satirlar) >= 5)
+ok("cerceve satirlari esit uzunlukta (bozuk gorunmuyor)",
+   len({len(s) for s in _satirlar}) == 1,
+   str(sorted({len(s) for s in _satirlar})))
+ok("baslik cercevenin icinde", "BASLIK" in cerceve)
+ok("govde cercevenin icinde", "govde metni" in cerceve)
+# Uzun satir kirpilmiyor, SARMALANIYOR: eskiden kirpilsa bilgi kaybolurdu.
+uzun = kutu("B", "x" * 400, "!")
+ok("uzun metin sarmalaniyor, kirpilmiyor",
+   uzun.count("x") == 400, str(uzun.count("x")))
+
+ok("GPU durumu kutulu gosteriliyor (gpu_goster var)",
+   "def gpu_goster(" in METIN)
+ok("GPU yoksa baslik BUYUK harfle", "GPU YOK" in METIN)
+# Colab'da duz metin yetmiyor: renkli HTML kutu da ciziliyor.
+ok("Colab'da renkli HTML uyari var",
+   "IPython.display" in METIN and "border" in METIN)
+ok("HTML uyari kirmizi (dikkat rengi)", "#b3261e" in METIN)
+ok("Colab tespiti torch'a DEGIL ortama bakiyor",
+   "COLAB_RELEASE_TAG" in METIN)
+
+# EN ONEMLISI: tek sefer gostermek yetmiyordu. Ilk kutunun ustune onlarca
+# satir kurulum ciktisi biniyor; kullanicinin gozu ekranin ALT ucundaki
+# arayuz baglantisinda oluyor. Uyari orada TEKRAR gosterilmeli.
+ok("GPU uyarisi birden fazla yerde gosteriliyor",
+   METIN.count("gpu_goster(") >= 3, str(METIN.count("gpu_goster(")))
+_arayuz_yeri = METIN.index("arayuzu_baslat(kod, kok)")
+ok("uyari arayuz baglantisindan HEMEN once tekrarlaniyor",
+   "gpu_goster(_gpu)" in METIN[max(0, _arayuz_yeri - 400):_arayuz_yeri])
 
 print("\n" + "=" * 70)
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")

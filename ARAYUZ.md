@@ -42,9 +42,12 @@ isteyince B ya da C'ye geç — kod aynı, değişen sadece nerede koştuğu.
      izin penceresi açılır. İşaretlemezsen hiçbir dosyana dokunulmaz, ama
      sonuçlar oturum kapanınca silinir (Sonuçlar sekmesindeki **devam
      paketini** indirip sonra geri yükleyebilirsin).
-   * **GPU yoksa** hücre bunu açıkça yazar ve iki seçenek verir: GPU iste
-     (Runtime → Change runtime type), ya da aşama 5'i atla. Aşama 1-4
-     normal çalışır.
+   * **GPU yoksa** hücre bunu **büyük, çerçeveli ve kırmızı** bir uyarı
+     olarak yazar (Colab'da renkli kutu), iki seçenek verir — GPU iste
+     (Runtime → Change runtime type), ya da aşama 5'i atla — ve uyarıyı
+     arayüz bağlantısının hemen üstünde **bir kez daha** gösterir. Aynı
+     uyarı arayüz sayfasının da en üstünde durur. Aşama 1-4 normal
+     çalışır; yalnızca aşama 5 (GNINA ile yeniden puanlama) yavaşlar.
 3. Hücre şu satırı basar:
 
    ```
@@ -155,6 +158,11 @@ klasörünü oraya kopyalamak) tamamen çalışır.
   eksik aşamadan başlar.
 * **DURDUR** — süreç **ağacını** öldürür (Vina dahil). Tamamlanmış pozlar
   önbellekte kalır; yeniden başlatınca kaldığı yerden devam eder.
+* **Hazır deneme kütüphanesi** — `ornek_kutuphaneler/` içindeki 10, 50,
+  250 ya da 1000 moleküllük kümelerden birini `input/` içine kopyalar.
+  Hiçbir şey indirmeden koşu başlatmak için. Kümeler iç içedir (10'luk
+  küme 50'liğin içindedir) ve seçimleri sabittir, rastgele değil. **Bir
+  sonuç değildirler**; boru hattını denemek ve süre ölçmek içindir.
 * **Bileşik kütüphanesi yükle** — CMNPD dosyasını `input/` içine koyar.
 * **Tek tek aşama seç** — ileri düzey; aşamalar birbirinin çıktısına bağlıdır.
 

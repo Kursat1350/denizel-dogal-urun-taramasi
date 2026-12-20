@@ -249,6 +249,11 @@ CSS = """
 .gbm-cubuk {height: 16px; background: #243244; border-radius: 9px; overflow: hidden}
 .gbm-dolgu {height: 100%; background: linear-gradient(90deg,#2f8f6b,#49c196);
             transition: width .4s ease}
+.gbm-gpu {border-radius: 10px; padding: 14px 18px; margin: 10px 0 4px;
+           font-size: 1rem; line-height: 1.55}
+.gbm-gpu-yok {border: 3px solid #b3261e; background: #fdecea; color: #5f1512}
+.gbm-gpu-var {border: 2px solid #1b7f37; background: #e8f7ec; color: #0f3d1c}
+.gbm-gpu-bas {font-size: 1.35rem; font-weight: 800; margin-bottom: .35rem}
 footer {display: none !important}
 """
 
@@ -605,11 +610,15 @@ def kutuphane_karti() -> str:
                 "yuklemeden kosu baslatirsan kosu bir sure ilerler ve sonra "
                 "durur. Hazir denizel kutuphane icin: cmnpd.org → Downloads.")
     try:
-        mb = yol.stat().st_size / 1e6
+        bayt = yol.stat().st_size
     except OSError:
-        mb = 0.0
+        bayt = 0
+    # Deneme dosyalari kucuk: "0.0 MB" yazmak dosya bozuk sanilmasina yol
+    # aciyordu. 1 MB altinda KB yaziliyor.
+    boyut = (f"{bayt / 1e6:.1f} MB" if bayt >= 1e6 else
+             f"{max(bayt, 1) / 1024:.0f} KB")
     return (f"✅ <b>Molekul kutuphanesi hazir:</b> "
-            f"<code>{_html.escape(yol.name)}</code> ({mb:.1f} MB). "
+            f"<code>{_html.escape(yol.name)}</code> ({boyut}). "
             f"Baska bir dosya yuklersen bu dosyanin yerine o kullanilabilir.")
 
 
@@ -1101,6 +1110,11 @@ def tus_durdur():
 
 
 @alanli(olustur=True)
+def tus_ornek(secim):
+    return SON.ornek_kutuphane_kullan(secim or "")
+
+
+@alanli(olustur=True)
 def tus_yukle(dosya):
     yol = getattr(dosya, "name", dosya)
     return SON.kutuphane_kaydet(yol or "")
@@ -1338,6 +1352,11 @@ def arayuz_kur() -> "gr.Blocks":
             "oldugu iddia edilmez.</b></div>",
             sanitize_html=False)
 
+        # GPU uyarisi SAYFANIN EN USTUNDE. Kurulum ciktisindaki kutuyu
+        # kaciran kullanici (Arat dahil) burada gormeli: kosu baslamadan
+        # once bakilan tek yer bu sayfa.
+        gr.Markdown(SON.gpu_karti(), sanitize_html=False)
+
         # Alan anahtari TARAYICIDA saklanir (localStorage). Sunucu tarafinda
         # bir oturum tablosu tutmuyoruz: sunucu yeniden baslasa da kullanici
         # ayni alanina doner, cunku anahtar onun tarayicisinda.
@@ -1401,6 +1420,29 @@ def arayuz_kur() -> "gr.Blocks":
                     sanitize_html=False)
                 kutuphane_md = gr.Markdown(kutuphane_karti(),
                                            sanitize_html=False)
+                # HAZIR DENEME KUMELERI (Arat, 20 Aralik 2026): araci ilk
+                # kez deneyen kisi, bir seyin calistigini gormek icin once
+                # cmnpd.org'dan 11 MB'lik dosya indirmek zorundaydi.
+                _ornekler = SON.ornek_secenekler()
+                if _ornekler:
+                    with gr.Accordion("Hazir deneme kutuphanesi kullan "
+                                      "(indirme yok)", open=False):
+                        gr.Markdown(
+                            "<span class='gbm-alt'>Depoyla birlikte gelen "
+                            "kucuk CMNPD alt kumeleri. Kucukten buyuge dogru "
+                            "ic icedirler: 10'luk kume 50'ligin icindedir. "
+                            "<b>Bunlar bir sonuc degildir</b> — boru hattini "
+                            "denemek ve sure olcmek icindir; gercek tarama "
+                            "icin tam kutuphaneyi yukle.</span>",
+                            sanitize_html=False)
+                        with gr.Row():
+                            ornek_sec = gr.Dropdown(
+                                choices=_ornekler, value=_ornekler[0],
+                                label="Kac molekul denensin?")
+                            ornek_tus = gr.Button("Bunu kullan",
+                                                  variant="primary")
+                        ornek_mesaj = gr.Markdown("")
+
                 with gr.Accordion("Kendi molekul dosyani yukle", open=False):
                     gr.Markdown(
                         "Kabul edilen dosya bicimleri: SDF, CSV, TSV, SMI "
@@ -1650,6 +1692,14 @@ def arayuz_kur() -> "gr.Blocks":
                 # ve ADIM 3'teki kutu tazeleniyor: kullanici dosyayi
                 # yukledikten sonra hala "kutuphane yok" yazsaydi, dogru
                 # olani yapmis olmasina ragmen yanlis bilgi okurdu.
+                if _ornekler:
+                    _ornek_olay = ornek_tus.click(
+                        tus_ornek, [alan_durum, ornek_sec], ornek_mesaj)
+                    _ornek_olay.then(kutuphane_yenile, alan_durum,
+                                     kutuphane_md)
+                    _ornek_olay.then(ne_olacak_yenile, alan_durum,
+                                     ne_olacak_md)
+
                 _yukle_olay = yukle_tus.click(tus_yukle,
                                               [alan_durum, dosya], yukle_mesaj)
                 _yukle_olay.then(kutuphane_yenile, alan_durum, kutuphane_md)

@@ -1,0 +1,11 @@
+compound_id,smiles
+CMNPD29896,[C@H]1([C@](C)([C@@H]2OC(=O)\C(\C)=C\C)[C@H](CC(=O)OC)[C@]3(C)[C@@](O1)(O)[C@@]2([H])[C@@H](O4)[C@]4([C@@]5([H])[C@](C)([C@H](c6ccoc6)OC(=O)C5)CC7)[C@@]37[H])OC
+CMNPD3211,[C@@H]1(C\C(\CC[C@@]1(Cl)C)=C(\CC(O)\C=C(/C)\C)/C)Br
+CMNPD29277,C1[C@H](O)C[C@](C)(OC(=O)C2)C2(O)C1(C)C
+CMNPD20632,C1(C=C[C@]2([C@](C)(CC[C@@]([H])(C[C@](O)(C)CC3)[C@@]23C)C1=C)[H])=O
+CMNPD4717,[C@@]([H])(O)(CC[C@H]([C@@H]1C[C@H](O)C(=C)[C@]([H])(CC=C2C)[C@]2([H])[C@@H]1O)C)C(C)=C
+CMNPD15848,[C@@H]1(CC[C@]2([C@@]([H])(C[C@H]([C@](C)(O)C(CBr)=O)O2)C1(C)C)C)Br
+CMNPD640,C(/CC([C@H](O1)C[C@H]([C@H]1C\C=C/C#C)OC(=O)C)Br)=C\CC
+CMNPD11748,[C@H](COC(CCCCCCCCCCCCCCC)=O)(O)CO[C@H](O[C@H](CO)[C@@H](O)[C@@H]1O)[C@@H]1O
+CMNPD4214,C1[C@H]([C@H](OC(C)=O)C[C@]2(C)[C@]([H])(C[C@@H](O)[C@]([H])(C[C@]([C@@H](Br)CO)(C)C3)C2=C3)C1=C)OC(CCCCCCCCCCCCCCC)=O
+CMNPD4202,C(=C/C\C=C/CC(Br)[C@@H]1C[C@H](Cl)[C@H](CC)O1)/C#C

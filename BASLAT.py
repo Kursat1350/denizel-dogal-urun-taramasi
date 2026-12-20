@@ -92,19 +92,107 @@ def gpu_mesaji(gpu_adi: str | None) -> str:
                 "yerlesimleri yeniden puanlama (asama 5) da yapilabilir.")
     return (
         "GPU YOK — bu oturuma ekran karti verilmemis.\n"
-        "  Ne anlama geliyor: asama 1-4 (molekul hazirligi, eleme, tahmin,\n"
-        "  hedefe yerlestirme) normal calisir. Yalnizca asama 5, yani\n"
-        "  yerlesimlerin GNINA ile YENIDEN puanlanmasi, islemcide cok yavas\n"
-        "  kosar. Ne kadar yavas oldugu bu projede HENUZ OLCULMEDI, o yuzden\n"
-        "  buraya bir sure yazmiyorum.\n"
-        "  Iki secenegin var:\n"
-        "   1) GPU iste: ustteki menuden Runtime -> Change runtime type ->\n"
-        "      donanim hizlandirici olarak GPU -> Save. Sonra bu hucreyi\n"
-        "      tekrar calistir. (Once bunu yap: calisma zamanini degistirmek\n"
-        "      kurulan paketleri siler.)\n"
-        "   2) Asama 5'i atla: sonuclarin geri kalani etkilenmez, yalnizca\n"
-        "      ikinci puanlama olmaz. Yayindaki bes ornek kosumun hepsi\n"
-        "      zaten GNINA'siz yapildi, yani bu bir sapma degil.")
+        "\n"
+        "Ne anlama geliyor: asama 1-4 (molekul hazirligi, eleme, tahmin, "
+        "hedefe yerlestirme) NORMAL calisir. Yalnizca asama 5, yani "
+        "yerlesimlerin GNINA ile yeniden puanlanmasi, islemcide cok yavas "
+        "kosar. Ne kadar yavas oldugu bu projede HENUZ OLCULMEDI, o yuzden "
+        "buraya bir sure yazmiyorum.\n"
+        "\n"
+        "Iki secenegin var:\n"
+        "  1) GPU iste: ustteki menuden Runtime -> Change runtime type -> "
+        "donanim hizlandirici olarak GPU -> Save; sonra bu hucreyi tekrar "
+        "calistir. Once bunu yap: calisma zamanini degistirmek kurulan "
+        "paketleri siler.\n"
+        "  2) Boyle devam et: asama 5 atlanir, sonuclarin geri kalani "
+        "etkilenmez. Yayindaki bes ornek kosumun hepsi zaten GNINA'siz "
+        "yapildi, yani bu bir sapma degil.")
+
+
+GPU_BASLIK_YOK = "GPU YOK  —  BU OTURUMA EKRAN KARTI VERILMEMIS"
+GPU_BASLIK_VAR = "GPU VAR"
+
+
+def kutu(baslik: str, govde: str, isaret: str = "!") -> str:
+    """Metni kacirilmasi zor bir cerceveye al.
+
+    KUSUR (20 Aralik 2026, Arat bildirdi): GPU uyarisi duz bir satir olarak
+    basiliyordu ve kurulum ciktisinin icinde kayboluyordu -- projeyi yazan
+    kisi bile kacirdi. Colab'da kullanici ekrani kaydirirken yalnizca
+    buyuk ve renkli olani goruyor.
+    """
+    import textwrap  # noqa: PLC0415
+
+    en, ic = 68, 62
+    ust = isaret * en
+    satirlar = [ust, isaret * 2 + baslik.center(en - 4) + isaret * 2, ust]
+    for ham in govde.splitlines():
+        if not ham.strip():
+            satirlar.append(f"{isaret}  {'':{ic}}  {isaret}")
+            continue
+        # Satirin KENDI girintisi korunarak sarmalaniyor; yoksa alt
+        # maddelerin devami sola kacip liste okunmaz hale geliyordu.
+        girinti = ham[:len(ham) - len(ham.lstrip())]
+        # Devam satirlari maddenin metniyle hizali olsun (+3: "1) " kadar).
+        devam = girinti + ("   " if girinti else "")
+        for s in textwrap.wrap(ham.strip(), width=ic,
+                               initial_indent=girinti,
+                               subsequent_indent=devam) or [""]:
+            satirlar.append(f"{isaret}  {s:{ic}}  {isaret}")
+    satirlar.append(ust)
+    return "\n".join(satirlar)
+
+
+def colab_mi() -> bool:
+    return "google.colab" in sys.modules or bool(
+        os.environ.get("COLAB_RELEASE_TAG"))
+
+
+def gpu_goster(ad: "str | None") -> None:
+    """GPU durumunu EKRANDA KACIRILMAYACAK bicimde goster.
+
+    Colab'da buyuk renkli bir kutu cizilir (HTML); duz terminalde ayni
+    bilgi ASCII cerceve icinde basilir. Ikisi de ayni metni kullanir:
+    iki yerde iki ayri dogru olmasin.
+    """
+    metin = gpu_mesaji(ad)
+    baslik = GPU_BASLIK_VAR + f" ({ad})" if ad else GPU_BASLIK_YOK
+    print("\n" + kutu(baslik, metin, "!" if not ad else "="))
+    if not colab_mi():
+        return
+    try:
+        from IPython.display import HTML, display  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return
+    if ad:
+        display(HTML(
+            "<div style=\"border:3px solid #1b7f37;background:#e8f7ec;"
+            "color:#0f3d1c;padding:14px 18px;border-radius:10px;"
+            "font-size:17px;line-height:1.5;margin:10px 0\">"
+            "<b style='font-size:20px'>&#9989; GPU VAR</b><br>"
+            f"Bulunan kart: <b>{ad}</b>. Butun asamalar calisir."
+            "</div>"))
+        return
+    display(HTML(
+        "<div style=\"border:4px solid #b3261e;background:#fdecea;"
+        "color:#5f1512;padding:18px 20px;border-radius:10px;"
+        "font-size:17px;line-height:1.6;margin:14px 0\">"
+        "<div style='font-size:26px;font-weight:700;margin-bottom:6px'>"
+        "&#9888;&#65039; GPU YOK — BU OTURUMA EKRAN KARTI VERILMEDI</div>"
+        "<b>Asama 1-4 normal calisir.</b> Yalnizca asama 5 (yerlesimlerin "
+        "GNINA ile yeniden puanlanmasi) islemcide <b>cok yavas</b> kosar. "
+        "Ne kadar yavas oldugu bu projede henuz olculmedi, o yuzden buraya "
+        "bir sure yazmiyoruz."
+        "<div style=\"background:#fff;border-radius:8px;padding:12px 14px;"
+        "margin-top:12px\">"
+        "<b>1) GPU istersen:</b> ustteki menuden "
+        "<b>Runtime &rarr; Change runtime type &rarr; GPU &rarr; Save</b>, "
+        "sonra bu hucreyi <b>tekrar calistir</b>. Bunu once yap: calisma "
+        "zamanini degistirmek kurulan paketleri siler.<br>"
+        "<b>2) Boyle devam edersen:</b> kosu baslar, yalnizca ikinci "
+        "puanlama yapilmaz. Yayindaki bes ornek kosumun hepsi zaten "
+        "GNINA'siz yapildi, yani bu bir sapma degil."
+        "</div></div>"))
 
 
 def kok_sec(kalici: bool) -> Path:
@@ -414,7 +502,8 @@ def ana(argumanlar: list) -> int:
     print("=" * 68)
 
     print("\n1) Ekran karti")
-    print("  " + gpu_mesaji(gpu_adi()).replace("\n", "\n  "))
+    _gpu = gpu_adi()
+    gpu_goster(_gpu)
 
     print("\n2) Sonuclar nereye yazilacak")
     print("  " + kalicilik_metni(kalici).replace("\n", "\n  "))
@@ -444,6 +533,8 @@ def ana(argumanlar: list) -> int:
             deger = bayrak_degeri(argumanlar, bayrak)
             if deger in ek:
                 ek.remove(deger)
+        if not _gpu:
+            gpu_goster(_gpu)
         print("\n4) Kosum basliyor — ilk kurulum birkac dakika surer")
         rc = kosumu_kostur(kod, kok, ek)
         if rc == 0:
@@ -457,6 +548,11 @@ def ana(argumanlar: list) -> int:
         return rc
 
     gradio_kur()
+    # GPU uyarisini BIR KEZ DAHA, baglantinin hemen ustunde goster: ilk
+    # kutunun ustune onlarca satir kurulum ciktisi biniyor ve kullanicinin
+    # gozu ekranin ALT ucundaki baglantida oluyor.
+    if not _gpu:
+        gpu_goster(_gpu)
     arayuzu_baslat(kod, kok)
     return 0
 
