@@ -211,6 +211,17 @@ kutusu çıkar ve hemen altındaki düğme devam paketini verir. O zip'i yeni
 bir oturumda yükleyip kaldığın yerden devam edersin. Drive kipinde böyle
 bir uyarı yoktur; dosyalar zaten yerinde kalır.
 
+**Kendiliğinden indirme (varsayılan kapalı).** Aynı yerdeki *"Sonuç
+tablolarını kendiliğinden indir"* kutusunu işaretlersen, tablolarda
+değişiklik oldukça küçük bir zip kendiliğinden iner. İnen şey **devam
+paketi değil**, yalnızca sonuç tabloları: ölçüldü, aynı veride devam
+paketi 4,7 MB iken tablolar 89 KB; büyük paketi on dakikada bir indirtmek
+yavaş ve gereksiz olurdu. Bilmen gerekenler: **sekme açık kalmalı**;
+tarayıcın "bu site birden fazla dosya indirmek istiyor" diye izin
+sorabilir ve izin vermezsen sessizce hiçbir şey inmez; aynı içerik iki kez
+inmez. **Kaldığın yerden devam etmek için** hâlâ devam paketini elle
+indirmen gerekir — pozlar orada ve onlar büyük.
+
 **GPU'yu yalnızca gereken aşamada kullanmak** istersen: standart çalışma
 zamanında aşama 1-4'ü koştur, devam paketini indir, *Runtime → Change
 runtime type → GPU*, paketi yükle, aşama 5-7'yi koştur. Çalışma zamanını

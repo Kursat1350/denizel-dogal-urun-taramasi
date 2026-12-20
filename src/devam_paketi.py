@@ -53,6 +53,14 @@ KUNYE_ADI = "paket.json"
 
 # Hangi klasor hangi kapsamda tasiniyor. Siralama onemsiz; ad -> aciklama.
 SONUC_KLASORLERI = ("results", "figures", "site", "logs")
+# "ara" kapsami (A40 madde 8-b): KENDILIGINDEN indirme icin kucuk paket.
+# Olculen sebep: 12 ligandlik bir devam paketi 4,8 MB zip (21 MB acilmis,
+# 159 dosya), yani ligand basina ~0,4 MB; 200 ligandta ~80 MB eder. Boyle
+# bir dosyayi her on dakikada bir gradio.live tunelinden indirtmek hem
+# yavas hem gereksiz. Oysa KOSUNUN CEVABI (tablolar) 12 ligandta 2,9 KB,
+# yani ligand basina ~245 bayt: 200 ligandta ~50 KB. Sik indirilecek sey
+# bu olmali. Devam ETMEK icin hala buyuk paket gerekir; o elle indiriliyor.
+ARA_KLASORLERI = ("results",)
 DEVAM_EK_KLASORLERI = ("interim", "docking")
 TUM_KLASORLER = SONUC_KLASORLERI + DEVAM_EK_KLASORLERI
 
@@ -116,11 +124,14 @@ def guvenli_uye_mi(ad: str) -> bool:
 
 
 def klasorler(kapsam: str) -> Tuple[str, ...]:
+    if kapsam == "ara":
+        return ARA_KLASORLERI
     if kapsam == "sonuc":
         return SONUC_KLASORLERI
     if kapsam == "devam":
         return TUM_KLASORLER
-    raise ValueError(f"kapsam 'sonuc' ya da 'devam' olmali: {kapsam!r}")
+    raise ValueError(
+        f"kapsam 'ara', 'sonuc' ya da 'devam' olmali: {kapsam!r}")
 
 
 def icindekiler(kok: Path, hedef: str,
@@ -301,8 +312,12 @@ def ozet_metni(bilgi: Dict) -> str:
     """Kullaniciya gosterilecek sade ozet (indirme tarafı)."""
     mb = bilgi.get("zip_boyutu", 0) / 1e6
     kapsam = bilgi.get("kapsam")
-    ne = ("sonuc tablolari, grafikler ve sonuc sayfasi" if kapsam == "sonuc"
-          else "sonuclar + devam icin gereken ara dosyalar")
+    if kapsam == "ara":
+        ne = "yalnizca sonuc tablolari (kucuk)"
+    elif kapsam == "sonuc":
+        ne = "sonuc tablolari, grafikler ve sonuc sayfasi"
+    else:
+        ne = "sonuclar + devam icin gereken ara dosyalar"
     satir = [f"Paket hazir: {ne}.",
              f"Dosya sayisi: {bilgi.get('dosya_sayisi')} — "
              f"indirilecek boyut: {mb:.1f} MB."]
@@ -310,7 +325,7 @@ def ozet_metni(bilgi: Dict) -> str:
     if kapsam == "devam" and devam:
         satir.append("Bu paketle su asamalardan devam edilebilir: "
                      + ", ".join(str(a) for a in devam) + ".")
-    elif kapsam == "sonuc":
+    elif kapsam in ("sonuc", "ara"):
         satir.append("Bu paket DEVAM ETMEK ICIN DEGIL, yalnizca sonuclari "
                      "saklamak icin; devam etmek istersen 'devam paketi' indir.")
     satir.append("Icinde OLMAYANLAR: molekul kutuphanen, program ikilileri ve "
@@ -346,7 +361,8 @@ def main() -> int:
         description="Sonuclari paketle / devam paketini ac")
     ap.add_argument("--hedef", default=None)
     ap.add_argument("--kok", default=None)
-    ap.add_argument("--kapsam", choices=("sonuc", "devam"), default="devam")
+    ap.add_argument("--kapsam", choices=("ara", "sonuc", "devam"),
+                    default="devam")
     ap.add_argument("--yaz", metavar="ZIP",
                     help="paketi bu dosyaya yaz")
     ap.add_argument("--ac", metavar="ZIP",

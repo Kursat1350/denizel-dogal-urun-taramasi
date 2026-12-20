@@ -1280,6 +1280,78 @@ def tus_devam_paketi():
 
 
 @alanli
+def oto_indir_notu() -> str:
+    """Kendiliginden indirmenin SINIRLARINI onceden soyler.
+
+    Bu kutu olmadan ozellik yanlis anlasilirdi: kullanici isaretleyip
+    sekmeyi kapatir ve dosyalarin gelmeye devam ettigini sanardi.
+    """
+    return ("<span class='gbm-alt'>Isaretlersen, tablolarda <b>degisiklik "
+            "oldukca</b> kucuk bir zip kendiliginden iner (olculen boyut: "
+            "ayni veride devam paketi 4,7 MB iken bu paket <b>89 KB</b>). "
+            "Bilmen gerekenler: <b>sekme acik kalmali</b> — kapanirsa "
+            "indirme de durur; tarayicin <b>'bu site birden fazla dosya "
+            "indirmek istiyor'</b> diye izin sorabilir, izin vermezsen "
+            "hicbir sey inmez; ayni icerik iki kez inmez. Bu paket "
+            "<b>devam etmek icin degil</b>, sonuclari saklamak icin — "
+            "kaldigin yerden devam etmek istersen yukaridaki devam "
+            "paketini indir.</span>")
+
+
+# Gradio'nun kendi indirme baglantisina TIKLAYAN javascript. Adresi elle
+# kurmuyoruz: tarayicida olculdu, Gradio 6 dosyalari
+# /gradio_api/file=<yol> adresinden veriyor, ama bu adres bicimi Gradio
+# surumuyle degisebilir. Bilesenin KENDI baglantisina tiklamak hangi
+# surum olursa olsun calisir.
+#
+# GIRDISI alan_durum: bu arayuzde HER olayin ilk girdisi alan_durum olmak
+# zorunda (test_alanlar.py bunu olcuyor ve bu kurali yakaladi; ayni dosyadaki
+# oteki javascript adimlari da boyle bagli). Bu adim anahtari KULLANMIYOR --
+# tarayicida kosuyor ve bilesene zaten elem_id ile ulasiyor -- ama kurali
+# gevsetmek icin istisna acmaktansa kurala uymak dogru: istisna listesi
+# buyudukce kural ise yaramaz hale gelir.
+#
+# AYNI dosyayi iki kez indirmeme isi de burada: sunucu tarafi "yeni bir
+# sey yok" dedinde bilesen ESKI degerinde kaliyor, yani baglanti yerinde
+# duruyor. Son tiklanan adresi hatirlamazsak her dakika ayni dosya
+# yeniden inerdi.
+JS_OTO_INDIR = (
+    "(_alan) => { try { const k = document.querySelector('#oto_indir_dosya'); "
+    "if (!k) return; const a = k.querySelector('a[href]'); if (!a) return; "
+    "const h = a.getAttribute('href'); "
+    "if (window.__onkoSonIndirme === h) return; "
+    "window.__onkoSonIndirme = h; a.click(); } catch (e) {} }")
+
+
+@alanli
+def tus_oto_indir(acik):
+    """Dakikada bir: gerekiyorsa kucuk ara paketi uretir.
+
+    Hicbir sey yapilmayacaksa gr.skip() donuyor: her dakika bos bir
+    guncelleme gondermek, kullanicinin ekranini bos yere titretirdi.
+    """
+    if not acik:
+        return gr.skip(), gr.skip()
+    try:
+        # "Kosu suruyor mu" diye BAKMIYORUZ ve bu bilincli: kosu bittikten
+        # sonraki son tablo, kullanicinin en cok istedigi dosyadir; onu
+        # atlamak ozelligi anlamsiz kilardi. Gereksiz indirmeyi engelleyen
+        # sey kosu degil, ICERIK: tablolar degismediyse hicbir sey inmez,
+        # yani biten bir kosuda tam bir kez iner ve sonra susar.
+        gerek, _neden = SON.oto_indir_zamani_mi()
+        if not gerek:
+            return gr.skip(), gr.skip()
+        yol, mesaj = SON.oto_indir_yap()
+    except Exception as e:  # noqa: BLE001 — indirme kosuyu dusurmemeli
+        return gr.skip(), f"⚠️ Kendiliginden indirme yapilamadi: {e}"
+    if yol is None:
+        return gr.skip(), "⚠️ " + mesaj
+    saat = time.strftime("%H:%M")
+    return (gr.update(value=yol, visible=True),
+            f"⬇️ {saat} — ara sonuc kendiliginden indirildi. {mesaj}")
+
+
+@alanli
 def tus_devam_yukle(gecici):
     """Yuklenen devam paketini bu alana acar ve ne bulundugunu yazar."""
     return SON.devam_paketi_ac(gecici.name if hasattr(gecici, "name")
@@ -1650,6 +1722,21 @@ def arayuz_kur() -> "gr.Blocks":
                         "🧩 Devam paketini simdi indir (kosu durmaz)")
                 kismi_dosya = gr.File(label="Indir", visible=False)
                 kismi_mesaj = gr.Markdown("")
+                # A40 madde 8-b: UC KATMANLI KAYDETMENIN IKINCI KATMANI.
+                # Birincisi Drive (acikken en iyisi), ucuncusu proje
+                # sunucusu (Arat'in istegiyle ERTELENDI). Bu katman
+                # arada: Drive'a baglanmayan kullanicinin elinde, oturum
+                # kapandiginda, en azindan son tablolar kalsin.
+                # VARSAYILAN KAPALI -- kimsenin Indirilenler klasorunu
+                # sormadan doldurmayiz.
+                oto_indir = gr.Checkbox(
+                    label=(f"Sonuc tablolarini kendiliginden indir "
+                           f"(en sik {SON.OTO_INDIR_DK} dakikada bir)"),
+                    value=False)
+                gr.Markdown(oto_indir_notu(), sanitize_html=False)
+                oto_dosya = gr.File(label="Kendiliginden inen dosya",
+                                    visible=False, elem_id="oto_indir_dosya")
+                oto_mesaj = gr.Markdown("")
                 uyari = gr.Markdown("**Uyarilar:** yok.")
                 # Gunluk ve dogrulama satirlari ARTIK KAPALI GELIYOR.
                 # Silinmediler: hata ararken ikisi de gerekiyor. Ama bir
@@ -1829,6 +1916,14 @@ def arayuz_kur() -> "gr.Blocks":
                 zaman.tick(canli_yenile, alan_durum, canli_cikti)
                 kismi_tus.click(tus_devam_paketi, alan_durum,
                                 [kismi_dosya, kismi_mesaj])
+
+                # Ayri ve YAVAS bir zamanlayici: canli yenileme 2 saniyede
+                # bir donuyor, indirme denetimini oraya koymak her iki
+                # saniyede bir disk taramasi demekti.
+                oto_zaman = gr.Timer(60.0)
+                oto_zaman.tick(tus_oto_indir, [alan_durum, oto_indir],
+                               [oto_dosya, oto_mesaj]).then(
+                    None, alan_durum, None, js=JS_OTO_INDIR)
 
                 _hedef_olay = hedef_tus.click(
                     hedef_uygula,

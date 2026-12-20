@@ -44,7 +44,7 @@ hiçbir şey yazmaz:
 | `test_entegre.py` | aşamalar arası veri akışı (özet JSON sözleşmesi) | `python tests/test_entegre.py src <geçici_klasör>` |
 | `test_baslatici.py` | `BASLAT.py`: kipler, Drive'ın isteğe bağlılığı, GPU mesajı, zip yüklemenin geri gelmemesi | `python tests/test_baslatici.py BASLAT.py` |
 | `test_devam_paketi.py` | Sonuçları indirme ve kaldığı yerden devam; yüklenen zip'in güvenliği | `python tests/test_devam_paketi.py src <geçici>` |
-| `test_kismi_kayit.py` | Kapanmaya dayanıklı çalışma: ara kayıt günlüğü, damga, kısmi tablo, "canlı tutma" hilesi yok | `python tests/test_kismi_kayit.py src <geçici>` |
+| `test_kismi_kayit.py` | Kapanmaya dayanıklı çalışma: ara kayıt günlüğü, damga, kısmi tablo, kendiliğinden indirme (küçük `ara` paketi), "canlı tutma" hilesi yok | `python tests/test_kismi_kayit.py src <geçici>` |
 | `test_hiz_kaydi.py` | Bu makinede ölçülen hız: ölçüm kaydı, exhaustiveness oranlaması, arayüzün "bu makinede / başka makinede / ölçülmedi" ayrımı | `python tests/test_hiz_kaydi.py src <geçici>` |
 | `test_alanlar.py` | çok kullanıcılı çalışma alanları + kuyruk | `python tests/test_alanlar.py .` |
 | `test_onbellek.py` | paylaşılan hedefe bağlı önbellek, konformer önbelleği | `python tests/test_onbellek.py .` |

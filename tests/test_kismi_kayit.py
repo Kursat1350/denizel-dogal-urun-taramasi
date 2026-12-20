@@ -23,6 +23,7 @@ NE ÖLÇÜLÜYOR (DUZELTILECEKLER A38 madde 12)
 """
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 SRC = Path(sys.argv[1]).resolve()
@@ -36,6 +37,15 @@ import devam_paketi as DP  # noqa: E402
 import kismi_kayit as KK  # noqa: E402
 
 GECEN = KALAN = 0
+
+
+def _hata(f):
+    """Fonksiyon hangi hata turunu firlatti (hic firlatmadiysa None)."""
+    try:
+        f()
+    except Exception as e:  # noqa: BLE001
+        return type(e)
+    return None
 
 
 def ok(ad, kosul, ek=""):
@@ -289,6 +299,99 @@ if defter.is_file():
     ok("calisma zamanini degistirmenin bedeli yaziliyor",
        "silin" in duz.lower() and "GPU" in duz)
     ok("canli tutma hilesi onerilmiyor", "ClickConnect" not in duz)
+
+# =========================================================================
+print("\n== 15) A40/8-b: kendiliginden indirme (kucuk 'ara' paketi) ==")
+# NEDEN BU OLCULUYOR: ucuncu katman (proje sunucusu) Arat'in istegiyle
+# ERTELENDI, yani Drive'a baglanmayan kullanici icin elde kalan tek
+# otomatik yedek bu. Yanlis calisirsa kimse fark etmez: sessizce hicbir
+# sey inmez ve kullanici korundugunu sanir.
+sys.path.insert(0, str(KOK / "app"))
+import sonuclar as SON  # noqa: E402
+
+ok("'ara' kapsami taninıyor", DP.klasorler("ara") == ("results",),
+   str(DP.klasorler("ara")))
+ok("bilinmeyen kapsam hala reddediliyor",
+   _hata(lambda: DP.klasorler("saqma")) is ValueError)
+
+# Ara paketi GERCEKTEN kucuk mu: ozelligin butun gerekcesi bu.
+_kok8 = GECICI / "oto"
+(_kok8 / "egfr" / "results").mkdir(parents=True, exist_ok=True)
+(_kok8 / "egfr" / "docking" / "poses").mkdir(parents=True, exist_ok=True)
+(_kok8 / "egfr" / "results" / "docking_results.csv").write_text(
+    "ligand_id,vina_affinity\nL1,-8.1\n", encoding="utf-8", newline="\n")
+# Pozlar buyuk: 'ara' paketine GIRMEMELI.
+for _i in range(5):
+    (_kok8 / "egfr" / "docking" / "poses" / f"L{_i}_out.pdbqt").write_text(
+        "X" * 40000, encoding="utf-8", newline="\n")
+_ara = GECICI / "ara.zip"
+_dev = GECICI / "dev.zip"
+_b_ara = DP.paket_yap(_kok8, "egfr", _ara, "ara")
+_b_dev = DP.paket_yap(_kok8, "egfr", _dev, "devam")
+ok("ara paketi tablolari TASIYOR", _b_ara["dosya_sayisi"] >= 1)
+ok("ara paketi pozlari TASIMIYOR (kucuk kalmasinin sebebi)",
+   _b_ara["acilmis_boyut"] < _b_dev["acilmis_boyut"],
+   f"{_b_ara['acilmis_boyut']} vs {_b_dev['acilmis_boyut']}")
+_uyeler = []
+with zipfile.ZipFile(_ara) as _z:
+    _uyeler = _z.namelist()
+ok("ara paketinde hicbir poz dosyasi yok",
+   not any("/docking/" in u for u in _uyeler), str(_uyeler[:5]))
+ok("ara paketi ozet metni 'devam icin degil' diyor",
+   "DEVAM ETMEK ICIN DEGIL" in DP.ozet_metni(_b_ara))
+
+# Ayni icerik IKI KEZ inmiyor: yoksa Indirilenler klasoru dolardi.
+config.PROJECT_ROOT = _kok8
+config.hedef_sec("egfr")
+config.ensure_dirs()
+(config.RESULTS_DIR / "docking_results.csv").write_text(
+    "ligand_id,vina_affinity\nL1,-8.1\n", encoding="utf-8", newline="\n")
+_g1, _n1 = SON.oto_indir_zamani_mi(dakika=0)
+ok("ilk seferde indirilmesi GEREKIYOR", _g1, _n1)
+_yol8, _m8 = SON.oto_indir_yap()
+ok("ara paketi uretildi", _yol8 is not None and Path(_yol8).is_file(), _m8)
+_g2, _n2 = SON.oto_indir_zamani_mi(dakika=0)
+ok("ayni icerik IKINCI kez indirilmiyor", not _g2, _n2)
+ok("sebebi soyleniyor", "degismedi" in _n2, _n2)
+
+# Icerik degisince yeniden iniyor.
+import time as _t
+_t.sleep(1.1)
+(config.RESULTS_DIR / "docking_results.csv").write_text(
+    "ligand_id,vina_affinity\nL1,-8.1\nL2,-9.4\n",
+    encoding="utf-8", newline="\n")
+_g3, _n3 = SON.oto_indir_zamani_mi(dakika=0)
+ok("icerik degisince yeniden iniyor", _g3, _n3)
+
+# Sure siniri: degisiklik olsa bile cok sik inmiyor.
+_g4, _n4 = SON.oto_indir_zamani_mi(dakika=10)
+ok("10 dakika dolmadan inmiyor", not _g4, _n4)
+ok("sure sebebi soyleniyor", "dk gecti" in _n4, _n4)
+
+# Hic tablo yokken sessizce hicbir sey yapilmiyor.
+for _p in list(config.RESULTS_DIR.rglob("*")):
+    if _p.is_file():
+        _p.unlink()
+_g5, _n5 = SON.oto_indir_zamani_mi(dakika=0)
+ok("tablo yokken indirme denenmiyor", not _g5, _n5)
+
+# Arayuz tarafı: varsayilan KAPALI ve sinirlar ONCEDEN yaziliyor.
+_ar8 = (KOK / "app" / "arayuz.py").read_text(encoding="utf-8")
+ok("kendiliginden indirme kutusu var", "oto_indir = gr.Checkbox" in _ar8)
+ok("VARSAYILAN KAPALI", "value=False)" in _ar8.split("oto_indir = gr.Checkbox")[1][:400])
+ok("ayri ve yavas bir zamanlayici kullaniyor", "gr.Timer(60.0)" in _ar8)
+for _c in ("sekme acik kalmali", "birden fazla dosya",
+           "devam etmek icin degil"):
+    ok(f"notta '{_c}' uyarisi var", _c in _ar8)
+ok("adres elle kurulmuyor, bilesenin kendi baglantisina tiklaniyor",
+   "a[href]" in _ar8 and "oto_indir_dosya" in _ar8)
+# test_alanlar.py'nin kurali: her olayin ILK girdisi alan_durum. JS adimi
+# da bu kurala uyuyor (anahtari kullanmasa bile), yani "ayni dosyayi iki
+# kez indirme" denetimi JavaScript tarafinda olmak ZORUNDA.
+ok("JS adimi da alan_durum kuralina uyuyor",
+   "None, alan_durum, None, js=JS_OTO_INDIR" in _ar8)
+ok("JS ayni baglantiya iki kez tiklamiyor",
+   "__onkoSonIndirme" in _ar8)
 
 print("\n" + "=" * 60)
 print(f"  GECEN: {GECEN}   KALAN: {KALAN}")

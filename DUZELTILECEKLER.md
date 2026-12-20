@@ -1162,14 +1162,28 @@ kapatıp devam etmenin çalıştığı denenmeden madde kapanmaz.
   bir varsayılanla ve hemen bir izin penceresiyle karşılaşacaktı. İkisi
   de geri alındı. **Colab'ın "kaydet" düğmesi bunu her seferinde yapar;
   Colab'dan kaydedildikten sonra bu iki şey denetlenmeli.**
-- **8-b (tarayıcıdan kendiliğinden indirme) — YAPILMADI.** Denenmediği
-  için güvenilir sayılmıyor; 8-a ile 8-c varken değeri düşük.
+- **8-b (tarayıcıdan kendiliğinden indirme) — YAPILDI (20 Aralık, ikinci
+  oturum).** 8-c ertelenince bu katman Drive'a bağlanmayan kullanıcının
+  tek otomatik yedeği kaldı, o yüzden yapıldı. **Önce ölçüldü ve ölçüm
+  tasarımı değiştirdi:** 12 ligandlık bir koşumda devam paketi **4,7 MB**
+  zip (159 dosya, 21,2 MB açılmış), aynı veriden yalnız tabloları alan
+  yeni `ara` paketi **89 KB**. Devam paketi ligand başına ~0,4 MB, yani
+  200 ligandta ~80 MB; onu on dakikada bir `gradio.live` tünelinden
+  indirtmek yavaş ve anlamsız olurdu. Tablolar ise ligand başına ~245
+  bayt (200 ligandta ~50 KB). Bu yüzden **kendiliğinden inen şey küçük
+  `ara` paketi**; devam paketi elle kalıyor. Varsayılan KAPALI. Aynı
+  içerik iki kez inmiyor (içerik özeti), en sık 10 dakikada bir, ayrı ve
+  yavaş (60 s) bir zamanlayıcı. Sınırlar kutunun altında yazılı: sekme
+  açık kalmalı, tarayıcı "birden fazla indirme" izni sorabilir ve izin
+  verilmezse sessizce hiçbir şey inmez. Tarayıcıda doğrulandı.
+  **ÖLÇÜLMEYEN:** o izin penceresinin gerçek Colab/Chrome kurulumunda
+  nasıl davrandığı. Ayrıntı: `DEVAM.md` §2.32.
 - **8-c (proje sunucusu) — ARAT'A BAĞLI.** Cloudflare hesabı açılmadan
   yazılacak kod denenemez ve gizlilik metni Arat'ın onayını bekliyor.
   Adımlar A41'in sonunda yazılı.
 
-**AÇIK KALAN:** 1 (A35'e bağlı), 8-b, 8-c (Arat'a bağlı) ve Arat'ın
-Colab'da yarıda kesip devam etme denemesi.
+**AÇIK KALAN:** 1 (A35'e bağlı), 8-c (Arat'ın isteğiyle ertelendi) ve
+Arat'ın Colab'da yarıda kesip devam etme denemesi. 2-7 ve 8-a/8-b yapıldı.
 
 ### A41. CLOUDFLARE'İN BAŞKA SORUNLARA DA ÇÖZÜM OLUP OLMAYACAĞI — ORTA (Arat'ın isteği, 20 Aralık 2026)
 
@@ -1747,3 +1761,13 @@ girmez (kural 7).
 - 20 Aralık: A41 sunucu (R2/D1) işi Arat'ın isteğiyle ertelendi; kart/fatura
   kararı verilmedi. Açılırsa ilk iş: `docking_poses_best.sdf` ve
   `docking/yarim/gnina/` boyutlarının gerçek koşuda ÖLÇÜLMESİ.
+- **20 Aralık (A40/8-b YAPILDI; ertelenen sunucu işi için ilk ölçüm de
+  alındı):** Üçüncü katman ertelendiği için ikinci katman (tarayıcıdan
+  kendiliğinden indirme) yazıldı. Bu iş sırasında A41'in beklediği
+  boyut ölçümünün bir kısmı alındı: **12 ligandlık bir koşumda devam
+  paketi 4,7 MB zip / 21,2 MB açılmış / 159 dosya**, yani ligand başına
+  ~0,4 MB (200 ligandta ~80 MB). Yalnız tablolar 89 KB. Bu sayı A41'in
+  "oturum başına üst sınır (öneri 150 MB)" tahminini destekliyor ama 200
+  ligandlık GERÇEK bir koşumda hâlâ doğrulanmadı. Yeni `ara` paket
+  kapsamı, `src/devam_paketi.py` içinde ve aynı tek paketleyiciden
+  geçiyor.

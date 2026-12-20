@@ -945,6 +945,113 @@ def devam_paketi_yap() -> Tuple[Optional[str], str]:
     return _paketle("devam")
 
 
+def ara_paketi_yap() -> Tuple[Optional[str], str]:
+    """Yalnizca sonuc tablolari — kendiliginden indirme icin kucuk paket.
+
+    A40 madde 8-b. Neden tam devam paketi DEGIL: olculdu, 12 ligandlik bir
+    devam paketi 4,7 MB zip ediyor (ligand basina ~0,4 MB), ayni veriden
+    'ara' paketi 89 KB. 200 ligandlik bir kosuda devam paketi ~80 MB'a
+    cikar; onu her on dakikada bir gradio.live tunelinden indirtmek hem
+    yavas hem anlamsiz olurdu. Kosunun CEVABI tablolarda ve o tablolar
+    kucuk. Devam ETMEK icin gereken buyuk paket elle indiriliyor.
+    """
+    return _paketle("ara")
+
+
+# ---------------------------------------------------------------------------
+# A40 madde 8-b: KENDILIGINDEN INDIRME (yedek katman)
+# ---------------------------------------------------------------------------
+# Uc katmanli kaydetmenin ikinci katmani. Birinci katman Drive (acikken en
+# iyisi), ucuncu katman proje sunucusu (Arat'in istegiyle ERTELENDI). Bu
+# katman arada duruyor: Drive'a baglanmayan kullanicinin elinde, oturum
+# kapandiginda, en azindan son tablolar kalsin.
+#
+# DURUSTCE SINIRLARI: (1) sekme acik olmali, kapanirsa indirme de durur;
+# (2) tarayici "bu site birden fazla dosya indirmek istiyor" diye izin
+# sorabilir ve kullanici izin vermezse SESSIZCE calismaz -- bu yuzden
+# ekranda her indirmenin kaydi yaziliyor; (3) ayni icerik iki kez
+# indirilmiyor (ozet karsilastiriliyor), yoksa Indirilenler klasoru ayni
+# dosyadan onlarca kopyayla dolardi. Varsayilan KAPALI.
+OTO_INDIR_DK = 10
+_OTO_DURUM_ADI = ".oto_indir_son.json"
+
+
+def _oto_durum_yolu() -> Path:
+    return Path(config.PROJECT_ROOT) / _OTO_DURUM_ADI
+
+
+def _oto_durum_oku() -> Dict[str, Any]:
+    try:
+        ham = json.loads(_oto_durum_yolu().read_text(encoding="utf-8"))
+        return ham if isinstance(ham, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _oto_durum_yaz(ozet: str) -> None:
+    try:
+        _oto_durum_yolu().parent.mkdir(parents=True, exist_ok=True)
+        _oto_durum_yolu().write_text(
+            json.dumps({"zaman": int(time.time()), "ozet": ozet}),
+            encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _tablolarin_ozeti() -> str:
+    """Sonuc tablolarinin icerik ozeti — degismediyse yeniden indirmeyiz."""
+    import hashlib  # noqa: PLC0415
+
+    h = hashlib.sha256()
+    kok = Path(config.RESULTS_DIR)
+    if not kok.is_dir():
+        return ""
+    # TESTTE YAKALANDI: sayac olmadan, HIC dosya yokken de gecerli bir
+    # ozet donuyordu (bos girdinin sha256'si). Sonuc: tablo uretmemis bir
+    # alanda "indirilecek yeni icerik var" sanilip her seferinde bos bir
+    # paket uretilmeye calisiliyordu.
+    bulunan = 0
+    for p in sorted(kok.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in (".csv", ".json", ".md"):
+            continue
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        h.update(p.name.encode("utf-8"))
+        h.update(str(st.st_size).encode("ascii"))
+        h.update(str(int(st.st_mtime)).encode("ascii"))
+        bulunan += 1
+    return h.hexdigest()[:32] if bulunan else ""
+
+
+def oto_indir_zamani_mi(dakika: int = OTO_INDIR_DK) -> Tuple[bool, str]:
+    """Simdi kendiliginden indirilsin mi, ve indirilmeyecekse NEDEN.
+
+    Ikinci deger bos degilse ekranda yazilmiyor (gurultu olur); yalnizca
+    testin ve hata aramanin okuyabilmesi icin donuyor.
+    """
+    ozet = _tablolarin_ozeti()
+    if not ozet:
+        return False, "henuz hicbir tablo yok"
+    durum = _oto_durum_oku()
+    if durum.get("ozet") == ozet:
+        return False, "tablolar son indirmeden beri degismedi"
+    gecen = time.time() - float(durum.get("zaman", 0) or 0)
+    if durum and gecen < dakika * 60:
+        return False, f"son indirmeden beri {gecen / 60:.0f} dk gecti"
+    return True, ""
+
+
+def oto_indir_yap() -> Tuple[Optional[str], str]:
+    """Kucuk ara paketi uretir ve 'indirildi' damgasini atar."""
+    yol, mesaj = ara_paketi_yap()
+    if yol is None:
+        return None, mesaj
+    _oto_durum_yaz(_tablolarin_ozeti())
+    return yol, mesaj
+
+
 def devam_paketi_ac(gecici_yol: str) -> str:
     """Yuklenen devam paketini bu calisma alanina acar.
 

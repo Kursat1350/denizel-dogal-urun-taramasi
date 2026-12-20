@@ -2687,6 +2687,75 @@ olur. **A40/1, A35 çözülmeden başlamaz.** Bu, "ölçülmeli" değil artık
 
 **Süit:** 26 süit, test_hiz_kaydi.py 64 denetim.
 
+### 2.32 KENDİLİĞİNDEN İNDİRME — ÜÇ KATMANIN İKİNCİSİ (20 Aralık 2026)
+
+**İş:** `DUZELTILECEKLER.md` A40 madde 8-b. Üçüncü katman (proje sunucusu,
+8-c) Arat'ın isteğiyle **ertelendi**, bu yüzden Drive'a bağlanmayan
+kullanıcı için otomatik tek yedek bu katman kaldı.
+
+**Önce ölçüldü — ve ölçüm tasarımı değiştirdi.** İlk akla gelen "her
+parçadan sonra devam paketini indir" fikriydi. Gerçek dosyalarla
+ölçüldüğünde tutmadığı görüldü:
+
+| Paket | Dosya | Zip | Açılmış |
+|---|---|---|---|
+| `ara` (yalnız tablolar) | 13 | **89 KB** | — |
+| `sonuc` | 53 | 1,5 MB | — |
+| `devam` | 159 | **4,7 MB** | 21,2 MB |
+
+Bu, **12 ligandlık** bir koşum. Yani devam paketi ligand başına ~0,4 MB;
+200 ligandlık bir koşuda **~80 MB** eder. Onu her on dakikada bir
+`gradio.live` tünelinden indirtmek hem yavaş hem anlamsız olurdu. Oysa
+koşunun **cevabı** tablolarda ve tablolar küçük: 12 ligandda 2,9 KB, yani
+ligand başına ~245 bayt → 200 ligandda ~50 KB.
+
+**Karar:** sık ve küçük olan iner, büyük olan elde kalır.
+
+* Yeni paket kapsamı **`ara`** (`src/devam_paketi.py`): yalnızca
+  `results/`. Paketleyici hâlâ tek: indiren de geri yükleyen de aynı
+  listeye bakıyor.
+* Arayüzde ADIM 5'te yeni bir kutu: *"Sonuç tablolarını kendiliğinden
+  indir (en sık 10 dakikada bir)"* — **varsayılan kapalı**.
+* **Devam paketi elle kalıyor.** Kaldığın yerden devam etmek için pozlar
+  gerekir ve onlar büyük; o düğme zaten ADIM 5'te duruyor.
+
+**Nasıl indiriliyor.** Gradio'nun kendi indirme bağlantısına JavaScript
+ile tıklanıyor. Adres **elle kurulmuyor**: tarayıcıda ölçüldü, Gradio 6
+dosyaları `/gradio_api/file=<yol>` adresinden veriyor, ama bu biçim sürümle
+değişebilir; bileşenin kendi `<a>` etiketine tıklamak hangi sürümde olursa
+olsun çalışır.
+
+**Gereksiz indirme engelleri.** (a) Tabloların içerik özeti saklanıyor;
+değişmediyse hiçbir şey inmez — yoksa İndirilenler klasörü aynı dosyanın
+onlarca kopyasıyla dolardı. (b) En sık 10 dakikada bir. (c) Ayrı ve yavaş
+bir zamanlayıcı (60 s); canlı yenileme 2 saniyede bir dönüyor, denetimi
+oraya koymak iki saniyede bir disk taraması demekti.
+
+**Koşunun bitmiş olmasına BAKILMIYOR, bilerek.** Koşu bittikten sonraki
+son tablo kullanıcının en çok istediği dosyadır; onu atlamak özelliği
+anlamsız kılardı. Gereksiz indirmeyi engelleyen şey koşu değil içerik:
+biten bir koşuda tam bir kez iner, sonra susar.
+
+**Dürüstçe söylenen sınırlar** (kutunun hemen altında yazıyor): sekme açık
+kalmalı, kapanırsa indirme de durur; tarayıcı "bu site birden fazla dosya
+indirmek istiyor" diye izin sorabilir ve izin verilmezse **sessizce**
+hiçbir şey inmez; bu paket devam etmek için değildir.
+
+**Yol boyu bulunan kusur (test yakaladı).** İçerik özeti, `results/`
+klasöründe **hiç dosya yokken de** geçerli bir özet döndürüyordu (boş
+girdinin sha256'sı). Sonuç: hiç tablo üretmemiş bir alanda "indirilecek
+yeni içerik var" sanılıp her seferinde boş bir paket üretilmeye
+çalışılacaktı. Artık dosya sayacı var.
+
+**Tarayıcıda doğrulandı:** kutu işaretlenince 60 saniye içinde 90,2 KB'lık
+`onkosilico_egfr_ara_*.zip` üretildi, ekrana saatiyle yazıldı, indirme
+bağlantısı oluştu; sonraki 75 saniyede içerik değişmediği için **ikinci bir
+indirme olmadı**.
+
+**Ölçülmeyen:** tarayıcının "birden fazla indirme" izin penceresinin
+gerçek Colab/Chrome kurulumunda nasıl davrandığı denenmedi. Bu yüzden
+8-b "güvenilir tek yedek" diye sunulmuyor; Drive hâlâ ana yol.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
