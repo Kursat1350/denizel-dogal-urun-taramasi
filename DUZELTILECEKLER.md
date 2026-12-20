@@ -1281,8 +1281,15 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
 7. DAĞITIM: Kod/anahtar/şifre ASLA sohbete yapıştırılmaz. Dağıtım, Arat'ın
    bilgisayarında `wrangler login` ile yapılır: tarayıcı açılır, Arat "Allow"
    der; jeton sohbete hiç girmez.
-8. **ERTELENDİ (20 Aralık, Arat): R2/D1 sunucu işi ŞİMDİLİK YAPILMAYACAK; Arat açıkça "sonra" dedi. Bu maddeyi kendiliğinden BAŞLATMA.** Aşağıdaki karar taslağı beklemede:
-   **KARAR TASLAĞI: R2 + D1 birlikte.** Ölçüm (src/devam_paketi.py'nin
+8. **BAŞLATILDI (21 Aralık, Arat onayladı): R2 de D1 de kurulacak; Arat'ın Cloudflare hesabı VAR.**
+   Uygulama sırası: (a) ÖNCE D1 + Worker (kart gerekmez; yalnızca küçük `ara` paketi ve
+   tablolar: 200 ligandta ~50 KB, bu koşuda ligand başına ~245 bayt ölçüldü). (b) SONRA R2
+   (devam paketi ~0,4 MB/ligand, 200 ligandta ~80 MB): önce Arat R2 açılışında Cloudflare'ın
+   NE istediğini görür ve karar verir; kart verilmezse R2 yolu kapalı kalır, (a) tek başına
+   çalışır (tablolar kurtulur, aşama 5'ten devam için pozlar gelmez). (c) Gizlilik metnini
+   Arat onaylamadan yayına ALINMAZ. Dağıtım Arat'ın bilgisayarında `wrangler login` ile;
+   anahtar/jeton/şifre sohbete ASLA yazılmaz. Aşağıdaki fatura emniyet kuralları geçerli.
+   **KARAR: R2 + D1 birlikte.** Ölçüm (src/devam_paketi.py'nin
    kendi notu): `docking/` 12 ligandta 12,8 MB (~1 MB/ligand), 200 ligandda yüz
    megabaytlar; `models/` 70 MB paketten dışarıda. Yani paketler MEGABAYT-
    YÜZ MEGABAYT boyutunda; D1 satır/blob için uygun DEĞİL. Dosyalar R2'de,
@@ -1779,3 +1786,5 @@ girmez (kural 7).
   (önbelleksiz) koşu ve 200 ligand ÖLÇÜLMEDİ. Gözlemler: koşu `Bitti` dedikten sonra
   arayüz hâlâ 'Yarım kalmış iş duruyor' kutusunu gösterdi; site sayfası ligand defterini
   üretmedi (hangi ligand neden elendi yalnızca günlükte, sitede yok).
+- 21 Aralık: A41 sunucu işi Arat'ın kararıyla BAŞLATILDI (R2 + D1; hesap var). Sıra: D1+Worker,
+  sonra R2 (Arat Cloudflare'ın istediğini görüp karar verir), gizlilik metni Arat onayıyla.
