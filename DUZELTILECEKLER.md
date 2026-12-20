@@ -1289,7 +1289,13 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
    çalışır (tablolar kurtulur, aşama 5'ten devam için pozlar gelmez). (c) Gizlilik metnini
    Arat onaylamadan yayına ALINMAZ. Dağıtım Arat'ın bilgisayarında `wrangler login` ile;
    anahtar/jeton/şifre sohbete ASLA yazılmaz. Aşağıdaki fatura emniyet kuralları geçerli.
-   **KARAR: R2 + D1 birlikte.** Ölçüm (src/devam_paketi.py'nin
+   **KARAR: R2 + D1 birlikte.**
+   **DURUM (21 Aralık, Arat'ın sözüyle, doğrulanmadı):** Cloudflare hesabı açık; R2 açılışında
+   KART İSTENDİ ve Arat kartı VERDİ; yani R2 kullanılabilir ama aşım FATURALANIR (Worker'daki
+   kendi sınırlarımız ve varsa Cloudflare'ın harcama/kullanım uyarısı ZORUNLU, kurulumda bak).
+   Node.js Arat'ın bilgisayarına kuruldu; terminal adımları (`node -v`, wrangler kurulumu,
+   yerelde deneme, `wrangler login`) Code oturumunda. Gizlilik metni henüz yazılmadı (taslak
+   Code oturumunda, onay Arat'ta). Ölçüm (src/devam_paketi.py'nin
    kendi notu): `docking/` 12 ligandta 12,8 MB (~1 MB/ligand), 200 ligandda yüz
    megabaytlar; `models/` 70 MB paketten dışarıda. Yani paketler MEGABAYT-
    YÜZ MEGABAYT boyutunda; D1 satır/blob için uygun DEĞİL. Dosyalar R2'de,
@@ -1788,3 +1794,4 @@ girmez (kural 7).
   üretmedi (hangi ligand neden elendi yalnızca günlükte, sitede yok).
 - 21 Aralık: A41 sunucu işi Arat'ın kararıyla BAŞLATILDI (R2 + D1; hesap var). Sıra: D1+Worker,
   sonra R2 (Arat Cloudflare'ın istediğini görüp karar verir), gizlilik metni Arat onayıyla.
+- 21 Aralık: Arat R2 için kart verdi, Node.js kurdu; terminal adımları ve Worker kodu Code oturumuna kaldı.
