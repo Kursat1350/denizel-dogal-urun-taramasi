@@ -1267,7 +1267,8 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
 7. DAĞITIM: Kod/anahtar/şifre ASLA sohbete yapıştırılmaz. Dağıtım, Arat'ın
    bilgisayarında `wrangler login` ile yapılır: tarayıcı açılır, Arat "Allow"
    der; jeton sohbete hiç girmez.
-8. **KARAR (20 Aralık): R2 + D1 birlikte.** Ölçüm (src/devam_paketi.py'nin
+8. **ERTELENDİ (20 Aralık, Arat): R2/D1 sunucu işi ŞİMDİLİK YAPILMAYACAK; Arat açıkça "sonra" dedi. Bu maddeyi kendiliğinden BAŞLATMA.** Aşağıdaki karar taslağı beklemede:
+   **KARAR TASLAĞI: R2 + D1 birlikte.** Ölçüm (src/devam_paketi.py'nin
    kendi notu): `docking/` 12 ligandta 12,8 MB (~1 MB/ligand), 200 ligandda yüz
    megabaytlar; `models/` 70 MB paketten dışarıda. Yani paketler MEGABAYT-
    YÜZ MEGABAYT boyutunda; D1 satır/blob için uygun DEĞİL. Dosyalar R2'de,
@@ -1743,3 +1744,6 @@ girmez (kural 7).
   okunuyor" denetimi ara kayıt yüzünden **yanlış şeyi ölçer** hale gelmişti
   (önceki senaryonun kaydını okuyup geçiyordu); ikisi de düzeltildi.
   Colab'da DENENMEDİ, doğrulama Arat'ta. 25 süit, **2109 denetim** geçiyor.
+- 20 Aralık: A41 sunucu (R2/D1) işi Arat'ın isteğiyle ertelendi; kart/fatura
+  kararı verilmedi. Açılırsa ilk iş: `docking_poses_best.sdf` ve
+  `docking/yarim/gnina/` boyutlarının gerçek koşuda ÖLÇÜLMESİ.
