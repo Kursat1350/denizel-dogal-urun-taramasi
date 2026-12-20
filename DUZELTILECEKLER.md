@@ -1128,6 +1128,65 @@ arka planda yürütme yalnızca üst planlarda; web arayüzünden yoğun kullan�
 kaybını dakikalara indirmek. Gerçek doğrulama Arat'ın Colab'ında: oturumu bilerek
 kapatıp devam etmenin çalıştığı denenmeden madde kapanmaz.
 
+### A41. CLOUDFLARE'İN BAŞKA SORUNLARA DA ÇÖZÜM OLUP OLMAYACAĞI — ORTA (Arat'ın isteği, 20 Aralık 2026)
+
+**Bağlam:** A40/8'deki devam kodu alıcısı için seçilen Cloudflare (Worker + R2)
+başka açık işlere de yarayabilir mi? 20 Aralık'ta resmî limit sayfalarından
+araştırıldı; HİÇBİRİ denenmedi. Ücretsiz katman değerleri (ölçülmeden değişebilir):
+Worker günde 100.000 istek, istek başına 10 ms işlemci, istek gövdesi en fazla
+100 MB; R2 ayda 10 GB depolama, 1 milyon yazma, 10 milyon okuma, internete
+çıkış ücretsiz, nesne boyutu pratikte sınırsız (tek yüklemede ~5 GiB);
+D1 (SQL) 5 GB, günde 5 milyon satır okuma, 100.000 satır yazma; Queues günde
+10.000 işlem, en fazla 24 saat saklama; Durable Objects ücretsizde günde
+1000 yazma. Ücretsiz sınır dolunca işlemler hata verir.
+
+**İŞE YARAR (önem sırasıyla):**
+1. **Devam kodu alıcısı** (A40/8). Karar verildi.
+2. **İsteğe bağlı, anonim ÖLÇÜM toplama (aynı Worker).** Colab'da bilmediğimiz
+   sayılar var (A38/10-11: aşama 4 ligand başına süre, çekirdek sayısı, hangi
+   aşamada kapandığı, GPU verildi mi). Kullanıcı onaylarsa defter yalnızca
+   süre/aşama/donanım gibi sayıları gönderir. MOLEKÜL VE SONUÇ GÖNDERİLMEZ.
+   Kapalı varsayılan; ne gönderildiği ekranda yazılı. (Mevcut "hata bildirimi,
+   varsayılan kapalı" mekanizmasıyla birleşebilir; hedefi nereye gittiği
+   kontrol edilmedi.)
+3. **Kalıcı oturum adresi (A36).** Colab her seferinde yeni gradio.live
+   bağlantısı veriyor. Oturum kendi bağlantısını Worker'a bildirir;
+   `onkosilico.me/oturum/<kod>` her zaman güncel bağlantıya yönlendirir.
+   Dikkat: bağlantı şifresiz (A37) ve bağlantıyı bilen oturumu kullanabilir;
+   Worker'da saklanan bağlantı da gizli sayılmalı (kısa ömür, tahmin edilemez kod).
+4. **Büyük dosyaların dağıtımı (R2).** GNINA ~1,9 GB (A29), önceden hesaplanmış
+   Vina sonuçları (A40/1), molekül kütüphanesi (A30). R2'de çıkış ücretsiz.
+   ÖN KOŞULLAR: (a) üretimde `r2.dev` adresi önerilmez (hız sınırı); kendi alan
+   adı gerekir ve alan adı Cloudflare'da yönetilmeli. onkosilico.me şu an GitHub
+   Pages'e bağlı; DNS taşınırsa mevcut site kayıtları KORUNMALI, yoksa site
+   düşer. (b) Ücretsiz planda 512 MB üstü dosyalar önbelleğe alınmaz.
+   (c) **LİSANS ENGELİ (A35):** GNINA'yı kendi sunucumuzdan dağıtmak, bugüne
+   kadar yapmadığımız "yeniden dağıtım" olur (GNINA Apache-2.0 + GPL-2.0;
+   GPL kaynak kodu sunma yükümlülüğü getirebilir). CMNPD'den türeyen herhangi
+   bir veri CMNPD şartları bulunana kadar KESİNLİKLE herkese açık konmaz.
+   ChEMBL türevi veri CC BY-SA (atıf + aynı lisans) gerektirir. Bu yüzden 4.
+   madde A35 çözülmeden BAŞLANMAZ.
+5. **A32 için iş kuyruğu (Arat'ın bilgisayarına iş taşıma).** Site formu → Worker
+   → D1'de iş tablosu; Arat'ın bilgisayarı Worker'ı KENDİSİ yoklar (dışarıya
+   bağlanır, port açılmaz, Tunnel gerekmez); sonuçlar R2'ye yazılır. Basit ve
+   ücretsiz sınırlar içinde (10 sn'de bir yoklama ≈ günde 8.640 istek).
+   Bu, A32'nin ASIL riskini (yabancı girdinin kişisel bilgisayarda işlenmesi,
+   izolasyon) ÇÖZMEZ; o ayrı tasarlanmadan başlanmaz.
+
+**İŞE YARAMAZ (yanlış beklenti olmasın):**
+- **Hesaplama.** Worker 10 ms işlemci, GPU yok. Cloudflare Containers ücretsiz
+  katmanı 375 vCPU-dakika/ay: ligand başına ~88 s ile ayda yaklaşık 250
+  ligand eder; işe yaramaz. GNINA/GPU sorunu (A6) çözülmez.
+- **Kod koruması (A34).** Kod kullanıcının Colab'ında koşar; Cloudflare onu
+  gizleyemez. Yalnızca veri/model dosyalarının erişimini kontrol edebilir.
+- **Colab'ın kapanması.** Colab'ı canlı tutmaz; yalnızca kaybı azaltır (A40).
+
+**Önerilen sıra:** 1 → 2 → 3 (aynı Worker, küçük iş) ; sonra A35 (lisans) çözülünce 4 ;
+5 en son, güvenlik tasarımıyla birlikte.
+**Arat'ın yapması gerekenler (ben yapamam):** Cloudflare hesabı açmak, kart
+istenip istenmediğine ve ücretsiz sınır dolunca davranışa bakmak, alan adı
+taşıma kararı, gizlilik metni sorumluluğu.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
