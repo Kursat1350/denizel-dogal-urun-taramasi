@@ -218,6 +218,27 @@ değiştirmek oturumu sıfırlar, o yüzden paketi önce indir. Web arayüzü hi
 açmadan, doğrudan hücre içinde koşturmak için
 `notebooks/DEFTERDEN_KOSTUR.ipynb` defteri bu sırayı adım adım yapar.
 
+### "Bu iş ne kadar sürer?" — sayı nereden geliyor
+
+Üçüncü adımdaki "Tahmini süre" satırı üç halden birini söyler ve
+hangisinde olduğunu **açıkça yazar**:
+
+1. **Bu makinede ölçüldü.** En güvenilir hâl. Daha önce burada koşan bir
+   iş ligand başına kaç saniye sürdüğünü `hiz.json` dosyasına yazmıştır
+   (`src/hiz_kaydi.py`); sayı oradan geliyor.
+2. **Başka bir makinede ölçüldü.** Henüz burada koşan iş yok, bu yüzden
+   `config.YERLESTIRME_SANIYE_PER_LIGAND` kullanılıyor: 10 Aralık
+   2026'da başka bir bilgisayarda (4 paralel iş) ölçülmüş gerçek bir
+   değer. Colab'da daha az çekirdek verilirse iş daha uzun sürer; ekran
+   bunu uyarı olarak yazar.
+3. **Hiç ölçüm yok.** O zaman **sayı verilmez**. Uydurulmuş bir süre
+   yazmıyoruz.
+
+Ölçüm her koşuda kendiliğinden güncellenir; senin bir şey yapman
+gerekmez. Dosyada molekül, SMILES ya da dosya adı **yoktur** — yalnızca
+saniye, ligand sayısı, paralel iş sayısı ve işletim sistemi türü — ve
+hiçbir yere gönderilmez.
+
 ### Yerleştirme bütçesi
 Kalabalıkta herkesi sıraya dizip bekletmek tek çözüm değil: sunucu, bir
 **kuyruk turunda** üstlendiği toplam yerleştirme sayısını (varsayılan 50)

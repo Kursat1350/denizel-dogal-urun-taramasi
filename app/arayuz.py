@@ -57,6 +57,7 @@ import alanlar as AL  # noqa: E402
 import hedefler as HED  # noqa: E402
 import is_yoneticisi as IY  # noqa: E402
 import onbellek as OB
+import hiz_kaydi as HK  # noqa: E402
 import temizlik as TEM  # noqa: E402
 import hata_bildirimi as HB  # noqa: E402
 import sonuclar as SON  # noqa: E402
@@ -280,18 +281,41 @@ def _dk(n: int, saniye_per: float) -> str:
     return f"~{d/60:.1f} saat" if d >= 90 else f"~{d:.0f} dk"
 
 
+def hiz_kaynagi() -> Tuple[float | None, str]:
+    """Ligand basina kac saniye, VE bu sayinin NEREDEN geldigi.
+
+    A40 madde 5. Uc hal var ve ucu de kullaniciya ayri ayri soylenir:
+
+    1. Bu makinede olculdu  -> `src/hiz_kaydi.py` dosyasindaki son olcum.
+       En guvenilir sayi budur, cunku kullanicinin kendi donaniminda,
+       kendi paralellik ayariyla alindi.
+    2. Baska makinede olculdu -> config.YERLESTIRME_SANIYE_PER_LIGAND.
+       Gercek bir olcum ama BASKA bir bilgisayara ait (10 Aralik 2026,
+       i7-5500U, 4 paralel is). Colab'da 2 islemci cekirdegi veriliyorsa
+       bu sayi iyimser kalir. Eskiden ekranda "bu makinede" yaziyordu;
+       dogru olcum, yanlis makine icin sunuluyordu.
+    3. Hic olcum yok -> sayi verilmez. Uydurmuyoruz.
+
+    Donen sure DUVAR SAATIYLE ligand basinadir: olcum tek iscinin gordugu
+    sureyi sakliyor, burada paralel is sayisina bolunuyor.
+    """
+    return HK.duvar_saati(getattr(config, "VINA_EXHAUSTIVENESS", None))
+
+
 def sure_metni() -> str:
-    """Yerlestirme suresi tahminini OLCULEN sabitten uretir.
+    """Yerlestirme suresi tahminini OLCULEN degerden uretir.
 
     ESKIDEN burada elle yazilmis sabit bir saat araligi vardi; hicbir
-    olcume bagli degildi ve olctugumuz degerle (87.5 s/ligand, 4 paralel
-    is) ortusmuyordu. Metni sabitten turetmek, tahminin bir
-    daha gerceklikten kopmasini engeller: donanim degisip config
-    guncellenince bu yazi da kendiliginden duzelir.
+    olcume bagli degildi. Sonra sabit bir OLCUME baglandi, ama o olcum
+    baska bir makineye aitti ve ekranda "bu makinede" yaziyordu. Artik
+    once bu makinenin kendi olcumune bakiliyor (bkz. hiz_kaynagi).
     """
-    sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", None)
+    sn, kaynak = hiz_kaynagi()
     if not sn:
-        return ("Tam kosu bu makinede <b>saatler</b> surer. Sayfayi "
+        return ("Yerlestirmenin bu makinede ne kadar surdugu <b>henuz "
+                "olculmedi</b>, bu yuzden sure yazmiyoruz. Ilk kosunun "
+                "ilk ligandlari bitince ekranda gercek ortalama gorunur "
+                "ve bir sonraki kosuda buraya da yazilir. Sayfayi "
                 "kapatabilirsin: kosu sunucuda devam eder.")
     # Tavanlari GIRDI SINIRIYLA birlikte hesapla. TOP_N_MAX tek basina
     # yaniltir: bir kosumda en cok MAX_LIGAND_PER_KOSUM ligand islendigi
@@ -308,8 +332,16 @@ def sure_metni() -> str:
     tarama = 0
     if girdi and frak and n_max:
         tarama = min(n_max, max(n_min, round(frak * girdi)))
-    parca = [f"Yerlestirme bu makinede ligand basina <b>~{sn:.0f} s</b> "
-             f"surer (olculen deger)."]
+    if kaynak == "bu makinede olculdu":
+        bas = (f"Yerlestirme bu makinede ligand basina <b>~{sn:.0f} s</b> "
+               f"surer — bu sayi <b>burada, senin kosunda olculdu</b>.")
+    else:
+        bas = (f"Yerlestirme ligand basina <b>~{sn:.0f} s</b> surebilir. "
+               f"<b>Dikkat:</b> bu sayi bu makinede degil, <b>baska bir "
+               f"bilgisayarda</b> olculdu (4 paralel is). Colab'da daha az "
+               f"islemci cekirdegi verilirse daha uzun surer. Ilk kosundan "
+               f"sonra burada senin makinenin gercek sayisi yazacak.")
+    parca = [bas]
     if kontrol:
         parca.append(f"Kendi ligandlarini kontrol ederken (en cok "
                      f"{kontrol} ligand) <b>hepsi</b> yerlestirilir: "
@@ -515,7 +547,9 @@ def butce_cumlesi() -> str:
     if not butce:
         return ("Yerlestirme butcesi <b>kapali</b>: herkes tum ligandlarini "
                 "yerlestirir, kalabalikta kuyrukta beklenir.")
-    sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", 0) or 0
+    # Ayni sayfanin ust satiriyla AYNI kaynaktan: eskiden burasi sabiti,
+    # ustteki satir olculen degeri kullaniyordu ve iki ayri sure yaziyordu.
+    sn, _kaynak = hiz_kaynagi()
     sure = f" (~{butce * sn / 60:.0f} dk)" if sn else ""
     return (f"Simdi baslatsan bu kosuna <b>{butce}</b> yerlestirme hakki "
             f"duser{sure} — su an <b>{aktif}</b> calisma alani etkin. "
@@ -669,6 +703,9 @@ def ne_olacak_metni() -> str:
     onb = onbellek_cumlesi()
     if onb:
         parca.append(f"<b>Zaten hazir olanlar:</b> {onb}")
+    colab = colab_notu()
+    if colab:
+        parca.append(colab)
     # sinir_metni() markdown uretiyor (**kalin**); bu kutu HTML oldugu icin
     # kalin isaretleri cevriliyor. Metnin KENDISI degismiyor: ayni cumle
     # yukleme bolumunde de gorunuyor, iki yerde iki ayri dogru olmasin.
@@ -678,6 +715,50 @@ def ne_olacak_metni() -> str:
                             sinir.replace("\n", " ")).strip())
     return ("<div class='gbm-alt' style='line-height:1.75'>"
             + "<br><br>".join(parca) + "</div>")
+
+
+def colab_notu() -> str:
+    """A40 madde 6: UCRETSIZ COLAB ICIN DURUST KULLANIM NOTU.
+
+    Neden burada: kullanici "basla" tusuna basmadan once ucretsiz Colab'in
+    ne GARANTI ETMEDIGINI bilmeli. Bugune kadar bunu ancak oturumu
+    kapandiktan sonra ogreniyordu.
+
+    Bu kutuda HILE YOK ve olmayacak (A40 madde 7): oturumu yapay
+    etkinlikle "canli tutan" kodlar Colab'in verdigi bir yol degil ve
+    kisitlari dolanma girisimi oturumun sonlandirilmasina yol
+    acabilir. Onun yerine kullaniciya gercekten ise yarayan uc sey
+    soyleniyor: sekmeyi kapatma, bilgisayari uyutma, ve isin ne kadar
+    surecegine gore bolmeyi dusun.
+
+    Yalnizca gecici bir Colab oturumunda gorunur: Drive'a baglanmis ya
+    da kendi bilgisayarinda kosan kullaniciyi ilgilendirmiyor.
+    """
+    try:
+        if not SON.gecici_oturum_mu():
+            return ""
+    except Exception:  # noqa: BLE001
+        return ""
+    satir = [
+        "<b>Ucretsiz Colab hakkinda durust not:</b> Google ucretsiz "
+        "oturumun ne kadar sureceginin GARANTISINI vermiyor; bosta "
+        "kalan oturum kapanir, sureleri yayimlamiyorlar ve ucretsiz "
+        "katmanda bir defter en fazla 12 saat kosar. Bu yuzden:",
+        "• <b>Sekmeyi kapatma</b> ve bilgisayarin uyumasin — oturum "
+        "tarayici sekmesine bagli.",
+        "• Bu araç kapanmaya <b>dayanikli</b> yazildi: biten her "
+        "yerlestirme ve her puanlama parcasi aninda diske yaziliyor, "
+        "yeniden baslatirsan is BASTAN degil kaldigi yerden surer. Ama "
+        "oturum kapanirsa dosyalar da silinir — bu yuzden asagidaki "
+        "<b>ara sonucu indir</b> dugmesi var.",
+        "• Oturumu <b>yapay olarak canli tutan hicbir numara eklemedik</b>; "
+        "Google boyle bir yol vermiyor ve kisitlari dolanmaya calismak "
+        "oturumun kapatilmasina yol acabilir.",
+        "• Daha uzun ve kesintisiz oturum istiyorsan Colab'in ucretli "
+        "plani (Colab Pro) bir secenek — <b>zorunlu degil</b>, bu araç "
+        "ucretsiz katmanda calisacak bicimde yazildi.",
+    ]
+    return "<br>".join(satir)
 
 
 def durum_metni() -> str:

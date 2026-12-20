@@ -32,6 +32,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -42,6 +43,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import hiz_kaydi as HK
 import kismi_kayit as KK
 
 STAGE = "05_rescoring"
@@ -197,6 +199,14 @@ def gnina_rescore(pose_sdf: Path, chunk_size: int = config.GNINA_PARCA,
     print(f"    parca boyutu {chunk_size} poz; her parca bitince sonucu diske "
           f"yazilir (oturum kapanirsa en fazla bir parca yinelenir)")
 
+    # BU MAKINEDE OLCULEN HIZ (A40/5, A38/10). Yeniden puanlamanin poz
+    # basina ne kadar surdugu bugune kadar hic olculmedi; ozellikle
+    # Colab'da bilinmiyordu. Yalnizca GERCEKTEN kosan parcalar sayiliyor:
+    # onceki oturumdan hazir gelen parca sure harcamadigi icin olcume
+    # girerse hizi oldugundan iyi gosterirdi.
+    olculen_sure = 0.0
+    olculen_poz = 0
+
     for ci in range(n_chunks):
         chunk = mols[ci * chunk_size:(ci + 1) * chunk_size]
         anahtar = f"parca_{ci:03d}"
@@ -214,6 +224,7 @@ def gnina_rescore(pose_sdf: Path, chunk_size: int = config.GNINA_PARCA,
         if eski is not None:
             print(f"    [uyari] {anahtar} ara kaydinda {len(eski)} satir var, "
                   f"parcada {len(chunk)} poz; kayit yok sayildi")
+        parca_t0 = time.time()
         in_sdf = GNINA_DIR / f"chunk_{ci:03d}_in.sdf"
         out_sdf = GNINA_DIR / f"chunk_{ci:03d}_scored.sdf"
         # DÜZELTME (kritik): sanitize=False ile okunan moleküllerde RingInfo
@@ -323,7 +334,16 @@ def gnina_rescore(pose_sdf: Path, chunk_size: int = config.GNINA_PARCA,
         gunluk.yaz(anahtar, [{k: (None if isinstance(v, float) and v != v else v)
                               for k, v in s.items()} for s in parca_satirlari])
         KK.kismi_yaz(rows, kismi_yol)
+        olculen_sure += time.time() - parca_t0
+        olculen_poz += len(chunk)
         print(f"    gnina {min((ci+1)*chunk_size, len(mols))}/{len(mols)}")
+
+    if olculen_poz and olculen_sure > 0:
+        HK.yaz("gnina", saniye=olculen_sure / olculen_poz,
+               adet=olculen_poz, exhaustiveness=None, gpu=bool(use_gpu))
+        C.check("yeniden puanlama olculen hiz",
+                f"{olculen_sure / olculen_poz:.2f} s/poz "
+                f"({'GPU' if use_gpu else 'islemci'}, {olculen_poz} poz)")
     df = pd.DataFrame(rows)
     # Ara kayittan donen bos degerler None olarak geliyor; kolon o zaman
     # "nesne" tipinde kaliyor ve ortalama/en buyuk hesabi patliyordu.

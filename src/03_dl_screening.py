@@ -48,6 +48,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import hiz_kaydi as HK
 import onbellek as OB
 import ligand_defteri as LD
 
@@ -774,8 +775,11 @@ def main() -> None:
         hepsi_siniri=getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0),
         n_min=config.TOP_N_MIN, n_max=config.TOP_N_MAX, **_ortak)
 
-    _sn = getattr(config, "YERLESTIRME_SANIYE_PER_LIGAND", None)
-    _tahmin = (f", ~{n_top * _sn / 60:.0f} dk (olculen {_sn:.0f} s/ligand)"
+    # Sure tahmini tek kaynaktan geliyor (src/hiz_kaydi.py): once BU
+    # makinede olculen deger, yoksa config'teki baska makinenin olcumu,
+    # o da yoksa sayi YAZILMIYOR.
+    _sn, _kaynak = HK.duvar_saati(getattr(config, "VINA_EXHAUSTIVENESS", None))
+    _tahmin = (f", ~{n_top * _sn / 60:.0f} dk ({_sn:.0f} s/ligand, {_kaynak})"
                if _sn else "")
     if kip == "kontrol":
         C.check("KIP", f"KONTROL -- yerlestirilebilir {havuz} ligandin "

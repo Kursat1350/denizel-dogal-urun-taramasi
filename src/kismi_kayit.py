@@ -125,6 +125,12 @@ def _atomik_yaz(yol: Path, metin: str) -> None:
     os.replace(gecici, yol)
 
 
+# Baska moduller de atomik yazmak istiyor (ornek: src/hiz_kaydi.py).
+# Ayni isi ikinci kez yazmak yerine ayni fonksiyon paylasiliyor; alt
+# cizgili ad, bu dosyanin kendi cagrilari bozulmasin diye duruyor.
+atomik_yaz = _atomik_yaz
+
+
 class Gunluk:
     """Bir asamanin parca parca urettigi satirlari diske yazar ve geri okur.
 

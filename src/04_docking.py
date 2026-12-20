@@ -48,6 +48,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import hiz_kaydi as HK
 import kismi_kayit as KK
 import onbellek as OB
 
@@ -776,6 +777,16 @@ def dock_all(jobs: List[Dict[str, Any]], box: Dict[str, float], exhaustiveness: 
         # Asama durdurulsa ya da hata verse bile elimizdeki satirlar yazilir:
         # kapanmaya dayanikliligin butun amaci bu.
         kismi_dok()
+        # BU MAKINEDE OLCULEN HIZ (A40/5, A38/11). Ekrandaki "bu is ~X dk
+        # surer" yazisi bugune kadar BASKA bir makinede olculmus bir
+        # sabitten geliyordu. Artik her kosu kendi hizini yaziyor ve bir
+        # sonraki tahmin bu makinenin gercek sayisindan uretiliyor.
+        # Onbellekten gelen ligandlar `sureler` listesine girmiyor, yani
+        # olcum gercekten kosanlarin suresi.
+        if sureler:
+            HK.yaz("vina",
+                   saniye=sum(sureler) / len(sureler), adet=len(sureler),
+                   n_is=n_jobs, exhaustiveness=exhaustiveness)
     # DÜZELTME: jobs bos oldugunda pd.DataFrame([]) KOLONSUZ geliyor ve
     # res["status"] KeyError atiyordu. Kolonlar artik her zaman var.
     return pd.DataFrame(rows, columns=DOCK_COLUMNS) if not rows \

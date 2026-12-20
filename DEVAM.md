@@ -2600,6 +2600,93 @@ erişilemiyor). Doğrulama Arat'ta. A38'in 10-11. maddelerindeki süre
 
 **Süit:** **25 süit, 2109 denetim, 0 başarısız.**
 
+### 2.31 SÜRE TAHMİNİ ARTIK BU MAKİNEDE ÖLÇÜLÜYOR (20 Aralık 2026)
+
+**İş:** `DUZELTILECEKLER.md` A40 madde 5 ve 6 (ayrıca A38 madde 10-11'in
+ölçüm kısmı).
+
+**Bulunan kusur (bu oturumda ölçülerek doğrulandı).** Arayüz koşu
+başlamadan önce "Yerleştirme **bu makinede** ligand başına ~87.5 s sürer
+(ölçülen değer)" yazıyordu. Sayı gerçekten ölçülmüştü, ama **başka bir
+bilgisayarda**: 10 Aralık 2026, i7-5500U, 4 mantıksal çekirdek, WSL1, 4
+paralel iş (`config.YERLESTIRME_SANIYE_PER_LIGAND`). Kullanıcıların çoğu
+Colab'da ve çoğu zaman 2 işlemci çekirdeğiyle koşuyor. Yani doğru bir
+ölçüm, yanlış bir makine için "bu makinede" diye sunuluyordu. Bu, A38
+madde 4'ün ("ölçülmemiş süre tahmin edilmez") ruhuna aykırıydı.
+
+**Yapılan.** Yeni `src/hiz_kaydi.py`: her koşu kendi hızını diske yazıyor.
+
+* Aşama 4 bitince gerçekten koşan ligandların ortalaması yazılıyor
+  (önbellekten gelen ligandlar sayılmıyor; sayılsaydı hız olduğundan iyi
+  görünürdü). Yanında paralel iş sayısı ve exhaustiveness duruyor.
+* Aşama 5 her **gerçekten koşan** parçayı kronometreyle ölçüp poz başına
+  saniyeyi ve GPU mu işlemci mi olduğunu yazıyor. Önceki oturumdan hazır
+  gelen parçalar ölçüme girmiyor.
+* Dosya paylaşılan önbellek dizininde (`hiz.json`), yani çalışma
+  alanlarının **dışında**: hız makinenin özelliği, kullanıcının değil.
+  İçinde molekül, SMILES, ligand adı, dosya adı, makine adı **yok** —
+  yalnızca sayılar, işletim sistemi türü ve çekirdek sayısı. Hiçbir yere
+  gönderilmiyor.
+
+**Arayüz artık üç hali ayırıyor** (eskiden hepsi tek cümleydi):
+
+1. *Bu makinede ölçüldü* → "~X s sürer — bu sayı **burada, senin
+   koşunda ölçüldü**".
+2. *Başka makinede ölçüldü* → "~X s sürebilir. **Dikkat:** bu sayı bu
+   makinede değil, başka bir bilgisayarda ölçüldü... Colab'da daha az
+   çekirdek verilirse daha uzun sürer."
+3. *Hiç ölçüm yok* → sayı **verilmiyor**: "henüz ölçülmedi, bu yüzden
+   süre yazmıyoruz."
+
+Ölçüm tek işçinin gördüğü süreyi saklıyor; ekranda paralel iş sayısına
+bölünüyor. Exhaustiveness farklıysa oranlanıyor (Vina'nın süresi
+exhaustiveness ile doğru orantılı). Tek ligandlık ölçüm dosyaya girer ama
+**tahmine girmez**: ilk ligand her zaman en yavaşıdır (soğuk önbellek).
+
+**Yan fayda:** A38 madde 10-11 (Colab'da aşama 4 ve 5'in süresi) artık
+kimsenin kronometre tutup bildirmesini gerektirmiyor; Arat'ın tek bir
+Colab koşusu sayıyı kendiliğinden üretiyor.
+
+**A40 madde 6 — dürüst kullanım notu.** Arayüzdeki "başlamadan önce"
+kutusuna ve `notebooks/BASLA.ipynb`'ye, yalnızca geçici Colab oturumunda
+görünen bir not eklendi: Google süre garantisi vermiyor, boştaki oturum
+kapanır, ücretsiz katmanda en çok 12 saat; sekmeyi kapatma, bilgisayarın
+uyumasın; araç kapanmaya dayanıklı ama dosyalar oturumla gider, bu yüzden
+"ara sonucu indir" var; **oturumu canlı tutan hiçbir numara eklenmedi**
+(A40 madde 7) çünkü Google böyle bir yol vermiyor ve kısıtları dolanmaya
+çalışmak oturumun kapatılmasına yol açabilir; Colab Pro bir seçenek,
+zorunlu değil.
+
+**Yol boyu bulunan kusur.** Arat 20 Aralık'ta Colab'dan koştuğu defteri
+GitHub'a kaydetti (commit `091053e`). Colab'ın "kaydet" düğmesi iki şeyi
+deftere işlemiş: (a) `sonuclarimi_kaydet` varsayılanı **True** olmuş —
+oysa defterin kendi metni "varsayılan olarak Drive'a hiç bağlanılmaz"
+diyor, yani sonraki her kullanıcı metinle çelişen bir varsayılanla
+karşılaşacaktı ve izin penceresiyle başlayacaktı; (b) o koşunun bütün
+çıktıları deftere gömülmüş ("GPU VAR (Tesla T4)" satırı dahil), yani
+defteri açan herkes kendi donanımı ne olursa olsun o çıktıyı görecekti.
+İkisi de geri alındı; Arat'ın kendi değişikliği değil, kaydetme
+düğmesinin yan etkisiydi.
+
+**A40 madde 1 — ölçüldü, ama LİSANS ENGELİNE takılıyor.** "Kütüphanenin
+hedef başına Vina sonuçlarını bir kez hesaplayıp hazır dağıtalım" fikri
+için iki sayı gerekiyordu:
+
+* **Yer:** ölçülen poz dosyası ligand başına ~9.5 KB (EGFR, 24 poz,
+  229 KB). Tam kütüphanenin kapılardan geçen kısmı hedef başına kabaca
+  2700-3400 ligand ediyor → hedef başına **~26-32 MB**, altı hedef için
+  **~200 MB**. Cloudflare R2'nin ücretsiz 10 GB'ı için küçük bir yük.
+* **Hesap:** ölçülen 87.5 s/ligand ve 4 paralel işle hedef başına
+  **~16-21 saat**, altı hedef için **4-5 gün** tek seferlik hesap.
+
+**Ama dağıtılamaz:** bu dosyalar CMNPD kütüphanesinden türüyor ve
+CMNPD'nin resmî sayfasında lisans/şart bulunamadı (A35). Kendi
+sunucumuzdan yayımlamak, bugüne kadar yapmadığımız bir yeniden dağıtım
+olur. **A40/1, A35 çözülmeden başlamaz.** Bu, "ölçülmeli" değil artık
+"engeli belli" bir madde.
+
+**Süit:** 26 süit, test_hiz_kaydi.py 64 denetim.
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.
@@ -2707,8 +2794,13 @@ erişilemiyor). Doğrulama Arat'ta. A38'in 10-11. maddelerindeki süre
    sınırın altında hepsini yerleştirmek fazlasıyla mümkün. **Donanım
    değişirse bu iki sabiti birlikte güncelle.**
 
+   **20 Aralık 2026 güncellemesi:** bu sabit artık yalnızca YEDEK. Süre
+   tahmini önce `src/hiz_kaydi.py` içindeki, bu makinede ölçülmüş değere
+   bakıyor (bkz. §2.31); sabit, hiç ölçüm yokken kullanılıyor ve ekranda
+   başka bir makineye ait olduğu yazıyor.
+
    AŞAMA 3 artık kipi ve süre tahminini ekrana basıyor, örneğin:
-   `KIP : TARAMA -- 200 molekulun en iyi 20 tanesi, ~29 dk (olculen 88 s/ligand)`
+   `KIP : TARAMA -- 200 molekulun en iyi 20 tanesi, ~29 dk (88 s/ligand, bu makinede olculdu)`
    Kip ve havuz özet JSON'a da yazılıyor (`secim_kipi`,
    `yerlestirilebilir_havuz`, `hepsini_yerlestir_siniri`).
 

@@ -608,17 +608,30 @@ import types as _types
 _ARAYUZ = Path(sys.argv[1]) / "app" / "arayuz.py"
 _kaynak_a = _ARAYUZ.read_text(encoding="utf-8")
 _agac = _ast.parse(_kaynak_a)
-_istenen = {"_dk", "sure_metni", "sinir_metni"}
+# 20 Aralik 2026: sure_metni artik hiz_kaynagi() uzerinden calisiyor
+# (once BU makinede olculen deger, yoksa config'teki sabit). O yuzden
+# o fonksiyon da cikariliyor ve olcum kaynagi SAHTELENIYOR: boylece
+# "olcum var" ve "olcum yok" halleri ayri ayri sinanabiliyor.
+_istenen = {"_dk", "sure_metni", "sinir_metni", "hiz_kaynagi"}
 _parca = [d for d in _agac.body
           if isinstance(d, _ast.FunctionDef) and d.name in _istenen]
-ok("uc metin fonksiyonu da kaynakta var", len(_parca) == 3,
-   f"{len(_parca)}/3")
+ok("dort metin fonksiyonu da kaynakta var", len(_parca) == 4,
+   f"{len(_parca)}/4")
 
 
-def _metinler(**sabitler):
-    """Fonksiyonlari SAHTE bir config ile calistir."""
+def _metinler(olcum=None, **sabitler):
+    """Fonksiyonlari SAHTE bir config VE sahte bir olcum kaydiyla calistir.
+
+    `olcum=None` -> bu makinede hic olcum yok (config sabiti kullanilir).
+    `olcum=(sn, kaynak)` -> hiz_kaydi.duvar_saati oyle dondurmus gibi.
+    """
     sahte = _types.SimpleNamespace(**sabitler)
-    ortam = {"config": sahte}
+    sahte_hk = _types.SimpleNamespace(
+        duvar_saati=lambda exh=None: (
+            olcum if olcum is not None
+            else (getattr(sahte, "YERLESTIRME_SANIYE_PER_LIGAND", None),
+                  "baska bir makinede olculdu")))
+    ortam = {"config": sahte, "HK": sahte_hk}
     exec(compile(_ast.Module(body=_parca, type_ignores=[]), "<a>", "exec"),
          ortam)
     return ortam["sure_metni"](), ortam["sinir_metni"]()
@@ -635,6 +648,28 @@ ok("sure metni sabit degisince DEGISIYOR (elle yazili degil)",
    _s1 != _s2 and "~88 s" in _s1 and "~10 s" in _s2)
 ok("sinir metni sabit degisince DEGISIYOR",
    "200 ligand islenir" in _y1 and "37 ligand islenir" in _y2)
+
+# 1-b) 20 Aralik 2026: BU makinede olculen deger kazaniyor ve ekran
+#      hangi makinenin sayisi oldugunu SOYLUYOR. Eskiden baska bir
+#      bilgisayarin olcumu "bu makinede" diye sunuluyordu.
+_s1b, _ = _metinler(olcum=(30.0, "bu makinede olculdu"),
+                    YERLESTIRME_SANIYE_PER_LIGAND=87.5,
+                    MAX_LIGAND_PER_KOSUM=200, HEPSINI_YERLESTIR_SINIRI=50,
+                    TOP_N_MIN=20, TOP_N_MAX=200, TOP_FRACTION=0.10)
+ok("olcum varsa config sabiti DEGIL olcum kullaniliyor",
+   "~30 s" in _s1b and "~88 s" not in _s1b, _s1b[:120])
+ok("olculunce 'senin kosunda olculdu' yaziyor",
+   "senin kosunda olculdu" in _s1b, _s1b[:160])
+ok("olcum yokken 'baska bir bilgisayarda' uyarisi var",
+   "baska bir bilgisayarda" in _s1, _s1[:160])
+ok("olcum yokken 'bu makinede ligand basina' DEMIYOR",
+   "bu makinede ligand basina" not in _s1, _s1[:160])
+_s1c, _ = _metinler(olcum=(None, "olculmedi"),
+                    YERLESTIRME_SANIYE_PER_LIGAND=0,
+                    MAX_LIGAND_PER_KOSUM=200, HEPSINI_YERLESTIR_SINIRI=50,
+                    TOP_N_MIN=20, TOP_N_MAX=200, TOP_FRACTION=0.10)
+ok("hicbir olcum yoksa sure UYDURULMUYOR",
+   "olculmedi" in _s1c and " s</b>" not in _s1c, _s1c[:160])
 
 # 2) ASIL GERILEME: aday tavani GIRDI SINIRIYLA sinirli olmali.
 #    TOP_N_MAX tek basina yaniltir: 200 ligand sinirinda
@@ -684,8 +719,11 @@ _sg, _yg = _metinler(
     HEPSINI_YERLESTIR_SINIRI=_cfg.HEPSINI_YERLESTIR_SINIRI,
     TOP_N_MIN=_cfg.TOP_N_MIN, TOP_N_MAX=_cfg.TOP_N_MAX,
     TOP_FRACTION=_cfg.TOP_FRACTION)
+# "surer" (olculdu) ya da "surebilir" (baska makinenin olcumu): ikisi de
+# gecerli; onemli olan sayinin SABITTEN turemesi ve sure yazilmasi.
 ok("gercek config ile sure metni uretiliyor",
-   "s</b> surer" in _sg and ("dk" in _sg or "saat" in _sg), _sg[:70])
+   ("s</b> surer" in _sg or "s</b> surebilir" in _sg)
+   and ("dk" in _sg or "saat" in _sg), _sg[:70])
 ok("gercek config ile sinir metni uretiliyor",
    str(_cfg.MAX_LIGAND_PER_KOSUM) in _yg)
 
