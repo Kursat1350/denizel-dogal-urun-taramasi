@@ -1,6 +1,6 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 18 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Tarih:** 19 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
 birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
 **EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
@@ -23,7 +23,9 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 21 test süiti, 1654 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 23 test süiti, 1923 denetim, hepsi geçiyor.
+Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
+defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 **Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
@@ -2177,6 +2179,159 @@ bağlamak istediği gün izleyeceği adımlar yazıldı: arayüzü başlat, tün
 dışarı aç (A32'yi okumadan yapma), `docs/sunucu.json` içindeki `adres`
 alanını doldur, kapatmak için yeniden boşalt. Notta ayrıca şu da yazılı:
 bağlamak için **o dosyada değişiklik yapması gerekmiyor**.
+
+### 2.27 COLAB DENEYİMİ: TEK TUŞ, YAPIŞTIRILACAK KOD YOK (19 Aralık 2026) — A38
+
+**Neden.** Colab'ı kullanacak kişi, araca ulaşmadan önce anlamadığı şeyler
+yapıyordu: üç başlatıcı dosyası arasından seçim, 262 satırlık kodu bir
+hücreye yapıştırmak, bir zip dosyasını bulup yüklemek, sebebi yazmayan bir
+Google Drive izin penceresi, ve "önce çalışma zamanını GPU yap" uyarısının
+yalnızca metinde durması. Arat'ın 20 Aralık'taki onayıyla on bir maddelik
+bir liste çıkarılmıştı; bu oturumda 1-9 yapıldı.
+
+#### Tek başlatıcı: `BASLAT.py` (A9 kapandı)
+
+Üç dosya (`ARAYUZ_BASLAT.py`, `KUR_VE_CALISTIR.py`, `COLAB_BASLAT.py`) tek
+dosyada birleşti; kipler `--arayuz` (varsayılan), `--kosum`,
+`--yalniz-kurulum`. "Hangi hücreyi seçmeliyim?" bloğu ve onu üç dosyada
+**birebir aynı** tutmayı zorunlu kılan denetim birlikte kalktı: cevabı her
+zaman aynı olan bir soruydu.
+
+Eski üç dosya **silinmedi**. Eski not defterlerinde ve Drive kopyalarında
+hâlâ duruyor olabilirler; artık kendi kurulumlarını yapmıyorlar, işi
+`BASLAT.py`'ye devrediyorlar. İki ayrı kurulum mantığı tutmak, birinin
+sessizce eskimesi demekti.
+
+#### Zip yükleme kalktı — bu bir kolaylık değil, bir TUZAĞIN kaldırılması
+
+Eski yol: kullanıcı `OnkoSilico_FIXED.zip` dosyasını seçiyor, başlatıcı
+zip üyelerini bir **izin listesine** göre klasörlere dağıtıyordu. O düzen
+**dört ayrı kez** sessizce kırıldı (`hedefler.py` + `ligand_defteri.py`,
+`capraz_hedef.py`, `filtreler.py`/`kapak.py`, `sonuc_gorunumu.py`):
+listeye eklenmeyen yeni bir modül Colab'a hiç kopyalanmıyor ve ilk
+import'ta `ModuleNotFoundError` ile çöküyordu. Her seferinde aynı test
+yakaladı — yani tuzak her seferinde yeniden kuruldu.
+
+Depo 17 Aralık'ta herkese açık olduğu için kod artık `git clone` ile
+iniyor. İnen kopyada depodaki **her** dosya var; "listeye eklemeyi unutma"
+diye bir şey kalmadı. Testin işi de değişti: artık listenin güncelliğini
+değil, **o düzenin geri gelmediğini** ölçüyor (`files.upload`, `zipfile`,
+`STAGE_FILES`, `APP_FILES` betikte bulunmamalı).
+
+**Kod ile sonuçlar artık ayrı yerde.** Kod `/content/onkosilico-kod`
+(her oturumda yeniden iner, saniyeler sürer, hep güncel olur), sonuçlar
+ayrı bir kökte. Eskiden ikisi de Drive'ın içindeki aynı klasördü; kodu
+Drive'a yazmak hem yavaştı hem de eski bir kopya orada kalıp güncel sürümle
+karışabiliyordu.
+
+#### Tek hücrelik defter: `notebooks/BASLA.ipynb`
+
+Siteden açılan defter artık bu. İçinde **tek** kod hücresi var ve o hücre
+yalnızca başlatıcıyı indirip çalıştırıyor — yani hücrenin kendisi bir daha
+değişmiyor, kullanıcı her zaman güncel sürümü alıyor. Uzun iki defter
+(`OnkoSilico_Colab.ipynb` 26 hücre, `KENDI_MOLEKULUNU_DENE.ipynb` 16 hücre)
+**silinmedi**, başlarına "İLERİ DÜZEY DEFTER" notu kondu: aşamaları tek tek
+koşturmak isteyen onları kullanıyor.
+
+#### Google Drive artık İSTEĞE BAĞLI
+
+Varsayılan: Drive'a **hiç dokunulmaz**, izin penceresi açılmaz, sonuçlar
+Colab oturumunun içinde durur. Kalıcılık isteyen defterdeki *"sonuçlarımı
+kaydet"* kutusunu işaretler. İki hâlin de **bedeli ekranda yazılı**: geçici
+kipte "oturum kapanınca silinir", kalıcı kipte "izin penceresi Drive'a
+yazabilmek için".
+
+#### GPU: kendisi buluyor, yoksa açıkça söylüyor, süre UYDURMUYOR
+
+Eski kod `import torch` ile bakıyordu ve `except ImportError: pass`
+diyordu: torch kurulu değilse GPU sorusu **hiç sorulmuyordu**. Artık
+`nvidia-smi` okunuyor (torch'a gerek yok, kart yokken de kurulu olur).
+GPU yoksa aşama 1-4'ün normal çalıştığı, yalnızca aşama 5'in (GNINA ile
+yeniden puanlama) yavaşlayacağı yazılıyor ve iki seçenek veriliyor: GPU
+iste, ya da aşama 5'i atla.
+
+**Oraya bir SÜRE SAYISI yazılmadı ve bu bilinçli.** GPU'suz GNINA bu
+projede hiç ölçülmedi; ölçülmemiş bir sayı yazmak kullanıcıya yanlış söz
+vermektir. Metin bunu da söylüyor: "ne kadar yavaş olduğu henüz ölçülmedi".
+A38'in 10 ve 11. maddeleri (Colab'da GNINA ve Vina süresinin ölçülmesi)
+tam bu yüzden açık duruyor ve **Arat'ın kendi Colab'ında** yapılacak.
+
+#### İndir ve kaldığın yerden devam et — `src/devam_paketi.py`
+
+Drive isteğe bağlı olunca yeni bir risk doğdu: bağlanmayan kullanıcının
+saatler süren koşusu oturumla birlikte silinir. İki çare eklendi.
+
+* **Sonuç paketi** — tablolar, grafikler, sonuç sayfası ve en iyi pozlar.
+  Gerçek EGFR koşumunda ölçüldü: **1,5 MB / 53 dosya**.
+* **Devam paketi** — buna ek olarak ara dosyalar ve yerleştirme çıktısı.
+  Ölçüldü: **4,8 MB / 159 dosya** (açıldığında 21,2 MB). Yeni bir oturumda
+  arayüzden yüklenince dosyalar o alana açılıyor ve **hangi aşamadan devam
+  edilebileceği** yazılıyor.
+
+**Pakete girmeyenler ve sebepleri** (hepsi künyede yazılı): `models/` —
+ölçüldü, **70 MB**, ve içindekiler birer önbellek (silinirse yeniden
+eğitiliyor, sonucu değiştirmiyor); `input/` — kullanıcının kendi molekül
+kütüphanesi; `bin/` — Vina/GNINA ikilileri, GNINA tek başına 1,9 GB.
+`docking/` klasörünün tamamı yalnızca devam paketinde: 12 ligandlık bir
+koşumda 12,8 MB, 200 ligandda yüz megabaytları bulur. Ama içindeki üç
+küçük dosya (en iyi pozların SDF'i, yerleştirme kutusu, temizlenmiş
+reseptör) sonuç paketine de giriyor — onlarsız indirilen sonuçla pozlara
+bakılamazdı.
+
+**Yüklenen zip'e GÜVENİLMİYOR.** Yol geçişi (`..`), mutlak yol, sürücü
+harfi, izinsiz klasör ve uzantı reddediliyor; zip bombasına karşı üye
+sayısı ve açılmış boyut sınırlı; atlanan dosyalar **sayıyla** bildiriliyor
+(sessizce atmak, eksik bir dosyanın sebebini aranamaz yapar). Paketin
+hangi hedefe ait olduğu künyesinde yazılı ve **başka hedefin paketi
+açılmıyor**: EGFR sonuçlarını VEGFR2 klasörüne dökmek hatasız ama yanlış
+bir koşum üretirdi.
+
+Ters bölülü üye adları (Windows'ta yapılmış zip) reddedilmiyor,
+**çevriliyor** — reddetmek meşru bir paketi açılamaz yapardı; eski
+başlatıcıda tam bu yüzden hiçbir dosya yerine gitmiyordu. Önemli olan,
+çevirdikten sonra denetimin yine yapılması: ters bölülü bir yol geçişi de,
+izinsiz bir klasör de hâlâ reddediliyor.
+
+#### Bu işi yaparken çıkanlar
+
+* **Paketleme tek yola taşınırken eski bir kusur yeniden doğdu.**
+  `app/sonuclar.py`'nin kendi zip üreticisi vardı; onu `devam_paketi`'ne
+  bağlayınca, yalnızca `logs/*_summary.json` bulunan bir alanda **içi boş**
+  bir zip üretilmeye başladı. Bu tam olarak daha önce ölçülüp düzeltilmiş
+  bir kusurdu ve aynı test yakaladı. Artık "gerçek çıktı" (tablo, grafik,
+  sayfa, ara dosya) yoksa paket **hiç üretilmiyor** ve sebebi yazıyor.
+  İki ayrı paketleyici tutmanın bedeli buydu; artık indiren de geri
+  yükleyen de aynı listeye bakıyor.
+* **Siteden açılan defter değişince yayındaki düğme eski deftere
+  gidiyordu.** Bağlantı yayınlanmış `veri.json` künyesinden geliyor (tek
+  kaynak) ve orada koşum günündeki defterin adı yazıyor. Kırık bir bağ
+  olmadığı için **kimse fark etmezdi**: ziyaretçi 16 hücrelik ileri düzey
+  deftere düşerdi. Artık depo ve dal künyeden, **defter yolu koddan**
+  geliyor. `docs/sunucu.json` da bu tek alanda güncelleniyor; `adres`
+  alanına (Arat'ın açma/kapama düğmesi) dokunulmuyor.
+* **"Colab'da aç" düğmesinin adresi yalnızca JavaScript ile konuyordu.**
+  JavaScript kapalı bir tarayıcıda düğme hiçbir yere gitmiyordu — üstelik
+  sayfanın o hâli "tek seçeneğin Colab" diyor, yani ölü düğme tam en kötü
+  yerdeydi. Adres artık HTML'in içinde yazılı; `sunucu.json` varsa yine
+  onu ezer.
+* **Kendi hatam: CRLF dosyayı `sed -i` ile değiştirdim.** `src/config.py`
+  depoda CRLF ve öyle kalmalı; `sed -i` dosyanın tamamını LF'ye çevirdi ve
+  tek satırlık bir değişiklik 922 satırlık sahte bir diff'e dönüştü.
+  Geri alınıp ikili kipte yeniden yapıldı (sonuç: 1 satır). **Kural: satır
+  sonu CRLF olan dosyaya metin aracıyla dokunma.**
+
+**Süit:** 22 → **23 süit, 1923 denetim**, hepsi geçiyor. Yeni süit
+`tests/test_devam_paketi.py` (65 denetim); `test_baslatici.py` yeniden
+yazıldı (59 denetim) ve artık proje kökünde bir zip bulunmasına **bağlı
+değil** — eskiden zip yoksa atlanıyordu, yani çoğu makinede hiç koşmuyordu.
+
+**DOĞRUDAN SÖYLENMESİ GEREKEN SINIR.** Colab'a bu ortamdan erişilemiyor.
+Yapılan her şey sözdizimi, testler ve **yerel tarayıcıda gerçekten
+bakılarak** doğrulandı (arayüz açıldı, iki indirme düğmesi ve yükleme
+kutusu görüldü, boş alanda dürüst uyarı çıktı). Ama "Colab'da tek tuşa
+basınca gerçekten açılıyor mu" sorusunu ancak Arat kendi Colab'ında
+yanıtlayabilir. A9'un kapanışı da bu yüzden "başlatıcı kısmı kapandı" diye
+yazıldı.
 
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 

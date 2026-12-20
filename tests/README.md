@@ -42,7 +42,8 @@ hiçbir şey yazmaz:
 | `test_docking_sinir.py` | docking sınır durumları (boş ligand, bozuk SDF, ad çakışması) | `python tests/test_docking_sinir.py src` |
 | `test_zaman_asimi.py` | alt süreç zaman aşımı ve süreç ağacının öldürülmesi | `python tests/test_zaman_asimi.py src <geçici_klasör>` |
 | `test_entegre.py` | aşamalar arası veri akışı (özet JSON sözleşmesi) | `python tests/test_entegre.py src <geçici_klasör>` |
-| `test_baslatici.py` | `ARAYUZ_BASLAT.py`'nin zip'i doğru yere açması | `python tests/test_baslatici.py ARAYUZ_BASLAT.py <zip>` |
+| `test_baslatici.py` | `BASLAT.py`: kipler, Drive'ın isteğe bağlılığı, GPU mesajı, zip yüklemenin geri gelmemesi | `python tests/test_baslatici.py BASLAT.py` |
+| `test_devam_paketi.py` | Sonuçları indirme ve kaldığı yerden devam; yüklenen zip'in güvenliği | `python tests/test_devam_paketi.py src <geçici>` |
 | `test_alanlar.py` | çok kullanıcılı çalışma alanları + kuyruk | `python tests/test_alanlar.py .` |
 | `test_onbellek.py` | paylaşılan hedefe bağlı önbellek, konformer önbelleği | `python tests/test_onbellek.py .` |
 | `test_temizlik.py` | eski alan / kullanılmayan önbellek temizliği | `python tests/test_temizlik.py .` |

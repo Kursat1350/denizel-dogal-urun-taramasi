@@ -565,8 +565,16 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 - **Ne yapılacak:** Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu
   söylesin. Regresyon testi ekle.
 
-### A9. Üç Colab başlatıcısı + iki site klasörü kafa karıştırıyor — DÜŞÜK
-- **Sorun:** `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` ve hem
+### A9. Üç Colab başlatıcısı + iki site klasörü — BAŞLATICI KISMI KAPANDI (19 Aralık 2026) — DÜŞÜK
+- **KAPANAN KISIM (19 Aralık 2026):** Üç başlatıcı `BASLAT.py` içinde
+  birleşti; üçü de işi ona devreden kısa dosyalara dönüştü (eski not
+  defterleri ve Drive kopyaları çalışmaya devam etsin diye silinmedi).
+  "Hangi hücreyi seçmeliyim?" bloğu ve onu üç dosyada aynı tutmayı zorlayan
+  test birlikte kalktı. **Sınır:** birleşme Colab'da DENENMEDİ (bu ortamdan
+  Colab'a erişilemiyor); sözdizimi ve 59 denetimle doğrulandı, gerçek
+  doğrulama Arat'ın kendi Colab'ında olacak.
+- **AÇIK KALAN:** iki site klasörü (`<hedef>/site/` ve `docs/<hedef>/`).
+- **Sorun (ilk hâli):** `COLAB_BASLAT.py`, `KUR_VE_CALISTIR.py`, `ARAYUZ_BASLAT.py` ve hem
   `<hedef>/site/` hem `docs/<hedef>/` var; tek araç ve tek site olduğu halde
   üç ayrı şey gibi görünüyor.
 - **Ne yapılacak:** Başlatıcıları tek dosyada birleştir; aşama 7 doğrudan
@@ -892,7 +900,16 @@ karışık: kullanıcı arayüze ulaşmadan önce anlamadığı şeyler yapıyor
   16 hücre); yeni kullanıcı hangisinden başlayacağını bilemiyor.
 
 **Arat'ın kararı (20 Aralık):** aşağıdaki öneriler olduğu gibi kabul edildi.
-İşe BU oturumda başlanmadı; ayrı bir oturumda yaptırılacak.
+
+**DURUM (19 Aralık 2026 oturumu):** 1-9 maddeleri YAPILDI; 10 ve 11
+(Colab'da GNINA ve Vina süresinin ÖLÇÜLMESİ) Arat'ın kendi Colab'ında bir
+koşum gerektiriyor, bu ortamdan yapılamaz. Ayrıntı: `DEVAM.md` §2.27.
+Yapılanlar kısaca: tek `BASLAT.py`; tek hücrelik `notebooks/BASLA.ipynb`;
+zip yükleme tamamen kalktı (kod GitHub'dan iniyor); Drive varsayılan olarak
+hiç sorulmuyor; GPU kendisi bulunuyor ve yoksa iki seçenek açıkça yazılıyor
+(ölçülmemiş süre tahmin EDİLMİYOR); uzun iki defter "ileri düzey" diye
+ayrıldı; hata mesajları "ne oldu / ne yapmalısın" biçiminde; sonuçları
+indirme ve kaldığı yerden devam etme `src/devam_paketi.py` ile eklendi.
 
 **Yapılacaklar:**
 1. Siteden tek bir "Colab'da Aç" düğmesi; düğme hazır bir defteri açar.
@@ -989,6 +1006,10 @@ tarihle eklenir.
   tutarlı: varsayılan zaten şifresiz, yorum bunu açıkça söylüyor.
 
 ---
+
+- **A9 (19 Aralık 2026, BAŞLATICI KISMI KAPANDI):** Üç başlatıcı
+  `BASLAT.py`'de birleşti. Ayrıntı A9 maddesinde; iki site klasörü açık
+  kalıyor.
 
 ## C. KAYIT
 
@@ -1288,3 +1309,27 @@ girmez (kural 7).
   yapacaksın" notu yazıldı. 22 süit, 1796 denetim geçti; masaüstü ve
   telefon genişliğinde tarayıcıda denendi. Hiçbir makine dışarıya
   açılmadı: `docs/sunucu.json` içindeki adres hâlâ boş.
+
+- **19 Aralık 2026 (A38, 1-9. maddeler):** Colab deneyimi baştan yazıldı.
+  Üç başlatıcı `BASLAT.py`'de birleşti (A9'un başlatıcı kısmı kapandı);
+  eski üç dosya silinmedi, işi ona devreden kısa dosyalara dönüştü, çünkü
+  eski not defterlerinde ve Drive kopyalarında hâlâ duruyor olabilirler.
+  **Zip yükleme tamamen kalktı:** kod artık GitHub'dan iniyor. Bu yalnızca
+  kolaylık değil: izin listesine göre dağıtım DÖRT kez sessizce kırılmıştı
+  (listeye eklenmeyen yeni bir modül Colab'a hiç kopyalanmıyor, ilk
+  import'ta çöküyordu); inen kopyada depodaki her dosya olduğu için o tuzak
+  artık yapısal olarak yok. Yeni `notebooks/BASLA.ipynb` TEK hücre;
+  yapıştırılacak kod yok. Drive varsayılan olarak hiç sorulmuyor ve geçici
+  kipin bedeli ekranda yazıyor. GPU `nvidia-smi` ile bulunuyor (torch
+  import edilmiyordu diye eskiden GPU sorusu hiç sorulmayabiliyordu);
+  yoksa iki seçenek açıkça yazılıyor ve **ölçülmemiş süre tahmin
+  edilmiyor**. Uzun iki defter "ileri düzey" diye işaretlendi. Sonuçları
+  indirme ve kaldığı yerden devam etme `src/devam_paketi.py` ile eklendi;
+  yüklenen zip güvenilmez kabul ediliyor (yol geçişi, zip bombası,
+  tanınmayan dosya türü, hedef uyuşmazlığı reddediliyor). Ölçülen boyutlar:
+  sonuç paketi 1,5 MB, devam paketi 4,8 MB. Siteden açılan defter değişti,
+  bu yüzden `docs/sunucu.json` içindeki Colab bağlantısı güncellendi ve
+  "Colab'da aç" düğmesinin adresi artık HTML'e de yazılıyor (JavaScript
+  kapalıyken düğme hiçbir yere gitmiyordu). 23 süit, 1923 denetim geçiyor.
+  **Doğrulanmayan:** Colab'a bu ortamdan erişilemiyor; gerçek deneme ve
+  A38'in 10-11. maddelerindeki süre ölçümleri Arat'ta.

@@ -33,19 +33,27 @@ isteyince B ya da C'ye geç — kod aynı, değişen sadece nerede koştuğu.
 
 ## A. Colab — en hızlı yol
 
-1. Colab'da **Runtime → Change runtime type → T4 GPU → Save**
-   (runtime değiştirmek paketleri siler, o yüzden **önce** bu).
-2. Boş bir hücreye `ARAYUZ_BASLAT.py` dosyasının içeriğini yapıştır, çalıştır.
-3. Drive'a izin ver, `OnkoSilico_FIXED.zip` dosyasını seç.
-4. Hücre şu satırı basar:
+1. Siteden (<https://onkosilico.me>) **Colab'da aç** düğmesine bas; hazır
+   defter (`notebooks/BASLA.ipynb`) açılır. Yapıştırılacak kod yoktur.
+2. Tek hücreyi çalıştır (▶). Hücre ekran kartını kendisi arar, kodu
+   GitHub'dan indirir ve arayüzü açar.
+   * **Google Drive varsayılan olarak İSTENMEZ.** Sonuçların kalıcı olsun
+     istiyorsan hücredeki *"sonuçlarımı kaydet"* kutusunu işaretle; o zaman
+     izin penceresi açılır. İşaretlemezsen hiçbir dosyana dokunulmaz, ama
+     sonuçlar oturum kapanınca silinir (Sonuçlar sekmesindeki **devam
+     paketini** indirip sonra geri yükleyebilirsin).
+   * **GPU yoksa** hücre bunu açıkça yazar ve iki seçenek verir: GPU iste
+     (Runtime → Change runtime type), ya da aşama 5'i atla. Aşama 1-4
+     normal çalışır.
+3. Hücre şu satırı basar:
 
    ```
    Running on public URL: https://xxxxxxxx.gradio.live
    ```
 
-   Üstünde de kullanıcı adı ve şifre yazar (aşağıdaki sabit bilgiler).
-   Bağlantıyı paylaşabilirsin.
-5. **Hücre çalışır durumda kalmalı** — sunucu onun içinde koşar. Hücreyi
+   Bağlantıyı paylaşabilirsin. (Giriş şifresi varsayılan olarak YOKTUR;
+   `ONKO_KULLANICI` ve `ONKO_SIFRE` ikisini birden verirsen sorulur.)
+4. **Hücre çalışır durumda kalmalı** — sunucu onun içinde koşar. Hücreyi
    durdurursan bağlantı kapanır; tamamlanmış iş Drive'da kalır, kaybolmaz.
 
 Bağlantı ~72 saat geçerlidir. Süresi dolunca hücreyi yeniden çalıştır; yeni

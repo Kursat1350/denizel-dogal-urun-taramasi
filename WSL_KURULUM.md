@@ -69,9 +69,9 @@ farkı saatlerce hissedersin. Linux ev dizinine koy.
 Ubuntu terminalinde:
 
 ```bash
-mkdir -p ~/GBM && cd ~/GBM
-cp /mnt/c/Users/<KULLANICI>/Downloads/OnkoSilico_FIXED.zip .
-unzip -o OnkoSilico_FIXED.zip -d .
+# Depo herkese acik; zip indirip tasimaya gerek yok.
+git clone --depth 1 https://github.com/Kursat1350/denizel-dogal-urun-taramasi.git ~/GBM
+cd ~/GBM
 ```
 
 ### 3. Tek komutla kur ve koştur

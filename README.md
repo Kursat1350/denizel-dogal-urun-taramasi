@@ -29,9 +29,10 @@
 > hedefe koşmayı engelleyen önlemler: **[HEDEFLER.md](HEDEFLER.md)**.
 
 > ### Web arayüzü
-> Colab hücresine kod yapıştırmak istemiyorsan: `ARAYUZ_BASLAT.py` dosyasını
-> tek bir Colab hücresine yapıştır — bir web adresi üretir, oradan **tuşa
-> basarak** çalıştırılır. Canlı günlük, sonuç tabloları, 3B poz
+> Siteden **Colab'da aç** düğmesine bas: hazır defter
+> (`notebooks/BASLA.ipynb`) açılır, **tek hücre** çalıştırılır ve bir web
+> adresi üretir; oradan **tuşa basarak** koşturulur. Yapıştırılacak kod,
+> seçilecek zip ve istenen Drive izni yoktur. Canlı günlük, sonuç tabloları, 3B poz
 > görüntüleyici ve indirme aynı sayfadadır. Kalıcı bir adrese almak için
 > (kendi sunucun ya da Hugging Face Space) bkz. **[ARAYUZ.md](ARAYUZ.md)**.
 
@@ -135,7 +136,9 @@ Boyutlar: Vina ~4 MB, **GNINA ~1.91 GB** (Drive'da + Colab diskinde birer kopya;
 | `src/06_consensus_ranking.py` | Z-score konsensüs → `top10_lead_candidates.csv` |
 | `src/07_yayinla.py` | Statik yayın: `site/index.html` + `veri.json` + "kendi molekülünü dene" Colab şeridi |
 | `YAYINLA.md` | Tek linkle yayınlama: GitHub Pages + Colab şeridi, 60 saniyelik kontrol listesi |
-| `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | Ziyaretçinin **kendi** Colab kotasıyla kendi molekülünü koşturduğu defter |
+| `BASLAT.py` | **Tek başlatıcı**: kurar ve arayüzü açar (`--kosum`, `--yalniz-kurulum` kipleri de onda) |
+| `notebooks/BASLA.ipynb` | Siteden açılan **tek hücrelik** defter; kodu GitHub'dan indirip `BASLAT.py`'yi çalıştırır |
+| `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | **İleri düzey:** aşamaları tek tek koşturmak isteyen ziyaretçi için |
 | `src/capraz_hedef.py` | **Çapraz hedef:** polifarmakoloji kesişimi + yan hedef (off-target) işaretlemesi (bkz. `ARAYUZ.md`) |
 | `src/run_all.py` | Hepsini sırayla çalıştırır, süreleri raporlar |
 | `app/arayuz.py` · `is_yoneticisi.py` · `sonuclar.py` | Tarayıcı arayüzü (bkz. `ARAYUZ.md`) |
