@@ -1030,6 +1030,55 @@ yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
 kendi Colab'ında olur. A9'da yazıldığı gibi birleşme Colab'da denenmeden
 kapatılmamalı. Not: `--smoke`/hızlı mod ile gerçek GPU koşumu ayrı ölçülür.
 
+### A40. COLAB'DA KALARAK KESİNTİYE DAYANIKLILIK — YÜKSEK (Arat'ın kararı, 20 Aralık 2026)
+
+**Karar:** Platform değişmeyecek, Colab'da kalınacak. Kaggle önerildi
+(arka planda "Save & Run All" modu var, haftalık ~30 GPU saati) ama
+Arat kullanıcı dostu bulmadığı için ELENDİ. GitHub Actions (yalnız CPU,
+çıktılar herkese açık depoda herkese açık olur, kullanım şartları
+BAKILMADI) ve Lightning AI (ücretsiz katman bilgileri kaynaklar arasında
+çelişiyor) şimdilik kullanılmıyor. Sorun: Colab oturumu iş bitmeden
+kapanıyor (A38 madde 12'nin devamı).
+
+**Colab'ın kendi SSS'sinden bilinenler** (research.google.com/colaboratory/faq.html,
+20 Aralık'ta okundu): boşta kalan oturum kapanır, süreler yayımlanmaz;
+ücretsiz not defteri en fazla 12 saat; GPU çalışma zamanında kod koşması GPU'nun
+kullanıldığı anlamına gelmez, GPU kullanılmıyorsa standart çalışma zamanı önerilir;
+arka planda yürütme yalnızca üst planlarda; web arayüzünden yoğun kullanım
+ücretsiz çalışma zamanlarında uyarısız sonlandırılabilecekler arasında sayılır.
+
+**Yapılacaklar (Colab içinde kalan çözümler):**
+1. **Oturumu kısalt: ağır işi kullanıcının oturumundan çıkar.** Kütüphanenin
+   hedef başına Vina sonuçları herkes için AYNI (paylaşılan önbellek,
+   `src/onbellek.py`). Bunlar proje tarafında bir kez hesaplanıp hazır
+   dağıtılırsa kullanıcının Colab'ı yalnızca kendi molekülleri ve gerekirse
+   aşama 5 için çalışır; dakikalar sürer, kapanma riski küçülür.
+   Önce ölçülmeli: kütüphane kaç molekül, hedef başına toplam Vina süresi ne.
+2. **CPU aşamalarını standart çalışma zamanında koştur, GPU'yu yalnız aşama 5'te
+   aç.** SSS'nin önerisiyle uyumlu: GPU boşta tutulmaz. Çalışma zamanı
+   değiştirmek oturumu sıfırlar, bu yüzden iki kısa oturum olur ve aralarında
+   `src/devam_paketi.py` ile devir yapılır. Kullanıcıya "şimdi çalışma zamanını
+   GPU'ya çevir" adımı açıkça yazılır. Aşama 5 hiç gerekmiyorsa (A20/A6 ile
+   uyumlu: isteğe bağlı) GPU hiç açılmaz.
+3. **İşi küçük parçalara böl, her parçadan sonra kaydet** (A38/12-a ile aynı).
+   Her parça birkaç dakika sürer; kapanırsa yalnızca o parça tekrarlanır.
+4. **Kapanmadan önce sonucun elde kalması:** sonuçlar her parçadan sonra
+   arayüzde İNDİRİLEBİLİR durumda olsun; kullanıcıya düzenli, görünür "şu ana
+   kadarki sonucu indir" düğmesi. Yeni oturumda devam paketi yüklenince iş
+   kaldığı yerden sürer (9. madde).
+5. **İş boyutuna üst sınır ve süre uyarısı:** başlatmadan önce "bu iş bu
+   oturumda ~X dakika sürer" (ÖLÇÜLMÜŞ değerle, A38/11) ve bir üst sınır;
+   oturumun yetişemeyeceği iş baştan reddedilir ya da bölünmüş olarak sunulur.
+6. **Kullanıcıya dürüst kullanım notu (hile değil):** ücretsiz Colab garanti
+   vermez; sekmeyi açık tut, bilgisayarın uyumasın. Ücretli plan (Colab Pro)
+   seçenek olarak yazılır, zorunlu değildir.
+7. **Yapılmayacak:** sahte etkinlik/oturumu canlı tutma hileleri (SSS yöntem
+   vermiyor, kısıtları aşma girişimi oturumun sonlanmasına yol açabilir).
+
+**Sınır:** hiçbiri ücretsiz Colab'ın kapanmayacağını GARANTİ etmez; amaç kapanmanın
+kaybını dakikalara indirmek. Gerçek doğrulama Arat'ın Colab'ında: oturumu bilerek
+kapatıp devam etmenin çalıştığı denenmeden madde kapanmaz.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -1133,6 +1182,8 @@ tarihle eklenir.
   DEĞİŞMEDİ; iş ayrı bir oturumda yapılacak.
   Aynı gün Arat 9. maddeyi ekletti: iş bitince indirme + yarım işi zip ile
   kaldığı aşamadan sürdürme (Drive'sız veri kaybına çare).
+- **20 Aralık 2026 (A40):** Arat Kaggle'ı kullanıcı dostu bulmadı, Colab'da
+  kalınacak. Colab içinde kesintiye dayanıklılık çözümleri A40 olarak yazıldı.
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
