@@ -94,6 +94,11 @@ def plan(gecici: Path):
         ("satir_sonu_denetimi.py", [str(KOK)], "satir sonlari (CRLF/LF)"),
         ("test_zaman_asimi.py", [str(KOK / "src"), str(gecici / "za")],
          "zaman asimi + surec agaci"),
+        # Bu suitin CANLI bolumu yalnizca yerel Worker acikken kosar
+        # (ONKO_SUNUCU_TEST). Kapaliyken atlandigini ACIKCA yaziyor; "gecti"
+        # diye gostermiyor. Acmak icin: cd sunucu && npm run sema && npm run yerel
+        ("test_sunucu.py", [str(KOK), str(gecici / "sunucu")],
+         "devam kodu sunucusu: fatura frenleri + uctan uca"),
         ("test_devam_paketi.py", [str(KOK / "src"), str(gecici / "dp")],
          "sonuclari indirme ve kaldigi yerden devam (paket guvenligi)"),
         ("test_ornek_kutuphane.py", [str(KOK / "src"), str(gecici / "ok")],

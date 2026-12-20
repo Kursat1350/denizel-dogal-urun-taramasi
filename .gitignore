@@ -82,3 +82,9 @@ onbellek-ozel/
 .coveragerc.local
 coverage.xml
 tests/_kapsam/
+
+# Cloudflare Worker gelistirme artiklari (A41). node_modules 79 paket;
+# .wrangler yerel D1/R2 taklidinin verisi -- icinde SINAMA paketleri durur.
+sunucu/node_modules/
+sunucu/.wrangler/
+sunucu/package-lock.json

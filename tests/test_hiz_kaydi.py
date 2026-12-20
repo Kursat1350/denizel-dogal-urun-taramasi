@@ -245,5 +245,11 @@ ok("defterde kayitli cikti yok",
    all(not c.get("outputs") for c in nb["cells"] if c["cell_type"] == "code"))
 ok("defterde durust Colab notu var", "durust not" in md)
 
-print(f"\n{GECEN} gecti, {KALAN} kaldi")
+# BICIM ZORUNLU: hepsini_kostur.py'nin RE_SAYAC deseni tam olarak
+# "GECEN: n   KALAN: m" bekliyor. Bu dosya once "64 gecti, 0 kaldi" diye
+# yaziyordu; suit GECTI goruluyordu (karar donus koduyla veriliyor) ama 64
+# denetim TOPLAMA HIC GIRMIYORDU. Ayni tuzak DEVAM.md 2.4'te 10 Aralik'ta
+# yasanmis ve yazilmisti; bu dosya yazilirken yine dusuldu. Bicimi degistirme.
+print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")
+print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 sys.exit(1 if KALAN else 0)

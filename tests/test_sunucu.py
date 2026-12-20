@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Devam kodu sunucusu: istemci + Worker frenleri.
+
+Kullanım: python tests/test_sunucu.py <kök> <geçici>
+
+NE ÖLÇÜLÜYOR (DUZELTILECEKLER A41 madde 1, A40 madde 8)
+-------------------------------------------------------
+Bu süit İKİ bölümden oluşuyor:
+
+A. SUNUCUSUZ (her zaman koşar) — istemcinin kendi mantığı:
+   1. Sunucu adresi yoksa modül ÇALIŞMAZ; sessizce bir yere bağlanmaz.
+   2. İnternet üzerinde düz `http` REDDEDİLİR (molekülleri yol boyunca
+      okunabilir biçimde göndermek); yalnızca localhost serbest.
+   3. Parçalama aritmetiği: parçaların toplamı dosyanın tam boyutu.
+   4. Worker kaynağındaki frenler gerçekten yazılı ve tutarlı
+      (tavan < ücretsiz 10 GB, parça < Worker'ın 100 MB istek sınırı).
+   5. D1 şemasında molekül/SMILES/skor alanı YOK — yalnızca dizin.
+   6. Yükleme öncesi metni ne gönderildiğini ve saklama süresini SÖYLÜYOR.
+   7. `sunucu/` içinde gizli değer (jeton, anahtar, hesap kimliği) yok.
+
+B. CANLI (yalnızca yerel Worker açıksa koşar; ONKO_SUNUCU ile verilir) —
+   gerçek uçtan uca:
+   8. Yükle → indir → BİREBİR AYNI baytlar.
+   9. Çok parçalı paket de birebir aynı geliyor.
+  10. Tireli/küçük harfli kod kabul ediliyor (kullanıcı elle yazıyor).
+  11. Yanlış yazma anahtarıyla silme ve yazma REDDEDİLİYOR.
+  12. Eksik parçayla "tamam" demek REDDEDİLİYOR (yarım paket = bozuk zip).
+  13. Bildirilen boyuttan fazlasını yüklemek REDDEDİLİYOR (tavanı atlatma).
+  14. Bozuk parça indirme tarafında YAKALANIYOR ve dosya YAZILMIYOR.
+  15. Oturum tavanını aşan paket REDDEDİLİYOR.
+  16. Silme gerçekten siliyor ve sayacı düşürüyor.
+  17. İndirilen paket `devam_paketi.paketi_ac` ile GERÇEKTEN açılıyor ve
+      aşamalardan devam edilebiliyor (zincirin asıl amacı bu).
+
+B bölümü atlanırsa bu AÇIKÇA yazılır; "geçti" diye gösterilmez.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+
+KOK = Path(sys.argv[1]).resolve()
+GECICI = Path(sys.argv[2]).resolve()
+GECICI.mkdir(parents=True, exist_ok=True)
+sys.path.insert(0, str(KOK / "src"))
+
+import sunucu_istemci as SI          # noqa: E402
+import devam_paketi as DP            # noqa: E402
+
+GECEN = KALAN = 0
+
+
+def ok(ad, kosul, ek=""):
+    global GECEN, KALAN
+    if kosul:
+        GECEN += 1
+        print(f"  [GECTI] {ad}")
+    else:
+        KALAN += 1
+        print(f"  [BASARISIZ] {ad}" + (f" -> {ek}" if ek else ""))
+
+
+def hata_bekle(ad, cagri, parca=""):
+    """Çağrı hata vermeli; vermezse başarısız."""
+    try:
+        cagri()
+    except SI.SunucuHatasi as e:
+        ok(ad, (parca.lower() in str(e).lower()) if parca else True,
+           f"mesaj: {e}")
+        return
+    except Exception as e:                     # noqa: BLE001
+        ok(ad, False, f"yanlis hata turu: {type(e).__name__}: {e}")
+        return
+    ok(ad, False, "hata vermedi")
+
+
+# ===========================================================================
+print("\n== A1) Sunucu adresi yoksa modul CALISMAZ ==")
+# ===========================================================================
+def _mesaj(cagri):
+    try:
+        cagri()
+    except SI.SunucuHatasi as e:
+        return str(e)
+    return ""
+
+
+_eski = os.environ.pop("ONKO_SUNUCU", None)
+hata_bekle("adres yokken acik hata", lambda: SI.sunucu_adresi(), "ONKO_SUNUCU")
+ok("hata metni kullaniciya yol gosteriyor ('indir' secenegi)",
+   "indir" in _mesaj(lambda: SI.sunucu_adresi()).lower())
+
+
+print("\n== A2) Internet uzerinde duz http REDDEDILIYOR ==")
+ok("https kabul", SI.sunucu_adresi("https://ornek.workers.dev")
+   == "https://ornek.workers.dev")
+ok("sondaki / atiliyor",
+   SI.sunucu_adresi("https://ornek.workers.dev/") == "https://ornek.workers.dev")
+hata_bekle("http://ornek.com reddediliyor",
+           lambda: SI.sunucu_adresi("http://ornek.com"), "https")
+for yerel in ("http://localhost:8787", "http://127.0.0.1:8787"):
+    try:
+        SI.sunucu_adresi(yerel)
+        ok(f"{yerel} serbest (yerel sinama)", True)
+    except SI.SunucuHatasi as e:
+        ok(f"{yerel} serbest (yerel sinama)", False, str(e))
+hata_bekle("sema yoksa reddediliyor",
+           lambda: SI.sunucu_adresi("ornek.workers.dev"), "http")
+
+print("\n== A3) Parcalama aritmetigi ==")
+p = GECICI / "parca_deneme.bin"
+for boyut, pb in ((1, 8), (8, 8), (9, 8), (100, 8), (4_814_987, 8 * 1024 * 1024)):
+    p.write_bytes(b"x" * boyut)
+    b = SI.parcala(p, pb)
+    ok(f"{boyut} bayt / {pb} parca -> toplam dogru", sum(b) == boyut,
+       f"{sum(b)} != {boyut}")
+    ok(f"{boyut} bayt / {pb} -> hicbir parca sinirdan buyuk degil",
+       all(x <= pb for x in b))
+    ok(f"{boyut} bayt / {pb} -> bos parca yok", all(x > 0 for x in b))
+p.write_bytes(b"")
+hata_bekle("bos dosya reddediliyor", lambda: SI.parcala(p), "bos")
+
+# ===========================================================================
+print("\n== A4) Worker frenleri kaynakta yazili ve tutarli ==")
+# ===========================================================================
+W = (KOK / "sunucu" / "src" / "index.js").read_text(encoding="utf-8")
+
+
+def sabit(ad):
+    m = re.search(rf"const {ad} = ([^;]+);", W)
+    if not m:
+        return None
+    ifade = m.group(1).split("//")[0].strip()
+    try:
+        return eval(ifade, {"__builtins__": {}}, {})   # yalnizca sayi/carpim
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+toplam = sabit("TOPLAM_TAVAN")
+oturum = sabit("OTURUM_TAVANI")
+parca = sabit("PARCA_TAVANI")
+gun = sabit("SAKLAMA_GUN")
+ok("TOPLAM_TAVAN tanimli", toplam is not None)
+ok("OTURUM_TAVANI tanimli", oturum is not None)
+ok("PARCA_TAVANI tanimli", parca is not None)
+# Ucretsiz R2 10 GB; R2 ASIMI ENGELLEMIYOR, FATURALANIYOR (Arat 21 Aralik'ta
+# panelde harcama uyarisi BULAMADI). Bu yuzden tavan tek frenimiz.
+ok("TOPLAM_TAVAN ucretsiz 10 GB'in ALTINDA", toplam < 10 * 1000 * 1000 * 1000,
+   str(toplam))
+ok("OTURUM_TAVANI toplamdan kucuk", oturum < toplam)
+# Worker ucretsiz planinda istek govdesi en fazla 100 MB.
+ok("PARCA_TAVANI Worker'in 100 MB istek sinirinin altinda",
+   parca < 100 * 1024 * 1024, str(parca))
+ok("istemcinin parca boyutu sunucu tavanindan kucuk",
+   SI.PARCA_BOYUTU < parca, f"{SI.PARCA_BOYUTU} >= {parca}")
+ok("saklama suresi 7 gun (A41/8 karari)", gun == 7, str(gun))
+ok("en cok parca x parca tavani, oturum tavanindan buyuk (sinir oturumdur)",
+   sabit("EN_COK_PARCA") * parca > oturum)
+
+print("\n== A5) R2 once, D1 sonra siliniyor (sahipsiz dosya kalmasin) ==")
+sil_govde = W[W.index("async function oturum_sil"):]
+sil_govde = sil_govde[:sil_govde.index("\n}")]
+ok("silmede once PAKET.delete geciyor",
+   sil_govde.index("PAKET.delete") < sil_govde.index("DELETE FROM oturum"))
+ok("sebebi yorumda yazili", "SAHIPSIZ" in W or "sahipsiz" in W)
+
+print("\n== A6) Sema yalnizca DIZIN tutuyor (molekul/skor yok) ==")
+S = (KOK / "sunucu" / "semalar" / "001_kurulum.sql").read_text(encoding="utf-8")
+# YORUMLARI AT: semanin aciklamasi "molekul adi, SMILES ya da skor YOKTUR"
+# diyor, yani tam da aradigimiz kelimeler ACIKLAMADA geciyor. Ilk yazdigimda
+# bunu tek bir replace ile kirpmaya calistim ve iki denetim bosuna kaldi.
+# Dogrusu: yalnizca GERCEK SQL satirlarina bakmak.
+SQL_SATIR = "\n".join(
+    s.split("--")[0] for s in S.splitlines()).lower()
+for yasak in ("smiles", "molekul", "skor", "affinity", "ligand", "eposta",
+              "email", "ip_adres"):
+    ok(f"semada '{yasak}' alani YOK", yasak not in SQL_SATIR, "sema alani")
+ok("semada oturum tablosu var", "CREATE TABLE IF NOT EXISTS oturum" in S)
+ok("biter sutunu indeksli (her istekte taraniyor)",
+   "oturum_biter" in S)
+
+print("\n== A7) sunucu/ icinde gizli deger yok ==")
+SIR = re.compile(
+    r"(CLOUDFLARE_API_TOKEN\s*=\s*\S|account_id\s*=\s*[\"'][0-9a-f]{20,}"
+    r"|[\"'][0-9a-f]{32,}[\"'])")
+gizli = []
+for f in sorted((KOK / "sunucu").rglob("*")):
+    if not f.is_file() or "node_modules" in f.parts:
+        continue
+    if f.suffix not in (".js", ".toml", ".json", ".sql", ".md"):
+        continue
+    if SIR.search(f.read_text(encoding="utf-8", errors="replace")):
+        gizli.append(f.name)
+ok("hicbir dosyada jeton/hesap kimligi yok", not gizli, ", ".join(gizli))
+ok("wrangler.toml'da database_id yer tutucu",
+   "BURAYA-WRANGLER" in (KOK / "sunucu" / "wrangler.toml").read_text(
+       encoding="utf-8"))
+
+print("\n== A8) Yukleme oncesi metni ne gonderildigini SOYLUYOR ==")
+z = GECICI / "metin.zip"
+z.write_bytes(b"x" * 1_500_000)
+m = SI.yukleme_onu_metni(z, "egfr", "devam")
+ok("boyut yaziyor", "1.5 MB" in m, m)
+ok("'senin molekullerinden' uyarisi var", "MOLEKULLERINDEN" in m.upper())
+ok("saklama suresi yaziyor", "7 gun" in m)
+ok("hesap olmadigi yaziyor", "hesap yok" in m.lower())
+ok("indirme secenegi de hatirlatiliyor", "indirebilirsin" in m)
+ok("'devam' kapsaminda pozlarin gittigi yaziyor",
+   "poz" in SI.yukleme_onu_metni(z, "egfr", "devam").lower())
+ok("'ara' kapsaminda yalnizca tablolar deniyor",
+   "tablo" in SI.yukleme_onu_metni(z, "egfr", "ara").lower())
+
+# ===========================================================================
+# B. CANLI BOLUM
+# ===========================================================================
+ADRES = (os.environ.get("ONKO_SUNUCU_TEST") or "").strip().rstrip("/")
+CANLI = False
+if ADRES:
+    try:
+        with urllib.request.urlopen(ADRES + "/v1/durum", timeout=5) as c:
+            CANLI = json.loads(c.read().decode("utf-8")).get("surum") == 1
+    except (urllib.error.URLError, ValueError, OSError):
+        CANLI = False
+
+if not CANLI:
+    # ATLANDIGI ACIKCA YAZILIYOR; "gecti" diye gosterilmiyor.
+    print("\n== B) CANLI BOLUM ATLANDI ==")
+    print("   Yerel Worker acik degil. Acmak icin:")
+    print("     cd sunucu && npm install && npm run sema && npm run yerel")
+    print("   sonra: ONKO_SUNUCU_TEST=http://127.0.0.1:8787 ile bu testi kostur.")
+    print("   Bu bolum 10 uctan uca denetim ICERIR ve SIMDI OLCULMEDI.")
+else:
+    print(f"\n== B) CANLI BOLUM: {ADRES} ==")
+
+    def paket_yap(boyut):
+        yol = GECICI / f"canli_{boyut}.zip"
+        with zipfile.ZipFile(yol, "w") as zz:
+            zz.writestr("paket.json", json.dumps(
+                {"surum": 1, "hedef": "egfr", "kapsam": "devam"}))
+            zz.writestr("egfr/results/x.csv", "a,b\n" + "1,2\n" * boyut)
+        return yol
+
+    print("\n-- B8) Yukle -> indir -> birebir ayni --")
+    kaynak = paket_yap(500)
+    b = SI.yukle(kaynak, "egfr", "devam", ADRES)
+    ok("devam kodu 12 hane", len(b["kod"]) == 12, b["kod"])
+    ok("gosterilen kod tireli", b["gosterilen_kod"].count("-") == 2)
+    geri = GECICI / "geri1.zip"
+    SI.indir(b["kod"], geri, ADRES)
+    ok("baytlar birebir ayni",
+       hashlib.sha256(kaynak.read_bytes()).hexdigest()
+       == hashlib.sha256(geri.read_bytes()).hexdigest())
+    ok("zip gercekten saglam", zipfile.ZipFile(geri).testzip() is None)
+
+    print("\n-- B9) Cok parcali paket --")
+    _eski_pb = SI.PARCA_BOYUTU
+    # 8 KB: paketin zip'i sikistigi icin 64 KB ile yalnizca 2 parca cikiyordu
+    # ve "cok parcali" denetimi zayif kaliyordu. Burada en az 5-6 parca olusur.
+    SI.PARCA_BOYUTU = 8 * 1024
+    try:
+        kaynak2 = paket_yap(20000)
+        b2 = SI.yukle(kaynak2, "egfr", "devam", ADRES)
+        ok("birden cok parcaya bolundu", b2["parca_sayisi"] > 3,
+           str(b2["parca_sayisi"]))
+        geri2 = GECICI / "geri2.zip"
+        SI.indir(b2["kod"], geri2, ADRES)
+        ok("cok parcali paket birebir ayni",
+           hashlib.sha256(kaynak2.read_bytes()).hexdigest()
+           == hashlib.sha256(geri2.read_bytes()).hexdigest())
+    finally:
+        SI.PARCA_BOYUTU = _eski_pb
+
+    print("\n-- B10) Kullanicinin elle yazdigi kod --")
+    for yazim in (b["gosterilen_kod"], b["gosterilen_kod"].lower(),
+                  b["kod"], " " + b["gosterilen_kod"] + " "):
+        try:
+            k = SI.kunye(yazim.strip(), ADRES)
+            ok(f"kabul: {yazim.strip()!r}", k["hedef"] == "egfr")
+        except SI.SunucuHatasi as e:
+            ok(f"kabul: {yazim.strip()!r}", False, str(e))
+    hata_bekle("uydurma kod bulunamiyor",
+               lambda: SI.kunye("ZZZZZZZZZZZZ", ADRES), "bulunamadi")
+    hata_bekle("kisa kod bicim hatasi veriyor",
+               lambda: SI.kunye("ABC", ADRES), "bicim")
+
+    print("\n-- B11) Yanlis yazma anahtari --")
+    hata_bekle("yanlis anahtarla silme reddediliyor",
+               lambda: SI.sil(b["kod"], "Y" * 32, ADRES), "anahtar")
+    ok("dogru anahtar hala calisiyor (kunye duruyor)",
+       SI.kunye(b["kod"], ADRES)["tamam"] is True)
+
+    print("\n-- B12/B13) Eksik parca ve bildirilen boyut --")
+    kaynak3 = paket_yap(300)
+    toplam3 = kaynak3.stat().st_size
+    o3 = SI._json_istek(ADRES, "/v1/oturum", "POST",
+                        {"hedef": "egfr", "kapsam": "devam",
+                         "bildirilen": toplam3, "parca_sayisi": 2})
+    hata_bekle(
+        "eksik parcayla 'tamam' reddediliyor",
+        lambda: SI._json_istek(ADRES, f"/v1/oturum/{o3['kod']}/tamam", "POST",
+                               {}, anahtar=o3["yazma_anahtari"]),
+        "tamamlanmad")
+    buyuk = b"z" * (toplam3 + 10_000)
+    hata_bekle(
+        "bildirilen boyuttan fazlasi reddediliyor",
+        lambda: SI._istek(
+            ADRES, f"/v1/oturum/{o3['kod']}/parca/0", "PUT", buyuk,
+            {"x-onko-anahtar": o3["yazma_anahtari"],
+             "x-onko-ozet": hashlib.sha256(buyuk).hexdigest()}),
+        "reddedildi")
+    hata_bekle(
+        "ozetsiz parca reddediliyor",
+        lambda: SI._istek(ADRES, f"/v1/oturum/{o3['kod']}/parca/0", "PUT",
+                          b"abc", {"x-onko-anahtar": o3["yazma_anahtari"]}),
+        "ozet")
+    hata_bekle(
+        "yarim oturumdan indirme reddediliyor",
+        lambda: SI.indir(o3["kod"], GECICI / "olmaz.zip", ADRES),
+        "tamamlanmam")
+    ok("yarim indirme dosya BIRAKMADI", not (GECICI / "olmaz.zip").exists())
+    SI.sil(o3["kod"], o3["yazma_anahtari"], ADRES)
+
+    print("\n-- B14) Bozuk parca indirirken yakalaniyor --")
+    kaynak4 = paket_yap(200)
+    icerik4 = kaynak4.read_bytes()
+    o4 = SI._json_istek(ADRES, "/v1/oturum", "POST",
+                        {"hedef": "egfr", "kapsam": "devam",
+                         "bildirilen": len(icerik4), "parca_sayisi": 1})
+    # Kasten YANLIS ozet bildiriyoruz: sunucu ozet hesaplamadigi icin kabul
+    # eder; yakalamasi gereken INDIREN taraftir.
+    SI._istek(ADRES, f"/v1/oturum/{o4['kod']}/parca/0", "PUT", icerik4,
+              {"x-onko-anahtar": o4["yazma_anahtari"],
+               "x-onko-ozet": "0" * 64})
+    SI._json_istek(ADRES, f"/v1/oturum/{o4['kod']}/tamam", "POST", {},
+                   anahtar=o4["yazma_anahtari"])
+    bozuk = GECICI / "bozuk.zip"
+    hata_bekle("ozet tutmayinca indirme duruyor",
+               lambda: SI.indir(o4["kod"], bozuk, ADRES), "bozuk")
+    ok("bozuk paket DISKE YAZILMADI", not bozuk.exists())
+    SI.sil(o4["kod"], o4["yazma_anahtari"], ADRES)
+
+    print("\n-- B15) Oturum tavani --")
+    hata_bekle(
+        "tavani asan paket reddediliyor",
+        lambda: SI._json_istek(ADRES, "/v1/oturum", "POST",
+                               {"hedef": "egfr", "kapsam": "devam",
+                                "bildirilen": oturum + 1, "parca_sayisi": 1}),
+        "ust sinir")
+    hata_bekle(
+        "cok fazla parca reddediliyor",
+        lambda: SI._json_istek(ADRES, "/v1/oturum", "POST",
+                               {"hedef": "egfr", "kapsam": "devam",
+                                "bildirilen": 1000, "parca_sayisi": 9999}),
+        "parca sayisi")
+    hata_bekle(
+        "gecersiz kapsam reddediliyor",
+        lambda: SI._json_istek(ADRES, "/v1/oturum", "POST",
+                               {"hedef": "egfr", "kapsam": "hepsi",
+                                "bildirilen": 1000, "parca_sayisi": 1}),
+        "kapsam")
+
+    print("\n-- B16) Silme gercekten siliyor ve sayaci dusuruyor --")
+    once = SI.durum(ADRES)["toplam_bayt"]
+    SI.sil(b["kod"], b["yazma_anahtari"], ADRES)
+    sonra = SI.durum(ADRES)["toplam_bayt"]
+    ok("sayac dustu", sonra < once, f"{once} -> {sonra}")
+    ok("sayac eksiye dusmedi", sonra >= 0)
+    hata_bekle("silinen kod artik bulunamiyor",
+               lambda: SI.kunye(b["kod"], ADRES), "bulunamadi")
+
+    print("\n-- B17) Inen paket GERCEKTEN aciliyor ve devam edilebiliyor --")
+    # Zincirin asil amaci bu: kod almak degil, taramayi surdurebilmek.
+    alan = GECICI / "yeni_alan"
+    alan.mkdir(exist_ok=True)
+    gercek = KOK / "egfr"
+    if (gercek / "results").is_dir():
+        kaynak5 = GECICI / "gercek.zip"
+        DP.paket_yap(KOK, "egfr", kaynak5, "devam")
+        b5 = SI.yukle(kaynak5, "egfr", "devam", ADRES)
+        geri5 = GECICI / "gercek_geri.zip"
+        SI.indir(b5["kod"], geri5, ADRES)
+        ok("gercek paket birebir ayni",
+           hashlib.sha256(kaynak5.read_bytes()).hexdigest()
+           == hashlib.sha256(geri5.read_bytes()).hexdigest())
+        bilgi = DP.paketi_ac(geri5, alan)
+        ok("paket yeni alanda acildi", len(bilgi["yazilan"]) > 50,
+           str(len(bilgi["yazilan"])))
+        ok("taninmayan dosya atlanmadi (paket temiz)", not bilgi["atlanan"],
+           str(bilgi["atlanan"][:3]))
+        ok("asamalardan devam edilebiliyor",
+           len(bilgi["devam_edilebilir_asamalar"]) >= 2,
+           str(bilgi["devam_edilebilir_asamalar"]))
+        SI.sil(b5["kod"], b5["yazma_anahtari"], ADRES)
+    else:
+        ok("gercek EGFR ciktisi yok -> B17 olculemedi", False,
+           "egfr/results bulunamadi; bu denetim ATLANMADI, OLCULEMEDI")
+
+if _eski is not None:
+    os.environ["ONKO_SUNUCU"] = _eski
+
+print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")
+print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
+sys.exit(1 if KALAN else 0)

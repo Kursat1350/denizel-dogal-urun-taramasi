@@ -1,0 +1,34 @@
+# Cloudflare Worker ayarlari — OnkoSilico devam kodu alicisi.
+#
+# NOT: bu dosyada HICBIR gizli deger yoktur ve olmayacak. Hesap kimligi,
+# jeton ve anahtarlar `wrangler login` ile tarayicidan alinir ve bu depoya
+# hic girmez (DUZELTILECEKLER A41/7).
+#
+# `database_id` dagitimdan once Arat'in kendi hesabindan gelir:
+#   wrangler d1 create onkosilico-devam
+# komutu bir kimlik basar, o kimlik buraya yazilir. Kimlik gizli DEGILDIR
+# (tek basina erisim vermez), ama bu depoda yer tutucu olarak duruyor ki
+# yanlislikla baskasinin veritabanina dagitim yapilmasin.
+
+name = "onkosilico-devam"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Yerel sinama (wrangler dev --local) bu iki baglantiyi kendi bilgisayarinda
+# taklit eder: ne hesap gerekir ne de fatura olusur.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "onkosilico-devam"
+database_id = "BURAYA-WRANGLER-D1-CREATE-CIKTISI-YAZILACAK"
+
+[[r2_buckets]]
+binding = "PAKET"
+bucket_name = "onkosilico-devam"
+
+# Gunde bir kez suresi dolmus oturumlari siler. Cron ucretsiz planda var;
+# yine de SILME TEK BASINA BUNA BIRAKILMADI: her istekte de suresi dolmus
+# kayit temizleniyor (bkz. src/index.js, `suresi_dolanlari_sil`). Sebep:
+# cron'un ucretsiz planda gercekten kostugu BU PROJEDE OLCULMEDI.
+[triggers]
+crons = ["17 3 * * *"]

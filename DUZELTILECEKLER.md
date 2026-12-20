@@ -1313,6 +1313,42 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
    Kart verilmezse: büyük paketli yol kapanır; yalnızca küçük veriler (skor
    tabloları) D1'de saklanır, pozlar için Drive/indirme yedeği kalır.
 
+9. **YAZILDI VE YERELDE ÖLÇÜLDÜ (21 Aralık 2026).** Arat "D1 ve R2 açık"
+   dedi; **R2 için harcama uyarısı ayarını bulamadı.** Bu, tasarımı
+   değiştirmiyor — zaten "faturayı kendi kodumuzla sıfırda tutacağız"
+   kararı vardı (8. madde) — ama artık **tek frenin bu kod olduğu kesin.**
+
+   Yazılanlar: `sunucu/src/index.js` (Worker), `sunucu/semalar/001_kurulum.sql`
+   (D1), `src/sunucu_istemci.py` (Python istemcisi), `sunucu/README.md`
+   (Arat'ın dağıtım adımları), `tests/test_sunucu.py`.
+
+   **GERÇEKTEN KOŞTU — yerel `wrangler dev --local` taklidinde:** gerçek bir
+   EGFR devam paketi (4,8 MB, 159 dosya) yüklendi, devam koduyla indirildi,
+   **baytlar birebir aynı** çıktı (SHA-256 `054ee042…`), zip sağlam, paket
+   yeni bir çalışma alanında açıldı ve **2-7 aşamalarından devam
+   edilebildiği** doğrulandı. Süit: **85 denetim**, hepsi geçti. Sunucu
+   kapalıyken 54 denetim koşuyor ve canlı bölümün **ölçülmediğini açıkça
+   yazıyor** ("geçti" diye göstermiyor).
+
+   Uygulanan frenler (hepsi sunucu tarafında, istemciye güvenmeden):
+   `TOPLAM_TAVAN` 8 GiB, `OTURUM_TAVANI` 150 MB, `PARCA_TAVANI` 90 MB,
+   `SAKLAMA_GUN` 7, ve bildirilen boyutun **bağlayıcı** olması. Beşi de
+   ayrı ayrı sınanıyor.
+
+   İki ayrı sır: kullanıcının yazdığı **devam kodu** (12 hane, okuma) ve
+   **yazma anahtarı** (32 hane, ekranda hiç görünmez). Kodunu paylaşan
+   kullanıcı silme yetkisini vermiş olmuyor.
+
+   **AÇIK KALAN — gizlenmiyor:** (a) Cloudflare'da **hiç koşmadı**; dağıtım
+   `wrangler login` gerektiriyor, o da Arat'ın bilgisayarında yapılır
+   (adımlar `sunucu/README.md`). (b) Gizlilik metni yazılmadı; Arat
+   onaylamadan yayına alınmaz (8-c). (c) Arayüze bağlanmadı, şu an yalnızca
+   komut satırından kullanılıyor. (d) Devam kodu tahminine karşı oran
+   sınırı yok (kod 60 bit, pratikte tahmin edilemez, ama eksik).
+   (e) Sayaç kayması için düzeltme ucu yazılmadı. (f) Cron'un ücretsiz
+   planda koştuğu doğrulanmadı — bu yüzden silme yalnızca cron'a
+   bırakılmadı, her istekte de küçük bir temizlik turu atılıyor.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -1433,6 +1469,23 @@ tarihle eklenir.
   kusur: Colab'ın "kaydet" düğmesi `BASLA.ipynb`'nin Drive varsayılanını
   True yapmış ve koşu çıktılarını deftere gömmüştü (commit `091053e`);
   ikisi de geri alındı. Yeni süit `tests/test_hiz_kaydi.py` (64 denetim).
+- **21 Aralık 2026 (A41 BAŞLATILDI ve yerelde ölçüldü):** Arat "A41'i başlat,
+  D1 ve R2 açık" dedi ve **R2 harcama uyarısı ayarını bulamadığını** söyledi.
+  Devam kodu alıcısı yazıldı ve **yerel `wrangler dev --local` taklidinde
+  gerçekten koşturuldu**: gerçek EGFR devam paketi (4,8 MB) yüklendi,
+  indirildi, baytlar birebir aynı çıktı, yeni alanda açılıp 2-7
+  aşamalarından devam edilebildiği doğrulandı. Yeni süit `tests/test_sunucu.py`
+  (85 denetim canlı, 54 sunucusuz). **Cloudflare'a dağıtılmadı** — o adım
+  Arat'ın `wrangler login`'ini istiyor (`sunucu/README.md`).
+  Yol boyu bulunan iki kusur, ikisi de kendi kodumda: **kusur 39** —
+  `tests/test_hiz_kaydi.py` sayacı "64 gecti, 0 kaldi" diye yazıyordu,
+  koşucunun `RE_SAYAC` deseni bunu tanımıyor, yani 64 denetim **toplama hiç
+  girmiyordu** (DEVAM.md §2.4'te 10 Aralık'ta yaşanmış ve yazılmış tuzağın
+  aynısı). **Kusur 40** — `sunucu_istemci.parcala`'nın varsayılan parça
+  boyutu fonksiyon tanımlanırken donuyordu, yani `PARCA_BOYUTU`'nu
+  değiştirmek hiçbir şeyi değiştirmiyordu; kendi testim yakaladı.
+  Ortam notu: **Node.js 26.15.1 ve npm 11.21.3 bu makinede zaten kurulu**,
+  yalnızca PATH'te değil (`C:\Program Files\nodejs`).
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)

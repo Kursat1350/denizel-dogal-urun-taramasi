@@ -1397,3 +1397,113 @@ karıştırılmadığı sınanıyor. Süit: 19 süit, 1344 denetim.
 
 **Açık kalan.** ADMET'in A/M/E/T harfleri hâlâ yok; en öncelikli ikisi ayrı
 madde oldu: P-gp (A22) ve hERG (A23). Veber'in sınırındaki sürüm farkı A24.
+
+
+---
+
+## A41 — DEVAM KODU SUNUCUSU (21 Aralık 2026)
+
+**Ne yapıldı.** Colab oturumu kapanınca saatler süren taramanın çıktıları
+siliniyordu. `devam_paketi.py` zip'i zaten üretiyordu ama o zip de oturumla
+birlikte gidiyordu. Artık paket parça parça bir sunucuya bırakılıyor ve
+kullanıcı karşılığında bir **devam kodu** alıyor; yeni bir oturumda kodu
+girince paket geri inip tarama kaldığı aşamadan sürüyor.
+
+Yazılanlar: `sunucu/src/index.js` (Cloudflare Worker),
+`sunucu/semalar/001_kurulum.sql` (D1), `src/sunucu_istemci.py`,
+`sunucu/README.md`, `tests/test_sunucu.py`.
+
+**Hesap yok.** Kimlik devam kodundan ibaret: e-posta, IP, tarayıcı bilgisi
+saklanmıyor. D1 şemasında molekül, SMILES ya da skor alanı yok — yalnızca
+dizin bilgisi; bu test ediliyor.
+
+### Faturayı sıfırda tutma — bu işin en önemli kısmı
+
+Ölçülen gerçek: Worker ve D1'de ücretsiz sınır aşılınca istekler **hata
+verir, fatura oluşmaz.** R2 böyle değil: **aylık kullanıma göre faturalanır**,
+aşım engellenmez. Arat R2'yi açtı ve panelde **harcama uyarısı ayarını
+bulamadı.** Yani faturayı durduracak tek fren bu koddur; Cloudflare tarafında
+güveneceğimiz bir ayar yok.
+
+| Fren | Değer | Ne yapar |
+|---|---|---|
+| `TOPLAM_TAVAN` | 8 GiB | Ücretsiz 10 GB'ın altı; dolunca yeni oturum açılmaz |
+| `OTURUM_TAVANI` | 150 MB | Tek kullanıcı depoyu dolduramaz |
+| `PARCA_TAVANI` | 90 MB | Worker'ın 100 MB istek sınırının altı |
+| `SAKLAMA_GUN` | 7 | Her kayıt 7 gün sonra silinir |
+| bildirilen boyut | — | İstemci "10 MB" deyip 100 MB yükleyemez |
+
+Beşi de sunucu tarafında ve hiçbiri istemcinin gönderdiği değere güvenmiyor;
+beşi de ayrı ayrı sınanıyor.
+
+### Üç tasarım kararı ve sebepleri
+
+**1. Sunucu özet (SHA-256) DOĞRULAMASI YAPMIYOR.** 90 MB'ı Worker'da
+özetlemek ücretsiz plandaki 10 ms işlemci bütçesini kat kat aşar. Özet
+saklanıyor ama **indiren istemci** doğruluyor; tutmazsa dosya diske
+yazılmıyor. Bozulma yine yakalanıyor, yalnızca öteki uçta. Kasten yanlış
+özet bildirilerek sınandı (test B14).
+
+**2. Silmede önce R2, sonra D1.** Ters sırada R2 silme yarıda kalsaydı
+dosyalar **sahipsiz** kalırdı: hiçbir kayıt onları göstermediği için bir
+daha silinemez, ama **faturalanmaya devam** ederlerdi. Kaynak sırası testte
+denetleniyor.
+
+**3. İki ayrı sır.** Devam kodu (12 hane, kullanıcı elle yazıyor, okuma) ve
+yazma anahtarı (32 hane, ekranda hiç görünmez, yazma + silme). Tek sır
+olsaydı kodunu bir arkadaşına gönderen kullanıcı **silme yetkisini de**
+vermiş olurdu. Kod alfabesi Crockford base32: `I`, `L`, `O`, `U` yok, çünkü
+kullanıcı kodu elle yazıyor ve 1/I ile 0/O en sık yapılan hata.
+
+### Nasıl doğrulandı — yerelde GERÇEKTEN koştu
+
+`wrangler dev --local` D1'i ve R2'yi bilgisayarda taklit ediyor: hesap
+gerekmiyor, fatura oluşmuyor. Gerçek bir EGFR devam paketi (4,8 MB,
+159 dosya) yüklendi ve devam koduyla indirildi:
+
+```
+gonderilen: 4814987 bayt  SHA-256 054ee04234c5f11d...
+geri gelen: 4814987 bayt  SHA-256 054ee04234c5f11d...
+BIREBIR AYNI   |   zip saglam, uye: 160, bozuk uye: yok
+```
+
+Ardından paket yeni bir çalışma alanında açıldı ve **2-7 aşamalarından devam
+edilebildiği** doğrulandı — zincirin asıl amacı kod almak değil, taramayı
+sürdürebilmek. Süit: **85 denetim**, hepsi geçti.
+
+### Kendi kodumda bulduğum iki kusur
+
+**Kusur 39 — bir süitin 64 denetimi toplama hiç girmiyordu.**
+`tests/test_hiz_kaydi.py` sonunda `"64 gecti, 0 kaldi"` yazıyordu;
+`hepsini_kostur.py`'nin `RE_SAYAC` deseni tam olarak `"GECEN: n   KALAN: m"`
+bekliyor. Süit GEÇTİ görünüyordu (karar dönüş koduyla veriliyor, o yüzden
+hiçbir sonuç yanlış değildi) ama 64 denetim **sayılmıyordu**. Bu tuzak
+DEVAM.md §2.4'te 10 Aralık'ta **yaşanmış ve yazılmıştı**; yeni süit
+yazılırken yine düşülmüş. Düzeltildi ve dosyaya "bu biçimi değiştirme"
+yorumu kondu. **Ders: yazılı bir tuzak, tuzak olmaktan çıkmıyor.**
+
+**Kusur 40 — varsayılan parça boyutu fonksiyon tanımında donuyordu.**
+`parcala(zip_yolu, parca_boyutu: int = PARCA_BOYUTU)` yazmıştım. Python
+varsayılan değeri fonksiyon **tanımlanırken** bir kez hesaplar: `PARCA_BOYUTU`
+sonradan değiştirilse bile fonksiyon eski değeri kullanmaya devam ediyordu.
+Yani "yavaş bağlantıda parçayı küçülteyim" diye modül değişkenini değiştiren
+biri **hiçbir şey değiştirmemiş** olurdu ve hata da almazdı. Kendi testim
+yakaladı: parçayı 64 KB'a çekip 4,8 MB'lik paketin hâlâ **tek parça**
+gittiğini gördüm. Değer artık çağrı anında okunuyor.
+
+### Açık kalanlar — gizlenmiyor
+
+* **Cloudflare'da hiç koşmadı.** `workerd` gerçek Worker motoru, ama gerçek
+  D1/R2'nin gecikmesi, satır sınırları ve R2'nin faturalaması yerelde taklit
+  edilmiyor. Dağıtım `wrangler login` istiyor, o da Arat'ın bilgisayarında
+  yapılır (adımlar `sunucu/README.md`).
+* **Gizlilik metni yazılmadı**; Arat onaylamadan yayına alınmaz (A41/8-c).
+* **Arayüze bağlanmadı**; şu an yalnızca komut satırından kullanılıyor.
+* **Devam kodu tahminine karşı oran sınırı yok.** Kod 60 bit, günlük
+  100.000 istekle tahmin edilmesi pratikte imkânsız, ama yine de eksik.
+* **Sayaç kayabilir** (R2 yazması tutup D1 güncellemesi düşerse); düzeltme
+  ucu yazılmadı.
+* **Cron'un ücretsiz planda koştuğu doğrulanmadı** — bu yüzden silme yalnızca
+  cron'a bırakılmadı, her istekte de küçük bir temizlik turu atılıyor.
+
+**Süit:** 27 süit, **2286 denetim**, hepsi geçiyor.

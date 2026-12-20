@@ -1,6 +1,6 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 19 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Tarih:** 21 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
 birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
 **EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
@@ -23,11 +23,13 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 23 test süiti, 1923 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 27 test süiti, 2286 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
-**Düzeltilen gerçek kusur:** 32 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı ve **yerelde koştu**; henüz
+Cloudflare'a DAĞITILMADI (bkz. §2.33 ve `sunucu/README.md`).
+**Düzeltilen gerçek kusur:** 40 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
 ---
@@ -2924,6 +2926,74 @@ gerçek Colab/Chrome kurulumunda nasıl davrandığı denenmedi. Bu yüzden
    ARTAKALAN: temizliği düzenli çağıran bir zamanlayıcı yok (cron /
    systemd timer operatörün işi). Bilinçli: kendiliğinden silen bir
    varsayılan, bu araçta yedeği olmayan veriyi siler.
+
+### 2.33 DEVAM KODU SUNUCUSU: YAZILDI VE YERELDE KOŞTU (21 Aralık 2026)
+
+`DUZELTILECEKLER.md` A41'in 1. maddesi. Arat "A41'i başlat, D1 ve R2 açık"
+dedi ve **R2 için harcama uyarısı ayarını bulamadığını** söyledi.
+
+**Ne işe yarıyor.** Colab oturumu kapanınca saatler süren taramanın çıktıları
+siliniyordu. Artık paket parça parça bir sunucuya bırakılıyor; kullanıcı
+karşılığında bir **devam kodu** alıyor ve yeni bir oturumda kodu girince
+paket geri inip tarama kaldığı aşamadan sürüyor. **Hesap yok:** kimlik
+devam kodundan ibaret, e-posta/IP/tarayıcı bilgisi saklanmıyor.
+
+Yazılanlar: `sunucu/src/index.js` (Cloudflare Worker),
+`sunucu/semalar/001_kurulum.sql` (D1 şeması), `src/sunucu_istemci.py`
+(Python istemcisi), `sunucu/README.md` (Arat'ın dağıtım adımları),
+`tests/test_sunucu.py`.
+
+**FATURAYI SIFIRDA TUTMAK BU KODUN İŞİ.** Ölçülen gerçek: Worker ve D1'de
+ücretsiz sınır aşılınca istekler hata verir, fatura oluşmaz. **R2 böyle
+değil — aylık kullanıma göre faturalanır, aşım engellenmez.** Arat panelde
+harcama uyarısı bulamadığı için Cloudflare tarafında güveneceğimiz hiçbir
+ayar yok. Beş fren, hepsi sunucu tarafında ve hiçbiri istemciye güvenmiyor:
+`TOPLAM_TAVAN` 8 GiB (ücretsiz 10 GB'ın altı), `OTURUM_TAVANI` 150 MB,
+`PARCA_TAVANI` 90 MB (Worker'ın 100 MB istek sınırının altı), `SAKLAMA_GUN`
+7, ve bildirilen boyutun **bağlayıcı** olması (istemci "10 MB" deyip 100 MB
+yükleyemez). Beşi de ayrı ayrı sınanıyor.
+
+**Üç karar, sebebiyle.**
+1. *Sunucu özet doğrulaması yapmıyor.* 90 MB'ı Worker'da özetlemek 10 ms
+   işlemci bütçesini kat kat aşar. Özet saklanıyor, **indiren istemci**
+   doğruluyor; tutmazsa dosya diske yazılmıyor.
+2. *Silmede önce R2, sonra D1.* Ters sırada R2 silme yarıda kalsa dosyalar
+   **sahipsiz** kalırdı: hiçbir kayıt göstermediği için bir daha silinemez,
+   ama faturalanmaya devam ederlerdi.
+3. *İki ayrı sır.* Devam kodu (12 hane, okuma) ve yazma anahtarı (32 hane,
+   ekranda hiç görünmez, yazma + silme). Tek sır olsaydı kodunu paylaşan
+   kullanıcı silme yetkisini de vermiş olurdu.
+
+**YERELDE GERÇEKTEN KOŞTU.** `wrangler dev --local` D1'i ve R2'yi
+bilgisayarda taklit ediyor (hesap gerekmez, fatura oluşmaz). Gerçek bir EGFR
+devam paketi (4,8 MB, 159 dosya) yüklenip indirildi: **4814987 bayt gitti,
+4814987 bayt geldi, SHA-256 birebir aynı** (`054ee042…`), zip sağlam.
+Ardından paket yeni bir çalışma alanında açıldı ve **2-7 aşamalarından devam
+edilebildiği** doğrulandı — zincirin asıl amacı kod almak değil, taramayı
+sürdürebilmek. Süit 85 denetim; sunucu kapalıyken 54 denetim koşuyor ve
+canlı bölümün **ölçülmediğini açıkça yazıyor**.
+
+**KENDİ KODUMDA İKİ KUSUR.** *Kusur 39:* `tests/test_hiz_kaydi.py` sayacı
+`"64 gecti, 0 kaldi"` yazıyordu, koşucunun deseni `"GECEN: n   KALAN: m"`
+bekliyor — süit GEÇTİ görünüyordu ama **64 denetim toplama hiç girmiyordu**.
+Bu tuzak §2.4'te 10 Aralık'ta yaşanmış ve yazılmıştı; yine düşüldü.
+*Kusur 40:* `parcala`'nın varsayılan parça boyutu fonksiyon tanımında
+donuyordu, yani `PARCA_BOYUTU`'nu değiştirmek hiçbir şeyi değiştirmiyordu
+ve hata da vermiyordu; kendi testim yakaladı.
+
+**AÇIK KALAN — gizlenmiyor:** Cloudflare'da **hiç koşmadı** (dağıtım Arat'ın
+`wrangler login`'ini istiyor); gizlilik metni yazılmadı ve Arat onaylamadan
+yayına alınmaz; arayüze bağlanmadı (şu an yalnızca komut satırı); devam kodu
+tahminine karşı oran sınırı yok; sayaç kayması için düzeltme ucu yok;
+cron'un ücretsiz planda koştuğu doğrulanmadı (bu yüzden silme yalnızca
+cron'a bırakılmadı, her istekte de temizlik turu atılıyor).
+
+**Ortam notu:** Node.js 26.15.1 ve npm 11.21.3 bu makinede **zaten kurulu**,
+yalnızca PATH'te değil (`C:\Program Files\nodejs`). `npm install` iki
+paketin (`esbuild`, `workerd`) kurulum betiğini engelliyor; onlar olmadan
+yerel sunucu açılmıyor (`npm install-scripts approve <paket>`).
+
+**Süit:** 27 süit, **2286 denetim**, hepsi geçiyor.
 
 ## 3. AÇIK ENGELLER
 
