@@ -1128,6 +1128,49 @@ arka planda yürütme yalnızca üst planlarda; web arayüzünden yoğun kullan�
 kaybını dakikalara indirmek. Gerçek doğrulama Arat'ın Colab'ında: oturumu bilerek
 kapatıp devam etmenin çalıştığı denenmeden madde kapanmaz.
 
+**DURUM (20 Aralık 2026, bu oturumda yapılanlar):**
+
+- **1. madde — ÖLÇÜLDÜ, AMA A35'E TAKILI.** Hazır dağıtılacak Vina
+  sonuçlarının boyutu ölçüldü: ligand başına ~9.5 KB poz (EGFR'de 24 poz
+  = 229 KB), hedef başına ~2700-3400 ligand → **~26-32 MB/hedef, altı
+  hedef ~200 MB**. Hesap maliyeti ölçülen 87.5 s/ligand ve 4 paralel işle
+  **hedef başına ~16-21 saat**, altı hedef **4-5 gün** (tek seferlik).
+  Yer sorunu yok, hesap da katlanılabilir. **ENGEL:** bu dosyalar
+  CMNPD'den türüyor; CMNPD'nin lisansı bulunamadı (A35). Kendi
+  sunucumuzdan yayımlamak yeniden dağıtım olur. **A35 çözülmeden
+  BAŞLANMAZ.** (Artık "önce ölçülmeli" değil, "engeli belli".)
+- **2, 3, 4. maddeler — YAPILDI** (A38/12 ile birlikte, commit `defea6f`):
+  GPU'yu yalnız aşama 5'te açma yolu, parça parça kaydetme, her parçadan
+  sonra indirilebilir ara sonuç ve görünür "şimdi indir" düğmesi.
+- **5. madde — YAPILDI (bu oturum).** Süre tahmini artık `config`'teki
+  sabitten değil, **bu makinede ölçülen** değerden geliyor
+  (`src/hiz_kaydi.py`). Ekran üç hali ayırıyor: bu makinede ölçüldü /
+  başka makinede ölçüldü (uyarıyla) / hiç ölçülmedi (sayı verilmiyor).
+  Üst sınır zaten vardı (`MAX_LIGAND_PER_KOSUM`: fazlası reddedilmiyor,
+  sıraya alınıp bölünüyor) ve aşama 4 üç saati aşan tahminde uyarıyor.
+  Ayrıntı: `DEVAM.md` §2.31.
+- **6. madde — YAPILDI (bu oturum).** Dürüst kullanım notu arayüzdeki
+  "başlamadan önce" kutusunda ve `notebooks/BASLA.ipynb`'de; yalnızca
+  geçici Colab oturumunda görünür.
+- **7. madde — KORUNUYOR.** Hile yok; `tests/test_hiz_kaydi.py` ve
+  `tests/test_kismi_kayit.py` kaynakları tarayıp bunu ölçüyor.
+- **8-a (Drive) — ZATEN VARDI**, ama bu oturumda bir kusur düzeltildi:
+  Arat'ın 20 Aralık'ta Colab'dan kaydettiği defterde (commit `091053e`)
+  `sonuclarimi_kaydet` varsayılanı **True** olmuştu ve o koşunun bütün
+  çıktıları deftere gömülmüştü. Defterin kendi metni "varsayılan olarak
+  Drive'a hiç bağlanılmaz" diyor; sonraki her kullanıcı metinle çelişen
+  bir varsayılanla ve hemen bir izin penceresiyle karşılaşacaktı. İkisi
+  de geri alındı. **Colab'ın "kaydet" düğmesi bunu her seferinde yapar;
+  Colab'dan kaydedildikten sonra bu iki şey denetlenmeli.**
+- **8-b (tarayıcıdan kendiliğinden indirme) — YAPILMADI.** Denenmediği
+  için güvenilir sayılmıyor; 8-a ile 8-c varken değeri düşük.
+- **8-c (proje sunucusu) — ARAT'A BAĞLI.** Cloudflare hesabı açılmadan
+  yazılacak kod denenemez ve gizlilik metni Arat'ın onayını bekliyor.
+  Adımlar A41'in sonunda yazılı.
+
+**AÇIK KALAN:** 1 (A35'e bağlı), 8-b, 8-c (Arat'a bağlı) ve Arat'ın
+Colab'da yarıda kesip devam etme denemesi.
+
 ### A41. CLOUDFLARE'İN BAŞKA SORUNLARA DA ÇÖZÜM OLUP OLMAYACAĞI — ORTA (Arat'ın isteği, 20 Aralık 2026)
 
 **Bağlam:** A40/8'deki devam kodu alıcısı için seçilen Cloudflare (Worker + R2)
@@ -1183,6 +1226,17 @@ D1 (SQL) 5 GB, günde 5 milyon satır okuma, 100.000 satır yazma; Queues günde
 
 **Önerilen sıra:** 1 → 2 → 3 (aynı Worker, küçük iş) ; sonra A35 (lisans) çözülünce 4 ;
 5 en son, güvenlik tasarımıyla birlikte.
+
+**DURUM (20 Aralık 2026):** Beş maddenin hiçbiri koda dökülemedi ve bu bir
+tercih değil, engel: **1, 2 ve 3 Cloudflare hesabı olmadan denenemez**
+(yazılabilir ama bir kez bile koşturulamayan, dolayısıyla doğrulanmamış kod
+bu projede kural gereği teslim edilmiyor), **4 A35'e bağlı** (CMNPD lisansı
+bulunamadı; A40/1'in ölçümü de aynı duvara çarptı), **5 ise A32'nin güvenlik
+tasarımına bağlı**. Sırada bekleyen şey kod değil, aşağıdaki "ARAT'IN
+ADIMLARI" listesi. 2. madde (anonim ölçüm toplama) için iyi haber: aşama 4
+ve 5'in süresi artık **yerel olarak** ölçülüyor (`src/hiz_kaydi.py`,
+`DEVAM.md` §2.31), yani Worker yazılınca gönderilecek sayılar hazır olacak —
+ve gönderilmezse bile Arat kendi koşusunda görebiliyor.
 **Arat'ın yapması gerekenler (ben yapamam):** Cloudflare hesabı açmak, kart
 istenip istenmediğine ve ücretsiz sınır dolunca davranışa bakmak, alan adı
 taşıma kararı, gizlilik metni sorumluluğu.
@@ -1213,6 +1267,23 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
 7. DAĞITIM: Kod/anahtar/şifre ASLA sohbete yapıştırılmaz. Dağıtım, Arat'ın
    bilgisayarında `wrangler login` ile yapılır: tarayıcı açılır, Arat "Allow"
    der; jeton sohbete hiç girmez.
+8. **KARAR (20 Aralık): R2 + D1 birlikte.** Ölçüm (src/devam_paketi.py'nin
+   kendi notu): `docking/` 12 ligandta 12,8 MB (~1 MB/ligand), 200 ligandda yüz
+   megabaytlar; `models/` 70 MB paketten dışarıda. Yani paketler MEGABAYT-
+   YÜZ MEGABAYT boyutunda; D1 satır/blob için uygun DEĞİL. Dosyalar R2'de,
+   küçük dizin (devam kodu, hangi parçalar var, boyut, bitiş zamanı) D1'de.
+   Worker istek gövdesi ücretsiz planda 100 MB: paket PARÇA PARÇA yüklenir.
+   **Faturayı sıfırda tutma (kendi emniyet sigortamız, Worker'da zorunlu):**
+   - Toplam depolama sayacı D1'de; ~8 GB'ı geçince YENİ oturum kabul edilmez
+     (ücretsiz 10 GB'ın altında kalınır; kullanıcı Drive/indirme yedeğine düşer).
+   - Oturum başına üst sınır (öneri 150 MB), 7 gün sonra silme (R2 yaşam
+     döngüsü kuralı ya da Worker zamanlayıcısı; HANGİSİ ücretsizde çalışıyor
+     DOĞRULANMADI).
+   - Yalnızca devam için GEREKEN dosyalar gider (örn. yalnızca aşama 5'in
+     gireceği aday pozları + skor tablosu; tüm pozlar değil). Küçültmenin ne
+     kadar kazandıracağı ÖLÇÜLMEDİ.
+   Kart verilmezse: büyük paketli yol kapanır; yalnızca küçük veriler (skor
+   tabloları) D1'de saklanır, pozlar için Drive/indirme yedeği kalır.
 
 ## B. KAPANANLAR
 
@@ -1319,6 +1390,21 @@ tarihle eklenir.
   kaldığı aşamadan sürdürme (Drive'sız veri kaybına çare).
 - **20 Aralık 2026 (A40):** Arat Kaggle'ı kullanıcı dostu bulmadı, Colab'da
   kalınacak. Colab içinde kesintiye dayanıklılık çözümleri A40 olarak yazıldı.
+- **20 Aralık 2026 (A40 maddeleri 5-6 YAPILDI, 1 ölçüldü, A41 engelleri
+  yazıldı):** Arat "A40 ve A41'i çöz" dedi. Kodla çözülebilen kısım
+  yapıldı: süre tahmini artık `config`'teki sabitten değil **bu makinede
+  ölçülen** değerden geliyor (yeni `src/hiz_kaydi.py`; aşama 4 ve 5 her
+  koşuda kendi hızını yazıyor), arayüz "bu makinede ölçüldü / başka
+  makinede ölçüldü / hiç ölçülmedi" hallerini ayırıyor ve ölçüm yoksa
+  sayı UYDURMUYOR; dürüst Colab kullanım notu arayüze ve deftere eklendi.
+  Bu, A38/10-11'i de kendiliğinden kapatıyor: Arat'ın tek bir Colab
+  koşusu Colab'ın gerçek süresini yazacak. A40/1 ölçüldü (~26-32 MB ve
+  ~16-21 saat hedef başına) ama **A35'e takılı**: CMNPD'den türeyen veri
+  dağıtılamaz. **A40/8-c ve A41'in tamamı Arat'a bağlı** (Cloudflare
+  hesabı) ya da A35'e bağlı; denenemeyen kod yazılmadı. Yol boyu bulunan
+  kusur: Colab'ın "kaydet" düğmesi `BASLA.ipynb`'nin Drive varsayılanını
+  True yapmış ve koşu çıktılarını deftere gömmüştü (commit `091053e`);
+  ikisi de geri alındı. Yeni süit `tests/test_hiz_kaydi.py` (64 denetim).
 ---
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
