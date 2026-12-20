@@ -908,6 +908,11 @@ COLAB_NOTEBOOK = "notebooks/BASLA.ipynb"
 # ama notebook yanlış depoyu klonluyor olurdu).
 COLAB_NOTEBOOK_ANAHTAR = "DEPO = "
 COLAB_NOTEBOOK_YERTUTUCU = "KULLANICI/DEPO"
+# Depodaki defterlerde YAZILI duran depo adi. Bu bir yedek degil, dogru
+# cevaptir: defteri GitHub uzerinden acan ziyaretci icin AŞAMA 7 hic
+# kosmaz, yani dosyada ne yaziyorsa o kullanilir. Yer tutucu kalirsa
+# defter var olmayan bir depodan indirmeye calisir (HTTP 404).
+COLAB_DEPO_VARSAYILAN = "Kursat1350/denizel-dogal-urun-taramasi"
 
 # ----------------------------------------------------------------------------
 # 9. Hızlı duman testi (plumbing kontrolü — veri uydurmaz, sadece küçültür)

@@ -279,13 +279,34 @@ for dal, nb in (("..", "notebooks/x.ipynb"), ("main", "../gizli.ipynb"),
 ko("baglanti yoksa serit BOS string", y7.colab_blogu(None) == "")
 
 # --- gercek kosum: serit sayfaya girdi mi
+# KUSUR (19 Aralik 2026, Arat'in Colab'inda patladi): asama 7 depo adini
+# KAYNAK AGACINDAKI deftere yaziyor. Bu test onu sahte bir depo adiyla
+# ("baska/depo") kosturuyordu; defter bozulmus hali ile depoya commit'lendi
+# ve siteden Colab'i acan herkes HTTP 404 aldi. Test kendi cop'unu
+# temizlemiyordu. Artik dokunulan defterlerin ILK hali saklaniyor ve her
+# yayin denemesinden sonra geri yaziliyor.
+_DEFTERLER = {y: y.read_bytes()
+              for y in (SRC.parent / "notebooks").glob("*.ipynb")}
+
+
+def _defterleri_geri_al():
+    for y, ham in _DEFTERLER.items():
+        # Bir bolum defteri bilerek gecici olarak kaldiriyor ("notebook yok"
+        # halini olcmek icin) ve kendisi geri koyuyor; o anda dosya yoktur.
+        if y.exists() and y.read_bytes() != ham:
+            y.write_bytes(ham)
+
+
 def _yayinla(*bayraklar, ortam=None):
     cevre = dict(os.environ, GBM_ROOT=str(KOK), GBM_GNINA="0")
     cevre.pop("GBM_COLAB_DEPO", None)
     cevre.update(ortam or {})
-    return subprocess.run(
-        [sys.executable, "-I", str(SRC / "07_yayinla.py"), *bayraklar],
-        capture_output=True, text=True, env=cevre, cwd=str(SRC))
+    try:
+        return subprocess.run(
+            [sys.executable, "-I", str(SRC / "07_yayinla.py"), *bayraklar],
+            capture_output=True, text=True, env=cevre, cwd=str(SRC))
+    finally:
+        _defterleri_geri_al()
 
 
 rk = _yayinla("--colab-depo", "kullanici/depo")
@@ -479,6 +500,46 @@ if _basla.exists():
        any(s.startswith(config.COLAB_NOTEBOOK_ANAHTAR)
            for h in _kod for s in h["source"]))
     ko("defter baslaticiyi cagiriyor (is tek yerde)", "BASLAT.py" in _kodmetni)
+
+# --- TESLIM EDILEN DEFTERLERDE GERCEK DEPO ADI YAZIYOR MU? --------------
+# KUSUR (19 Aralik 2026): depoda duran defterlerde "baska/depo" yaziyordu
+# (testin birakip gittigi deger). Defteri GitHub'dan acan ziyaretci icin
+# AŞAMA 7 hic kosmaz: dosyada NE YAZIYORSA o kullanilir. Sonuc, daha ilk
+# hucrede HTTP 404 -- ve kod hatasiz oldugu icin baska hicbir test bunu
+# gormuyordu. Bu bolum, yer tutucu bir adin bir daha teslim edilmesini
+# engelliyor.
+print("\n== teslim edilen defterlerde depo adi ==")
+_yer_tutucular = ("baska/depo", "KULLANICI/DEPO", "kullanici/depo",
+                  "ornek/depo", "user/repo")
+ko("config gercek depo adini biliyor",
+   "/" in getattr(config, "COLAB_DEPO_VARSAYILAN", ""),
+   getattr(config, "COLAB_DEPO_VARSAYILAN", "(yok)"))
+for _ad in sorted((SRC.parent / "notebooks").glob("*.ipynb")):
+    _metin = _ad.read_text(encoding="utf-8")
+    _satirlar = [s.strip() for s in _metin.splitlines()
+                 if config.COLAB_NOTEBOOK_ANAHTAR in s]
+    if not _satirlar:
+        continue           # o defterde depo adi gecmiyor, sorun degil
+    # Yalnizca ATAMA satirlarina bakiyoruz: hata mesajinin icindeki
+    # "ornek: DEPO = ..." metni mesru, onu yer tutucu sanmayalim.
+    # .ipynb bir JSON: satirlar tirnak icinde durur, once onu soyuyoruz.
+    _atama = [s.lstrip('" ') for s in _satirlar
+              if s.lstrip('" ').startswith(config.COLAB_NOTEBOOK_ANAHTAR)]
+    _kotu = [y for y in _yer_tutucular
+             if any(y in s for s in _atama)]
+    ko(f"{_ad.name}: yer tutucu depo adi YOK", not _kotu, str(_kotu))
+    ko(f"{_ad.name}: gercek depo adi yazili",
+       any(config.COLAB_DEPO_VARSAYILAN in s for s in _atama),
+       str(_atama)[:140])
+
+# --- 404'u internet sorunundan AYIRIYOR MU? -----------------------------
+# Ilk hatada kullaniciya "birkac dakika sonra tekrar dene" deniyordu; depo
+# adi yanlis oldugu icin tekrar denemek hicbir zaman ise yaramayacakti.
+if _basla.exists():
+    ko("404 ayri ele aliniyor", "404" in _kodmetni)
+    ko("hata denenen adresi yaziyor", "Denenen adres" in _kodmetni)
+    ko("404'te 'tekrar dene' denmiyor, DEPO satiri gosteriliyor",
+       "DEPO satirina" in _kodmetni)
     ko("arayuz kipi veriliyor", "--arayuz" in _kodmetni)
     # Drive VARSAYILAN OLARAK sorulmaz (A38 madde 5): defterde drive.mount
     # cagrisi hic olmamali, kalicilik yalnizca kullanicinin kutusuna bagli.

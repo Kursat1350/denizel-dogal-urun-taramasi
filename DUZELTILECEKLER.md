@@ -1333,3 +1333,22 @@ girmez (kural 7).
   kapalıyken düğme hiçbir yere gitmiyordu). 23 süit, 1923 denetim geçiyor.
   **Doğrulanmayan:** Colab'a bu ortamdan erişilemiyor; gerçek deneme ve
   A38'in 10-11. maddelerindeki süre ölçümleri Arat'ta.
+
+- **19 Aralık 2026 (A38, ilk gerçek Colab denemesinde çıkan kusur):** Arat
+  defteri Colab'da açtı ve ilk hücre **HTTP 404** ile düştü. Sebep: depodaki
+  defterlerde depo adı `"baska/depo"` yazıyordu. Bu, `test_asama7.py`'nin
+  aşama 7'yi sahte bir depo adıyla koşturup **kaynak ağacındaki gerçek
+  defteri** değiştirmesinden geliyordu; test kendi çöpünü temizlemiyor, ben
+  de bozulmuş dosyayı commit'liyordum. Defteri GitHub'dan açan ziyaretçi
+  için aşama 7 **hiç koşmaz**, yani dosyada ne yazıyorsa o kullanılır —
+  "aşama 7 nasılsa düzeltir" varsayımı yanlıştı. Aynı hata
+  `KENDI_MOLEKULUNU_DENE.ipynb` içinde **ilk commit'ten beri** duruyordu.
+  Düzeltme: (1) iki deftere de gerçek depo adı yazıldı ve
+  `config.COLAB_DEPO_VARSAYILAN` tek kaynak oldu; (2) test dokunduğu
+  defterlerin ilk hâlini saklayıp her yayın denemesinden sonra geri yazıyor;
+  (3) yeni denetimler teslim edilen defterlerde yer tutucu bir depo adının
+  bulunmamasını ölçüyor (yer tutucu geri konup gerçekten yakalandığı
+  görüldü); (4) hücre artık 404'ü internet sorunundan ayırıyor, denenen
+  adresi yazıyor ve "birkaç dakika sonra tekrar dene" demek yerine DEPO
+  satırını göster"iyor — eski mesaj, hiçbir zaman işe yaramayacak bir
+  tekrarı öneriyordu. 23 süit, **1931 denetim** geçiyor.

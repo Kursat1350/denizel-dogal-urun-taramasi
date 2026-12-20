@@ -2320,7 +2320,33 @@ izinsiz bir klasör de hâlâ reddediliyor.
   Geri alınıp ikili kipte yeniden yapıldı (sonuç: 1 satır). **Kural: satır
   sonu CRLF olan dosyaya metin aracıyla dokunma.**
 
-**Süit:** 22 → **23 süit, 1923 denetim**, hepsi geçiyor. Yeni süit
+#### İlk gerçek Colab denemesinde çıkan kusur (aynı gün)
+
+Arat defteri Colab'da açtı, ilk hücre **HTTP 404** ile düştü: depodaki
+defterlerde depo adı `"baska/depo"` yazıyordu. O değeri oraya **testin
+kendisi** yazmıştı — `test_asama7.py` aşama 7'yi sahte bir depo adıyla
+koşturuyor, aşama 7 de depo adını **kaynak ağacındaki gerçek deftere**
+yazıyor. Test temizlik yapmadığı için bozuk dosya commit'lendi.
+
+Asıl yanlış varsayım şuydu: "depo adını aşama 7 nasılsa düzeltir." Düzeltmez.
+Defteri GitHub üzerinden açan ziyaretçinin bilgisayarında aşama 7 **hiç
+koşmaz**; dosyada ne yazıyorsa o kullanılır. Aynı hata
+`KENDI_MOLEKULUNU_DENE.ipynb` içinde **ilk commit'ten beri** duruyordu, yani
+o defter yayınlandığı günden beri yanlış depoya bakıyordu.
+
+Dört düzeltme: gerçek depo adı iki deftere de yazıldı ve
+`config.COLAB_DEPO_VARSAYILAN` tek kaynak oldu; test dokunduğu defterlerin
+ilk hâlini saklayıp her denemeden sonra geri yazıyor; yeni denetimler teslim
+edilen defterlerde yer tutucu bir ad bulunmamasını ölçüyor (yer tutucuyu
+geri koyup testin gerçekten düştüğü görüldü); hücre artık 404'ü internet
+sorunundan ayırıyor, **denenen adresi yazıyor** ve DEPO satırını gösteriyor.
+Eski mesaj "birkaç dakika sonra tekrar dene" diyordu — depo adı yanlışken
+tekrar denemek hiçbir zaman işe yaramazdı.
+
+**Ders:** bir test, depo ağacındaki bir dosyayı değiştiriyorsa onu geri
+yazmak zorundadır. Burada süit yeşil kalırken teslim edilen ürün bozuldu.
+
+**Süit:** 22 → **23 süit, 1931 denetim**, hepsi geçiyor. Yeni süit
 `tests/test_devam_paketi.py` (65 denetim); `test_baslatici.py` yeniden
 yazıldı (59 denetim) ve artık proje kökünde bir zip bulunmasına **bağlı
 değil** — eskiden zip yoksa atlanıyordu, yani çoğu makinede hiç koşmuyordu.
