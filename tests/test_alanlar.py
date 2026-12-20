@@ -922,5 +922,89 @@ ok("tam kipte sira numarasi gosterilmiyor (yaniltici olurdu)",
    "sira numarasi YANILTICI" in _kar)
 
 
+# ===========================================================================
+# AYNI KISI, BASKA CIHAZ (20 Aralik 2026 — Arat bildirdi)
+#
+# "Ayni drive hesabini kullanan farkli cihazlardan giris yaparken ayni
+# oturuma baglanmiyor." Sebep: anahtar TARAYICIDA duruyor; ikinci cihazda
+# o anahtar yok, dolayisiyla bos bir YENI alan aciliyordu. Sonuclar
+# Drive'da, yani ayni diskteydi -- ama kullanici onlara ulasamiyordu.
+# ===========================================================================
+print("\n--- ayni kisi, baska cihaz ---")
+_eski_tek = os.environ.pop("ONKO_TEK_ALAN", None)
+os.environ.pop("GBM_TEK_ALAN", None)
+
+ok("gecici kipte tek alan kipi KAPALI (sunucu paylasimli olabilir)",
+   not AL.tek_alan_kipi())
+ok("Drive yolu taniniyor",
+   AL.drive_kokunde_mi("/content/drive/MyDrive/OnkoSilico"))
+ok("Drive yolu Windows ters bolu ile de taniniyor",
+   AL.drive_kokunde_mi("C:\\content\\drive\\MyDrive\\OnkoSilico"))
+ok("siradan yol Drive sayilmiyor", not AL.drive_kokunde_mi("/content/OnkoSilico"))
+
+# Gecici kipte iki ayri cihaz AYRI alan almali: A18'in butun sebebi bu.
+_a, _ = AL.alan_ac(None)
+_b, _ = AL.alan_ac(None)
+ok("gecici kipte iki cihaz AYRI alan aliyor", _a.anahtar != _b.anahtar)
+
+# Elle acma: ortam degiskeni koke bakmadan kipi acar.
+os.environ["ONKO_TEK_ALAN"] = "1"
+ok("ONKO_TEK_ALAN=1 kipi aciyor", AL.tek_alan_kipi())
+_c, _ = AL.alan_ac(None)
+_d, _ = AL.alan_ac(None)
+ok("tek alan kipinde iki cihaz AYNI alana dusuyor",
+   _c.anahtar == _d.anahtar, f"{_c.anahtar} / {_d.anahtar}")
+ok("dusulen alan EN SON kullanilan alan", _c.anahtar == AL.ortak_alan())
+
+# Anahtar yapistirmak her kipte ONCELIKLI: kullanici bilerek sectiyse
+# "tek alan" kipi onu ezmemeli.
+_e, _ = AL.alan_ac(_a.anahtar)
+ok("tek alan kipinde bile yapistirilan anahtar kazaniyor",
+   _e.anahtar == _a.anahtar)
+
+# GUVENLIK: kip, anahtar dogrulamasini ATLAMAZ. Yoksa tek alan kipinde
+# "../../.." yazan biri sunucudaki baska bir klasoru actirabilirdi.
+_f, _ = AL.alan_ac("../../../etc")
+ok("tek alan kipinde de gecersiz anahtar reddediliyor",
+   AL.anahtar_temizle(_f.anahtar) == _f.anahtar and ".." not in _f.anahtar,
+   _f.anahtar)
+
+os.environ["ONKO_TEK_ALAN"] = "0"
+ok("ONKO_TEK_ALAN=0 kipi kapatiyor", not AL.tek_alan_kipi())
+_g, _ = AL.alan_ac(None)
+_h, _ = AL.alan_ac(None)
+ok("kapaliyken yine ayri alanlar", _g.anahtar != _h.anahtar)
+if _eski_tek is None:
+    os.environ.pop("ONKO_TEK_ALAN", None)
+else:
+    os.environ["ONKO_TEK_ALAN"] = _eski_tek
+
+# --- anahtarin ADRESTE tasinmasi (yapisal) -----------------------------
+# Ikinci cihaza anahtari tasimanin yolu: adresi kopyalamak. Bu ancak
+# anahtar adrese YAZILIRSA ve acilista adresten OKUNURSA calisir.
+print("\n--- anahtar adres cubugunda ---")
+ok("adresten okuma js'i var", "JS_ADRESTEN_OKU" in _kaynak)
+ok("adrese yazma js'i var", "JS_ADRESE_YAZ" in _kaynak)
+ok("okuma 'alan' parametresine bakiyor",
+   "searchParams" in _kaynak and "'alan'" in _kaynak)
+ok("acilis zinciri adresten okuyor",
+   "js=JS_ADRESTEN_OKU" in _kaynak)
+ok("adres yeni gecmis kaydi birakmiyor (geri tusu bozulmuyor)",
+   "replaceState" in _kaynak)
+# Alan degisince adres de degismeli: degismezse sayfa yenilendiginde
+# adresteki ESKI anahtar okunur ve kullanici cikti sandigi alana doner.
+ok("alan degisiminde de adres guncelleniyor",
+   _kaynak.count("js=JS_ADRESE_YAZ") >= 2,
+   str(_kaynak.count("js=JS_ADRESE_YAZ")))
+ok("tek alan kipi EKRANDA yaziyor (sessiz davranis degisikligi yok)",
+   "def tek_alan_notu(" in _kaynak and "tek_alan_notu()" in _kaynak)
+ok("baska cihaz anlatimi alan kartinda",
+   "def baska_cihaz_notu(" in _kaynak)
+# Kutularin icindeki kalin yazi GORUNMEZ olmustu (koyu temada <b> acik
+# renk aliyor, bizim kutularimizin zemini acik).
+ok("kutulardaki kalin yazi rengi zorlaniyor",
+   ".gbm-gpu b" in _kaynak and "color: inherit" in _kaynak)
+
+
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(0 if KALAN == 0 else 1)

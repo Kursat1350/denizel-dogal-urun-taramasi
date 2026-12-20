@@ -254,6 +254,8 @@ CSS = """
 .gbm-gpu-yok {border: 3px solid #b3261e; background: #fdecea; color: #5f1512}
 .gbm-gpu-var {border: 2px solid #1b7f37; background: #e8f7ec; color: #0f3d1c}
 .gbm-gpu-bas {font-size: 1.35rem; font-weight: 800; margin-bottom: .35rem}
+.gbm-gpu b, .gbm-gpu strong, .gbm-gpu code {color: inherit}
+.gbm-gpu code {background: rgba(0,0,0,.08); padding: 1px 5px; border-radius: 4px}
 footer {display: none !important}
 """
 
@@ -837,6 +839,45 @@ def canli_yenile():
 # ---------------------------------------------------------------------------
 # Calisma alani sekmesi
 # ---------------------------------------------------------------------------
+# Anahtari ADRESTE tasimak (20 Aralik 2026).
+#
+# "Baska cihazdan ayni oturuma gir" isteginin ikinci yarisi bu. Anahtar
+# tarayicida duruyor ve ikinci cihaza KENDILIGINDEN gecmiyor; kullanicinin
+# 16 haneli bir diziyi elle tasimasi gerekiyordu. Artik adres cubugunda
+# `?alan=<anahtar>` duruyor: adresi kopyalayip oteki cihazda acmak yetiyor.
+#
+# Okuma: sayfa acilirken adresteki anahtar, tarayicida duranin ONUNE gecer
+# (kullanici bir baglantiyi bilerek acmistir).
+# Yazma: alan cozuldukten sonra anahtar adrese yazilir (history.replaceState
+# -- yeni bir gecmis kaydi birakmaz, geri tusunu bozmaz).
+JS_ADRESTEN_OKU = ("(a) => new URLSearchParams(location.search).get('alan') "
+                   "|| a")
+JS_ADRESE_YAZ = (
+    "(a) => { try { if (a) { const u = new URL(location.href); "
+    "u.searchParams.set('alan', a); "
+    "history.replaceState(null, '', u.toString()); } } "
+    "catch (e) {} return []; }")
+
+
+def tek_alan_notu() -> str:
+    """Tek sahipli kipte EKRANDA yazmasi gereken sey.
+
+    Sessizce davranis degistirmek en kotusu olurdu: kullanici, baglantiyi
+    actigi herkesin ayni alani gordugunu bilmeli.
+    """
+    if not AL.tek_alan_kipi():
+        return ""
+    return (
+        "<div class='gbm-gpu gbm-gpu-var' style='font-size:.95rem'>"
+        "🔗 <b>Tek kisilik kip acik.</b> Sonuclar bir Google Drive "
+        "klasorune yaziliyor, yani bu kurulum tek kisiye ait. Bu yuzden "
+        "<b>baska bir cihazdan bu baglantiyi actiginda ayni calisma "
+        "alanina</b> dusersin — anahtar yapistirmana gerek yok. "
+        "Bunun diger yuzu: baglantiyi verdigin herkes de ayni alani gorur. "
+        "Ayri alanlar istiyorsan <code>ONKO_TEK_ALAN=0</code> ile kapat."
+        "</div>")
+
+
 def alan_karti(alan=None) -> str:
     """Kullaniciya kendi alanini anlat: anahtar, klasor, ne zaman acildi."""
     alan = alan or aktif_alan()
@@ -860,14 +901,32 @@ def alan_karti(alan=None) -> str:
         f"(es zamanli sinir {kuyruk['sinir']})."
         f"<br>{butce_cumlesi()}"
         f"<br>{onbellek_cumlesi()}"
+        "</div>"
+        + baska_cihaz_notu())
+
+
+def baska_cihaz_notu() -> str:
+    """Ayni alani baska cihazda acmanin IKI yolu."""
+    if AL.tek_alan_kipi():
+        return ("<div class='gbm-alt' style='margin-top:.5rem'>"
+                "<b>Baska cihazdan:</b> bu sayfanin adresini oteki cihazda "
+                "ac, yeter. Tek kisilik kip acik oldugu icin ayni alana "
+                "dusersin.</div>")
+    return (
+        "<div class='gbm-alt' style='margin-top:.5rem'>"
+        "<b>Baska cihazdan ayni alana girmek icin:</b> adres cubugundaki "
+        "adresi oldugu gibi kopyala (sonunda <code>?alan=...</code> "
+        "yaziyor) ve oteki cihazda ac. Adresi tasiyamiyorsan, yukaridaki "
+        "anahtari asagidaki kutuya yapistirmak da ayni ise yarar."
         "</div>")
 
 
 ALAN_NOTU = (
     "Bu arac hesap tutmaz. Her tarayiciya bir **alan anahtari** verilir ve "
     "tarayicinda saklanir; sayfayi kapatip acsan da ayni alana donersin. "
-    "Anahtari bir yere **yaz**: baska bir bilgisayardan asagiya yapistirarak "
-    "ayni alana donebilirsin.\n\n"
+    "Anahtar **adres cubugunda da** durur (`?alan=...`): adresi baska bir "
+    "cihazda acmak ayni alana girmeye yeter. Adresi tasiyamiyorsan "
+    "anahtari asagiya yapistir.\n\n"
     "⚠️ Anahtar bir sifre degildir — anahtari bilen alanin icerigini gorur. "
     "Alanlar birbirinden ayridir, ama anahtarini paylasirsan alanini da "
     "paylasirsin.")
@@ -1356,6 +1415,12 @@ def arayuz_kur() -> "gr.Blocks":
         # kaciran kullanici (Arat dahil) burada gormeli: kosu baslamadan
         # once bakilan tek yer bu sayfa.
         gr.Markdown(SON.gpu_karti(), sanitize_html=False)
+
+        # Tek kisilik kip aciksa bunu SOYLE. Davranisi sessizce degistirmek
+        # (baglantiyi acan herkesin ayni alani gormesi) en kotusu olurdu.
+        _tek = tek_alan_notu()
+        if _tek:
+            gr.Markdown(_tek, sanitize_html=False)
 
         # Alan anahtari TARAYICIDA saklanir (localStorage). Sunucu tarafinda
         # bir oturum tablosu tutmuyoruz: sunucu yeniden baslasa da kullanici
@@ -1918,7 +1983,11 @@ def arayuz_kur() -> "gr.Blocks":
         # -------------------------------------------------------------------
         acilis = demo.load(
             oturum_ac, alan_durum,
-            [alan_durum, alan_kutu, alan_kart, hedef_kart, hedef_sec_bilesen])
+            [alan_durum, alan_kutu, alan_kart, hedef_kart, hedef_sec_bilesen],
+            js=JS_ADRESTEN_OKU)
+        # Cozulen anahtar adrese yazilir: "adresi oteki cihazda ac" yolu
+        # ancak boyle calisir.
+        acilis.then(None, alan_durum, None, js=JS_ADRESE_YAZ)
         acilis.then(sonuc_yenile, [alan_durum, tablo_sec], sonuc_cikti)
         acilis.then(rapor_metni, alan_durum, rapor)
         acilis.then(poz_yenile, alan_durum, [poz_sec, izleyici])
@@ -1940,6 +2009,10 @@ def arayuz_kur() -> "gr.Blocks":
         gec = alan_gec_tus.click(alan_degistir, alan_kutu, alan_cikti)
         yen = alan_yeni_tus.click(alan_sifirla, None, alan_cikti)
         for _olay in (gec, yen):
+            # Adres cubugu da degismeli. Degismezse sayfa yenilendiginde
+            # adresteki ESKI anahtar tekrar okunur ve kullanici az once
+            # ciktigi alana geri duserdi.
+            _olay.then(None, alan_durum, None, js=JS_ADRESE_YAZ)
             # Alan degisince sekmeler ESKI alanin verisini gostermeye devam
             # etmesin: aynen acilista oldugu gibi hepsi yenilenir.
             _olay.then(sonuc_yenile, [alan_durum, tablo_sec], sonuc_cikti)

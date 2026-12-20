@@ -166,6 +166,20 @@ klasörünü oraya kopyalamak) tamamen çalışır.
 * **Bileşik kütüphanesi yükle** — CMNPD dosyasını `input/` içine koyar.
 * **Tek tek aşama seç** — ileri düzey; aşamalar birbirinin çıktısına bağlıdır.
 
+### Aynı kişi, başka cihaz
+
+Çalışma alanı anahtarı tarayıcıda durur, yani ikinci cihaza kendiliğinden
+geçmez. İki yol var:
+
+* **Adresi taşı.** Adres çubuğunda `?alan=<anahtar>` yazar. O adresi öteki
+  cihazda açmak aynı alana girmeye yeter.
+* **Google Drive kipindeysen hiçbir şey yapma.** Sonuçlar Drive'a
+  yazılıyorsa kurulum tek kişiye aittir; arayüz **tek kişilik kipte**
+  çalışır ve bağlantıyı açan herkes aynı çalışma alanına düşer. Bunun
+  diğer yüzü: bağlantıyı verdiğin kişi de aynı alanı görür. Ayrı alanlar
+  istiyorsan `ONKO_TEK_ALAN=0` ile kapatırsın; Drive dışı bir kurulumda
+  `ONKO_TEK_ALAN=1` ile açarsın.
+
 Sayfayı kapatabilirsin: koşu **sunucuda** devam eder, geri döndüğünde aynı
 durumu görürsün. Aynı anda kaç koşu yapılacağı sınırlıdır (varsayılan **1**;
 docking zaten bütün çekirdekleri doldurur) — ama **istek reddedilmez**:

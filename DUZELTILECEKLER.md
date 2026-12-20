@@ -1374,3 +1374,25 @@ girmez (kural 7).
   sırada gerçek bir kusur yakalandı: yeni düğme eklenirken `tus_yukle`'nin
   `@alanli` sarmalayıcısı kazara sökülmüştü — kullanıcının yüklediği dosya
   başka bir çalışma alanına yazabilirdi. 24 süit, **1982 denetim** geçiyor.
+
+- **20 Aralık 2026 (farklı cihazlardan aynı oturuma girilemiyordu):** Arat
+  bildirdi: *"aynı drive hesabını kullanan farklı cihazlardan giriş
+  yaparken aynı oturuma bağlanmıyor."* Sebep tasarımın kendisiydi: çalışma
+  alanı anahtarı tarayıcının hafızasında duruyor, ikinci cihazda o anahtar
+  olmadığı için kullanıcıya **boş bir yeni alan** açılıyordu. Sonuçlar
+  Drive'da, yani aynı diskte duruyordu; ekranda hiçbir şey bozuk
+  görünmüyordu, sadece bütün iş yok olmuş gibi duruyordu. İki düzeltme:
+  (1) **Tek kişilik kip** — sonuçlar bir Drive klasörüne yazılıyorsa
+  kurulum tek kişiye aittir, bu yüzden anahtarı olmayan ziyaretçiye yeni
+  alan açmak yerine var olan (en son kullanılan) alan veriliyor; kip
+  ekranda açıkça yazıyor ve `ONKO_TEK_ALAN` ile açılıp kapanıyor.
+  (2) **Anahtar adres çubuğunda** — `?alan=<anahtar>`; açılışta adresten
+  okunuyor, alan çözülünce adrese geri yazılıyor (`replaceState`, geri
+  tuşu bozulmuyor). Böylece geçici kipte de "adresi öteki cihazda aç"
+  yetiyor. Güvenlik değişmedi: anahtar her iki yolda da aynı beyaz
+  listeden geçiyor, tek kişilik kip doğrulamayı atlamıyor. Gözle
+  doğrulandı (tarayıcıda hafıza silinip ikinci cihaz taklit edildi) ve bu
+  sırada ayrı bir kusur görüldü: **kutuların içindeki kalın yazılar
+  görünmüyordu** — koyu tema `<b>` için açık bir renk veriyor, bizim
+  kutularımızın zemini açık; "Tek kişilik kip açık." ve "Ekran kartı
+  bulundu:" bomboş görünüyordu. 24 süit, **2003 denetim** geçiyor.

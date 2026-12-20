@@ -2432,6 +2432,70 @@ tehlikeli olan, hata vermeyen diğeriydi.
 **Süit:** 23 → **24 süit, 1982 denetim**. Yeni süit
 `tests/test_ornek_kutuphane.py` (39 denetim), `test_baslatici.py` 59 → 71.
 
+### 2.29 AYNI KİŞİ, BAŞKA CİHAZ (20 Aralık 2026)
+
+Arat: *"aynı drive hesabını kullanan farklı cihazlardan giriş yaparken
+aynı oturuma bağlanmıyor."*
+
+**Sebep tasarımın kendisiydi.** Çalışma alanı anahtarı (16 haneli) hesap
+yerine geçiyor ve **tarayıcının hafızasında** duruyor. İkinci cihazda o
+anahtar yok; dolayısıyla alan açma mantığı "anahtarı olmayan yeni bir
+ziyaretçi" görüp **boş bir alan** açıyordu. Sonuçlar silinmemişti — Drive
+klasörünün içinde, aynı diskte duruyorlardı. Ama kullanıcı onlara
+ulaşamıyordu ve ekranda hiçbir şey bozuk görünmüyordu: sadece bütün iş yok
+olmuş gibi duruyordu. Bu, bu projede defalarca görülen kusur türünün bir
+örneği daha — çöken bir şey yok, yalnızca sessizce yanlış olan bir şey var.
+
+#### Düzeltme 1: tek kişilik kip
+
+Ayrım şu: **ayrı alanlar her zaman doğru değil.** Alanlar (A18) aynı
+sunucuya giren iki *farklı* araştırmacının birbirinin sonucunu ezmemesi
+için var. Ama sonuçlar bir Google Drive klasörüne yazılıyorsa, o kurulum
+tanımı gereği **tek kişiye** aittir: "sonuçlarımı kaydet" diyen kişi
+Drive'ın sahibidir. Orada ikinci cihazı yabancı saymak yanlış.
+
+Artık sonuç kökü Drive'ın içindeyse, anahtarı olmayan ziyaretçiye yeni
+alan açılmıyor; **var olan (en son kullanılan) alan** veriliyor. Kip
+koşula bağlı, zorla açık değil: geçici kipte sunucu paylaşımlı olabilir ve
+alanların ayrı durması doğrudur. Elle de ayarlanıyor: `ONKO_TEK_ALAN=1`
+açar, `=0` kapatır.
+
+Bu bir davranış değişikliği olduğu için **ekranda yazıyor**: bağlantıyı
+verdiğin herkesin aynı alanı göreceği de aynı kutuda söyleniyor. Sessizce
+değiştirmek en kötüsü olurdu.
+
+#### Düzeltme 2: anahtar adres çubuğunda
+
+Geçici kipte (Drive yokken) tek kişilik kip kapalı, yani yukarıdaki çözüm
+oraya uygulanmaz. Oranın çözümü: anahtar artık **adreste** duruyor
+(`?alan=<anahtar>`). Açılışta adresten okunuyor ve tarayıcıdakinin önüne
+geçiyor (kullanıcı bir bağlantıyı bilerek açmıştır); alan çözülünce adrese
+geri yazılıyor. Yani "adresi öteki cihazda aç" yetiyor; 16 haneli bir
+diziyi elle taşımak gerekmiyor.
+
+Yazma `history.replaceState` ile yapılıyor — yeni bir geçmiş kaydı
+bırakmaz, geri tuşunu bozmaz. Alan değiştirince adres de güncelleniyor:
+güncellenmezse sayfa yenilendiğinde adresteki **eski** anahtar okunur ve
+kullanıcı az önce çıktığı alana geri düşerdi.
+
+**Güvenlik değişmedi.** Anahtar her iki yolda da aynı beyaz listeden
+geçiyor (yalnızca `[0-9a-f]`, 8-64 hane); tek kişilik kip doğrulamayı
+atlamıyor. Adresine `?alan=../../..` yazan biri geçersiz anahtar
+muamelesi görür. Bir test bunu ayrıca ölçüyor.
+
+#### Gözle bakmak yine bir kusur gösterdi
+
+Doğrulama için tarayıcıda hafıza silinip ikinci cihaz taklit edildi; iki
+kip de çalıştı. Ama ekran görüntüsünde başka bir şey görüldü: **kutuların
+içindeki kalın yazılar görünmüyordu.** Gradio'nun koyu teması `<b>` için
+açık bir renk veriyor, bizim uyarı kutularımızın zemini ise açık; yazı
+zeminle aynı renge düşüyordu. "Tek kişilik kip açık." ve bir önceki
+oturumda eklenen "Ekran kartı (GPU) bulundu:" etiketi bomboş görünüyordu.
+Tek satırlık CSS ile düzeltildi. Bu kusur testlerle bulunamazdı; metin
+sayfadaydı, sadece okunmuyordu.
+
+**Süit:** **24 süit, 2003 denetim.**
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.

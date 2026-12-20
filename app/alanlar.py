@@ -200,6 +200,56 @@ def tarayici_siri() -> str:
     return sir
 
 
+# ---------------------------------------------------------------------------
+# TEK SAHIPLI KIP: ayni kisi, baska cihaz
+#
+# KUSUR (20 Aralik 2026, Arat bildirdi): "ayni drive hesabini kullanan
+# farkli cihazlardan giris yaparken ayni oturuma baglanmiyor."
+#
+# Sebebi tasarimin kendisiydi. Alan anahtari TARAYICIDA (localStorage)
+# duruyor; baska bir cihazda o anahtar yok, dolayisiyla kullaniciya
+# bos bir YENI alan aciliyordu. Sonuclar Drive'da, yani ayni diskte
+# duruyordu -- ama kullanici onlara ulasamiyordu: ekranda hicbir sey
+# bozuk gorunmuyor, sadece butun isi yok olmus gibi duruyordu.
+#
+# Ayrim su: Drive'a yazan bir kurulum TEK KISIYE aittir. Oraya
+# "sonuclarimi kaydet" diyen kisi, Drive'inin sahibidir. Boyle bir
+# kurulumda herkese ayri alan vermek yanlis: ayni kisinin ikinci
+# cihazini yabanci sayiyor. Gecici kipte ise sunucu paylasimli olabilir
+# ve alanlarin ayri durmasi DOGRUDUR (A18'in butun sebebi bu).
+#
+# O yuzden bu kip OTOMATIK degil KOKE BAGLI: sonuclar Drive'in icine
+# yaziliyorsa acik, degilse kapali. Elle de ayarlanabilir:
+# ONKO_TEK_ALAN=1 acar, ONKO_TEK_ALAN=0 kapatir.
+# ---------------------------------------------------------------------------
+KAPALI_DEGERLER = {"0", "hayir", "hayır", "kapali", "kapalı", "false", "no",
+                   "off"}
+
+
+def drive_kokunde_mi(kok: Optional[Path] = None) -> bool:
+    yol = str(kok if kok is not None else SUNUCU_KOK).replace("\\", "/").lower()
+    return "/content/drive/" in yol or "/drive/mydrive/" in yol
+
+
+def tek_alan_kipi() -> bool:
+    """Bu kurulumda herkes AYNI calisma alanina mi dusmeli?"""
+    elle = config.ortam_oku("TEK_ALAN")
+    if elle is not None and str(elle).strip() != "":
+        return str(elle).strip().lower() not in KAPALI_DEGERLER
+    return drive_kokunde_mi()
+
+
+def ortak_alan() -> Optional[str]:
+    """Tek sahipli kipte dusulecek alanin anahtari.
+
+    EN SON KULLANILAN alan secilir, cunku kullanicinin aradigi sey
+    birakmis oldugu istir. Hic alan yoksa None doner ve cagiran yeni bir
+    tane acar.
+    """
+    mevcut = alan_listesi()
+    return mevcut[0].anahtar if mevcut else None
+
+
 def alan_yolu(anahtar: str) -> Path:
     """Anahtarin klasoru. Gecersiz anahtarda ValueError (yol KURULMAZ)."""
     temiz = anahtar_temizle(anahtar)
@@ -216,6 +266,9 @@ def alan_ac(anahtar: Optional[str] = None) -> tuple:
     anahtarini yanlis yapistiran kisi de calisan bir alan gormeli.
     """
     temiz = anahtar_temizle(anahtar)
+    if temiz is None and tek_alan_kipi():
+        # Ayni kisinin ikinci cihazi: anahtari yok ama isi burada duruyor.
+        temiz = ortak_alan()
     yeni = temiz is None
     if temiz is None:
         temiz = anahtar_uret()

@@ -211,7 +211,10 @@ def kalicilik_metni(kalici: bool) -> str:
         return ("SONUCLAR KALICI: Google Drive'ina yazilacak. Birazdan bir\n"
                 "  izin penceresi acilacak; o pencere Drive'a yazabilmek icin.\n"
                 "  Oturum kapansa bile sonuclarin durur ve sonraki sefer\n"
-                "  kaldigi yerden devam edebilirsin.")
+                "  kaldigi yerden devam edebilirsin.\n"
+                "  Bu kipte arayuz TEK KISILIK calisir: baska bir cihazdan\n"
+                "  ayni baglantiyi actiginda ayni calisma alanina dusersin.\n"
+                "  Ayri alanlar istersen ONKO_TEK_ALAN=0 ver.")
     return ("SONUCLAR GECICI: bu Colab oturumunun icinde duracak ve oturum\n"
             "  kapaninca SILINECEK. Uzun bir tarama yarim kalirsa bastan\n"
             "  baslamak gerekir.\n"
