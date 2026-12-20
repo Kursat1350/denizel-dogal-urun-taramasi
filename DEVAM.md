@@ -2496,6 +2496,110 @@ sayfadaydı, sadece okunmuyordu.
 
 **Süit:** **24 süit, 2003 denetim.**
 
+### 2.30 OTURUM KAPANIRSA İŞ ÇÖPE GİTMESİN (20 Aralık 2026)
+
+Arat: *"çalışırken Colab GPU'nun kullanılmadığını düşünüp kapatıyor, bütün
+iş tamamlanmadan çöp oluyor."* (DUZELTILECEKLER A38 madde 12.)
+
+**Kapanmayı engelleyemiyoruz ve engellemeye çalışmıyoruz.** Colab'ın SSS'si
+boşta kalan çalışma zamanlarının zaman aşımına uğradığını söylüyor ama
+ölçütleri yayımlamıyor; ayrıca GPU'lu bir çalışma zamanında kod koşmasının
+GPU'nun kullanıldığı anlamına gelmediğini de yazıyor. Aşama 4 (Vina) salt
+işlemcide koşar, yani GPU o sırada **gerçekten boştadır** — gözlem tutarlı.
+Yine de kesin sebep bilinmiyor: Google söylemiyor.
+
+Oturumu yapay olarak "canlı tutan" hileler (sahte tıklama, `ClickConnect`,
+zamanlayıcı) **bilerek eklenmedi** (madde 12-e). Google böyle bir yol
+vermiyor ve ücretsiz katmanın sınırlarını dolanmaya çalışmak oturumun
+sonlandırılmasına yol açabilir. Bunun yerine kapanmanın **bedeli**
+küçültüldü. Bir test, bu hilelerin kaynağa sonradan sızmadığını ölçüyor.
+
+#### a) Ara kayıt: kayıp bir aşama değil, birkaç ligand
+
+Aşama 4 zaten ligand başına dayanıklıydı (her tamamlanan poz diske yazılır,
+sonraki koşu onu yeniden hesaplamaz). **Aşama 5 değildi:** GNINA 50'lik
+parçalar halinde koşuyor, hiçbir ara sonuç yazılmıyordu. Oturum son parçada
+kapandığında saatler süren bütün CNN puanlaması baştan yapılıyordu.
+
+Yeni `src/kismi_kayit.py` iki şey yapıyor: parça parça üretilen satırları
+diske yazıp geri okuyan bir **günlük**, ve o ana kadarki satırları gerçek
+bir CSV olarak yazan **kısmi tablo**. Kullanımı:
+
+* **Aşama 4:** her 10 ligandta bir (`config.KISMI_YAZ_HER`) ve koşu hata
+  alsa/durdurulsa da `results/docking_results_kismi.csv`.
+* **Aşama 5 / GNINA:** her parça (`config.GNINA_PARCA`, 25 poz) bitince
+  `docking/yarim/gnina/parca_NNN.json` + `results/gnina_kismi.csv`.
+  Yeniden başlatılan koşu, damgası tutan parçaları **hiç koşturmuyor**.
+* **Aşama 5 / PLIP:** her ligandın etkileşim profili ayrı dosyada; daha
+  önce çözülmüş ligandlar için PLIP yeniden koşmuyor.
+
+**Damga, sessiz yanlış sonucun önü.** Bir kayıt yalnızca onu üreten ayarlar
+birebir aynıysa geri kullanılıyor: reseptör dosyasının içerik özeti, poz
+dosyasının özeti, parça boyutu, CNN kipi ve modeli, tohum, GPU kullanılıp
+kullanılmadığı. Biri değişirse kayıt yok sayılıyor ve hesap yeniden
+yapılıyor — ve "ayar değişti" satırı ekrana yazılıyor. Eski bir kaydı yeni
+bir ayarla karıştırmak, kaybedilen zamandan çok daha kötü olurdu: kimsenin
+fark etmeyeceği yanlış bir sayı.
+
+Yazma **atomik** (önce `.gecici`, sonra `os.replace`): oturum tam yazarken
+kapanırsa yarım bir JSON ya da yarım satırlı bir CSV kalmıyor. Günlük
+anahtarı dosya adına dönüştüğü için dar bir beyaz listeden geçiyor; ligand
+kimliği kullanıcının yüklediği dosyadan geliyor, yani dışarıdan gelen bir
+metin. `../` denemesi günlük klasörünün dışına hiçbir şey yazmıyor.
+
+Ara kayıtlar ve kısmi tablolar **devam paketine giriyor**, yani indirilen
+zip yeni bir oturumda yarım kalmış işi de taşıyor.
+
+#### b) "Şimdi indir" hatırlatması
+
+Geçici kipte (Drive'a bağlanılmamışsa) koşu sürerken sayfada bir kutu
+duruyor: ilk 20 dakika yeşil bir not, sonrasında kırmızı ve kaçırılması zor
+"**N DAKİKADIR ÇALIŞIYOR — ARA SONUCU İNDİR**". Hatırlatmanın hemen altında
+**düğmesi** de var ("Devam paketini şimdi indir, koşu durmaz"): başka bir
+sekmede düğme arattıran bir hatırlatma işe yaramazdı. Kutu, o ana kadar
+yazılmış kısmi tabloları adıyla ve boyutuyla sayıyor. Drive kipinde kutu
+"dosyaların yerinde kalır" diyor ve indirmeye çağırmıyor — gereksiz gürültü
+olurdu. Defterden koşturanlar için aynı hatırlatma 15 dakikada bir hücre
+çıktısına, çalıştırılacak komutla birlikte basılıyor.
+
+#### c) GPU'yu yalnızca gereken aşamada kullanmak
+
+Colab'ın SSS'si GPU kullanılmıyorsa standart çalışma zamanına geçilmesini
+öneriyor. Bu araçta GPU'ya gerçekten ihtiyaç duyan tek aşama 5'tir. Artık
+iş ikiye bölünebiliyor: standart çalışma zamanında aşama 1-4, devam
+paketini indir, GPU'ya geç, paketi yükle, aşama 5-7. Zorunlu değil; tek
+parça halinde de çalışıyor. Yol `BASLAT.py` koşum bittiğinde ekrana
+yazılıyor (`calisma_zamani_metni`).
+
+#### d) Defterden koşturma (web arayüzüne yedek)
+
+Colab SSS'si, not defteri arayüzünü atlayıp ağırlıklı olarak **web
+arayüzünden** kullanmayı, ücretsiz çalışma zamanlarında uyarısız
+sonlandırılabilecek kullanımlar arasında sayıyor. OnkoSilico'nun tasarımı
+tam olarak böyle: hesap hücrede, kullanıcı gradio.live sayfasında. Bu riske
+karşı `notebooks/DEFTERDEN_KOSTUR.ipynb` eklendi: hiçbir web arayüzü
+açmıyor, aşama 1-4'ü hücrenin içinde koşturuyor, devam paketini indiriyor
+ve GPU'ya geçtikten sonra aşama 5-7'yi koşturuyor. Normal kullanıcı için
+`BASLA.ipynb` yine tek yol; bu defter yedek.
+
+#### Yol boyu bulunan iki kusur
+
+1. `BASLAT.py` içinde `colab_mi()` **iki kez** tanımlıydı ve ikincisi
+   birincisini sessizce eziyordu; üstelik ölçütleri farklıydı (biri
+   `COLAB_RELEASE_TAG`, öteki `/content` klasörü). Tek tanım kaldı, üç ölçüt
+   birleştirildi.
+2. `tests/test_asama45.py` ara kayıt yüzünden **yanlış şey ölçmeye**
+   başlamıştı: "çıktı dosyası yoksa stdout'tan okunuyor" denetimi, bir
+   önceki senaryonun ara kaydını okuyarak geçiyordu (GNINA hiç
+   çağrılmıyordu). Her senaryodan önce kayıtlar siliniyor; ayrıca ara
+   kaydın gerçekten işi atlattığını ölçen dört yeni denetim eklendi.
+
+**Ölçülmeyen:** bu değişiklik Colab'da denenmedi (bu ortamdan Colab'a
+erişilemiyor). Doğrulama Arat'ta. A38'in 10-11. maddelerindeki süre
+ölçümleri de hâlâ açık.
+
+**Süit:** **25 süit, 2109 denetim, 0 başarısız.**
+
 ### 2.5 AÇIK İŞLER (bu tasarımdan artakalanlar)
 
 * **`src/common.py:find_binary` hata mesajı yanıltıcı.** "Colab kurulum hucresini (00_setup) calistir" diyor; ama en sık sebep kurulumun eksikliği değil, **venv'in etkinleştirilmemiş olması** (16 Aralık 2026'da tam bu oldu, bkz. §2.9). Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu da yazmalı.

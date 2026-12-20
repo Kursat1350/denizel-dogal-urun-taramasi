@@ -1001,6 +1001,30 @@ indirme ve kaldığı yerden devam etme `src/devam_paketi.py` ile eklendi.
        tıklama hileleri. Google bunun için bir yöntem vermiyor ve ücretsiz
        katmanın kısıtlarını aşmaya çalışmak oturumun sonlandırılmasına yol açabilir.
 
+    **YAPILDI (20 Aralık 2026)** — ayrıntı DEVAM.md 2.30.
+    a. `src/kismi_kayit.py` eklendi: damgalı ara kayıt günlüğü + atomik
+       kısmi tablo. Aşama 4 her 10 ligandta (`config.KISMI_YAZ_HER`) ara
+       tablo yazıyor; aşama 5 GNINA'yı parça parça
+       (`config.GNINA_PARCA`=25) kaydediyor ve yeniden başlatıldığında
+       damgası tutan parçaları HİÇ koşturmuyor; PLIP profilleri de ligand
+       ligand kaydediliyor. Damgaya reseptör/poz özeti, parça boyutu, CNN
+       kipi/modeli, tohum ve GPU kullanımı giriyor: ayar değişirse kayıt yok
+       sayılıyor (eski kayıtla yeni ayarı karıştırmak sessiz yanlış sonuç
+       verirdi). Yazma atomik; günlük anahtarı beyaz listeden geçiyor.
+    b. Arayüzde koşu sürerken "şimdi indir" kutusu (20 dakikadan sonra
+       kırmızı) ve hemen altında devam paketi düğmesi; defterden
+       koşturanlar için 15 dakikada bir aynı hatırlatma hücre çıktısına.
+       Drive kipinde hatırlatma yok, "dosyaların yerinde kalır" yazıyor.
+    c. `BASLAT.py: calisma_zamani_metni()` — standart çalışma zamanında
+       1-4, devam paketini indir, GPU'ya geç, 5-7. Koşum bitince ekranda.
+    d. `notebooks/DEFTERDEN_KOSTUR.ipynb` — web arayüzü açmadan, hücre
+       içinde koşturma yolu (SSS'teki "ağırlıklı olarak web arayüzü"
+       riskine karşı yedek).
+    e. Hile EKLENMEDİ; eklenmediğini ölçen bir denetim var
+       (`tests/test_kismi_kayit.py`, 12. bölüm).
+    AÇIK KALAN: bu değişiklik Colab'da DENENMEDİ (bu ortamdan erişilemiyor);
+    doğrulama Arat'ta.
+
 **Sınır (yazılı kalsın):** Colab'a bu ortamdan erişilemiyor. Değişiklik
 yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
 kendi Colab'ında olur. A9'da yazıldığı gibi birleşme Colab'da denenmeden
@@ -1424,3 +1448,26 @@ girmez (kural 7).
   görünmüyordu** — koyu tema `<b>` için açık bir renk veriyor, bizim
   kutularımızın zemini açık; "Tek kişilik kip açık." ve "Ekran kartı
   bulundu:" bomboş görünüyordu. 24 süit, **2003 denetim** geçiyor.
+
+- **20 Aralık 2026 (A38 madde 12 — oturum kapanınca iş çöpe gidiyordu):**
+  Arat bildirdi: *"çalışırken Colab GPU'nun kullanılmadığını düşünüp
+  kapatıyor, bütün iş tamamlanmadan çöp oluyor."* Kapanma
+  **engellenemiyor** (Google ölçüt yayımlamıyor) ve "canlı tutma" hilesi
+  bilerek eklenmedi; bedeli küçültüldü. Yeni `src/kismi_kayit.py`:
+  damgalı ara kayıt günlüğü + atomik kısmi tablo. Aşama 4 her 10 ligandta
+  ara tablo yazıyor (poz önbelleği zaten vardı); **aşama 5 hiç ara kayıt
+  tutmuyordu** — artık GNINA her 25 pozluk parçayı kaydediyor ve yeniden
+  başlatılan koşu damgası tutan parçaları hiç koşturmuyor, PLIP profilleri
+  de ligand ligand saklanıyor. Damga sonucu değiştiren her şeyi
+  (reseptör/poz özeti, parça boyutu, CNN kipi/modeli, tohum, GPU) içeriyor:
+  ayar değişirse kayıt yok sayılıyor, çünkü eski kaydı yeni ayarla
+  karıştırmak sessiz yanlış sonuç verirdi. Arayüze koşu sürerken "şimdi
+  indir" kutusu (20 dakikadan sonra kırmızı) ve hemen altına devam paketi
+  düğmesi; defterde 15 dakikada bir aynı hatırlatma. GPU'yu yalnız aşama
+  5'te kullanma yolu (`calisma_zamani_metni`) ve web arayüzü açmayan
+  `notebooks/DEFTERDEN_KOSTUR.ipynb` eklendi. Yol boyu iki kusur: `BASLAT.py`
+  içinde `colab_mi()` **iki kez** tanımlıydı (ikincisi birincisini sessizce
+  eziyordu, ölçütleri de farklıydı) ve `test_asama45.py`'deki "stdout'tan
+  okunuyor" denetimi ara kayıt yüzünden **yanlış şeyi ölçer** hale gelmişti
+  (önceki senaryonun kaydını okuyup geçiyordu); ikisi de düzeltildi.
+  Colab'da DENENMEDİ, doğrulama Arat'ta. 25 süit, **2109 denetim** geçiyor.

@@ -187,6 +187,37 @@ sıraya girer, kaçıncı sırada olduğun yazılır ve sıra gelince kendiliği
 başlar. Vazgeçersen DURDUR kuyruktaki isteği iptal eder; hiçbir hesap
 başlamadığı için kaybedilen iş olmaz.
 
+### Colab oturumu kapanırsa
+
+Colab oturumları haber vermeden kapanabilir: boşta kalma zaman aşımı,
+12 saat sınırı, sekmenin kapanması. Google ölçütleri yayımlamıyor, yani
+**kapanmayı engelleyemiyoruz** — ve oturumu yapay olarak canlı tutan
+hilelere bilerek başvurmuyoruz (bu, ücretsiz katmanda oturumun
+sonlandırılmasına yol açabilir). Bunun yerine araç kapanmaya **dayanıklı**:
+
+* Tamamlanan her yerleştirme (aşama 4) anında diske yazılır ve bir daha
+  hesaplanmaz.
+* Yeniden puanlama (aşama 5) 25 pozluk parçalar hâlinde kaydedilir;
+  yeniden başlattığında biten parçalar tekrar koşmaz. Etkileşim analizi de
+  ligand ligand saklanır.
+* Ayarları değiştirirsen (hedef, reseptör, puanlama kipi) eski kayıtlar
+  **yok sayılır** ve hesap yeniden yapılır. Ekranda "ayarlar değiştiği
+  için yok sayılan ara kayıt" diye yazar.
+* Her birkaç ligandta bir `results/..._kismi.csv` dosyaları yazılır: iş
+  bitmeden de elinde bir tablo olur.
+
+**Sonuçları Drive'a yazmıyorsan**, koşu sürerken ekranda "şimdi indir"
+kutusu çıkar ve hemen altındaki düğme devam paketini verir. O zip'i yeni
+bir oturumda yükleyip kaldığın yerden devam edersin. Drive kipinde böyle
+bir uyarı yoktur; dosyalar zaten yerinde kalır.
+
+**GPU'yu yalnızca gereken aşamada kullanmak** istersen: standart çalışma
+zamanında aşama 1-4'ü koştur, devam paketini indir, *Runtime → Change
+runtime type → GPU*, paketi yükle, aşama 5-7'yi koştur. Çalışma zamanını
+değiştirmek oturumu sıfırlar, o yüzden paketi önce indir. Web arayüzü hiç
+açmadan, doğrudan hücre içinde koşturmak için
+`notebooks/DEFTERDEN_KOSTUR.ipynb` defteri bu sırayı adım adım yapar.
+
 ### Yerleştirme bütçesi
 Kalabalıkta herkesi sıraya dizip bekletmek tek çözüm değil: sunucu, bir
 **kuyruk turunda** üstlendiği toplam yerleştirme sayısını (varsayılan 50)

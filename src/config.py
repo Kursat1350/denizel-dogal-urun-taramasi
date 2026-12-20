@@ -731,6 +731,20 @@ VINA_HEARTBEAT_S = 60            # bu kadar sessizlikten sonra "suruyor" satiri
 # de poz dogrulugu dusuktur; FILTRE DEGIL, yalnizca uyari olarak bildirilir.
 ROTB_SLOW_WARN = 10
 
+# ARA KAYIT (DUZELTILECEKLER A38 madde 12). Colab oturumu is bitmeden
+# kapanabiliyor ve Google olcutlerini yayimlamiyor; kapanmayi ONLEYEMIYORUZ,
+# bedelini kucultuyoruz. Bu sayi, asama 4'un kac ligandta bir 'su ana kadarki
+# sonuclar' tablosunu diske yazacagini soyler. Kucultmek daha sik yazmak
+# demek (kayip azalir, disk yazmasi artar); 10 ligand, 2 vCPU'lu Colab'da
+# birkac dakikaya denk geliyor.
+KISMI_YAZ_HER = 10
+
+# Asama 5 (GNINA) kac pozluk parcalar halinde kosar. Parca ayni zamanda ARA
+# KAYIT birimidir: oturum kapanirsa en fazla bir parca kadar is yinelenir.
+# Parca boyutu SONUCU DEGISTIRMEZ (her poz tek tek puanlanir), yalnizca
+# kayip buyuklugunu belirler.
+GNINA_PARCA = 25
+
 VINA_VERSION = "1.2.5"
 # DÜZELTME: varlık adı "linux_x86_64" olarak SABİT yazılıydı; yerel bir
 # makinede (macOS) yanlış binary iniyordu. Windows'ta Vina sürüm varlığı

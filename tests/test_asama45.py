@@ -203,6 +203,21 @@ for ad in ADLAR:
     w.write(m)
 w.close()
 
+def ara_kayitlari_sil() -> None:
+    """Asama 5'in ara kayitlarini temizle.
+
+    NEDEN GEREKLI (20 Aralik 2026). Asama 5 artik her parcayi diske
+    yaziyor ve ayni ayarlarla ikinci kez CAGRILDIGINDA gnina'yi HIC
+    calistirmiyor (A38 madde 12-a: kapanan oturum isi bastan yapmasin).
+    Bu dosyadaki senaryolar ayni poz dosyasini art arda kullandigi icin
+    ikinci senaryo birincinin kaydini okuyor ve gnina cagrilmiyordu:
+    "stdout'tan okunuyor" denetimi GERCEKTE olcmedigi seyi olcer hale
+    geldi. Her senaryodan once kayitlar siliniyor.
+    """
+    import shutil
+    shutil.rmtree(config.DOCKING_DIR / "yarim", ignore_errors=True)
+
+
 RESC.gnina_available = lambda: Path("sahte-gnina")
 gercek_run = C.run_cmd
 cagri_sayaci = [0]
@@ -230,6 +245,7 @@ def run_eksik_cikti(cmd, timeout=0, env=None, **kw):
 
 
 C.run_cmd = run_eksik_cikti
+ara_kayitlari_sil()
 hata = ""
 try:
     RESC.gnina_rescore(POZ, chunk_size=50)
@@ -256,6 +272,7 @@ def run_tam_cikti(cmd, timeout=0, env=None, **kw):
 
 
 C.run_cmd = run_tam_cikti
+ara_kayitlari_sil()
 df = RESC.gnina_rescore(POZ, chunk_size=50)
 ok("tam cikti kabul ediliyor", len(df) == 3, f"{len(df)} satir")
 ok("ligand sirasi korunuyor", list(df["ligand_id"]) == ADLAR,
@@ -263,6 +280,27 @@ ok("ligand sirasi korunuyor", list(df["ligand_id"]) == ADLAR,
 ok("skorlar dogru liganda yazildi",
    abs(float(df.loc[df.ligand_id == "LIG_C", "gnina_CNNscore"].iloc[0]) - 0.30) < 1e-6,
    str(df.loc[df.ligand_id == "LIG_C", "gnina_CNNscore"].tolist()))
+
+# A38 madde 12-a: ayni ayarlarla ikinci kez cagrilinca gnina HIC kosmamali.
+# Colab oturumu kapanip kullanici yeniden baslattiginda saatlerce suren CNN
+# puanlamasinin bastan yapilmamasinin olcumu budur.
+_sayac_once = cagri_sayaci[0]
+df_tekrar = RESC.gnina_rescore(POZ, chunk_size=50)
+ok("ara kayit varken gnina YENIDEN kosmuyor", cagri_sayaci[0] == _sayac_once,
+   f"{cagri_sayaci[0] - _sayac_once} yeni cagri")
+ok("ara kayittan donen tablo ayni", len(df_tekrar) == 3
+   and list(df_tekrar["ligand_id"]) == ADLAR, str(len(df_tekrar)))
+ok("ara kayittan donen skorlar sayi (nesne degil)",
+   str(df_tekrar["gnina_CNNscore"].dtype).startswith("float"),
+   str(df_tekrar["gnina_CNNscore"].dtype))
+ok("ara kayittan donen skor dogru liganda",
+   abs(float(df_tekrar.loc[df_tekrar.ligand_id == "LIG_C",
+                           "gnina_CNNscore"].iloc[0]) - 0.30) < 1e-6)
+# Ayar degisince (parca boyutu) kayit yok sayilmali: gnina TEKRAR kosmali.
+_sayac_once = cagri_sayaci[0]
+RESC.gnina_rescore(POZ, chunk_size=2)
+ok("ayar degisince ara kayit yok sayiliyor", cagri_sayaci[0] > _sayac_once,
+   f"{cagri_sayaci[0] - _sayac_once} yeni cagri")
 
 # stdout'a geri donus: -o dosyasi hic yazilmazsa stdout'tan okunmali
 def run_sadece_stdout(cmd, timeout=0, env=None, **kw):
@@ -272,6 +310,7 @@ def run_sadece_stdout(cmd, timeout=0, env=None, **kw):
 
 
 C.run_cmd = run_sadece_stdout
+ara_kayitlari_sil()
 df2 = RESC.gnina_rescore(POZ, chunk_size=50)
 ok("cikti dosyasi yoksa stdout'tan okunuyor", len(df2) == 3, f"{len(df2)} satir")
 ok("stdout skorlari dogru", abs(float(df2["gnina_CNNscore"].iloc[0]) - 0.2) < 1e-6)
@@ -288,6 +327,7 @@ def run_baglayici_hatasi(cmd, timeout=0, env=None, **kw):
 
 
 C.run_cmd = run_baglayici_hatasi
+ara_kayitlari_sil()
 cagri_sayaci[0] = 0
 hata2 = ""
 try:

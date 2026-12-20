@@ -57,6 +57,8 @@ def plan(gecici: Path):
         ("test_asama7.py", [str(KOK / "src"), str(gecici / "a7")],
          "statik yayin kunyesi"),
         ("test_docking_sinir.py", [str(KOK / "src")], "docking sinir durumlari"),
+        ("test_kismi_kayit.py", [str(KOK / "src"), str(gecici / "kismi")],
+         "kapanmaya dayanikli calisma: ara kayit + kismi tablo"),
         ("test_defter.py", [str(KOK / "src"), str(gecici / "defter")],
          "ligand defteri: hicbir ligand sessizce dusmez"),
         ("test_entegre.py", [str(KOK / "src"), str(gecici / "ent")],

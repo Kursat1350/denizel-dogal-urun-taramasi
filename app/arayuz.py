@@ -832,8 +832,10 @@ def kutuphane_yenile():
 
 @alanli
 def canli_yenile():
-    return (durum_metni(), ilerleme_html(), YON().log_metni(500),
-            denetim_tablosu(), uyari_metni())
+    d = YON().durum()
+    return (durum_metni(), ilerleme_html(),
+            SON.hatirlatma_karti(d["gecen_s"], d["calisiyor"]),
+            YON().log_metni(500), denetim_tablosu(), uyari_metni())
 
 
 # ---------------------------------------------------------------------------
@@ -1554,6 +1556,19 @@ def arayuz_kur() -> "gr.Blocks":
                 gr.Markdown("## 5. Kosuyu izle")
                 durum_md = gr.Markdown(durum_metni(), sanitize_html=False)
                 ilerleme = gr.HTML("")
+                # A38 madde 12-b: kosu uzadikca "simdi indir" hatirlatmasi.
+                # Colab oturumu haber vermeden kapanabiliyor; gecici kipte
+                # butun dosyalar o anda siliniyor. Hatirlatma ilerlemenin
+                # HEMEN ALTINDA, kullanicinin zaten baktigi yerde duruyor.
+                hatirlatma = gr.HTML(SON.hatirlatma_karti())
+                # Hatirlatmanin hemen yaninda DUGMESI de olmali: "indir"
+                # diyip kullaniciyi baska bir sekmede dugme aramaya
+                # birakmak, hatirlatmayi ise yaramaz kilardi.
+                with gr.Row():
+                    kismi_tus = gr.Button(
+                        "🧩 Devam paketini simdi indir (kosu durmaz)")
+                kismi_dosya = gr.File(label="Indir", visible=False)
+                kismi_mesaj = gr.Markdown("")
                 uyari = gr.Markdown("**Uyarilar:** yok.")
                 # Gunluk ve dogrulama satirlari ARTIK KAPALI GELIYOR.
                 # Silinmediler: hata ararken ikisi de gerekiyor. Ama bir
@@ -1726,10 +1741,13 @@ def arayuz_kur() -> "gr.Blocks":
                         alan_mesaj = gr.Markdown("")
 
                 zaman = gr.Timer(2.0)
-                canli_cikti = [durum_md, ilerleme, gunluk, denetim, uyari]
+                canli_cikti = [durum_md, ilerleme, hatirlatma, gunluk,
+                               denetim, uyari]
                 # HER olayin ILK girdisi alan_durum. Unutulan tek bir olay,
                 # en son istek yapan kullanicinin klasorunu okur/yazar.
                 zaman.tick(canli_yenile, alan_durum, canli_cikti)
+                kismi_tus.click(tus_devam_paketi, alan_durum,
+                                [kismi_dosya, kismi_mesaj])
 
                 _hedef_olay = hedef_tus.click(
                     hedef_uygula,

@@ -48,6 +48,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import kismi_kayit as KK
 import onbellek as OB
 
 STAGE = "04_docking"
@@ -718,9 +719,28 @@ def dock_all(jobs: List[Dict[str, Any]], box: Dict[str, float], exhaustiveness: 
                   f"({ozet}); sinir {sinir} s/ligand", flush=True)
             son_cikti[0] = time.time()
 
+    # KISMI SONUC (A38 madde 12-b). Pozlar zaten ligand ligand diske
+    # yaziliyordu, ama TABLO yalnizca asamanin sonunda olusuyordu: oturum
+    # son ligandda kapandiginda kullanicinin elinde hicbir tablo kalmiyordu.
+    # Artik her birkac ligandta bir "su ana kadarki sonuclar" CSV'si
+    # yaziliyor; indirilebilir ve atomik yazildigi icin yarim kalmaz.
+    kismi_yol = config.RESULTS_DIR / "docking_results_kismi.csv"
+    kismi_her = max(1, int(config.KISMI_YAZ_HER))
+
+    def kismi_dok() -> None:
+        try:
+            config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+            KK.kismi_yaz(list(rows), kismi_yol, DOCK_COLUMNS)
+        except OSError as exc:  # noqa: BLE001
+            # Kismi yazma BIR KOLAYLIK: tutmazsa asama durmaz, ama sessiz de
+            # kalmaz (kullanici indirme dugmesinde bos tablo gormesin).
+            print(f"    [uyari] kismi sonuc yazilamadi: {exc}")
+
     print(f"    ligand basina sinir: {sinir} s (asan ligand atlanir ve listelenir)")
     print(f"    tamamlanan pozlar {POSE_DIR.name}/ icinde onbelleklenir; "
           f"kesilen kosu ayni komutla kaldigi yerden devam eder")
+    print(f"    her {kismi_her} ligandta bir ara tablo yazilir: "
+          f"{kismi_yol.name} (is yarim kalsa da indirilebilir)")
     nabiz_ipligi = threading.Thread(target=nabiz, daemon=True)
     nabiz_ipligi.start()
     try:
@@ -749,8 +769,13 @@ def dock_all(jobs: List[Dict[str, Any]], box: Dict[str, float], exhaustiveness: 
                 print(f"    [{n:>4}/{len(jobs)}] {str(satir['ligand_id'])[:26]:<26} "
                       f"{durum:<15} {satir['seconds']:>6.0f} s{kuyruk}", flush=True)
                 son_cikti[0] = time.time()
+                if n % kismi_her == 0:
+                    kismi_dok()
     finally:
         bitti.set()
+        # Asama durdurulsa ya da hata verse bile elimizdeki satirlar yazilir:
+        # kapanmaya dayanikliligin butun amaci bu.
+        kismi_dok()
     # DÜZELTME: jobs bos oldugunda pd.DataFrame([]) KOLONSUZ geliyor ve
     # res["status"] KeyError atiyordu. Kolonlar artik her zaman var.
     return pd.DataFrame(rows, columns=DOCK_COLUMNS) if not rows \

@@ -42,6 +42,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import kismi_kayit as KK
 
 STAGE = "05_rescoring"
 GNINA_DIR = config.DOCKING_DIR / "gnina"
@@ -131,8 +132,35 @@ def parse_gnina_stdout(text: str) -> List[Dict[str, float]]:
     return blocks
 
 
-def gnina_rescore(pose_sdf: Path, chunk_size: int = 50, use_gpu: bool = True,
+def gnina_damgasi(pose_sdf: Path, rec: Path, chunk_size: int, use_gpu: bool,
+                  cnn_scoring: str) -> str:
+    """Ara kayitlarin gecerlilik damgasi — SONUCU DEGISTIREN her sey icinde.
+
+    Icerigi: reseptor dosyasinin ozeti, poz dosyasinin ozeti, parca boyutu,
+    CNN puanlama kipi, CNN modeli, tohum ve GPU kullanilip kullanilmadigi.
+    Bunlardan biri degisirse eski kayitlar YOK sayilir ve puanlama yeniden
+    yapilir. GPU'nun damgada olmasi bilincli: ayni modelin islemci ve ekran
+    kartindaki sayilari birebir ayni cikmayabilir, karisik bir tablo
+    uretmektense isi yeniden yapmak dogrudur.
+    """
+    return KK.ozet("gnina", KK.dosya_ozeti(rec), KK.dosya_ozeti(pose_sdf),
+                   int(chunk_size), str(cnn_scoring),
+                   str(config.GNINA_CNN_MODEL), int(config.GNINA_SEED),
+                   bool(use_gpu))
+
+
+def gnina_rescore(pose_sdf: Path, chunk_size: int = config.GNINA_PARCA,
+                  use_gpu: bool = True,
                   cnn_scoring: str = config.GNINA_CNN_SCORING) -> pd.DataFrame:
+    """Pozlari GNINA CNN'i ile yeniden puanlar.
+
+    KAPANMAYA DAYANIKLI (A38 madde 12-a). Her parca bitince sonuclari
+    `docking/yarim/gnina/` icine yaziliyor. Colab oturumu kapanir da kullanici
+    ayni isi yeniden baslatirsa, damgasi tutan parcalar YENIDEN PUANLANMIYOR;
+    en fazla yarim kalan tek parca kadar is yineleniyor. Eskiden bu asama
+    hicbir ara kayit tutmuyordu: son parcada kapanan bir oturum butun CNN
+    puanlamasini cope atiyordu.
+    """
     from rdkit import Chem
 
     gnina = gnina_available()
@@ -152,8 +180,40 @@ def gnina_rescore(pose_sdf: Path, chunk_size: int = 50, use_gpu: bool = True,
 
     rows: List[Dict[str, Any]] = []
     n_chunks = (len(mols) + chunk_size - 1) // chunk_size
+
+    # --- ARA KAYIT: kapanan oturumdan kalan parcalar ----------------------
+    gunluk = KK.Gunluk("gnina", gnina_damgasi(pose_sdf, rec, chunk_size,
+                                              use_gpu, cnn_scoring))
+    kismi_yol = config.RESULTS_DIR / "gnina_kismi.csv"
+    hazir = len(gunluk.kayitli())
+    if hazir:
+        C.check("onceki oturumdan hazir gelen parca",
+                f"{hazir}/{n_chunks} (yeniden puanlanmayacak)")
+    if gunluk.bayat:
+        C.check("ayarlar degistigi icin yok sayilan ara kayit",
+                gunluk.bayat, ok=None)
+    if gunluk.bozuk:
+        C.check("okunamadigi icin yok sayilan ara kayit", gunluk.bozuk, ok=None)
+    print(f"    parca boyutu {chunk_size} poz; her parca bitince sonucu diske "
+          f"yazilir (oturum kapanirsa en fazla bir parca yinelenir)")
+
     for ci in range(n_chunks):
         chunk = mols[ci * chunk_size:(ci + 1) * chunk_size]
+        anahtar = f"parca_{ci:03d}"
+        eski = gunluk.oku(anahtar)
+        if eski is not None and len(eski) == len(chunk):
+            # Kayit var VE uzunlugu parcayla tutuyor. Uzunluk denetimi sart:
+            # tutmayan bir kayit skorlari bir sonraki liganda kaydirabilir,
+            # yani sessizce YANLIS sonuc verir (ayni tuzak asagida gnina
+            # ciktisi icin de denetleniyor).
+            rows.extend(eski)
+            KK.kismi_yaz(rows, kismi_yol)
+            print(f"    gnina {min((ci+1)*chunk_size, len(mols))}/{len(mols)}"
+                  f"  (onceki oturumdan)")
+            continue
+        if eski is not None:
+            print(f"    [uyari] {anahtar} ara kaydinda {len(eski)} satir var, "
+                  f"parcada {len(chunk)} poz; kayit yok sayildi")
         in_sdf = GNINA_DIR / f"chunk_{ci:03d}_in.sdf"
         out_sdf = GNINA_DIR / f"chunk_{ci:03d}_scored.sdf"
         # DÜZELTME (kritik): sanitize=False ile okunan moleküllerde RingInfo
@@ -246,19 +306,33 @@ def gnina_rescore(pose_sdf: Path, chunk_size: int = 50, use_gpu: bool = True,
                 "durduruldu (parca: " + in_sdf.name + ")."
             )
 
+        parca_satirlari: List[Dict[str, Any]] = []
         for i, m in enumerate(chunk):
             lig_id = m.GetProp("ligand_id") if m.HasProp("ligand_id") else (
                 m.GetProp("_Name") if m.HasProp("_Name") else f"mol_{ci}_{i}")
             sc = scored[i] if i < len(scored) else {}
-            rows.append({
+            parca_satirlari.append({
                 "ligand_id": lig_id,
                 "gnina_CNNscore": sc.get("CNNscore", np.nan),
                 "gnina_CNNaffinity": sc.get("CNNaffinity", np.nan),
                 "gnina_CNNvariance": sc.get("CNNvariance", np.nan),
                 "gnina_minimizedAffinity": sc.get("minimizedAffinity", np.nan),
             })
+        rows.extend(parca_satirlari)
+        # NaN'li satirlar JSON'a yazilamaz: once duz sayilara ceviriyoruz.
+        gunluk.yaz(anahtar, [{k: (None if isinstance(v, float) and v != v else v)
+                              for k, v in s.items()} for s in parca_satirlari])
+        KK.kismi_yaz(rows, kismi_yol)
         print(f"    gnina {min((ci+1)*chunk_size, len(mols))}/{len(mols)}")
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    # Ara kayittan donen bos degerler None olarak geliyor; kolon o zaman
+    # "nesne" tipinde kaliyor ve ortalama/en buyuk hesabi patliyordu.
+    # Sayiya cevrilemeyen her deger NaN olur, yani "skor yok" demektir.
+    for kol in ("gnina_CNNscore", "gnina_CNNaffinity", "gnina_CNNvariance",
+                "gnina_minimizedAffinity"):
+        if kol in df:
+            df[kol] = pd.to_numeric(df[kol], errors="coerce")
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -531,7 +605,10 @@ def main() -> None:
                     help="kac en iyi poz icin etkilesim analizi yapilsin")
     ap.add_argument("--no-gpu", action="store_true")
     ap.add_argument("--skip-gnina", action="store_true")
-    ap.add_argument("--chunk-size", type=int, default=50)
+    ap.add_argument("--chunk-size", type=int, default=config.GNINA_PARCA,
+                    help="GNINA kac pozluk parcalar halinde kossun. Parca ayni "
+                         "zamanda ARA KAYIT birimi: oturum kapanirsa en fazla "
+                         "bir parca kadar is yinelenir (sonucu degistirmez).")
     C.hedef_bayragi_ekle(ap)
     args = ap.parse_args()
 
@@ -663,9 +740,22 @@ def main() -> None:
         pose_map[key] = m
 
     if use_plip:
+        # ARA KAYIT (A38 madde 12-a). PLIP her ligand icin ayri kosuyor ve
+        # her kosu dakikalar surebiliyor. Cikarilan profil ligand ligand
+        # diske yaziliyor: oturum kapanirsa yeniden baslatan kosu, daha once
+        # cozulmus ligandlari TEKRAR cozmuyor. Damgaya poz dosyasinin ozeti
+        # giriyor — pozlar degisirse eski profiller yok sayilir.
+        plip_gunluk = KK.Gunluk("plip", KK.ozet("plip", KK.dosya_ozeti(pose_sdf),
+                                                str(config.PDB_ID)))
+        hazir_profil = 0
         for lid in ids:
             mol = pose_map.get(lid)
             if mol is None:
+                continue
+            kayitli = plip_gunluk.oku(C.guvenli_ad(lid))
+            if kayitli:
+                profiles[str(lid)] = kayitli[0]
+                hazir_profil += 1
                 continue
             # DÜZELTME: burada `[:60]` kirpmasi vardi ve ozet eklenmiyordu.
             # Temizlenmis hali ayni olan iki CMNPD kimligi tek bir
@@ -677,7 +767,12 @@ def main() -> None:
             xml = run_plip(cpx, safe)
             if xml is None:
                 continue
-            profiles[str(lid)] = parse_plip_xml(xml)
+            prof = parse_plip_xml(xml)
+            profiles[str(lid)] = prof
+            plip_gunluk.yaz(safe, [prof])
+        if hazir_profil:
+            C.check("onceki oturumdan hazir gelen etkilesim profili",
+                    f"{hazir_profil}/{len(ids)} (PLIP yeniden kosmadi)")
 
     if args.engine in ("prolif", "both"):
         C.step("2b) ProLIF parmak izi (alternatif motor)")

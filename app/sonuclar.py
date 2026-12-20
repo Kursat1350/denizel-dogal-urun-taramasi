@@ -1006,6 +1006,103 @@ def ornek_kutuphane_kullan(secim: str) -> str:
             "kutuphaneyi yukle.")
 
 
+# ---------------------------------------------------------------------------
+# KAPANMAYA DAYANIKLILIK (DUZELTILECEKLER A38 madde 12)
+# ---------------------------------------------------------------------------
+# Colab oturumu is bitmeden kapanabiliyor. Kapanmayi engelleyemiyoruz; iki sey
+# yapiyoruz: (1) asamalar ara kayit tutuyor (src/kismi_kayit.py), (2) kullanici
+# DUZENLI olarak indirmeye cagriliyor. Asagidaki iki fonksiyon ikinci kisim.
+
+# Hatirlatmanin sertlestigi esik (dakika). Ilk yirmi dakikada yesil bir not
+# ("sonuclarin burada duruyor"), sonrasinda kirmizi ve kacirilmasi zor bir
+# kutu: o noktadan sonra kaybedilecek is ciddi.
+HATIRLATMA_ESIK_DK = 20
+
+
+def gecici_oturum_mu() -> bool:
+    """Sonuclar oturum kapaninca silinecek mi?
+
+    Drive'a yazan bir kurulumda silinmez; Colab'in kendi diskine yazan
+    kurulumda silinir. Karar YOLA bakilarak veriliyor, cunku kullaniciya
+    "kaybolur" demek ancak gercekten kaybolacaksa dogrudur.
+    """
+    yol = str(config.PROJECT_ROOT).replace("\\", "/").lower()
+    if "/content/drive/" in yol or "/drive/mydrive/" in yol:
+        return False
+    return "/content" in yol or bool(getattr(config, "IS_COLAB", False))
+
+
+def kismi_dosyalar() -> List[Tuple[str, int]]:
+    """Yarim kalmis isten BUGUN indirilebilecek tablolar: (ad, bayt).
+
+    Bu dosyalar asamalar tamamlanmadan yaziliyor (bkz. src/kismi_kayit.py).
+    Tamamlanmis asamanin kendi tablosu zaten `results/` icinde; burada
+    yalnizca 'su ana kadar' dosyalari var.
+    """
+    out: List[Tuple[str, int]] = []
+    for ad in ("docking_results_kismi.csv", "gnina_kismi.csv"):
+        p = config.RESULTS_DIR / ad
+        try:
+            if p.is_file() and p.stat().st_size > 0:
+                out.append((ad, p.stat().st_size))
+        except OSError:
+            continue
+    return out
+
+
+def hatirlatma_karti(gecen_s: float = 0.0, calisiyor: bool = False) -> str:
+    """Kosu surerken gosterilen 'simdi indir' hatirlatmasi.
+
+    Saf fonksiyon degil (diske bakiyor) ama karari TEK yerde veriyor:
+    metnin iki ayri kopyasi olmasin. Kosu yoksa ve indirilecek kismi dosya
+    yoksa BOS doner — bos yere kutu cizmiyoruz.
+    """
+    kismi = kismi_dosyalar()
+    gecici = gecici_oturum_mu()
+    dk = int(max(0.0, gecen_s) // 60)
+    if not calisiyor and not kismi:
+        return ""
+    if not gecici:
+        if not calisiyor:
+            return ""
+        return ("<div class='gbm-gpu gbm-gpu-var'>💾 <b>Sonuclarin Google "
+                "Drive'ina yaziliyor.</b> Colab oturumu kapansa bile dosyalar "
+                "yerinde kalir; yeniden baslatinca kaldigi yerden devam "
+                "eder.</div>")
+    satir = []
+    # Renk, basligi IZLER: "ARA SONUCU INDIR" diye bagiran bir baslik yesil
+    # bir kutunun icinde durursa kullanici onu bilgi notu sanar.
+    sert = calisiyor and dk >= HATIRLATMA_ESIK_DK
+    if calisiyor and dk >= HATIRLATMA_ESIK_DK:
+        satir.append(f"<div class='gbm-gpu-bas'>⚠️ {dk} DAKIKADIR CALISIYOR — "
+                     f"ARA SONUCU INDIR</div>")
+    elif calisiyor:
+        satir.append("<b>💾 Sonuclar bu Colab oturumunun icinde.</b>")
+    else:
+        satir.append("<b>💾 Yarim kalmis is duruyor.</b>")
+    satir.append(
+        "Oturum kapanirsa <b>bu oturumdaki butun dosyalar silinir</b> "
+        "(Drive'a baglanmadin). Tamamlanan isin diskteki ara kayitlari "
+        "sayesinde yeniden baslatirsan <b>kaldigi yerden</b> devam eder — ama "
+        "o diskin kendisi oturumla birlikte gider.")
+    satir.append(
+        "<b>Ne yapmalisin:</b> asagidaki <b>Devam paketini indir</b> dugmesine "
+        "bas. O zip'i yeni bir oturumda geri yukleyince tarama kaldigi yerden "
+        "surer."
+        + (" Kosu surerken basabilirsin, kosu durmaz." if calisiyor else ""))
+    if kismi:
+        # "0 KB" bir hata gibi duruyordu (kucuk dosyalarda); 1 KB'nin altinda
+        # bayt yaziliyor.
+        liste = ", ".join(
+            f"<code>{html.escape(a)}</code> "
+            + (f"({b} bayt)" if b < 1024 else f"({b / 1024:.0f} KB)")
+            for a, b in kismi)
+        satir.append(f"<b>Su ana kadarki tablolar:</b> {liste} — pakete "
+                     f"bunlar da giriyor.")
+    sinif = "gbm-gpu-yok" if sert else "gbm-gpu-var"
+    return f"<div class='gbm-gpu {sinif}'>" + "<br><br>".join(satir) + "</div>"
+
+
 def gpu_var_mi() -> "str | None":
     """Bu makinede ekran karti var mi? Varsa adi.
 

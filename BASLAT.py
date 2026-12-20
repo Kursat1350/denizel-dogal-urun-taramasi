@@ -144,8 +144,16 @@ def kutu(baslik: str, govde: str, isaret: str = "!") -> str:
 
 
 def colab_mi() -> bool:
-    return "google.colab" in sys.modules or bool(
-        os.environ.get("COLAB_RELEASE_TAG"))
+    """Burasi Colab mi?
+
+    KUSUR (20 Aralik 2026): bu fonksiyon dosyada IKI KEZ tanimliydi ve
+    ikincisi birincisini sessizce eziyordu; iki tanimin olcutu de farkliydi
+    (biri COLAB_RELEASE_TAG'e, oteki /content klasorune bakiyordu). Tek tanim
+    kaldi ve UC olcutun herhangi biri yetiyor.
+    """
+    return ("google.colab" in sys.modules
+            or bool(os.environ.get("COLAB_RELEASE_TAG"))
+            or Path("/content").is_dir())
 
 
 def gpu_goster(ad: "str | None") -> None:
@@ -193,6 +201,34 @@ def gpu_goster(ad: "str | None") -> None:
         "puanlama yapilmaz. Yayindaki bes ornek kosumun hepsi zaten "
         "GNINA'siz yapildi, yani bu bir sapma degil."
         "</div></div>"))
+
+
+def kapanma_metni(kalici: bool) -> str:
+    """Colab oturumu kapanirsa ne olur — kosu BASLAMADAN once yazilir.
+
+    NEDEN (A38 madde 12). Arat, Colab'in is bitmeden oturumu kapattigini
+    gozledi. Colab SSS'si boyle bir kapanmanin olabilecegini soyluyor ama
+    olcutlerini yayimlamiyor. Kapanmayi ONLEYEMIYORUZ; yapabilecegimiz tek
+    saglam sey, bedelini kucultmek ve kullaniciya ONCEDEN soylemek.
+
+    Oturumu sahte etkinlikle "canli tutma" hilesi BILEREK YOK (madde 12-e):
+    Google boyle bir yol vermiyor, ucretsiz katmanin sinirlarini dolanmaya
+    calismak oturumun sonlandirilmasina yol acabilir.
+    """
+    ortak = (
+        "Colab oturumlari haber vermeden kapanabilir (bosta kalma, 12 saat "
+        "siniri, sekmenin kapanmasi). Bu araç buna DAYANIKLI yazildi: her "
+        "tamamlanan yerlestirme ve her puanlama parcasi aninda diske yaziliyor, "
+        "yani yeniden baslatirsan is BASTAN degil KALDIGI YERDEN surer.")
+    if kalici:
+        return ortak + ("\n\nSonuclarin Google Drive'inda durdugu icin oturum "
+                        "kapansa bile dosyalarin yerinde kalir; ayni hucreyi "
+                        "tekrar calistirmak yeter.")
+    return ortak + (
+        "\n\nAMA sonuclarin bu oturumun diskinde duruyor ve oturumla birlikte "
+        "o disk de siliniyor. Uzun bir taramada arada bir arayuzdeki 'Devam "
+        "paketini simdi indir' dugmesine bas: o zip'i yeni bir oturumda geri "
+        "yukleyince tarama kaldigi yerden devam eder.")
 
 
 def kok_sec(kalici: bool) -> Path:
@@ -247,10 +283,8 @@ def bayrak_degeri(argumanlar: list, ad: str, varsayilan: str = "") -> str:
 
 
 # --- Ortam ------------------------------------------------------------
-
-def colab_mi() -> bool:
-    return "google.colab" in sys.modules or Path("/content").is_dir()
-
+# (colab_mi() yukarida, GPU kutusunun yaninda tanimli: eskiden burada IKINCI
+#  bir tanimi vardi ve birincisini sessizce eziyordu.)
 
 def gpu_adi() -> "str | None":
     """Ekran kartini torch'u import ETMEDEN bulur.
@@ -399,9 +433,40 @@ def klasorleri_ac(kok: Path) -> None:
         (kok / d).mkdir(parents=True, exist_ok=True)
 
 
+def calisma_zamani_metni() -> str:
+    """GPU'yu YALNIZCA gereken asamada kullanma yolu (A38 madde 12-c).
+
+    Colab'in SSS'si, GPU'lu bir calisma zamaninda GPU kullanilmiyorsa
+    standart calisma zamanina gecilmesini oneriyor. Bu araçta GPU'ya
+    gercekten ihtiyac duyan TEK asama 5'tir (GNINA'nin CNN puanlamasi);
+    asama 4 (Vina) salt islemcide kosar ve saatler surebilir -- yani GPU o
+    sirada gercekten bostadir.
+
+    Bu yuzden isi IKIYE bolebilirsin. Zorunlu degil: tek parca halinde de
+    calisir. Ama oturumu kapanan kullanici icin en saglam yol budur.
+    """
+    return (
+        "1) STANDART calisma zamaninda (GPU'suz) asama 1-4'u kostur:\n"
+        "     BASLAT.py --kosum --from 1 --to 4\n"
+        "2) Bitince 'Devam paketini indir' ile zip'i bilgisayarina al.\n"
+        "3) Runtime -> Change runtime type -> GPU -> Save (oturum sifirlanir,\n"
+        "   kurulan paketler silinir -- zip'i almadan bunu YAPMA).\n"
+        "4) Yeni oturumda zip'i geri yukle ve yalniz asama 5-7'yi kostur:\n"
+        "     BASLAT.py --kosum --from 5\n"
+        "Arayuzden yapiyorsan ayni sey: 'Secili adimlari kos' ile once 1-4,\n"
+        "sonra devam paketini indir, GPU'ya gec, paketi yukle, 5-7'yi kos.")
+
+
 # --- Kosumu izle ------------------------------------------------------
 
-def kosumu_kostur(kod: Path, kok: Path, ek_bayraklar: list) -> int:
+# Kosum surerken kac dakikada bir "indir" hatirlatmasi basilsin (A38 madde
+# 12-b). 15 dakika: ekrani dolduracak kadar sik degil, bir oturum kapanmasinda
+# kaybedilecek kadar seyrek de degil.
+HATIRLATMA_DK = 15
+
+
+def kosumu_kostur(kod: Path, kok: Path, ek_bayraklar: list,
+                  kalici: bool = False) -> int:
     """Boru hattini alt surecte kosturur ve ciktisini hucreye basar.
 
     Ciktiyi boruyla okuyup satir satir basiyoruz: Colab alt surecin dogrudan
@@ -421,6 +486,8 @@ def kosumu_kostur(kod: Path, kok: Path, ek_bayraklar: list) -> int:
     son_satir = [""]
     bitti = threading.Event()
 
+    son_hatirlatma = [time.time()]
+
     def nabiz() -> None:
         # Paket indirme ve konformer uretimi dakikalarca sessiz kalabiliyor.
         # Nabiz olmadan "takildi mi, calisiyor mu" ayirt edilemiyor.
@@ -431,6 +498,27 @@ def kosumu_kostur(kod: Path, kok: Path, ek_bayraklar: list) -> int:
                       f"(toplam {(time.time() - t0)/60:.1f} dk). "
                       f"Son satir: {son_satir[0][:90] or '(yok)'}", flush=True)
                 son_zaman[0] = time.time()
+            # A38 madde 12-b: gecici kipte duzenli "indir" hatirlatmasi.
+            # Kalici kipte hatirlatma YOK: dosyalar Drive'da, indirmeye
+            # cagirmak gereksiz gurultu olurdu.
+            if kalici or not colab_mi():
+                continue
+            if time.time() - son_hatirlatma[0] >= HATIRLATMA_DK * 60:
+                son_hatirlatma[0] = time.time()
+                print("\n" + kutu(
+                    f"{(time.time() - t0)/60:.0f} DAKIKADIR CALISIYOR — "
+                    f"ARA SONUCU INDIR",
+                    "Sonuclarin bu Colab oturumunun diskinde. Oturum kapanirsa "
+                    "silinir.\n"
+                    "Tamamlanan is diske yazildigi icin yeniden baslatirsan "
+                    "kaldigi yerden surer, ama o disk oturumla gider.\n"
+                    "\n"
+                    "Simdi yapabilecegin: BASKA bir hucrede su komutu calistir, "
+                    "inen zip'i bilgisayarina kaydet:\n"
+                    f"  !python {kod / 'src' / 'devam_paketi.py'} "
+                    f"--kok {kok} --kapsam devam --yaz /content/devam.zip\n"
+                    "Yeni bir oturumda o zip'i geri yukleyince tarama kaldigi "
+                    "yerden devam eder."), flush=True)
 
     iplik = threading.Thread(target=nabiz, daemon=True)
     iplik.start()
@@ -538,10 +626,20 @@ def ana(argumanlar: list) -> int:
                 ek.remove(deger)
         if not _gpu:
             gpu_goster(_gpu)
-        print("\n4) Kosum basliyor — ilk kurulum birkac dakika surer")
-        rc = kosumu_kostur(kod, kok, ek)
+        print("\n4) Oturum kapanirsa ne olur")
+        print(kutu("OTURUM KAPANIRSA", kapanma_metni(kalici),
+                   "=" if kalici else "!"))
+        print("\n5) Kosum basliyor — ilk kurulum birkac dakika surer")
+        rc = kosumu_kostur(kod, kok, ek, kalici=kalici)
         if rc == 0:
             print("\nBITTI. Sonuclar: " + str(kok))
+            # Asama 5 kosmadiysa (GPU yok ya da kullanici 1-4 dedi) isi
+            # ikiye bolme yolunu BURADA yaziyoruz: kullanicinin gozu tam
+            # simdi "sirada ne var" sorusunda.
+            if not _gpu or any(a in ("--to", "--only") for a in ek):
+                print("\n" + kutu(
+                    "GPU'YU YALNIZ GEREKEN ASAMADA KULLANMAK ISTERSEN",
+                    calisma_zamani_metni(), "="))
         else:
             print(sorun_metni(
                 f"Kosum tamamlanmadi (cikis kodu {rc}).",
@@ -556,6 +654,11 @@ def ana(argumanlar: list) -> int:
     # gozu ekranin ALT ucundaki baglantida oluyor.
     if not _gpu:
         gpu_goster(_gpu)
+    # Oturum kapanmasi: kullanici arayuze gecmeden ONCE bilsin. Arayuzde de
+    # yaziyor (kosu surerken hatirlatma kutusu), ama orada ancak kosu
+    # basladiktan sonra gorunuyor.
+    print("\n" + kutu("OTURUM KAPANIRSA", kapanma_metni(kalici),
+                      "=" if kalici else "!"))
     arayuzu_baslat(kod, kok)
     return 0
 
