@@ -972,6 +972,34 @@ indirme ve kaldığı yerden devam etme `src/devam_paketi.py` ile eklendi.
     Not: ücretsiz katmanda GPU türü ve çekirdek sayısı zamanla değişir ve
     Google bunları yayımlamıyor; kutudaki süre her zaman "bu oturumda ölçülen
     çekirdek sayısına göre" diye yazılmalı.
+12. **Colab oturumu iş bitmeden kapanıyor (Arat'ın gözlemi, 20 Aralık).**
+    Arat Colab'ın, GPU kullanılmadığını düşünüp oturumu kapattığını gözlemledi.
+    Colab SSS'si (research.google.com/colaboratory/faq.html) şunları söylüyor:
+    boşta kalan çalışma zamanları zaman aşımına uğrar, süreler yayımlanmaz,
+    ücretsiz not defteri en fazla 12 saat çalışır, GPU çalışma zamanında kod
+    koşması GPU'nun kullanıldığı anlamına gelmez ve GPU kullanılmıyorsa standart
+    çalışma zamanına geçilmesi önerilir. SSS ayrıca, not defteri arayüzünü
+    atlayıp ağırlıklı olarak web arayüzünden kullanmayı, ücretsiz çalışma
+    zamanlarında "uyarı yapılmadan sonlandırılabilecek" etkinlikler arasında
+    sayar. Bu, projenin Gradio/gradio.live tasarımını doğrudan ilgilendirir.
+    KESİN SEBEP BİLİNMİYOR (Google ölçütleri yayımlamıyor); GPU'nun boşta
+    olması varsayım, doğrulanmadı. Aşama 4 (Vina) zaten yalnızca işlemci
+    kullanıyor, yani GPU o sırada gerçekten boşta.
+    **Yapılacaklar:**
+    a. İşi sonlandırmaya DAYANIKLI yap: her aşamanın yanında her ligand bitince
+       (en az her N ligandta) ara sonuç yazılsın; kapanma olursa kayıp bir
+       aşama değil birkaç ligand olsun. (Bugün devam noktası aşama düzeyinde.)
+    b. Kullanıcıya düzenli "İNDİR" hatırlatması ve kısmi sonuç indirme
+       (9. maddeyle aynı mekanizma); oturum kapanınca ne kaybolacağı açık yazılır.
+    c. Sadece GPU gereken aşamayı (5) GPU'lu çalışma zamanında, geri kalanı
+       standart çalışma zamanında koşturma seçeneği düşünülsün: kullanıcıya
+       "şu aşamadan sonra çalışma zamanını GPU'ya çevir" diyen bir adım
+       (aşama 5 ayrı bir başlatma olur; 9. maddedeki zip ile devam burada işe yarar).
+    d. Web arayüzü yerine ya da yanında, not defteri içinden çalıştırma yolu
+       (SSS'in sayfa-arayüzü riskine karşı yedek).
+    e. YAPILMAYACAK: oturumu "canlı tutmak" için sahte etkinlik/otomatik
+       tıklama hileleri. Google bunun için bir yöntem vermiyor ve ücretsiz
+       katmanın kısıtlarını aşmaya çalışmak oturumun sonlandırılmasına yol açabilir.
 
 **Sınır (yazılı kalsın):** Colab'a bu ortamdan erişilemiyor. Değişiklik
 yalnızca sözdizimi ve testlerle doğrulanabilir; gerçek doğrulama Arat'ın
