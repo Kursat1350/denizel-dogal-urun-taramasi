@@ -23,13 +23,13 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 27 test süiti, 2359 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 27 test süiti, 2371 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, arayüze bağlandı ve
-**Cloudflare'a dağıtıldı; canlı** (bkz. §2.33 ve `sunucu/README.md`).
-Adres `ONKO_SUNUCU` ile veriliyor, depoya yazılmadı.
+**Cloudflare'a dağıtıldı; canlı ve her kullanıcıda açık** (bkz. §2.33 ve
+`sunucu/README.md`).
 **Düzeltilen gerçek kusur:** 41 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
@@ -3089,11 +3089,27 @@ Arat `wrangler login`'i yaptı ve dağıtıma onay verdi. D1 veritabanı ve R2
 kovası Arat tarafından önceden oluşturulmuştu; tablolar kuruldu (Amsterdam
 bölgesi) ve Worker dağıtıldı.
 
-**Adres bu belgeye bilerek yazılmadı.** `workers.dev` alt alan adı hesabın
-kullanıcı adından türüyor, yani kişisel bir bilgi taşıyor; depo herkese
-açık. Adres `ONKO_SUNUCU` ile veriliyor. Arat isterse Cloudflare panelinden
-alt alan adını değiştirebilir — adresi herhangi bir yere gömmeden önce bu
-karar verilmeli.
+**Adres:** `https://onkosilico-devam.onkosilico.workers.dev` — gömülü
+(`VARSAYILAN_SUNUCU`), yani özellik **her kullanıcıda açık geliyor.**
+
+Önce gömülmemişti: `workers.dev` alt alan adı hesabın kullanıcı adından
+türüyordu, yani kişisel bilgi taşıyordu ve herkese açık bir depoya
+konamazdı. Arat 21 Aralık'ta alt alan adını Cloudflare panelinden
+`onkosilico` yaptı (bu, hesabın tamamına ait bir ayardır, tek bir Worker'a
+değil; Cloudflare'ın belgeleri kaç kez değiştirilebildiğini ve geri alınıp
+alınamayacağını **söylemiyor**). Yeni adres DNS'e ~45 saniyede yayıldı.
+Adres artık yalnızca projenin adını taşıdığı için gömülebildi; süit adreste
+kişisel bilgi olmadığını her koşumda denetliyor.
+
+**Gömülü olması veri gönderildiği anlamına gelmez:** kullanıcı düğmeye
+basmadan tek bayt çıkmaz. `ONKO_SUNUCU="kapali"` uzak saklamayı tamamen
+kapatır; `ONKO_SUNUCU=<adres>` kendi sunucusunu kullandırır.
+
+**Bunun Arat'a maliyeti:** özellik artık herkese açık olduğu için
+kullanıcıların paketleri Arat'ın R2 kovasına gidiyor. Frenler: toplam 8 GB
+tavan (dolunca yeni paket alınmıyor), paket başına 150 MB, 7 gün sonra
+kendiliğinden silme. R2 aşımı engellemiyor, faturalandırıyor — yani bu
+frenler tek koruma.
 
 **CANLI ÖLÇÜM:** süit gerçek sunucuya karşı koştu, **158 denetim, hepsi
 geçti.** Gerçek 4,8 MB'lık EGFR devam paketi gerçek R2'ye yüklendi, devam
@@ -3127,7 +3143,7 @@ depolama**. Süit artık ürettiği her paketi siliyor ve sonunda sunucunun
 başlangıç haline döndüğünü **ölçüyor**. Kalan artık operatör olarak
 temizlendi; sunucu şu an 0 oturum / 0 bayt.
 
-**Süit:** 27 süit, **2359 denetim**, hepsi geçiyor (canlı sunucuya karşı).
+**Süit:** 27 süit, **2371 denetim**, hepsi geçiyor (canlı sunucuya karşı).
 
 ## 3. AÇIK ENGELLER
 

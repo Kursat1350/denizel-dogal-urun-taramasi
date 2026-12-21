@@ -1402,14 +1402,35 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
     faturalanan depolama). Süit artık ürettiği her paketi siliyor ve
     sunucunun başlangıç haline döndüğünü ölçüyor; kalan artık temizlendi.
 
-    **AÇIK KALAN — ADRESİN NEREYE YAZILACAĞI.** Worker `*.workers.dev`
-    altında yayında ama **adres depoya yazılmadı**: alt alan adı hesabın
-    kullanıcı adından türüyor, yani kişisel bilgi taşıyor ve depo herkese
-    açık. Şu an adres yalnızca `ONKO_SUNUCU` ile veriliyor, dolayısıyla
-    **normal kullanıcılarda bölüm hâlâ "kapalı" diyor.** Arat'ın kararı:
-    (a) Cloudflare panelinden alt alan adını kişisel olmayan bir şeye
-    çevirmek, sonra adresi başlatıcıya gömmek; ya da (b) adresi olduğu gibi
-    gömmek; ya da (c) kullanıcıların kendi adreslerini girmesi.
+13. **ADRES GÖMÜLDÜ — ÖZELLİK ARTIK HERKESTE AÇIK (21 Aralık 2026).**
+    Arat Cloudflare panelinden alt alan adını `onkosilico` yaptı (seçenek a).
+    Adres `https://onkosilico-devam.onkosilico.workers.dev` artık
+    `VARSAYILAN_SUNUCU` sabitinde gömülü; yeni ad DNS'e ~45 saniyede
+    yayıldı, süit yeni adrese karşı koştu (158 denetim geçti).
+
+    Adres gömülebildi çünkü artık **kişisel bilgi taşımıyor**; süit adresin
+    beklenen adresin aynısı olduğunu her koşumda denetliyor, yani adres bir
+    daha kişisel bir ada dönerse test kalır. Denetim bilerek **olumlu**
+    kuruldu (eski adı yasaklı dizgi olarak yazmak, tam da gizlemek istenen
+    şeyi depoya kaydetmek olurdu).
+
+    **Kapatma yolu değişti:** eskiden "ONKO_SUNUCU yok" = kapalı idi; artık
+    kapatmak için `ONKO_SUNUCU="kapali"` (ya da yok/off). Bu bilerek
+    yapılan bir davranış değişikliğidir; kapalı hâli sınayan 5 denetim
+    silinmedi, yeni kapatma yoluna göre güncellendi.
+
+    **Gizlilik metninde bir cümle yanlış hale geldi ve düzeltildi:** "bu
+    özellik varsayılan olarak kapalıdır" artık doğru değil. Yerine
+    "kendiliğinden hiçbir şey gönderilmez; ancak düğmeye basarsan çalışır"
+    yazıldı — doğru olan şey buydu. Metnin eski cümleye geri dönmesini
+    engelleyen bir denetim eklendi.
+
+    **AÇIK KALAN — MALİYET GÖZETİMİ.** Özellik herkese açık olduğu için
+    kullanıcı paketleri Arat'ın R2 kovasına gidiyor. Frenler kodda var
+    (8 GB toplam tavan, paket başına 150 MB, 7 gün sonra silme) ve canlıda
+    sınandı, ama **R2 aşımı engellemiyor, faturalandırıyor** ve Arat
+    harcama uyarısı ayarı bulamamıştı. Yani tek koruma bu frenler. Zaman
+    zaman `/v1/durum` ile dolulua bakılmalı.
 
 ### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
 
@@ -1599,6 +1620,13 @@ tarihle eklenir.
   Colab kullanıcısı bu özelliği kullanamazdı. Süitin canlı sunucuda çöp
   bırakması da düzeltildi. **Adres depoya yazılmadı** (workers.dev alt alan adı
   kişisel bilgi taşıyor); nereye yazılacağı Arat'ın kararı olarak açık.
+- **21 Aralık 2026 (A41/13, adres gömüldü):** Arat alt alan adını panelden
+  `onkosilico` yaptı. Adres `VARSAYILAN_SUNUCU` olarak gömüldü; özellik artık
+  **her kullanıcıda açık geliyor** (ama hâlâ yalnızca düğmeye basınca gönderiyor).
+  Kapatma yolu `ONKO_SUNUCU="kapali"` oldu; buna bağlı 5 denetim güncellendi.
+  Gizlilik metnindeki "varsayılan olarak kapalıdır" cümlesi yanlış hale geldiği
+  için düzeltildi ve geri dönmesini engelleyen denetim eklendi. Adreste kişisel
+  bilgi olmadığı her koşumda denetleniyor. Süit 2371 denetim.
   Ayrıca **A42 açıldı:** o gün tam süit bir kez `1 kaldi` dedi, ardından beş
   koşum temiz geçti ve hangi süit olduğu belirlenemedi (günlükler üzerine
   yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.

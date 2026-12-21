@@ -79,9 +79,33 @@ class SunucuHatasi(RuntimeError):
     """Sunucunun dondurdugu, kullaniciya GOSTERILEBILIR hata."""
 
 
+# OnkoSilico'nun kendi devam kodu sunucusu (A41, 21 Aralik 2026'da yayinda).
+#
+# Buraya yazilabilmesinin sebebi: `workers.dev` alt alan adi once hesabin
+# kullanici adindan turuyordu, yani KISISEL BILGI tasiyordu ve herkese acik
+# bir depoya konamazdi. Alt alan adi `onkosilico` olarak degistirildi; adres
+# artik yalnizca projenin adini tasiyor.
+#
+# Adresin GOMULU olmasi, veri gonderildigi anlamina GELMEZ: hicbir sey
+# kendiliginden yuklenmez, kullanici "Devam kodu al" dugmesine basmadan
+# tek bayt cikmaz. Gizlilik kosullari: GIZLILIK.md.
+#
+# ONKO_SUNUCU verilirse o kazanir (kendi sunucusunu kurmak isteyen icin).
+# ONKO_SUNUCU="kapali" yazan, uzak saklamayi tamamen kapatir.
+VARSAYILAN_SUNUCU = "https://onkosilico-devam.onkosilico.workers.dev"
+
+
 def sunucu_adresi(acik: Optional[str] = None) -> str:
     """Sunucu adresini bul. Yoksa CALISMA: sessizce bir yere baglanmayalim."""
     adres = (acik or os.environ.get("ONKO_SUNUCU") or "").strip().rstrip("/")
+    # Kullanici uzak saklamayi tamamen kapatabilmeli. Bu, "sunucu yok" ile
+    # ayni sonucu verir: arayuzdeki bolum kapali gorunur.
+    if adres.lower() in ("kapali", "kapat", "yok", "hayir", "off", "none"):
+        raise SunucuHatasi(
+            "Uzak saklama ONKO_SUNUCU ile KAPATILMIS. Sonuclarini 'Devam "
+            "paketi' dugmesiyle kendi bilgisayarina indirebilirsin.")
+    if not adres:
+        adres = VARSAYILAN_SUNUCU
     if not adres:
         raise SunucuHatasi(
             "Sunucu adresi tanimli degil (ONKO_SUNUCU). Bu kurulumda uzak "

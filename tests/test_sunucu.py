@@ -92,9 +92,16 @@ def _mesaj(cagri):
 
 
 _eski = os.environ.pop("ONKO_SUNUCU", None)
-hata_bekle("adres yokken acik hata", lambda: SI.sunucu_adresi(), "ONKO_SUNUCU")
+# 21 Aralik 2026: adres artik koda gomulu, yani "ONKO_SUNUCU yok" demek
+# "sunucu yok" demek DEGIL. Kapatma yolu ONKO_SUNUCU="kapali". Eskiden bu
+# denetimler bos ortami kapali sayiyordu; davranis BILEREK degisti, bu
+# yuzden denetim de degisti -- silinmedi, kapali hali hala sinaniyor.
+os.environ["ONKO_SUNUCU"] = "kapali"
+hata_bekle("uzak saklama kapatilinca acik hata",
+           lambda: SI.sunucu_adresi(), "KAPATILMIS")
 ok("hata metni kullaniciya yol gosteriyor ('indir' secenegi)",
    "indir" in _mesaj(lambda: SI.sunucu_adresi()).lower())
+del os.environ["ONKO_SUNUCU"]
 
 
 print("\n== A2) Internet uzerinde duz http REDDEDILIYOR ==")
@@ -532,10 +539,14 @@ ok("devam kodu yuklemesi yalnizca .click ile tetikleniyor",
 ok("oto indirme hala AYRI bir islev (karismadi)",
    "oto_indir_yap" in SN and "devam_kodu_al" in SN)
 
-print("\n-- C5) Sunucu kapaliyken arayuz CALISMAYA devam ediyor --")
+print("\n-- C5) Uzak saklama KAPATILINCA arayuz CALISMAYA devam ediyor --")
 sys.path.insert(0, str(KOK / "app"))
 _kaydet = os.environ.pop("ONKO_SUNUCU", None)
 import sonuclar as SON                       # noqa: E402
+# Adres gomulu oldugu icin kapali hali artik ONKO_SUNUCU="kapali" ile
+# kuruluyor. Onemli olan sey degismedi: kapaliyken arayuz COKMEMELI ve
+# kullaniciya kendi bilgisayarina indirme yolunu GOSTERMELI.
+os.environ["ONKO_SUNUCU"] = "kapali"
 ok("sunucu_acik_mi() False donuyor", SON.sunucu_acik_mi() is False)
 dm = SON.sunucu_durum_metni()
 ok("durum metni 'kapali' diyor", "kapali" in dm.lower(), dm[:120])
@@ -579,6 +590,43 @@ ok("sebebi yazili (yanlis hedefe acmak)", "YANLIS bir kosum" in ind)
 # güvenir. Metindeki her sayı koddaki sabitle AYNI olmak zorunda; biri
 # değişip öteki kalırsa bu süit kalır.
 # ===========================================================================
+print("\n== A8) Varsayilan sunucu adresi (21 Aralik 2026) ==")
+# Adres artik koda GOMULU. Gomulu olmasi tehlikeli degil (tek bayt bile
+# dugmeye basilmadan cikmiyor) ama adresin KENDISI denetlenmeli: kisisel
+# bilgi tasimamali, duz http olmamali ve kullanici kapatabilmeli.
+_ortam_eski = os.environ.pop("ONKO_SUNUCU", None)
+try:
+    ok("ONKO_SUNUCU yokken varsayilan adres kullaniliyor",
+       SI.sunucu_adresi() == SI.VARSAYILAN_SUNUCU, SI.sunucu_adresi())
+    ok("varsayilan adres https",
+       SI.VARSAYILAN_SUNUCU.startswith("https://"), SI.VARSAYILAN_SUNUCU)
+    # Alt alan adi once hesabin kullanici adindan turuyordu; adres bu yuzden
+    # uzun sure depoya YAZILMADI. Denetim OLUMLU kuruldu: adresin TAM olarak
+    # ne olmasi gerektigini soyluyor. Yasak adi yazmak, tam da gizlemek
+    # istedigimiz seyi depoya kaydetmek olurdu.
+    ok("varsayilan adres BEKLENEN adresin aynisi",
+       SI.VARSAYILAN_SUNUCU
+       == "https://onkosilico-devam.onkosilico.workers.dev",
+       SI.VARSAYILAN_SUNUCU)
+    ok("adreste e-posta izi yok", "@" not in SI.VARSAYILAN_SUNUCU)
+
+    for kapatma in ("kapali", "KAPALI", "yok", "off"):
+        os.environ["ONKO_SUNUCU"] = kapatma
+        try:
+            SI.sunucu_adresi()
+            ok(f"ONKO_SUNUCU={kapatma} uzak saklamayi kapatiyor", False,
+               "kapanmadi")
+        except SI.SunucuHatasi:
+            ok(f"ONKO_SUNUCU={kapatma} uzak saklamayi kapatiyor", True)
+
+    os.environ["ONKO_SUNUCU"] = "https://baska.ornek"
+    ok("ONKO_SUNUCU verilince O kazaniyor",
+       SI.sunucu_adresi() == "https://baska.ornek", SI.sunucu_adresi())
+finally:
+    os.environ.pop("ONKO_SUNUCU", None)
+    if _ortam_eski is not None:
+        os.environ["ONKO_SUNUCU"] = _ortam_eski
+
 print("\n== D) Gizlilik metni ==")
 G = (KOK / "GIZLILIK.md").read_text(encoding="utf-8")
 # Metin ~75 sutunda sariliyor, yani aranan ifade SATIR SONUNDAN bolunmus
@@ -595,6 +643,17 @@ ok(f"metinde oturum tavani {oturum_mb} MB yaziyor",
    f"{oturum_mb} MB" in GD, "bulunamadi")
 ok("sunucu /v1/durum ucunda da ayni sure var",
    f"saklama_gun: SAKLAMA_GUN" in W)
+
+print("\n-- D1b) Metin 'varsayilan kapali' DEMIYOR --")
+# Adres koda gomulduğu an, "bu ozellik varsayilan olarak kapalidir" cumlesi
+# YANLIS olur. Dogru olan sey: kendiliginden bir sey GONDERILMEDIGI. Metin
+# eski cumleye geri donerse bu denetim kalir.
+ok("metin 'varsayilan olarak kapali' demiyor",
+   "varsayılan olarak kapalı" not in GD,
+   "sunucu adresi artik gomulu; bu cumle yanlis")
+ok("metin kendiliginden gonderilmedigini soyluyor",
+   "Kendiliğinden hiçbir şey gönderilmez" in GD, "eksik")
+ok("metin dugmeye basmak gerektigini soyluyor", "düğmesine bas" in GD)
 
 print("\n-- D2) Dusuk haberler GIZLENMEMIS --")
 # Bir gizlilik metni yalnizca iyi haberleri sayiyorsa reklamdir.

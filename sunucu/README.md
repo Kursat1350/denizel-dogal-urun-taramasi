@@ -30,18 +30,33 @@ Kod hem yerelde hem **Cloudflare'ın kendi sunucusunda** çalışıyor. Canlı
 koduyla indirildi, baytlar **birebir aynı** çıktı ve paket yeni bir çalışma
 alanında açılıp 2-7 aşamalarından devam edilebildi.
 
-**Adres:** Worker `*.workers.dev` altında yayında. Adresin kendisi bu depoya
-**bilerek yazılmadı** — `workers.dev` alt alan adı hesabın kullanıcı adından
-türüyor ve bu kişisel bir bilgidir; kişisel bir adresi herkese açık bir depoya
-koymak, kişi adına kalıcı bir karar olur. Adres `ONKO_SUNUCU` ortam
-değişkeniyle veriliyor:
+**Adres:** <https://onkosilico-devam.onkosilico.workers.dev>
+
+Bu adres `src/sunucu_istemci.py` içindeki `VARSAYILAN_SUNUCU` sabitinde
+gömülüdür, yani özellik **her kullanıcıda açık gelir**. Önce gömülmemişti:
+`workers.dev` alt alan adı hesabın kullanıcı adından türüyordu ve kişisel
+bilgi taşıyordu. Alt alan adı 21 Aralık 2026'da `onkosilico` olarak
+değiştirildi; adres artık yalnızca projenin adını taşıyor, bu yüzden depoya
+yazılabildi. `tests/test_sunucu.py` adreste kişisel bilgi olmadığını her
+koşumda denetliyor.
+
+**Gömülü olması veri gönderildiği anlamına gelmez:** kullanıcı "Devam kodu
+al" düğmesine basmadan tek bayt bile çıkmaz.
+
+Kendi sunucunu kullanmak istersen:
 
 ```powershell
-$env:ONKO_SUNUCU = "https://<worker-adresin>"
+$env:ONKO_SUNUCU = "https://<kendi-worker-adresin>"
 ```
 
-Değişken verilmezse arayüzdeki bölüm "uzak saklama kapalı" der ve **hiçbir
-yere bağlanmaz**.
+Uzak saklamayı tamamen kapatmak istersen:
+
+```powershell
+$env:ONKO_SUNUCU = "kapali"
+```
+
+Kapatıldığında arayüzdeki bölüm "uzak saklama kapalı" der ve **hiçbir yere
+bağlanmaz**; paketini yine kendi bilgisayarına indirebilirsin.
 
 ---
 

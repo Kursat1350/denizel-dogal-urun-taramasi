@@ -11,8 +11,8 @@ göndermez.
 ## En kısa hâli
 
 * **Hesap yok.** E-posta, isim, parola istemiyoruz ve saklamıyoruz.
-* **Bu özellik varsayılan olarak kapalıdır** ve ancak sen düğmeye basarsan
-  çalışır. Kendiliğinden hiçbir şey gönderilmez.
+* **Kendiliğinden hiçbir şey gönderilmez.** Özellik ancak sen "Devam kodu al"
+  düğmesine basarsan çalışır; basmazsan tek bayt bile dışarı çıkmaz.
 * Gönderirsen, **kendi moleküllerin ve sonuçların** sunucuda **7 gün**
   saklanır, sonra kendiliğinden silinir.
 * Tek kimliğin **devam kodudur**. Kodu bilen paketi indirebilir.

@@ -36,3 +36,14 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
 - Yaptığını `DUZELTILECEKLER.md` içinde ilgili maddeye işle (kapandıysa B
   bölümüne taşı) ve C. KAYIT'a tarihli bir satır ekle.
 - `DEVAM.md` ve `DUZELTILECEKLER.md` saf LF satır sonludur; ikili kipte yaz.
+
+## Testleri nasıl koş (Arat'ın isteği, 21 Aralık)
+
+- Her küçük değişiklikten sonra BÜTÜN test paketini koşma; Arat bunun zaman
+  kaybettirdiğini söyledi.
+- Çalışırken yalnızca değiştirdiğin yerle ilgili süiti/süitleri koş.
+- Yalnızca belge (.md) değişikliğinde test koşma.
+- Tam paketi en fazla BİR kez koş: iş bitmiş, commit'ten hemen önce. Arat "hepsini
+  koş" derse tam paketi koş.
+- Koşmadığın şeyi "geçiyor" diye yazma; hangi süitin koştuğunu ve neyin koşmadığını
+  söyle.
