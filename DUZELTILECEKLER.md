@@ -1368,8 +1368,25 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
     basmak çökertmedi. Kutu `demo.load` ve alan değiştirme zincirlerine
     girdi. Süit 94 denetime çıktı; tüm süit **2326 denetim**.
 
-    **AÇIK KALAN:** dağıtım (Arat'ın `wrangler login`'i) ve gizlilik metni
-    hâlâ bekliyor; sunucu dağıtılmadığı için arayüzdeki bu bölüm şu an her
+11. **GİZLİLİK METNİ YAZILDI VE ONAYLANDI (21 Aralık 2026).** 8-c kapandı.
+    `GIZLILIK.md`: saklama 7 gün, hesap yok, iletişim GitHub issue.
+    **Kişisel e-posta bilerek yayınlanmadı** (depo herkese açık; bu, kişi
+    adına kalıcı bir gizlilik kararı olurdu) ve sebebi metinde yazılı.
+    Kötü haberler gizlenmedi: şifrelenmemiş olması, işletenin erişebilmesi,
+    Cloudflare'da durması, ülkenin garanti edilememesi, kodu bilenin
+    indirebilmesi, hasta verisi/patent uyarısı, kod kaybolursa kurtarma
+    olmaması — her biri ayrı sınanıyor.
+    **Metin koda bağlandı:** `tests/test_sunucu.py` metindeki sayıların
+    `SAKLAMA_GUN` / `OTURUM_TAVANI` ile aynı olduğunu her koşumda
+    denetliyor ve **yazıldığı gün bir tutarsızlık yakaladı** (metin 150 MB,
+    sabit 150 MiB = 157 MB); sabit ondalık MB'ye çevrildi. Arayüz ve
+    `/v1/durum` ucu da koşulları bildiriyor. Süit **2353 denetim**.
+
+    **AÇIK KALAN:** yalnızca **dağıtım**. `wrangler login` 21 Aralık'ta
+    Arat tarafından yapıldı ve `whoami` ile doğrulandı (d1 + workers yazma
+    yetkisi var), ama dağıtım Arat'ın hesabında **herkese açık bir adres**
+    ve **faturalanabilir bir R2 kovası** oluşturduğu için kendiliğinden
+    yapılmadı; ayrıca soruldu. Dağıtılana kadar arayüzdeki bölüm her
     kullanıcıda "uzak saklama kapalı" diyor.
 
 ### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
@@ -1543,6 +1560,14 @@ tarihle eklenir.
   yalıtılmış denemede aynı zip sorunsuz okundu (arayüz + Worker + workerd
   aynı anda koşuyordu); okuma zaten parçalı yapıldığı için kodda
   düzeltilecek bir şey bulunamadı.
+- **21 Aralık 2026 (A41/11, gizlilik metni):** Arat "yaz, ne yazarsan şimdiden
+  onay veriyorum" dedi ve `wrangler login`'i hallettiğini söyledi. `GIZLILIK.md`
+  yazıldı, arayüze ve `/v1/durum` ucuna bağlandı, metindeki sayıları kodla
+  karşılaştıran denetim eklendi (yazıldığı gün 150 MB / 150 MiB tutarsızlığını
+  yakaladı). **Kişisel e-posta yayınlanmadı** — depo herkese açık ve bu, Arat
+  adına kalıcı bir gizlilik kararı olurdu; iletişim GitHub issue. Giriş
+  `whoami` ile doğrulandı. **Dağıtım yapılmadı:** herkese açık adres +
+  faturalanabilir R2 kovası oluşturduğu için ayrıca soruldu. Süit 2353 denetim.
   Ayrıca **A42 açıldı:** o gün tam süit bir kez `1 kaldi` dedi, ardından beş
   koşum temiz geçti ve hangi süit olduğu belirlenemedi (günlükler üzerine
   yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.

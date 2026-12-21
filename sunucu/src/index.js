@@ -48,7 +48,12 @@ const SURUM = 1;
 
 // --- Frenler (yukaridaki aciklamaya bak; degistirirken ORAYI da guncelle) --
 const TOPLAM_TAVAN = 8 * 1024 * 1024 * 1024;   // 8 GiB
-const OTURUM_TAVANI = 150 * 1024 * 1024;       // 150 MB
+// ONDALIK MB (1000x1000), ikilik MiB DEGIL. Sebep: GIZLILIK.md kullaniciya
+// "tek paket icin ust sinir 150 MB" diyor. 150 MiB yazsaydik gercek sinir
+// 157,3 MB olurdu ve metin -- kucuk de olsa -- YANLIS olurdu. Gizlilik
+// metnindeki her sayi kodla birebir ayni olmali; tests/test_sunucu.py bunu
+// denetliyor ve bu tutarsizligi zaten bir kez yakaladi.
+const OTURUM_TAVANI = 150 * 1000 * 1000;       // 150 MB
 const PARCA_TAVANI = 90 * 1024 * 1024;         // 90 MB
 const SAKLAMA_GUN = 7;
 const EN_COK_PARCA = 64;                       // 64 x 90 MB, oturum tavanindan cok uzak
@@ -59,6 +64,14 @@ const EN_COK_PARCA = 64;                       // 64 x 90 MB, oturum tavanindan 
 const ALFABE = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const KOD_HANE = 12;        // 32^12 ~= 60 bit; tahmin edilemez
 const ANAHTAR_HANE = 32;
+
+// Gizlilik metninin adresi. Sunucunun KENDISI de kosullarini bildiriyor:
+// istemci arayuzune bakmadan, yalnizca uca bakan biri de ne olacagini
+// gorebilsin. Metnin kendisi depoda (GIZLILIK.md) ve ORASI tek kaynak;
+// buradaki sayilar onunla ayni olmak ZORUNDA ve tests/test_sunucu.py bunu
+// her kosumda denetliyor.
+const GIZLILIK_ADRESI = ("https://github.com/Kursat1350/"
+  + "denizel-dogal-urun-taramasi/blob/main/GIZLILIK.md");
 
 const JSON_BASLIK = { "content-type": "application/json; charset=utf-8" };
 
@@ -414,6 +427,17 @@ async function durum(env) {
     parca_tavani: PARCA_TAVANI,
     saklama_gun: SAKLAMA_GUN,
     yeni_oturum_kabul: toplam < TOPLAM_TAVAN,
+    gizlilik: {
+      adres: GIZLILIK_ADRESI,
+      hesap: "yok",
+      saklanan: "yuklenen paket (molekuller + sonuclar) ve kucuk dizin kaydi",
+      saklanmayan: "e-posta, isim, IP adresi, tarayici bilgisi, cerez",
+      saklama_gun: SAKLAMA_GUN,
+      sifreli: false,
+      not: ("Paketler sifrelenmis degildir; sunucuyu isleten kisi teknik "
+            + "olarak iceriklerine erisebilir. Hasta verisi ya da patent "
+            + "oncesi gizli yapilarla kullanilmamalidir."),
+    },
   });
 }
 

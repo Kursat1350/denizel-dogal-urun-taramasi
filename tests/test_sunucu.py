@@ -511,6 +511,76 @@ ok("kunye kontrolu indirmeden once geliyor",
    ind.index("k.get(\"hedef\") != config.HEDEF.anahtar") < ind.index("SI.indir"))
 ok("sebebi yazili (yanlis hedefe acmak)", "YANLIS bir kosum" in ind)
 
+# ===========================================================================
+# D. GİZLİLİK METNİ KODLA ÇELİŞMİYOR (A41/8-c — 21 Aralık 2026)
+#
+# Bir gizlilik metninin en kötü hâli yanlış olanıdır: "7 gün saklanır" yazıp
+# 30 gün saklamak, hiç metin yazmamaktan kötüdür, çünkü okuyan kişi bakıp
+# güvenir. Metindeki her sayı koddaki sabitle AYNI olmak zorunda; biri
+# değişip öteki kalırsa bu süit kalır.
+# ===========================================================================
+print("\n== D) Gizlilik metni ==")
+G = (KOK / "GIZLILIK.md").read_text(encoding="utf-8")
+# Metin ~75 sutunda sariliyor, yani aranan ifade SATIR SONUNDAN bolunmus
+# olabilir ("şifrelenmiş\ndeğil"). Ilk yazdigimda bunu unuttum ve denetim
+# bosuna kaldi: metin dogruydu, arama yanlisti. Bosluklari tekilleştir.
+GD = re.sub(r"\s+", " ", G)
+
+print("\n-- D1) Sayilar kodla ayni --")
+ok(f"metinde saklama suresi {gun} gun yaziyor", f"{gun} gün" in GD, "bulunamadi")
+ok("metinde baska bir saklama suresi YOK",
+   not re.search(r"\b(?!%d\b)\d+\s*gün\s+saklan" % gun, GD))
+oturum_mb = int(oturum / 1e6)
+ok(f"metinde oturum tavani {oturum_mb} MB yaziyor",
+   f"{oturum_mb} MB" in GD, "bulunamadi")
+ok("sunucu /v1/durum ucunda da ayni sure var",
+   f"saklama_gun: SAKLAMA_GUN" in W)
+
+print("\n-- D2) Dusuk haberler GIZLENMEMIS --")
+# Bir gizlilik metni yalnizca iyi haberleri sayiyorsa reklamdir.
+for konu, aranan in (
+        ("sifrelenmemis oldugu", "şifrelenmiş değil"),
+        ("isletenin gorebildigi", "teknik olarak"),
+        ("ucuncu tarafta (Cloudflare) durdugu", "Cloudflare"),
+        ("verinin hangi ulkede oldugunun garanti edilemedigi",
+         "hangi ülkede"),
+        ("kodu bilenin indirebilecegi", "indirebilir"),
+        ("hasta verisi konmamasi gerektigi", "hasta"),
+        ("patent oncesi yapilar icin uyari", "patent"),
+        ("kod kaybolursa kurtarilamayacagi", "kaybettiysen"),
+):
+    ok(f"metin {konu} soyluyor", aranan in GD, "eksik")
+
+print("\n-- D3) Kisisel veri yayinlanmamis --")
+# Depo herkese acik. Bir kisinin e-posta adresini gizlilik metnine koymak,
+# o kisi adina kalici bir gizlilik karari vermektir.
+ok("metinde e-posta adresi YOK",
+   not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", G),
+   re.findall(r"[\w.+-]+@[\w-]+\.[\w.]+", G)[:2])
+ok("iletisim yolu yine de gosterilmis", "issues" in GD)
+ok("e-posta konmama sebebi yazili", "Neden buraya bir e-posta" in GD)
+
+print("\n-- D4) Arayuz metne baglaniyor --")
+ok("arayuzde gizlilik adresi sabiti var", "GIZLILIK_ADRESI" in A)
+ok("devam kodu bolumunde gosteriliyor", "GIZLILIK_ADRESI})" in A)
+ok("arayuz sifrelenmemis oldugunu da yaziyor",
+   "sifrelenmis degildir" in A)
+ok("arayuz hasta verisi uyarisini da yaziyor", "Hasta verisi" in A)
+ok("arayuz saklama suresini yaziyor", f"{gun} gun" in A.replace("7 gün", "7 gun"))
+
+print("\n-- D5) Sunucu kendi kosullarini bildiriyor --")
+ok("/v1/durum gizlilik alani donuyor", "gizlilik: {" in W)
+ok("sifreli: false acikca yaziyor", "sifreli: false" in W)
+ok("gizlilik adresi sunucuda da var", "GIZLILIK_ADRESI" in W)
+if CANLI:
+    d = SI.durum(ADRES)
+    g = d.get("gizlilik") or {}
+    ok("canli sunucu gizlilik bilgisini donduruyor", bool(g), str(d)[:120])
+    ok("canli sunucudaki saklama suresi metinle ayni",
+       int(g.get("saklama_gun", -1)) == gun)
+    ok("canli sunucu 'sifreli: false' diyor", g.get("sifreli") is False)
+    ok("canli sunucu hesap olmadigini soyluyor", g.get("hesap") == "yok")
+
 if _eski is not None:
     os.environ["ONKO_SUNUCU"] = _eski
 

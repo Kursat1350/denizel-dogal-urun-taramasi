@@ -23,7 +23,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 27 test süiti, 2326 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 27 test süiti, 2353 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
@@ -3039,7 +3039,51 @@ sorunsuz okundu (160 üye, 21,2 MB); o anda arayüz + Worker + workerd
 birlikte koşuyordu. Okuma zaten 1 MB'lık parçalar hâlinde yapılıyor, yani
 kodda düzeltilecek bir şey bulunamadı. Kayda geçiyor.
 
-**Süit:** 27 süit, **2326 denetim** (+40), hepsi geçiyor.
+#### Gizlilik metni (aynı gün) — A41/8-c kapandı
+
+`GIZLILIK.md` yazıldı ve Arat onayladı. Kararlar: saklama **7 gün**, hesap
+yok, saklanan şey kullanıcının molekülleri + sonuçları, iletişim **GitHub
+issue**.
+
+**Kişisel e-posta bilerek yayınlanmadı.** Depo herkese açık; bir kişinin
+e-posta adresini gizlilik metnine koymak, o kişi adına kalıcı bir gizlilik
+kararı vermektir ve bir gizlilik metninin içinde varsayılan olarak
+alınacak karar değildir. Metin bunun sebebini de yazıyor.
+
+**Kötü haberler gizlenmedi.** Metin şunları açıkça söylüyor: paketler
+şifrelenmiş değil ve sunucuyu işleten kişi teknik olarak içeriğe
+erişebilir; dosyalar üçüncü bir şirkette (Cloudflare) durur ve hangi
+ülkede olduğu garanti edilemez; kodu bilen herkes paketi indirebilir;
+hasta verisi ve patent öncesi yapılarla kullanılmamalı; kod kaybolursa
+kurtarma yoktur. Her biri ayrı ayrı sınanıyor — bir gizlilik metni yalnızca
+iyi haberleri sayıyorsa o bir reklamdır.
+
+**Metin koda bağlandı.** Bir gizlilik metninin en kötü hâli YANLIŞ
+olanıdır: "7 gün saklanır" deyip 30 gün saklamak, hiç metin yazmamaktan
+kötüdür, çünkü okuyan bakıp güvenir. Bu yüzden `tests/test_sunucu.py` her
+koşumda metindeki sayıların `SAKLAMA_GUN` ve `OTURUM_TAVANI` ile aynı
+olduğunu denetliyor. Denetim **yazıldığı gün bir tutarsızlık yakaladı:**
+metin "150 MB" diyordu, sabit ise 150 MiB (= 157,3 MB) idi. Sabit ondalık
+MB'ye çevrildi — metni sayıya uydurmak yerine sayıyı metne uydurdum, çünkü
+kullanıcıya söylenen şey tam olarak doğru olmalı.
+
+Arayüz ve sunucu da kendi koşullarını bildiriyor: "Devam kodu" bölümünde
+saklama süresi, şifrelenmediği ve hasta verisi uyarısı doğrudan yazıyor ve
+metne bağlanıyor; `/v1/durum` ucu makine okunur bir `gizlilik` alanı
+döndürüyor (`sifreli: false` dahil), yani yalnızca uca bakan biri de ne
+olacağını görebiliyor.
+
+**Yol boyu bulunan test kusuru (kendi kodumda):** metin ~75 sütunda
+sarıldığı için aranan ifade satır sonundan bölünüyordu
+("şifrelenmiş\ndeğil") ve denetim boşuna kaldı — metin doğruydu, arama
+yanlıştı. Arama artık boşlukları tekilleştirerek yapılıyor.
+
+`wrangler login` Arat tarafından yapıldı (21 Aralık); `whoami` ile
+doğrulandı, `d1` ve `workers_scripts` yazma yetkisi var. **Dağıtım yine de
+YAPILMADI:** dağıtım Arat'ın hesabında herkese açık bir adres ve
+faturalanabilir bir R2 kovası oluşturur, o yüzden ayrıca soruldu.
+
+**Süit:** 27 süit, **2353 denetim** (+27), hepsi geçiyor.
 
 ## 3. AÇIK ENGELLER
 

@@ -162,6 +162,12 @@ def alanli(fn=None, *, olustur: bool = False):
 #
 # Bilgiyi kaynaga, belgeye ya da depoya YAZMA.
 # ---------------------------------------------------------------------------
+# Gizlilik metninin adresi. Depodaki GIZLILIK.md'ye bakar; dosya yerelde de
+# duruyor ama arayuz Colab'da kosarken yerel yol tiklanabilir olmadigi icin
+# depo adresi veriliyor.
+GIZLILIK_ADRESI = ("https://github.com/Kursat1350/"
+                   "denizel-dogal-urun-taramasi/blob/main/GIZLILIK.md")
+
 KULLANICI = config.ortam_oku("KULLANICI") or None
 SIFRE = config.ortam_oku("SIFRE") or None
 
@@ -2070,7 +2076,18 @@ def arayuz_kur() -> "gr.Blocks":
                         "**Hesap yok.** Kimligin devam kodundan ibaret: "
                         "e-posta, IP ve tarayici bilgisi saklanmiyor. "
                         "Ama bu yuzden **kodu kaybedersen paketi kimse geri "
-                        "getiremez.**")
+                        "getiremez.**\n\n"
+                        # Gizlilik metni kullanicinin ONUNDE olmali, bir
+                        # altyazida degil: burada verilen karar, kendi
+                        # molekullerini baskasinin sunucusuna birakmak.
+                        "**Saklama 7 gun.** Paketler sifrelenmis degildir; "
+                        "sunucuyu isleten kisi teknik olarak iceriklerini "
+                        "gorebilir ve dosyalar Cloudflare'da barinir. "
+                        "Hasta verisi, kisisel veri ya da patent oncesi "
+                        "gizli yapilarla **bu bolumu kullanma** — "
+                        "**Devam paketi** dugmesi ayni isi gorur ve hicbir "
+                        "sey disari cikmaz.\n\n"
+                        f"Tamami: [GIZLILIK.md]({GIZLILIK_ADRESI})")
                     devam_kodu_durum_md = gr.Markdown("")
                     with gr.Row():
                         kodu_al_tus = gr.Button(

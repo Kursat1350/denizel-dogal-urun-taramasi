@@ -18,7 +18,9 @@ tarayıcı bilgisi saklanmaz.
 | D1 şeması | yazıldı |
 | Python istemcisi (`src/sunucu_istemci.py`) | yazıldı |
 | **Yerelde uçtan uca koşum** | **ÖLÇÜLDÜ — 85 denetim geçti** |
-| Cloudflare'a dağıtım | **YAPILMADI** (Arat'ın `wrangler login` adımı gerekiyor) |
+| `wrangler login` | **YAPILDI** (21 Aralık, Arat) — `whoami` d1/workers yazma yetkisi gösteriyor |
+| Gizlilik metni | **YAZILDI** — [GIZLILIK.md](../GIZLILIK.md), Arat onayladı |
+| Cloudflare'a dağıtım | **YAPILMADI** — aşağıdaki 2-5. adımlar |
 | Gerçek R2/D1'e karşı koşum | **YAPILMADI** |
 | Arayüze bağlanması | **YAPILDI** — Sonuçlar sekmesi → "Devam kodu" |
 
@@ -61,14 +63,15 @@ güvenmez. Test süiti (`tests/test_sunucu.py`) beşini de ayrı ayrı sınıyor
 Aşağıdaki adımlar **Arat'ın kendi bilgisayarında** yapılır. **Anahtar, jeton
 ya da şifre hiçbir zaman sohbete yazılmaz** (A41/7).
 
-### 1. Giriş
+### 1. Giriş — YAPILDI (21 Aralık 2026)
 
 ```powershell
 cd C:\Users\Arat\Documents\denizel-tarama\sunucu
 npx wrangler login
 ```
 
-Tarayıcı açılır, "Allow" denir. Jeton bilgisayarda kalır.
+`npx wrangler whoami` ile doğrulandı: oturum açık, `d1` ve `workers_scripts`
+yazma yetkisi var. Jeton bilgisayarda; bu depoya girmedi.
 
 ### 2. Veritabanını oluştur
 
@@ -114,11 +117,18 @@ py -3 ..\tests\test_sunucu.py .. $env:TEMP\onko_sunucu_canli
 Süit canlı sunucuya karşı koşar. **85 denetimin hepsi geçmeden yayına
 alınmaz.**
 
-### 7. Yayına almadan önce — gizlilik metni
+### 7. Gizlilik metni — YAZILDI VE ONAYLANDI (21 Aralık 2026)
 
-Gizlilik metni **Arat onaylamadan** yayına alınmaz (A41/8-c). Kararı
-verilecekler: saklama süresi (öneri 7 gün), iletişim e-postası, "hesap yok,
-yalnızca devam kodu", ne saklandığı (moleküller + ara sonuçlar).
+[GIZLILIK.md](../GIZLILIK.md). Kararlar: saklama **7 gün**, hesap yok,
+iletişim **GitHub issue** (kişisel e-posta bilerek yayınlanmadı), saklanan
+şey moleküller + sonuçlar, şifrelenmediği ve işletenin görebildiği açıkça
+yazılı.
+
+**Metindeki sayılar koda bağlıdır:** `tests/test_sunucu.py` her koşumda
+`SAKLAMA_GUN` ve `OTURUM_TAVANI` değerlerinin metindekiyle aynı olduğunu
+denetler. Bu denetim yazıldığı gün bir tutarsızlık yakaladı: metin
+"150 MB" diyordu, sabit 150 MiB (= 157 MB) idi; sabit ondalık MB'ye
+çevrildi ki metin **tam olarak** doğru olsun.
 
 ---
 
