@@ -199,9 +199,33 @@ for f in sorted((KOK / "sunucu").rglob("*")):
     if SIR.search(f.read_text(encoding="utf-8", errors="replace")):
         gizli.append(f.name)
 ok("hicbir dosyada jeton/hesap kimligi yok", not gizli, ", ".join(gizli))
-ok("wrangler.toml'da database_id yer tutucu",
-   "BURAYA-WRANGLER" in (KOK / "sunucu" / "wrangler.toml").read_text(
+_wt = (KOK / "sunucu" / "wrangler.toml").read_text(encoding="utf-8")
+_dbid = re.search(r'database_id\s*=\s*"([^"]*)"', _wt)
+# database_id GIZLI DEGILDIR (tek basina erisim vermez) ve dagitim icin
+# dolu olmak zorunda. Denetim: ya yer tutucu (dagitilmamis) ya da gecerli
+# bir UUID olsun -- bos ya da yarim birakilmis bir kimlik, dagitimda
+# anlasilmaz bir hataya donusur.
+ok("wrangler.toml'da database_id var",
+   _dbid is not None and bool(_dbid.group(1)), "eksik")
+ok("database_id ya yer tutucu ya gecerli UUID",
+   _dbid is not None and (
+       "BURAYA-WRANGLER" in _dbid.group(1)
+       or re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+                       _dbid.group(1)) is not None),
+   _dbid.group(1) if _dbid else "")
+
+print("\n== A7b) Istemci kimligi (kusur 41) ==")
+# Cloudflare, Python'un varsayilan kimligini bot sayip 403 donduruyor.
+# Yerel taklitte gorunmez; CANLI dagitimda her istegi dusurur.
+ok("istemci kendi kimligini gonderiyor",
+   "ISTEMCI_KIMLIGI" in (KOK / "src" / "sunucu_istemci.py").read_text(
        encoding="utf-8"))
+ok("kimlik yalnizca proje adi (kisisel bilgi yok)",
+   SI.ISTEMCI_KIMLIGI.startswith("OnkoSilico/")
+   and "@" not in SI.ISTEMCI_KIMLIGI, SI.ISTEMCI_KIMLIGI)
+ok("kimlik tek yerde, her istege ekleniyor",
+   'b.setdefault("user-agent", ISTEMCI_KIMLIGI)' in
+   (KOK / "src" / "sunucu_istemci.py").read_text(encoding="utf-8"))
 
 print("\n== A8) Yukleme oncesi metni ne gonderildigini SOYLUYOR ==")
 z = GECICI / "metin.zip"
@@ -222,12 +246,23 @@ ok("'ara' kapsaminda yalnizca tablolar deniyor",
 # ===========================================================================
 ADRES = (os.environ.get("ONKO_SUNUCU_TEST") or "").strip().rstrip("/")
 CANLI = False
+_CANLI_HATA = ""
 if ADRES:
     try:
-        with urllib.request.urlopen(ADRES + "/v1/durum", timeout=5) as c:
-            CANLI = json.loads(c.read().decode("utf-8")).get("surum") == 1
-    except (urllib.error.URLError, ValueError, OSError):
+        # Istemcinin KENDI yolundan soruyoruz (kimlik basligi dahil).
+        # Duz urlopen ile sorsaydik canlida 403 alirdik ve bolum sessizce
+        # atlanirdi -- kusur 41 boyle gizlenmisti.
+        CANLI = SI.durum(ADRES).get("surum") == 1
+    except Exception as exc:                       # noqa: BLE001
+        _CANLI_HATA = f"{type(exc).__name__}: {exc}"
         CANLI = False
+
+if ADRES and not CANLI:
+    # ADRES VERILMIS AMA ULASILAMIYOR -> bu bir BASARISIZLIKTIR, atlama
+    # degil. Ilk canli kosumda tam bu oldu: Cloudflare 403 donduruyordu,
+    # suit "atlandi" deyip gecti ve kusur 41 neredeyse gozden kacti.
+    ok("adres verilmisken canli sunucuya ULASILIYOR", False,
+       f"{ADRES} yanit vermedi ({_CANLI_HATA})")
 
 if not CANLI:
     # ATLANDIGI ACIKCA YAZILIYOR; "gecti" diye gosterilmiyor.
@@ -239,6 +274,14 @@ if not CANLI:
 else:
     print(f"\n== B) CANLI BOLUM: {ADRES} ==")
 
+    def _var_mi(kod):
+        """Kod sunucuda hala duruyor mu (silmeyi DOGRULAMAK icin)."""
+        try:
+            SI.kunye(kod, ADRES)
+            return True
+        except SI.SunucuHatasi:
+            return False
+
     def paket_yap(boyut):
         yol = GECICI / f"canli_{boyut}.zip"
         with zipfile.ZipFile(yol, "w") as zz:
@@ -246,6 +289,8 @@ else:
                 {"surum": 1, "hedef": "egfr", "kapsam": "devam"}))
             zz.writestr("egfr/results/x.csv", "a,b\n" + "1,2\n" * boyut)
         return yol
+
+    _bas_bayt = SI.durum(ADRES)["toplam_bayt"]
 
     print("\n-- B8) Yukle -> indir -> birebir ayni --")
     kaynak = paket_yap(500)
@@ -274,6 +319,13 @@ else:
         ok("cok parcali paket birebir ayni",
            hashlib.sha256(kaynak2.read_bytes()).hexdigest()
            == hashlib.sha256(geri2.read_bytes()).hexdigest())
+        # TEST KENDI COPUNU TOPLAR. Ilk canli kosumda bu paket silinmeden
+        # kaldi (80 KB) ve her kosumda bir tane daha birakacakti. Yerelde
+        # zararsiz, CANLI sunucuda faturalanan depolama: suit kendi
+        # artigini birakmamali.
+        SI.sil(b2["kod"], b2["yazma_anahtari"], ADRES)
+        ok("cok parcali deneme paketi sunucudan silindi",
+           not _var_mi(b2["kod"]))
     finally:
         SI.PARCA_BOYUTU = _eski_pb
 
@@ -415,6 +467,14 @@ else:
 #   * Rıza: buradan giden şey kullanıcının MOLEKÜLLERİ; ne gönderildiği
 #     düğmeden ÖNCE ekranda yazmalı ve yükleme kendiliğinden olmamalı.
 # ===========================================================================
+    print("\n-- B18) Suit kendi copunu birakmadi --")
+    # Canli sunucuda her artik faturalanan depolamadir. Suit sonunda
+    # sunucu, suit baslamadan onceki haline donmus olmali.
+    son = SI.durum(ADRES)
+    ok("suit sonunda deneme paketi kalmadi",
+       son["toplam_bayt"] <= _bas_bayt,
+       f"basta {_bas_bayt}, sonda {son['toplam_bayt']}")
+
 print("\n== C) Arayuz baglantisi ==")
 A = (KOK / "app" / "arayuz.py").read_text(encoding="utf-8")
 SN = (KOK / "app" / "sonuclar.py").read_text(encoding="utf-8")

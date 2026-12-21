@@ -88,3 +88,8 @@ tests/_kapsam/
 sunucu/node_modules/
 sunucu/.wrangler/
 sunucu/package-lock.json
+
+# Wrangler hesap onbellegi (A41). KOK dizinde de olusuyor ve ICINDE
+# HESAP KIMLIGI VE E-POSTA VAR -- depo herkese acik, asla girmemeli.
+# Bir kez sahneye girmisti; dagitim sirasinda yakalandi.
+.wrangler/

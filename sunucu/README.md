@@ -17,17 +17,31 @@ tarayıcı bilgisi saklanmaz.
 | Worker kodu | yazıldı |
 | D1 şeması | yazıldı |
 | Python istemcisi (`src/sunucu_istemci.py`) | yazıldı |
-| **Yerelde uçtan uca koşum** | **ÖLÇÜLDÜ — 85 denetim geçti** |
+| **Yerelde uçtan uca koşum** | **ÖLÇÜLDÜ — geçti** |
 | `wrangler login` | **YAPILDI** (21 Aralık, Arat) — `whoami` d1/workers yazma yetkisi gösteriyor |
 | Gizlilik metni | **YAZILDI** — [GIZLILIK.md](../GIZLILIK.md), Arat onayladı |
-| Cloudflare'a dağıtım | **YAPILMADI** — aşağıdaki 2-5. adımlar |
-| Gerçek R2/D1'e karşı koşum | **YAPILMADI** |
+| Cloudflare'a dağıtım | **YAPILDI** (21 Aralık 2026) |
+| Canlı sunucuya karşı süit | **158 denetim, hepsi geçti** |
+| Gerçek R2/D1'e karşı koşum | **YAPILDI** — 4,8 MB gerçek paket, baytlar birebir aynı |
 | Arayüze bağlanması | **YAPILDI** — Sonuçlar sekmesi → "Devam kodu" |
 
-Yani: kod **yerelde gerçekten çalışıyor** (gerçek bir 4,8 MB'lik EGFR devam
-paketi yüklenip indirildi, baytlar birebir aynı çıktı, paket yeni bir çalışma
-alanında açıldı ve aşamalardan devam edilebildiği doğrulandı). **Cloudflare'ın
-kendi sunucusunda hiç koşmadı.**
+Kod hem yerelde hem **Cloudflare'ın kendi sunucusunda** çalışıyor. Canlı
+ölçüm: gerçek bir 4,8 MB'lik EGFR devam paketi gerçek R2'ye yüklendi, devam
+koduyla indirildi, baytlar **birebir aynı** çıktı ve paket yeni bir çalışma
+alanında açılıp 2-7 aşamalarından devam edilebildi.
+
+**Adres:** Worker `*.workers.dev` altında yayında. Adresin kendisi bu depoya
+**bilerek yazılmadı** — `workers.dev` alt alan adı hesabın kullanıcı adından
+türüyor ve bu kişisel bir bilgidir; kişisel bir adresi herkese açık bir depoya
+koymak, kişi adına kalıcı bir karar olur. Adres `ONKO_SUNUCU` ortam
+değişkeniyle veriliyor:
+
+```powershell
+$env:ONKO_SUNUCU = "https://<worker-adresin>"
+```
+
+Değişken verilmezse arayüzdeki bölüm "uzak saklama kapalı" der ve **hiçbir
+yere bağlanmaz**.
 
 ---
 

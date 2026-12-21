@@ -1382,12 +1382,34 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
     sabit 150 MiB = 157 MB); sabit ondalık MB'ye çevrildi. Arayüz ve
     `/v1/durum` ucu da koşulları bildiriyor. Süit **2353 denetim**.
 
-    **AÇIK KALAN:** yalnızca **dağıtım**. `wrangler login` 21 Aralık'ta
-    Arat tarafından yapıldı ve `whoami` ile doğrulandı (d1 + workers yazma
-    yetkisi var), ama dağıtım Arat'ın hesabında **herkese açık bir adres**
-    ve **faturalanabilir bir R2 kovası** oluşturduğu için kendiliğinden
-    yapılmadı; ayrıca soruldu. Dağıtılana kadar arayüzdeki bölüm her
-    kullanıcıda "uzak saklama kapalı" diyor.
+12. **DAĞITILDI — CANLI (21 Aralık 2026).** Arat onay verdi. D1 ve R2'yi
+    Arat önceden oluşturmuştu; tablolar kuruldu ve Worker dağıtıldı.
+    **Canlı ölçüm: 158 denetim, hepsi geçti** — gerçek 4,8 MB'lık EGFR
+    paketi gerçek R2'ye yüklenip indirildi, baytlar birebir aynı, yeni
+    alanda açılıp 2-7 aşamalarından devam edilebildi.
+
+    **Kusur 41 — canlıda her istek 403 dönüyordu.** Cloudflare, Python'un
+    varsayılan kimliğini bot sayıp engelliyor. `curl` geçtiği için sunucu
+    sağlıklı görünüyordu. **Düzeltilmeseydi Colab'daki hiçbir kullanıcı bu
+    özelliği kullanamazdı** ve yerel taklitte bu davranış hiç yok — yani
+    kusuru yalnızca gerçek dağıtım gösterebilirdi. İstemci artık her isteğe
+    `OnkoSilico/1` kimliğini ekliyor (kişisel bilgi yok). Ayrıca süit bunu
+    "atlandı" diye geçiştirmişti: adres verilmişken ulaşılamamak artık
+    **başarısızlık** sayılıyor.
+
+    **Süit kendi çöpünü bırakıyordu:** ilk canlı koşum sunucuda 80 KB
+    bıraktı ve her koşumda bir tane daha bırakacaktı (canlıda bu
+    faturalanan depolama). Süit artık ürettiği her paketi siliyor ve
+    sunucunun başlangıç haline döndüğünü ölçüyor; kalan artık temizlendi.
+
+    **AÇIK KALAN — ADRESİN NEREYE YAZILACAĞI.** Worker `*.workers.dev`
+    altında yayında ama **adres depoya yazılmadı**: alt alan adı hesabın
+    kullanıcı adından türüyor, yani kişisel bilgi taşıyor ve depo herkese
+    açık. Şu an adres yalnızca `ONKO_SUNUCU` ile veriliyor, dolayısıyla
+    **normal kullanıcılarda bölüm hâlâ "kapalı" diyor.** Arat'ın kararı:
+    (a) Cloudflare panelinden alt alan adını kişisel olmayan bir şeye
+    çevirmek, sonra adresi başlatıcıya gömmek; ya da (b) adresi olduğu gibi
+    gömmek; ya da (c) kullanıcıların kendi adreslerini girmesi.
 
 ### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
 
@@ -1568,6 +1590,15 @@ tarihle eklenir.
   adına kalıcı bir gizlilik kararı olurdu; iletişim GitHub issue. Giriş
   `whoami` ile doğrulandı. **Dağıtım yapılmadı:** herkese açık adres +
   faturalanabilir R2 kovası oluşturduğu için ayrıca soruldu. Süit 2353 denetim.
+- **21 Aralık 2026 (A41/12, DAĞITIM):** Arat "dağıt" dedi. Worker Cloudflare'a
+  dağıtıldı, tablolar canlı D1'e kuruldu, süit **canlı sunucuya karşı** koştu:
+  158 denetim, hepsi geçti; gerçek 4,8 MB'lık paket gerçek R2'ye gidip birebir
+  aynı geri geldi. **Kusur 41** canlıda ortaya çıktı: Cloudflare Python'un
+  varsayılan kimliğini bot sayıp 403 veriyordu — yerel taklitte görünmeyen,
+  yalnızca gerçek dağıtımın gösterebileceği bir kusur; düzeltilmeseydi hiçbir
+  Colab kullanıcısı bu özelliği kullanamazdı. Süitin canlı sunucuda çöp
+  bırakması da düzeltildi. **Adres depoya yazılmadı** (workers.dev alt alan adı
+  kişisel bilgi taşıyor); nereye yazılacağı Arat'ın kararı olarak açık.
   Ayrıca **A42 açıldı:** o gün tam süit bir kez `1 kaldi` dedi, ardından beş
   koşum temiz geçti ve hangi süit olduğu belirlenemedi (günlükler üzerine
   yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.

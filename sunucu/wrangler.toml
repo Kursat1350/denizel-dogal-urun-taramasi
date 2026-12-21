@@ -20,7 +20,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "onkosilico-devam"
-database_id = "BURAYA-WRANGLER-D1-CREATE-CIKTISI-YAZILACAK"
+database_id = "e041be65-6bff-4cd5-83c7-613681efb565"
 
 [[r2_buckets]]
 binding = "PAKET"

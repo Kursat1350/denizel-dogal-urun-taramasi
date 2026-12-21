@@ -23,14 +23,14 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 27 test süiti, 2353 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 27 test süiti, 2359 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
-Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, **yerelde koştu** ve
-**arayüze bağlandı**; henüz Cloudflare'a DAĞITILMADI (bkz. §2.33 ve
-`sunucu/README.md`).
-**Düzeltilen gerçek kusur:** 40 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, arayüze bağlandı ve
+**Cloudflare'a dağıtıldı; canlı** (bkz. §2.33 ve `sunucu/README.md`).
+Adres `ONKO_SUNUCU` ile veriliyor, depoya yazılmadı.
+**Düzeltilen gerçek kusur:** 41 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
 ---
@@ -3083,7 +3083,51 @@ doğrulandı, `d1` ve `workers_scripts` yazma yetkisi var. **Dağıtım yine de
 YAPILMADI:** dağıtım Arat'ın hesabında herkese açık bir adres ve
 faturalanabilir bir R2 kovası oluşturur, o yüzden ayrıca soruldu.
 
-**Süit:** 27 süit, **2353 denetim** (+27), hepsi geçiyor.
+#### DAĞITILDI — Cloudflare'da canlı (aynı gün)
+
+Arat `wrangler login`'i yaptı ve dağıtıma onay verdi. D1 veritabanı ve R2
+kovası Arat tarafından önceden oluşturulmuştu; tablolar kuruldu (Amsterdam
+bölgesi) ve Worker dağıtıldı.
+
+**Adres bu belgeye bilerek yazılmadı.** `workers.dev` alt alan adı hesabın
+kullanıcı adından türüyor, yani kişisel bir bilgi taşıyor; depo herkese
+açık. Adres `ONKO_SUNUCU` ile veriliyor. Arat isterse Cloudflare panelinden
+alt alan adını değiştirebilir — adresi herhangi bir yere gömmeden önce bu
+karar verilmeli.
+
+**CANLI ÖLÇÜM:** süit gerçek sunucuya karşı koştu, **158 denetim, hepsi
+geçti.** Gerçek 4,8 MB'lık EGFR devam paketi gerçek R2'ye yüklendi, devam
+koduyla indirildi, **baytlar birebir aynı** çıktı, yeni bir çalışma alanında
+açıldı ve 2-7 aşamalarından devam edilebildi. Frenlerin hepsi canlıda da
+çalışıyor.
+
+#### Kusur 41 — canlıda HER istek 403 dönüyordu, yerelde hiç görünmemişti
+
+İlk canlı koşumda süit canlı bölümü **atladı**. Sebep: Cloudflare, Python'un
+varsayılan kimliğini (`Python-urllib/3.x`) bot sayıp **403 Forbidden**
+döndürüyor. `curl` geçiyordu, yani sunucu sağlıklı görünüyordu; kusur
+istemcinin kimliğindeydi.
+
+**Bu düzeltilmeseydi Colab'daki hiçbir kullanıcı bu özelliği
+kullanamazdı** — ve yerel `wrangler dev` taklidinde bu davranış **hiç
+yok**. Yani kusuru yalnızca gerçek dağıtım gösterebilirdi. Düzeltme:
+istemci her isteğe `OnkoSilico/1` kimliğini ekliyor. Kimlikte kullanıcının
+adı, e-postası ya da başka kişisel bilgisi **yok** ve olmayacak.
+
+**Daha kötüsü, süit bunu "atlandı" diye geçiştirmişti.** Adres verilmişken
+sunucuya ulaşılamaması artık **başarısızlık** sayılıyor, atlama değil; ve
+canlılık denetimi istemcinin kendi yolundan yapılıyor, düz `urlopen` ile
+değil. Yoksa aynı kusur bir daha sessizce gizlenebilirdi.
+
+#### Süit kendi çöpünü bırakıyordu
+
+İlk canlı koşumdan sonra sunucuda 80 KB'lık bir deneme paketi kaldı ve her
+koşumda bir tane daha bırakacaktı. Yerelde zararsız, **canlıda faturalanan
+depolama**. Süit artık ürettiği her paketi siliyor ve sonunda sunucunun
+başlangıç haline döndüğünü **ölçüyor**. Kalan artık operatör olarak
+temizlendi; sunucu şu an 0 oturum / 0 bayt.
+
+**Süit:** 27 süit, **2359 denetim**, hepsi geçiyor (canlı sunucuya karşı).
 
 ## 3. AÇIK ENGELLER
 

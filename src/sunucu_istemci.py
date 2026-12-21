@@ -63,6 +63,17 @@ DENEME = 3
 
 ZAMAN_ASIMI = 120  # saniye
 
+# KUSUR 41 (21 Aralik 2026) — Cloudflare, Python'un varsayilan kimligini
+# (`Python-urllib/3.x`) bot sayip **403 Forbidden** donduruyor. Yerel
+# `wrangler dev` taklidinde bu yoktu; CANLI dagitimda ortaya cikti ve
+# duzeltilmeseydi Colab'daki HER kullanici 403 alirdi -- yani ozellik hic
+# calismazdi. `curl` gectigi icin sunucu saglikli goruluyordu; kusur
+# istemcinin kimliginde.
+#
+# Yalnizca PROJE ADI gonderiliyor: kullanicinin adi, e-postasi ya da baska
+# bir kisisel bilgisi bu baslikta YOKTUR ve olmayacak.
+ISTEMCI_KIMLIGI = f"OnkoSilico/{ISTEMCI_SURUMU}"
+
 
 class SunucuHatasi(RuntimeError):
     """Sunucunun dondurdugu, kullaniciya GOSTERILEBILIR hata."""
@@ -92,9 +103,12 @@ def sunucu_adresi(acik: Optional[str] = None) -> str:
 def _istek(adres: str, yol: str, yontem: str = "GET",
            govde: Optional[bytes] = None,
            basliklar: Optional[Dict[str, str]] = None) -> bytes:
+    b = dict(basliklar or {})
+    # Kimlik HER istekte gitmeli: tek bir yerde unutmak, o ucun canlida
+    # 403 almasi demek (kusur 41).
+    b.setdefault("user-agent", ISTEMCI_KIMLIGI)
     istek = urllib.request.Request(
-        adres + yol, data=govde, method=yontem,
-        headers=basliklar or {})
+        adres + yol, data=govde, method=yontem, headers=b)
     try:
         with urllib.request.urlopen(istek, timeout=ZAMAN_ASIMI) as c:
             return c.read()
