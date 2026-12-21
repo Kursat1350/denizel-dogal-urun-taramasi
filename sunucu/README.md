@@ -20,7 +20,7 @@ tarayıcı bilgisi saklanmaz.
 | **Yerelde uçtan uca koşum** | **ÖLÇÜLDÜ — 85 denetim geçti** |
 | Cloudflare'a dağıtım | **YAPILMADI** (Arat'ın `wrangler login` adımı gerekiyor) |
 | Gerçek R2/D1'e karşı koşum | **YAPILMADI** |
-| Arayüze bağlanması | **YAPILMADI** (ayrı iş) |
+| Arayüze bağlanması | **YAPILDI** — Sonuçlar sekmesi → "Devam kodu" |
 
 Yani: kod **yerelde gerçekten çalışıyor** (gerçek bir 4,8 MB'lik EGFR devam
 paketi yüklenip indirildi, baytlar birebir aynı çıktı, paket yeni bir çalışma
@@ -190,5 +190,6 @@ yakalanır. Bu, sınanmış bir davranıştır (test B14).
 * **Sayaç kayabilir.** R2 yazması başarılı olup D1 güncellemesi düşerse
   toplam sayaç gerçeğin altında kalır. Düzeltme ucu henüz yazılmadı
   (şemada notu var).
-* **Arayüze bağlanmadı.** Şu an yalnızca komut satırından kullanılıyor
-  (`py -3 src/sunucu_istemci.py --yukle ...`). Arayüz düğmeleri ayrı iş.
+* **Sunucu dağıtılmadığı için arayüzdeki bölüm şu an herkeste "uzak
+  saklama kapalı" diyor.** `ONKO_SUNUCU` tanımlanana kadar hiçbir yere
+  bağlanmıyor — bu bilinçli: sessizce bir yere veri gitmesin.

@@ -23,12 +23,13 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 27 test süiti, 2286 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 27 test süiti, 2326 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
-Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı ve **yerelde koştu**; henüz
-Cloudflare'a DAĞITILMADI (bkz. §2.33 ve `sunucu/README.md`).
+Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, **yerelde koştu** ve
+**arayüze bağlandı**; henüz Cloudflare'a DAĞITILMADI (bkz. §2.33 ve
+`sunucu/README.md`).
 **Düzeltilen gerçek kusur:** 40 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
@@ -2994,6 +2995,51 @@ paketin (`esbuild`, `workerd`) kurulum betiğini engelliyor; onlar olmadan
 yerel sunucu açılmıyor (`npm install-scripts approve <paket>`).
 
 **Süit:** 27 süit, **2286 denetim**, hepsi geçiyor.
+
+#### Arayüze bağlandı (aynı gün)
+
+Devam kodu komut satırında kalsaydı normal kullanıcı bu özelliğe hiç
+erişemezdi. "Sonuçlar" sekmesine **Devam kodu** bölümü eklendi: paketi
+sunucuya bırakıp kod alma, kodla geri yükleme (indirme ve açma **tek
+düğmede** — indirilen zip'i kullanıcıya verip "şimdi bunu yükle" demek
+kaybolmaya açık iki adımlı bir yol olurdu) ve paketini silme.
+
+**Rıza açıkça yazıyor.** Buradan giden şey kullanıcının **molekülleri**;
+hata bildirimi ya da anonim ölçümle aynı kefeye konmaz. Bu yüzden ne
+gönderildiği düğmeden **önce** ekranda yazıyor, yükleme **kendiliğinden
+asla** olmuyor ve "istemiyorsan bu bölümü hiç kullanma, aynı zip'i kendi
+bilgisayarına indirebilirsin" deniyor. Yazma anahtarı (silme yetkisi
+taşıyor) ekranda hiç gösterilmiyor, alanın kendi dizininde duruyor ve
+pakete girmiyor — üçü de sınanıyor.
+
+**Üç hal ayrı ayrı yazılıyor:** uzak saklama kapalı (ONKO_SUNUCU yok) /
+tanımlı ama ulaşılamıyor / açık ve doluluğu şu kadar. Üçünü tek cümleye
+sıkıştırmak "dolu" ile "hiç kurulmamış" halini aynı gösterirdi.
+
+**ARAYÜZ GERÇEKTEN AÇILIP BAKILDI** — 21 numaralı kusurun dersi tam olarak
+buydu: testler geçerken arayüz bozuk olabilir. Yerel Worker'a karşı
+tarayıcıda ölçülenler: bölüm doğru çizildi ve sunucu durumu gerçekten
+okundu; boş bir alanda düğme dürüstçe "paketlenecek sonuç yok" dedi;
+gerçek EGFR sonuçları olan alanda **DEVAM KODUN: 6H0E-Z4SG-3AJB** çıktı;
+kod kutusuna **küçük harfle ve tireli** yazılınca paket indi ve
+"159 dosya (21.2 MB), hedef: egfr, şu aşamalardan devam edebilirsin:
+2, 3, 4, 5, 6, 7" yazdı; silme çalıştı ve eski kod satırı ekrandan
+kayboldu; Worker durdurulunca "tanımlı ama şu an ulaşılamıyor", ONKO_SUNUCU
+hiç verilmeyince "uzak saklama bu kurulumda kapalı" göründü ve düğmeye
+basmak çökertmedi.
+
+Kutu `demo.load` **ve** alan değiştirme zincirlerine girdi. Girmeseydi ilk
+değeri modül import'unda, yani hiçbir kullanıcı yokken üretilir ve
+sunucunun kökünü gösterirdi — kullanıcı **başkasının devam kodunu** kendi
+kodu sanardı. Bu tam olarak 21 numaralı kusurdu.
+
+**Yol boyu görülen, kusur sayılmayan bir şey:** paket açarken bir kez
+`MemoryError` alındı. Yalıtılmış olarak yeniden denendiğinde aynı zip
+sorunsuz okundu (160 üye, 21,2 MB); o anda arayüz + Worker + workerd
+birlikte koşuyordu. Okuma zaten 1 MB'lık parçalar hâlinde yapılıyor, yani
+kodda düzeltilecek bir şey bulunamadı. Kayda geçiyor.
+
+**Süit:** 27 süit, **2326 denetim** (+40), hepsi geçiyor.
 
 ## 3. AÇIK ENGELLER
 

@@ -1352,6 +1352,36 @@ def tus_oto_indir(acik):
 
 
 @alanli
+def devam_kodu_durum():
+    """Sunucunun hali + bu alandan daha once yuklenmis paket (A41/1).
+
+    demo.load zincirine GIRIYOR. Modul import'unda uretilseydi -- 21 numarali
+    kusurun aynisi -- hicbir kullanici yokken SUNUCUNUN kokune bakardi ve
+    kullanici baskasinin devam kodunu gorurdu.
+    """
+    metin = SON.sunucu_durum_metni()
+    onceki = SON.devam_kodu_bilgisi()
+    return metin + (("\n\n" + onceki) if onceki else "")
+
+
+@alanli
+def tus_devam_kodu_al():
+    """Paketi sunucuya birak, devam kodunu al."""
+    return SON.devam_kodu_al("devam")
+
+
+@alanli
+def tus_devam_kodu_getir(kod):
+    """Devam koduyla paketi indir ve bu alana ac."""
+    return SON.devam_kodu_ile_getir(kod or "")
+
+
+@alanli
+def tus_devam_kodu_sil():
+    return SON.devam_kodu_sil()
+
+
+@alanli
 def tus_devam_yukle(gecici):
     """Yuklenen devam paketini bu alana acar ve ne bulundugunu yazar."""
     return SON.devam_paketi_ac(gecici.name if hasattr(gecici, "name")
@@ -2019,6 +2049,58 @@ def arayuz_kur() -> "gr.Blocks":
                         file_count="single")
                     devam_mesaj = gr.Markdown("")
 
+                # ----------------------------------------- DEVAM KODU (A41)
+                # Zip'i indirip saklamak zorunda kalmadan surdurme yolu.
+                # Dikkat: buradan giden sey kullanicinin MOLEKULLERI, bu
+                # yuzden ne gonderildigi dugmeden ONCE ve acikca yaziyor;
+                # yukleme kendiliginden ASLA olmuyor.
+                with gr.Accordion("Devam kodu — paketi sunucuda sakla "
+                                  "(istege bagli)", open=False):
+                    gr.Markdown(
+                        "Zip'i indirip saklamak istemiyorsan paketi "
+                        "**sunucuya birakabilirsin**; karsiliginda bir "
+                        "**devam kodu** alirsin ve yeni bir oturumda o kodu "
+                        "girip kaldigin yerden devam edersin.\n\n"
+                        "**Ne gonderiliyor:** bu kosudaki **kendi "
+                        "molekullerin** ve sonuclarin (tablolar, ara "
+                        "dosyalar, yerlestirme pozlari). Gonderilmesini "
+                        "istemiyorsan bu bolumu hic kullanma — yukaridaki "
+                        "**Devam paketi** dugmesi ayni zip'i senin kendi "
+                        "bilgisayarina indirir.\n\n"
+                        "**Hesap yok.** Kimligin devam kodundan ibaret: "
+                        "e-posta, IP ve tarayici bilgisi saklanmiyor. "
+                        "Ama bu yuzden **kodu kaybedersen paketi kimse geri "
+                        "getiremez.**")
+                    devam_kodu_durum_md = gr.Markdown("")
+                    with gr.Row():
+                        kodu_al_tus = gr.Button(
+                            "☁️ Paketi sunucuya birak, devam kodu al",
+                            variant="primary")
+                        kodu_yenile_tus = gr.Button("🔄 Sunucu durumu")
+                    kodu_al_mesaj = gr.Markdown("")
+                    gr.Markdown("---")
+                    with gr.Row():
+                        kod_kutu = gr.Textbox(
+                            label="Devam kodu",
+                            placeholder="ORNEK: A4KP-QWVR-EK06",
+                            scale=3)
+                        kodu_getir_tus = gr.Button(
+                            "⬇️ Kodla geri yukle", scale=1)
+                    gr.Markdown(
+                        "<span class='gbm-alt'>Kodu girince paket iner ve "
+                        "<b>bu calisma alanina acilir</b>; sonra "
+                        "<b>Gelismis → Kaldigi yerden devam</b> ile o "
+                        "asamadan baslatabilirsin. Baska bir hedefin paketi "
+                        "acilmaz.</span>")
+                    kodu_getir_mesaj = gr.Markdown("")
+                    with gr.Accordion("Paketimi sunucudan sil", open=False):
+                        gr.Markdown(
+                            "Paket zaten 7 gun sonra kendiliginden siliniyor. "
+                            "Hemen silmek istersen: **bu geri alinamaz** ve "
+                            "silindikten sonra devam kodu ise yaramaz.")
+                        kodu_sil_tus = gr.Button("🗑 Paketimi sil")
+                        kodu_sil_mesaj = gr.Markdown("")
+
                 with gr.Accordion("Ilk 10 aday — rapor metni "
                                   "(top10_summary.md)", open=False):
                     rapor = gr.Markdown(SON.top10_metni())
@@ -2036,6 +2118,23 @@ def arayuz_kur() -> "gr.Blocks":
                                 [paket_dosya, paket_mesaj])
                 devam_yukle.upload(tus_devam_yukle,
                                    [alan_durum, devam_yukle], devam_mesaj)
+                # Devam kodu (A41/1). Her olayin ILK girdisi alan anahtari;
+                # @alanli onu tuketiyor. Bunu atlamak 8 ve 10 numarali
+                # kusurlarda iki kez yasandi: kullanici bir alanda
+                # otekinin paketini gorurdu.
+                kodu_al_tus.click(tus_devam_kodu_al, alan_durum,
+                                  kodu_al_mesaj)
+                kodu_al_tus.click(devam_kodu_durum, alan_durum,
+                                  devam_kodu_durum_md)
+                kodu_yenile_tus.click(devam_kodu_durum, alan_durum,
+                                      devam_kodu_durum_md)
+                kodu_getir_tus.click(tus_devam_kodu_getir,
+                                     [alan_durum, kod_kutu],
+                                     kodu_getir_mesaj)
+                kodu_sil_tus.click(tus_devam_kodu_sil, alan_durum,
+                                   kodu_sil_mesaj)
+                kodu_sil_tus.click(devam_kodu_durum, alan_durum,
+                                   devam_kodu_durum_md)
                 # Sayfa acilisi artik tek bir zincirde (demo.load) yapiliyor:
                 # alan anahtari COZULMEDEN once okuma yapilirsa yeni ve bos
                 # bir alan acilir ve kullanici kendi sonuclarini gormezdi.
@@ -2197,6 +2296,11 @@ def arayuz_kur() -> "gr.Blocks":
         # "Sonuc sayfam" da ayni sebeple zincirde: zincire girmezse kullanici
         # BASKA bir alanin sayfasini kendi sonucu sanardi.
         acilis.then(yayin_goster, alan_durum, [yayin_cerceve, yayin_mesaj])
+        # Devam kodu kutusu da zincirde (A41/1): hem sunucunun dolulugu hem
+        # "bu alandan daha once yuklenmis paket" ALANA BAGLI. Zincire
+        # girmezse kullanici BASKA bir alanin devam kodunu kendi kodu
+        # sanardi -- 21 numarali kusurun ta kendisi.
+        acilis.then(devam_kodu_durum, alan_durum, devam_kodu_durum_md)
 
         alan_cikti = [alan_durum, alan_kutu, alan_mesaj, alan_kart,
                       hedef_kart, hedef_sec_bilesen]
@@ -2218,6 +2322,7 @@ def arayuz_kur() -> "gr.Blocks":
                        [capraz_sec, capraz_durum])
             _olay.then(yayin_goster, alan_durum,
                        [yayin_cerceve, yayin_mesaj])
+            _olay.then(devam_kodu_durum, alan_durum, devam_kodu_durum_md)
 
     return demo
 

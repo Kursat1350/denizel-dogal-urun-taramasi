@@ -402,6 +402,115 @@ else:
         ok("gercek EGFR ciktisi yok -> B17 olculemedi", False,
            "egfr/results bulunamadi; bu denetim ATLANMADI, OLCULEMEDI")
 
+# ===========================================================================
+# C. ARAYÜZ BAĞLANTISI (A41/1 — 21 Aralık 2026)
+#
+# Sunucu olmadan da koşar: burada ölçülen şey arayüzün YAPISI ve sunucu
+# kapalıyken DAVRANIŞI. Üç tuzak var ve üçü de daha önce bu projede yaşandı:
+#   * 21 numaralı kusur: yeni bir kutu `demo.load` zincirine girmezse ilk
+#     değeri modül import'unda, yani hiçbir kullanıcı yokken üretilir ve
+#     SUNUCUNUN kökünü gösterir -> kullanıcı başkasının devam kodunu görür.
+#   * 8/10 numaralı kusur: her olayın ilk girdisi çalışma alanı anahtarı
+#     olmalı, yoksa alanlar birbirine karışır.
+#   * Rıza: buradan giden şey kullanıcının MOLEKÜLLERİ; ne gönderildiği
+#     düğmeden ÖNCE ekranda yazmalı ve yükleme kendiliğinden olmamalı.
+# ===========================================================================
+print("\n== C) Arayuz baglantisi ==")
+A = (KOK / "app" / "arayuz.py").read_text(encoding="utf-8")
+SN = (KOK / "app" / "sonuclar.py").read_text(encoding="utf-8")
+
+ok("devam kodu bolumu arayuzde var", "Devam kodu" in A)
+for tus in ("kodu_al_tus", "kodu_getir_tus", "kodu_sil_tus",
+            "kodu_yenile_tus"):
+    ok(f"{tus} tanimli ve baglanmis",
+       f"{tus} = gr.Button" in A and f"{tus}.click" in A)
+
+print("\n-- C1) demo.load ve alan degisimi zincirlerinde (kusur 21) --")
+ok("devam_kodu_durum demo.load zincirinde",
+   "acilis.then(devam_kodu_durum" in A)
+ok("alan degisiminde de yenileniyor",
+   "_olay.then(devam_kodu_durum" in A)
+ok("sebebi yorumda yazili (21 numarali kusur)",
+   "21 numarali kusur" in A)
+
+print("\n-- C2) Her olayin ilk girdisi alan anahtari (kusur 8/10) --")
+for olay in re.findall(r"kodu_\w+_tus\.click\(([^)]*)\)", A, re.S):
+    parcalar = [x.strip() for x in olay.replace("\n", " ").split(",")]
+    islev = parcalar[0]
+    girdi = parcalar[1] if len(parcalar) > 1 else ""
+    ok(f"{islev}: ilk girdi alan_durum",
+       girdi.startswith("alan_durum") or girdi.startswith("[alan_durum"),
+       girdi)
+for islev in ("devam_kodu_durum", "tus_devam_kodu_al",
+              "tus_devam_kodu_getir", "tus_devam_kodu_sil"):
+    m = re.search(rf"(@alanli[^\n]*\n)def {islev}\(", A)
+    ok(f"{islev} @alanli ile sarilmis", m is not None)
+
+print("\n-- C3) Riza: ne gonderildigi dugmeden ONCE yaziyor --")
+bolum = A[A.index("Devam kodu — paketi sunucuda sakla"):]
+bolum = bolum[:bolum.index("kodu_al_tus = gr.Button")]
+ok("'Ne gonderiliyor' basligi dugmeden once",
+   "Ne gonderiliyor" in bolum)
+ok("'kendi molekullerin' acikca yaziyor",
+   "molekullerin" in bolum)
+ok("yerlestirme pozlarinin da gittigi yaziyor", "poz" in bolum.lower())
+ok("hesap olmadigi ve kodun kaybolmasi uyarisi var",
+   "Hesap yok" in bolum and "geri" in bolum)
+ok("indirme secenegi alternatif olarak hatirlatiliyor",
+   "kendi\n                        \"bilgisayarina" in bolum
+   or "bilgisayarina indirir" in bolum)
+ok("silme geri alinamaz diye yaziyor", "geri alinamaz" in A)
+
+print("\n-- C4) Yukleme KENDILIGINDEN olmuyor --")
+# Kendiliginden indirme (oto_indir) bir zamanlayiciya bagli; devam kodu
+# yuklemesi ASLA oyle olmamali: kullanicinin molekullerini habersiz
+# gondermek, bu projenin butun gizlilik kararlarini bosa cikarirdi.
+ok("devam kodu yuklemesi yalnizca .click ile tetikleniyor",
+   "tus_devam_kodu_al" in A
+   and not re.search(r"\.tick\([^)]*tus_devam_kodu_al", A)
+   and not re.search(r"every=[^)]*tus_devam_kodu_al", A))
+ok("oto indirme hala AYRI bir islev (karismadi)",
+   "oto_indir_yap" in SN and "devam_kodu_al" in SN)
+
+print("\n-- C5) Sunucu kapaliyken arayuz CALISMAYA devam ediyor --")
+sys.path.insert(0, str(KOK / "app"))
+_kaydet = os.environ.pop("ONKO_SUNUCU", None)
+import sonuclar as SON                       # noqa: E402
+ok("sunucu_acik_mi() False donuyor", SON.sunucu_acik_mi() is False)
+dm = SON.sunucu_durum_metni()
+ok("durum metni 'kapali' diyor", "kapali" in dm.lower(), dm[:120])
+ok("durum metni indirme secenegini gosteriyor", "indir" in dm.lower())
+ok("kod alma cokmuyor, uyari donuyor",
+   SON.devam_kodu_al("devam").startswith("⚠️"))
+ok("kodla getirme cokmuyor, uyari donuyor",
+   SON.devam_kodu_ile_getir("A4KPQWVREK06").startswith("⚠️"))
+ok("bos kod uyari donuyor", "yazilmadi" in SON.devam_kodu_ile_getir(""))
+ok("kayit yokken silme uyari donuyor",
+   SON.devam_kodu_sil().startswith("⚠️"))
+ok("onceki kod bilgisi bos (kayit yok)", SON.devam_kodu_bilgisi() == "")
+if _kaydet is not None:
+    os.environ["ONKO_SUNUCU"] = _kaydet
+
+print("\n-- C6) Yazma anahtari ekranda GOSTERILMIYOR --")
+# Anahtar SILME yetkisi tasiyor. Kod paylasilabilir, anahtar paylasilamaz.
+ok("kod_metni yazma anahtarini basmiyor",
+   "yazma_anahtari" not in SI.kod_metni(
+       {"gosterilen_kod": "AAAA-BBBB-CCCC", "boyut": 1, "parca_sayisi": 1,
+        "saklama_gun": 7}))
+ok("arayuz anahtari hicbir ciktiya koymuyor",
+   "yazma_anahtari" not in A)
+ok("anahtar alanin KENDI dizininde saklaniyor",
+   "DEVAM_KODU_DOSYASI" in SN and "config.PROJECT_ROOT" in SN)
+ok("anahtar dosyasi paketin icine GIRMIYOR (alan kokunde, hedef altinda degil)",
+   not DP.guvenli_uye_mi(SON.DEVAM_KODU_DOSYASI))
+
+print("\n-- C7) Hedef uyusmazligi INDIRMEDEN once yakalaniyor --")
+ind = SN[SN.index("def devam_kodu_ile_getir"):]
+ind = ind[:ind.index("\ndef ")]
+ok("kunye kontrolu indirmeden once geliyor",
+   ind.index("k.get(\"hedef\") != config.HEDEF.anahtar") < ind.index("SI.indir"))
+ok("sebebi yazili (yanlis hedefe acmak)", "YANLIS bir kosum" in ind)
+
 if _eski is not None:
     os.environ["ONKO_SUNUCU"] = _eski
 

@@ -1349,6 +1349,29 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
    planda koştuğu doğrulanmadı — bu yüzden silme yalnızca cron'a
    bırakılmadı, her istekte de küçük bir temizlik turu atılıyor.
 
+10. **ARAYÜZE BAĞLANDI (21 Aralık 2026).** 9. maddenin (c) şıkkı kapandı.
+    "Sonuçlar" sekmesinde **Devam kodu** bölümü: paketi sunucuya bırakıp kod
+    alma, kodla geri yükleme (indirme ve açma tek düğmede), paketini silme ve
+    sunucu durumu. Üç hal ayrı yazılıyor: kapalı / ulaşılamıyor / açık +
+    doluluk.
+
+    **Rıza:** buradan giden şey kullanıcının **molekülleri**, bu yüzden ne
+    gönderildiği düğmeden ÖNCE ekranda yazıyor, yükleme kendiliğinden ASLA
+    olmuyor ve indirme seçeneği alternatif olarak hatırlatılıyor. Yazma
+    anahtarı (silme yetkisi taşıyor) ekranda hiç gösterilmiyor, alanın kendi
+    dizininde duruyor ve pakete girmiyor.
+
+    **Arayüz gerçekten açılıp bakıldı** (21 numaralı kusurun dersi): yerel
+    Worker'a karşı tarayıcıda kod alındı (`6H0E-Z4SG-3AJB`), küçük harfli ve
+    tireli yazılan kodla paket indi ve 159 dosya açıldı, silme çalıştı,
+    sunucu kapalı/ulaşılamaz hallerinin ikisi de doğru göründü ve düğmeye
+    basmak çökertmedi. Kutu `demo.load` ve alan değiştirme zincirlerine
+    girdi. Süit 94 denetime çıktı; tüm süit **2326 denetim**.
+
+    **AÇIK KALAN:** dağıtım (Arat'ın `wrangler login`'i) ve gizlilik metni
+    hâlâ bekliyor; sunucu dağıtılmadığı için arayüzdeki bu bölüm şu an her
+    kullanıcıda "uzak saklama kapalı" diyor.
+
 ### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
 
 **Ne oldu.** A41 işinden sonraki ilk tam süit koşumu
@@ -1513,6 +1536,13 @@ tarihle eklenir.
   değiştirmek hiçbir şeyi değiştirmiyordu; kendi testim yakaladı.
   Ortam notu: **Node.js 26.15.1 ve npm 11.21.3 bu makinede zaten kurulu**,
   yalnızca PATH'te değil (`C:\Program Files\nodejs`).
+  Aynı gün devam kodu **arayüze de bağlandı** (A41/10): Sonuçlar sekmesinde
+  kod alma, kodla geri yükleme ve silme düğmeleri. Arayüz tarayıcıda
+  gerçekten açılıp denendi. Süit 2326 denetime çıktı.
+  Kusur sayılmayan bir gözlem: paket açarken bir kez `MemoryError` alındı,
+  yalıtılmış denemede aynı zip sorunsuz okundu (arayüz + Worker + workerd
+  aynı anda koşuyordu); okuma zaten parçalı yapıldığı için kodda
+  düzeltilecek bir şey bulunamadı.
   Ayrıca **A42 açıldı:** o gün tam süit bir kez `1 kaldi` dedi, ardından beş
   koşum temiz geçti ve hangi süit olduğu belirlenemedi (günlükler üzerine
   yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.

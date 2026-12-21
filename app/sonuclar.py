@@ -1052,6 +1052,200 @@ def oto_indir_yap() -> Tuple[Optional[str], str]:
     return yol, mesaj
 
 
+# ---------------------------------------------------------------------------
+# DEVAM KODU (A41/1) — paketi sunucuya birakip kodla geri alma
+#
+# NEDEN AYRI BIR KATMAN: yukleme KENDILIGINDEN OLMAZ. Gonderilen sey
+# kullanicinin MOLEKULLERI ve SONUCLARIDIR; hata bildirimi ya da anonim olcum
+# toplamakla ayni kefeye konmaz. Bu yuzden her yol kullanicinin acik bir
+# tiklamasiyla basliyor ve ne gonderildigi tiklamadan ONCE ekranda yaziyor.
+#
+# Sunucu adresi ONKO_SUNUCU ile verilir. VERILMEZSE bu bolum hicbir yere
+# baglanmaz ve arayuzde "kapali" yazar -- sessizce bir yere veri gitmesin.
+# ---------------------------------------------------------------------------
+
+# Yazma anahtari nerede durur. Kullanicinin kendi alaninda, cunku o anahtar
+# PAKETI SILME yetkisi tasiyor ve baska alanlar gormemeli. Paketin icine
+# GIRMEZ: paketler yalnizca `<hedef>/<klasor>/...` uyelerini aliyor, bu dosya
+# alanin kokunde. Ekranda da hic gosterilmiyor.
+DEVAM_KODU_DOSYASI = ".devam_kodu.json"
+
+
+def _devam_kodu_yolu() -> Path:
+    return config.PROJECT_ROOT / DEVAM_KODU_DOSYASI
+
+
+def _SI():
+    import sunucu_istemci as SI  # noqa: PLC0415
+    return SI
+
+
+def sunucu_acik_mi() -> bool:
+    """Bu kurulumda uzak saklama tanimli mi (ONKO_SUNUCU)."""
+    try:
+        _SI().sunucu_adresi()
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def sunucu_durum_metni() -> str:
+    """Sunucunun durumu — kullaniciya DUZ DILLE.
+
+    Uc hal AYRI AYRI yaziliyor: kapali / acik ama ulasilamiyor / acik ve
+    dolulugu su kadar. Ucunu tek cumleye sikistirmak, "dolu" ile
+    "hic kurulmamis" halini ayni gosterirdi.
+    """
+    SI = _SI()
+    try:
+        adres = SI.sunucu_adresi()
+    except Exception as e:  # noqa: BLE001
+        return ("**Uzak saklama bu kurulumda kapali.** " + str(e) +
+                "\n\nSonuclarini yukaridaki **Devam paketi** dugmesiyle "
+                "kendi bilgisayarina indirebilirsin; iki yol da ayni zip'i "
+                "uretir.")
+    try:
+        d = SI.durum(adres)
+    except Exception as e:  # noqa: BLE001
+        return (f"**Sunucu tanimli ama su an ulasilamiyor** ({e}). "
+                f"Paketini kendi bilgisayarina indirebilirsin.")
+    gun = d.get("saklama_gun", 7)
+    satir = [f"Sunucu acik. Paketler **{gun} gun** saklanip kendiliginden "
+             f"siliniyor.",
+             f"Doluluk: %{d.get('doluluk_yuzde', 0)} "
+             f"({d.get('toplam_bayt', 0)/1e6:.0f} MB / "
+             f"{d.get('tavan_bayt', 0)/1e6:.0f} MB), "
+             f"{d.get('oturum_sayisi', 0)} paket duruyor."]
+    if not d.get("yeni_oturum_kabul", True):
+        satir.append("**DOLU:** su anda yeni paket kabul edilmiyor. "
+                     "Paketini kendi bilgisayarina indir; alan bosaldiginda "
+                     "yeniden deneyebilirsin.")
+    return "\n\n".join(satir)
+
+
+def devam_kodu_al(kapsam: str = "devam") -> str:
+    """Paketi uretip sunucuya yukler ve devam kodunu dondurur.
+
+    Paket uretimi `_paketle` ile AYNI yoldan geciyor; ikinci bir paketleyici
+    tutmuyoruz (sebebi `_paketle`'nin kendi aciklamasinda).
+    """
+    SI = _SI()
+    try:
+        adres = SI.sunucu_adresi()
+    except Exception as e:  # noqa: BLE001
+        return "⚠️ " + str(e)
+
+    yol, mesaj = _paketle(kapsam)
+    if yol is None:
+        return "⚠️ " + mesaj
+
+    try:
+        bilgi = SI.yukle(Path(yol), config.HEDEF.anahtar, kapsam, adres)
+    except Exception as e:  # noqa: BLE001 — yukleme arayuzu dusurmemeli
+        return (f"⚠️ Yukleme yapilamadi: {e}\n\nPaket **yine de uretildi**; "
+                f"yukaridaki **Devam paketi** dugmesiyle kendi bilgisayarina "
+                f"indirebilirsin.")
+
+    # Yazma anahtarini sakla: kullanici sonradan paketini SILEBILSIN diye.
+    # Ekranda gosterilmiyor.
+    try:
+        _devam_kodu_yolu().write_text(json.dumps({
+            "kod": bilgi["kod"],
+            "yazma_anahtari": bilgi["yazma_anahtari"],
+            "hedef": config.HEDEF.anahtar,
+            "kapsam": kapsam,
+            "biter": bilgi.get("biter"),
+        }), encoding="utf-8")
+    except OSError:
+        # Anahtar kaydedilemese bile KOD gecerli: kullanici paketini geri
+        # alabilir, yalnizca arayuzden silemez. Bunu gizlemiyoruz.
+        return (SI.kod_metni(bilgi) +
+                "\n\n(Not: silme anahtari bu alana kaydedilemedi; paketi "
+                "arayuzden silemezsin, ama 7 gun sonra kendiliginden "
+                "silinecek.)")
+    return SI.kod_metni(bilgi)
+
+
+def devam_kodu_ile_getir(kod: str) -> str:
+    """Devam koduyla paketi indirir ve BU calisma alanina acar.
+
+    Indirme ve acma TEK dugmede birlesik: indirilen zip'i kullaniciya verip
+    "simdi bunu yukle" demek, iki adimli ve kaybolmaya acik bir yol olurdu.
+    """
+    kod = (kod or "").strip()
+    if not kod:
+        return "⚠️ Devam kodu yazilmadi."
+    SI = _SI()
+    try:
+        adres = SI.sunucu_adresi()
+    except Exception as e:  # noqa: BLE001
+        return "⚠️ " + str(e)
+
+    try:
+        k = SI.kunye(kod, adres)
+    except Exception as e:  # noqa: BLE001
+        return f"⚠️ {e}"
+
+    # Hedef uyusmazligini INDIRMEDEN once soyluyoruz: 80 MB indirip sonra
+    # "bu baska hedefin paketi" demek kullanicinin zamanini bosa harcar.
+    if k.get("hedef") != config.HEDEF.anahtar:
+        return (f"⚠️ Bu paket **{k.get('hedef')}** hedefine ait, sen "
+                f"**{config.HEDEF.anahtar}** calisiyorsun. Once hedefi "
+                f"`{k.get('hedef')}` yap, sonra kodu yeniden gir. "
+                f"(Yanlis hedefe acmak hatasiz ama YANLIS bir kosum "
+                f"uretirdi.)")
+
+    dizin = config.LOG_DIR / "arayuz"
+    try:
+        dizin.mkdir(parents=True, exist_ok=True)
+        inen = dizin / f"devam_{kod}.zip"
+        SI.indir(kod, inen, adres)
+    except Exception as e:  # noqa: BLE001
+        return f"⚠️ Indirilemedi: {e}"
+
+    acilis = devam_paketi_ac(str(inen))
+    return (f"✅ Paket indirildi ({k.get('yuklenen', 0)/1e6:.1f} MB) ve bu "
+            f"calisma alanina acildi.\n\n{acilis}")
+
+
+def devam_kodu_bilgisi() -> str:
+    """Bu alandan daha once yuklenmis bir paket var mi."""
+    p = _devam_kodu_yolu()
+    if not p.is_file():
+        return ""
+    try:
+        k = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    kod = str(k.get("kod", ""))
+    if not kod:
+        return ""
+    gosterilen = f"{kod[:4]}-{kod[4:8]}-{kod[8:]}" if len(kod) == 12 else kod
+    return (f"Bu alandan daha once bir paket yuklenmis — devam kodu: "
+            f"**{gosterilen}** (hedef: {k.get('hedef')}).")
+
+
+def devam_kodu_sil() -> str:
+    """Kullanicinin kendi paketini sunucudan silmesi."""
+    p = _devam_kodu_yolu()
+    if not p.is_file():
+        return "⚠️ Bu alandan yuklenmis bir paket kaydi yok."
+    try:
+        k = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return f"⚠️ Kayit okunamadi: {e}"
+    SI = _SI()
+    try:
+        SI.sil(k["kod"], k["yazma_anahtari"], SI.sunucu_adresi())
+    except Exception as e:  # noqa: BLE001
+        return f"⚠️ Silinemedi: {e}"
+    try:
+        p.unlink()
+    except OSError:
+        pass
+    return "✅ Paket sunucudan silindi."
+
+
 def devam_paketi_ac(gecici_yol: str) -> str:
     """Yuklenen devam paketini bu calisma alanina acar.
 
