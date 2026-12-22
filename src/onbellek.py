@@ -186,6 +186,30 @@ def _parmak_bbb() -> Dict[str, Any]:
             "rdkit": _surum("rdkit")}
 
 
+def _yollar_admet_etiket() -> List[Path]:
+    return [config.INTERIM_DIR / "pgp_training_set.csv",
+            config.INTERIM_DIR / "pgp_source.json",
+            config.MODELS_DIR / "pgp_rf.joblib",
+            config.MODELS_DIR / "pgp_model_card.json",
+            config.INTERIM_DIR / "herg_training_set.csv",
+            config.INTERIM_DIR / "herg_source.json",
+            config.MODELS_DIR / "herg_rf.joblib",
+            config.MODELS_DIR / "herg_model_card.json"]
+
+
+def _parmak_admet_etiket() -> Dict[str, Any]:
+    # HEDEF YOK: P-gp ve hERG modelleri molekülün kendi özelliğini öğreniyor,
+    # taranan proteini değil. BBB modelinde olduğu gibi, EGFR alanında
+    # eğitilen model VEGFR2 alanında da geçerli ve hedefler ARASINDA
+    # paylaşılıyor. Eşik parmak izine giriyor: eşik değişirse etiketlerin
+    # anlamı değişir, o yüzden eski önbellek kullanılmamalı.
+    import admet_modelleri as AM
+    return {"hedefler": {a: AM.HEDEFLER[a]["chembl"] for a in sorted(AM.HEDEFLER)},
+            "esik_um": AM.ESIK_UM,
+            "sklearn": _surum("scikit-learn"),
+            "rdkit": _surum("rdkit")}
+
+
 def _yollar_model() -> List[Path]:
     # chemprop_data DIZINI OLARAK VERILMEZ. Icinde aynı zamanda
     # cmnpd_smiles_only.csv var: o KULLANICININ bilesik kutuphanesi.
@@ -310,6 +334,10 @@ GRUPLAR: Dict[str, Dict[str, Any]] = {
     # ozeti bos demek "dosya yok" demektir; o halde parmak izi aslinda
     # HICBIR seyi tanimlamiyor ve iki ayri veriyle egitilmis model ayni
     # kutuya duserdi. Boyle bir durumda onbellek hic kullanilmaz.
+    "admet_etiket": {"yollar": _yollar_admet_etiket,
+                     "parmak": _parmak_admet_etiket, "asama": 2,
+                     "aciklama": "P-gp ve hERG etiket modelleri (A22/A23)",
+                     "hedeften_bagimsiz": True},
     "model": {"yollar": _yollar_model, "parmak": _parmak_model,
               "asama": 3, "aciklama": "chemprop bolmesi + egitilmis model",
               "zorunlu": ("egitim_ozeti",)},

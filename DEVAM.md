@@ -23,7 +23,7 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 27 test süiti, 2371 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 28 test süiti, 2476 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
@@ -3144,6 +3144,66 @@ başlangıç haline döndüğünü **ölçüyor**. Kalan artık operatör olarak
 temizlendi; sunucu şu an 0 oturum / 0 bayt.
 
 **Süit:** 27 süit, **2371 denetim**, hepsi geçiyor (canlı sunucuya karşı).
+
+### 2.34 P-gp VE hERG ETİKETLERİ: A22 VE A23 KAPANDI (22 Aralık 2026)
+
+İki soru artık soruluyor. **P-gp (ABCB1):** bir molekül kan-beyin bariyerini
+geçse bile beyin damarı hücresindeki pompa onu kana geri atabilir; BBB geçişi
+tek başına "beyinde kalıyor" demek değildir. **hERG (KCNH2):** kalp ritmi
+toksisitesi, ilaç geliştirmede en sık eleme sebeplerinden biri ve projede
+hiçbir toksisite tahmini yoktu.
+
+Veri ChEMBL REST arayüzünden koşum anında iniyor; hedefler **ChEMBL'in
+kendisinden doğrulandı** (ezberden yazılmadı): CHEMBL4302 = ABCB1
+(UniProt P08183), CHEMBL240 = KCNH2 (UniProt Q12809). Kullanılan sorgu model
+kartına olduğu gibi yazılıyor, yani ölçüm yeniden üretilebilir.
+
+Modeller BBB modeliyle **aynı yoldan** eğitildi (A22'nin kendi isteği):
+Morgan parmak izi + 8 tanımlayıcı, iskelet bölmesi 80/20, RandomForest.
+
+| | P-gp | hERG | (BBB) |
+|---|---|---|---|
+| Molekül | 1 473 | 13 798 | 7 742 |
+| Aktif / inaktif | 990 / 483 | 6 556 / 7 242 | — |
+| Test ROC-AUC | 0,8846 | 0,8301 | 0,9125 |
+| Dengeli doğruluk | 0,7642 | 0,7446 | 0,8221 |
+| MCC | 0,5212 | 0,4927 | 0,6428 |
+
+**ELEME DEĞİL, ETİKET.** Çıktı `passed` maskesine, `bbb_composite` skoruna ve
+kapılara dokunmuyor. Bir tahmin ölçüm değildir; araştırmacı uyarıyı görür,
+kararı kendi verir. Bunu koruyan denetimler var: biri bu olasılığı bir kapıya
+bağlarsa süit kalır.
+
+**EN ÖNEMLİ BULGU: bu kütüphane modellerin kimyası değil.** Eğitimden sonra
+gerçek kütüphanede ölçüldü. Eğitim setinin kendi içinde en yakın komşu
+Tanimoto benzerliği 0,836 (P-gp) ve 0,756 (hERG) iken, deniz doğal ürün
+kütüphanesinden eğitim setine en yakın komşu **0,197**; molekullerin %90'ı
+(P-gp) ve %93'ü (hERG) 0,30'un altında. Sonuç: eğitim setinde moleküllerin
+%46'sı / %31'i UYARI eşiğini geçerken **kütüphanede hiçbiri geçmiyor** (en
+yüksek olasılık 0,664 ve 0,589).
+
+Yani modeller kendi kimyasında çalışıyor ama burada neredeyse her molekülde
+**ekstrapolasyon** yapıyorlar. "Uyarı yok" çıktısını olduğu gibi basmak
+yanıltıcı olurdu — araştırmacı bunu "risk yok" diye okur. Eşiği düşürüp yapay
+uyarı üretmek de yanlış olurdu: o, sayıları istenen cevaba göre eğmek olur.
+Yapılan şey **uzaklığı ölçüp her molekülün yanında söylemek.** 0,30 eşiği
+uydurulmadı, ölçüldü.
+
+**Eşik bir sözleşme, ölçüm değil.** 10 µM'nin durumu araştırıldı: tek bir
+yetkili eşik yok. hERG için 10 µM en yaygın varsayılan ama 1 µM savunuluyor
+ve hiçbir düzenleyici kılavuz eşiği sabitlemiyor; P-gp'de özgün Broccatelli
+(2011) derlemesi ikili eşik değil **boşluk** kullanıyor (≤ 15 / ≥ 100 µM).
+Hepsi model kartlarında yazılı.
+
+**Maliyeti:** ilk koşumda P-gp ~1 dakika, hERG ~4 dakika (ChEMBL indirme +
+eğitim). Sonrası önbellekten ve hedefler arasında paylaşılıyor.
+`--no-admet-etiket` ile kapatılabiliyor. Model koşmazsa etiket `bakilmadi`
+yazıyor — "uyarı yok" ile aynı gösterilmiyor.
+
+**Açık kalan:** kaynağın ve kapsamın **sitede** yazması (A22'nin isteği); şu
+an yalnızca model kartında ve CSV'de.
+
+**Süit:** 28 süit, **2476 denetim**, hepsi geçiyor.
 
 ## 3. AÇIK ENGELLER
 

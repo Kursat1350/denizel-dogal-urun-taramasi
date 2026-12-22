@@ -99,6 +99,8 @@ def plan(gecici: Path):
         # diye gostermiyor. Acmak icin: cd sunucu && npm run sema && npm run yerel
         ("test_sunucu.py", [str(KOK), str(gecici / "sunucu")],
          "devam kodu sunucusu: fatura frenleri + uctan uca"),
+        ("test_admet_etiket.py", [str(KOK)],
+         "P-gp (A22) ve hERG (A23): etiket, eleme degil"),
         ("test_devam_paketi.py", [str(KOK / "src"), str(gecici / "dp")],
          "sonuclari indirme ve kaldigi yerden devam (paket guvenligi)"),
         ("test_ornek_kutuphane.py", [str(KOK / "src"), str(gecici / "ok")],

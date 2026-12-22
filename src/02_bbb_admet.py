@@ -354,6 +354,14 @@ def main() -> None:
                     help="SwissADME / ADMETlab 3.0 CSV dosyasi (istege bagli katman)")
     ap.add_argument("--no-ml-bbb", action="store_true", help="sadece kural tabanli eleme")
     ap.add_argument("--retrain-bbb", action="store_true")
+    # P-gp (A22) ve hERG (A23) etiketleri. Varsayilan ACIK; kapatmak
+    # isteyen icin bayrak var, cunku ilk kosumda ChEMBL'den veri iniyor
+    # (olculen: P-gp ~1 dk, hERG ~4 dk) ve her kullanicinin beklemek
+    # istemeyebilecegi bir sure bu.
+    ap.add_argument("--no-admet-etiket", action="store_true",
+                    help="P-gp ve hERG etiketlerini hesaplama")
+    ap.add_argument("--retrain-admet-etiket", action="store_true",
+                    help="P-gp/hERG modellerini yeniden indir ve egit")
     ap.add_argument("--prob-threshold", type=float, default=config.BBB_PROB_THRESHOLD)
     ap.add_argument("--no-embed", action="store_true", help="SDF/3B konformer uretmeyi atla")
     C.hedef_bayragi_ekle(ap)
@@ -511,6 +519,70 @@ def main() -> None:
             use_ml = False
     if not use_ml:
         df["bbb_prob"] = np.nan
+
+    # -----------------------------------------------------------------
+    # P-gp (A22) ve hERG (A23) ETIKETLERI
+    #
+    # ELEME DEGIL. Bu blok `passed` maskesine, `bbb_composite` skoruna ve
+    # kapilara HIC DOKUNMAZ; yalnizca kolon ekler. A22/A23'un kendi sozu:
+    # "ETIKET olarak ekle, eleme degil". Bir tahmin olcum degildir;
+    # arastirmaci uyariyi gorur, karari kendi verir.
+    #
+    # Modeller HEDEFTEN BAGIMSIZ (molekulun kendi ozelligini ogreniyorlar,
+    # taranan proteini degil), o yuzden BBB gibi paylasilan onbellekten
+    # geliyorlar.
+    # -----------------------------------------------------------------
+    etiket_kartlari: Dict[str, Any] = {}
+    etiket_ac = config.USE_ADMET_ETIKET and not args.no_admet_etiket
+    if etiket_ac:
+        C.step("2b) P-gp ve hERG etiket modelleri (ChEMBL + RF) — ELEME DEGIL")
+        try:
+            import admet_modelleri as AM
+            if not args.retrain_admet_etiket:
+                OB.getir_bildir("admet_etiket")
+            for _ad in sorted(AM.HEDEFLER):
+                _clf, _kart = AM.egit(_ad, force=args.retrain_admet_etiket)
+                etiket_kartlari[_ad] = _kart
+                _p = AM.tahmin(_clf, df["smiles"].tolist())
+                # UYGULANABILIRLIK: modelin bu molekule ne kadar yakin bir
+                # sey gordugu. Olculdu ki deniz dogal urunleri ChEMBL'in
+                # sentetik kimyasindan uzak; bu kolon olmadan "uyari yok"
+                # tasiyamayacagi bir guvence verirdi.
+                _y = AM.uygulanabilirlik(_ad, df["smiles"].tolist())
+                df[f"{_ad}_prob"] = _p
+                df[f"{_ad}_yakinlik"] = _y
+                df[f"{_ad}_etiket"] = [
+                    AM.etiket_metni(_ad, float(v), float(w))
+                    for v, w in zip(_p, _y)]
+                _uzak = int((_y < AM.UZAK_TANIMOTO).sum())
+                C.check(f"{AM.HEDEFLER[_ad]['kisa']} egitim kimyasinin "
+                        f"DISINDA kalan molekul", 
+                        f"{_uzak} / {len(df)}")
+                _kisa = AM.HEDEFLER[_ad]["kisa"]
+                C.check(f"{_kisa} UYARI etiketi alan molekul",
+                        int((_p >= config.ADMET_ETIKET_UYARI).sum()))
+                C.check(f"{_kisa} sinirda etiketi alan molekul",
+                        int(((_p >= config.ADMET_ETIKET_SINIRDA)
+                             & (_p < config.ADMET_ETIKET_UYARI)).sum()))
+            OB.yayinla_bildir("admet_etiket", notlar={
+                "pgp_roc_auc": etiket_kartlari.get("pgp", {}).get(
+                    "test_roc_auc"),
+                "herg_roc_auc": etiket_kartlari.get("herg", {}).get(
+                    "test_roc_auc")})
+            print("    NOT: bu etiketler hicbir molekulu ELEMEDI; "
+                  "yalnizca isaretlendi.")
+        except Exception as exc:  # noqa: BLE001
+            # Sessizce gecmek YASAK: etiket yoksa kullanici bunu bilmeli,
+            # yoksa "uyari yok" ile "bakilmadi" ayni gorunur.
+            C.warn(f"P-gp/hERG etiket modelleri kullanilamadi: {exc}")
+            print("    -> bu kosumda P-gp ve hERG SORULMADI "
+                  "('uyari yok' DEGIL, 'bakilmadi')")
+            etiket_ac = False
+    if not etiket_ac:
+        for _ad in ("pgp", "herg"):
+            df[f"{_ad}_prob"] = np.nan
+            df[f"{_ad}_yakinlik"] = np.nan
+            df[f"{_ad}_etiket"] = "bakilmadi"
 
     if args.external_admet:
         C.step("3) Harici ADMET katmani (SwissADME / ADMETlab 3.0)")

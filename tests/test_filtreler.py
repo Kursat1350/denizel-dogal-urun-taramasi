@@ -220,10 +220,16 @@ ok("lead-likeness eklenmedi ve sebebi yazili",
    "LogD" in FL.EKLENMEYENLER["lead_likeness"])
 ok("rule of 3 eklenmedi ve sebebi yazili",
    "fragman" in FL.EKLENMEYENLER["rule_of_3"].lower())
-ok("P-gp acik is olarak yazili", "pgp" in FL.EKLENMEYENLER
-   and "A22" in FL.EKLENMEYENLER["pgp"])
-ok("hERG acik is olarak yazili", "herg" in FL.EKLENMEYENLER
-   and "A23" in FL.EKLENMEYENLER["herg"])
+# 22 Aralik 2026: A22 ve A23 KAPANDI. P-gp ve hERG artik birer egitilmis
+# ETIKET modeli (src/admet_modelleri.py). Bu iki denetim silinmedi, TERSINE
+# CEVRILDI: artik "acik is" degil, "eklendi ve ETIKET" olduklari sinaniyor.
+# Biri onlari sessizce EKLENMEYENLER'e geri koyarsa bu denetimler kalir.
+ok("P-gp artik acik is DEGIL", "pgp" not in FL.EKLENMEYENLER)
+ok("hERG artik acik is DEGIL", "herg" not in FL.EKLENMEYENLER)
+ok("P-gp etiket modeli olarak kayitli",
+   "pgp" in FL.ETIKET_MODELLERI and "eleme değil" in FL.ETIKET_MODELLERI["pgp"])
+ok("hERG etiket modeli olarak kayitli",
+   "herg" in FL.ETIKET_MODELLERI and "eleme değil" in FL.ETIKET_MODELLERI["herg"])
 ok("kalan ADMET ailesi 'YOK' diye yazili",
    "YOK" in FL.EKLENMEYENLER["admet_kalan"])
 

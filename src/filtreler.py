@@ -356,6 +356,17 @@ def kaynak_tablosu() -> Dict[str, Dict[str, Any]]:
 
 # Eklenmeyenler: rapor bunları da YAZIYOR. "Bakmadık" ile "bakmaya karar
 # vermedik, sebebi şu" aynı şey değil (kusur 31'in dersi).
+# 22 Aralık 2026 (A22, A23): P-gp ve hERG artık VAR. Eğitilmiş birer model
+# olarak eklendiler ve çıktıları ETİKET; hiçbir molekülü elemiyorlar.
+# Ayrıntı: `src/admet_modelleri.py` ve model kartları
+# (`<hedef>/models/pgp_model_card.json`, `herg_model_card.json`).
+ETIKET_MODELLERI = {
+    "pgp": "P-gp (ABCB1) inhibisyonu — ChEMBL CHEMBL4302, eşik 10 µM, "
+           "iskelet bölmesinde test ROC-AUC 0.885 (A22). ETİKET, eleme değil.",
+    "herg": "hERG (KCNH2) blokajı — ChEMBL CHEMBL240, eşik 10 µM, iskelet "
+            "bölmesinde test ROC-AUC 0.830 (A23). ETİKET, eleme değil.",
+}
+
 EKLENMEYENLER = {
     "egan": "Sayısal sınırı (PSA 131.6 / logP 5.88) erişilebilir kaynakta "
             "doğrulanamadı; Egan'ın özgün yöntemi kutu değil elips. "
@@ -366,10 +377,6 @@ EKLENMEYENLER = {
                      "geçiyor: kural başlangıç molekülleri için.",
     "rule_of_3": "Fragman taraması kuralı; bu proje fragman taraması değil "
                  "(kütüphanenin %3.1'i geçiyor).",
-    "pgp": "P-gp (dışarı atma pompası) için eğitilmiş model gerekiyor; "
-           "ayrı iş olarak açıldı (DUZELTILECEKLER.md A22).",
-    "herg": "hERG (kalp ritmi) için eğitilmiş model gerekiyor; ayrı iş "
-            "olarak açıldı (DUZELTILECEKLER.md A23).",
     "admet_kalan": "Emilim (HIA, Caco-2, logS), dağılım, metabolizma "
                    "(CYP450), atılım ve toksisite (DILI, Ames) tahminleri "
                    "YOK; her biri ayrı bir eğitilmiş model gerektiriyor. "

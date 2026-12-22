@@ -570,6 +570,24 @@ BBBP_FALLBACK_URL = (
 )
 # Eğitim seti bundan küçükse model kartına ve ekrana UYARI yazılır
 BBB_MIN_TRAIN_ROWS = 500
+
+# ---------------------------------------------------------------------------
+# ADMET ETİKET MODELLERİ — P-gp (A22) ve hERG (A23)
+# ---------------------------------------------------------------------------
+# Bu iki model hiçbir molekülü ELEMEZ; yalnızca etiket basar (A2-T kararı ve
+# A22/A23 maddelerinin kendi sözü). Araştırmacı uyarıyı görür, kararı kendi
+# verir. Bir tahmin ölçüm değildir; tahmine bakıp molekül atmak, bu projenin
+# açık yasaklarından biri.
+#
+# MALİYETİ AÇIKÇA: ilk koşumda ChEMBL'den veri iniyor (P-gp ~2.7 bin kayıt,
+# hERG ~19 bin kayıt) ve iki model eğitiliyor. Ölçülen: P-gp ~1 dakika,
+# hERG ~4 dakika. Sonrası önbellekten geliyor ve hedefler arasında
+# PAYLAŞILIYOR (modeller molekülün kendisini öğreniyor, proteini değil).
+# Kapatmak istersen: USE_ADMET_ETIKET = False ya da --no-admet-etiket.
+USE_ADMET_ETIKET = True
+# Etiket kademelerinin olasılık sınırları (bkz. admet_modelleri.etiket_metni)
+ADMET_ETIKET_UYARI = 0.70
+ADMET_ETIKET_SINIRDA = 0.40
 # Filtre sonrası en az bu kadar molekül kalsın; kalmazsa skora göre doldur
 # ---------------------------------------------------------------------------
 # ÜST SINIR — bir koşumda işlenecek en fazla ligand

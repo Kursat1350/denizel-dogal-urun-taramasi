@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""P-gp (A22) ve hERG (A23) etiket modelleri.
+
+EN ONEMLI DENETIM: bu modeller HICBIR MOLEKULU ELEMIYOR. A22 ve A23
+maddelerinin kendi sozu "ETIKET olarak ekle, eleme degil" ve A2-T karari da
+bunu soyluyor. Bir gun biri bu olasiligi bir kapiya baglarsa, asagidaki
+denetimler kalir.
+
+Ikinci onemli denetim: "uyari yok" ciktisinin GUVENCE SANILMAMASI. Olculdu ki
+deniz dogal urun kutuphanesinin %90'indan fazlasi modellerin egitim
+kimyasinin disinda; o molekuller icin etiket bunu soylemek ZORUNDA.
+
+Kullanim: py -3 tests/test_admet_etiket.py <proje_kok> [gecici_dizin]
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+KOK = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+sys.path.insert(0, str(KOK / "src"))
+
+GECEN = 0
+KALAN = 0
+
+
+def ok(etiket: str, kosul: bool, ayrinti: str = "") -> None:
+    global GECEN, KALAN
+    if kosul:
+        GECEN += 1
+        print(f"  [GECTI] {etiket}")
+    else:
+        KALAN += 1
+        print(f"  [BASARISIZ] {etiket}" + (f" -> {ayrinti}" if ayrinti else ""))
+
+
+AM_KAYNAK = (KOK / "src" / "admet_modelleri.py").read_text(encoding="utf-8")
+ASAMA2 = (KOK / "src" / "02_bbb_admet.py").read_text(encoding="utf-8")
+FILTRELER = (KOK / "src" / "filtreler.py").read_text(encoding="utf-8")
+CONFIG = (KOK / "src" / "config.py").read_text(encoding="utf-8")
+ONBELLEK = (KOK / "src" / "onbellek.py").read_text(encoding="utf-8")
+
+import admet_modelleri as AM            # noqa: E402
+
+# ===========================================================================
+print("\n== A) ELEME DEGIL, ETIKET ==")
+# ===========================================================================
+# Asama 2'deki blok yalnizca kolon eklemeli. `passed`, `bbb_composite` ve
+# kapilar bu olasiliga ASLA bagli olmamali.
+_blok_ham = ASAMA2[ASAMA2.index("P-gp (A22) ve hERG (A23) ETIKETLERI"):
+                   ASAMA2.index("if args.external_admet:")]
+# YORUMLAR AYIKLANIYOR: blogun kendi aciklamasi zaten "`passed` maskesine ve
+# `bbb_composite` skoruna HIC DOKUNMAZ" diyor. Yorumlu metinde arama
+# yapilirsa denetim kendi aciklamasini yakalar ve bosuna kalir -- ilk
+# kosumda tam bu oldu. Aranan sey KODDA bu adlarin gecmemesi.
+_blok = "\n".join(s.split("#")[0] for s in _blok_ham.splitlines())
+ok("etiket blogu `passed` maskesine dokunmuyor", "passed" not in _blok,
+   "passed gecti")
+ok("etiket blogu bbb_composite'e dokunmuyor",
+   "bbb_composite" not in _blok)
+ok("etiket blogu eleme yapmiyor (drop/loc atama yok)",
+   not re.search(r"\.drop\(|df\s*=\s*df\[", _blok))
+ok("blok 'ELEME DEGIL' diye yaziyor", "ELEME DEGIL" in _blok_ham)
+ok("kullaniciya da 'ELEMEDI' basiliyor", "ELEMEDI" in _blok_ham)
+# Kapilarin kurulduğu yerde bu kolonlar gecmemeli.
+_kapi = "\n".join(s.split("#")[0] for s in
+                  ASAMA2[ASAMA2.index("4) Birlesik skor ve eleme"):]
+                  .splitlines())
+ok("kapi/skor bolumu pgp_prob kullanmiyor", "pgp_prob" not in _kapi)
+ok("kapi/skor bolumu herg_prob kullanmiyor", "herg_prob" not in _kapi)
+ok("model karti 'ETIKET (eleme DEGIL)' diyor",
+   "ETIKET (eleme DEGIL)" in AM_KAYNAK)
+
+# ===========================================================================
+print("\n== B) HEDEF KIMLIKLERI ChEMBL'DEN DOGRULANMIS ==")
+# ===========================================================================
+ok("P-gp hedefi CHEMBL4302", AM.HEDEFLER["pgp"]["chembl"] == "CHEMBL4302",
+   AM.HEDEFLER["pgp"]["chembl"])
+ok("P-gp UniProt P08183", AM.HEDEFLER["pgp"]["uniprot"] == "P08183")
+ok("P-gp geni ABCB1", AM.HEDEFLER["pgp"]["gen"] == "ABCB1")
+ok("hERG hedefi CHEMBL240", AM.HEDEFLER["herg"]["chembl"] == "CHEMBL240")
+ok("hERG UniProt Q12809", AM.HEDEFLER["herg"]["uniprot"] == "Q12809")
+ok("hERG geni KCNH2", AM.HEDEFLER["herg"]["gen"] == "KCNH2")
+ok("ikisi de A22/A23'e bagli",
+   AM.HEDEFLER["pgp"]["madde"] == "A22"
+   and AM.HEDEFLER["herg"]["madde"] == "A23")
+
+# ===========================================================================
+print("\n== C) ESIK BIR SOZLESME: KAYNAGI VE SINIRI YAZILI ==")
+# ===========================================================================
+ok("esik 10 uM", AM.ESIK_UM == 10.0, str(AM.ESIK_UM))
+ok("P-gp esik notu Broccatelli'yi ve boslugu soyluyor",
+   "Broccatelli" in AM.HEDEFLER["pgp"]["esik_notu"]
+   and "BOSLUK" in AM.HEDEFLER["pgp"]["esik_notu"])
+ok("P-gp esik notu 10 uM'nin nereden geldigini soyluyor",
+   "2021" in AM.HEDEFLER["pgp"]["esik_notu"])
+ok("hERG esik notu 'tek bir yetkili esik YOK' diyor",
+   "yetkili esik YOK" in AM.HEDEFLER["herg"]["esik_notu"])
+ok("hERG esik notu 1 uM savunusunu da aniyor",
+   "1 uM" in AM.HEDEFLER["herg"]["esik_notu"])
+ok("modul esigin olcum degil sozlesme oldugunu yaziyor",
+   "SOZLESME" in AM_KAYNAK)
+
+# ===========================================================================
+print("\n== D) ETIKET KADEMELERI ==")
+# ===========================================================================
+ok("yuksek olasilik UYARI", "UYARI" in AM.etiket_metni("herg", 0.95))
+ok("orta olasilik 'sinirda'", "sinirda" in AM.etiket_metni("herg", 0.55))
+ok("dusuk olasilik 'uyari yok'", "uyari yok" in AM.etiket_metni("herg", 0.10))
+ok("olasilik etikette gorunuyor", "0.95" in AM.etiket_metni("herg", 0.95))
+ok("uc kademe birbirinden farkli",
+   len({AM.etiket_metni("pgp", v).split("(")[0]
+        for v in (0.95, 0.55, 0.10)}) == 3)
+
+# ===========================================================================
+print("\n== E) UYGULANABILIRLIK: 'UYARI YOK' GUVENCE DEGIL ==")
+# ===========================================================================
+# Olculdu: egitim ici en yakin komsu ortancasi 0.80-0.82 iken bu kutuphanenin
+# %90'indan fazlasi 0.30'un altinda. Etiket bunu SOYLEMEK zorunda.
+ok("uzaklik esigi 0.30", AM.UZAK_TANIMOTO == 0.30, str(AM.UZAK_TANIMOTO))
+_uzak = AM.etiket_metni("herg", 0.10, 0.15)
+_yakin = AM.etiket_metni("herg", 0.10, 0.85)
+ok("uzak molekulde ekstrapolasyon uyarisi var",
+   "EGITIM KIMYASININ DISINDA" in _uzak, _uzak)
+ok("uzak molekulde 'guvence degildir' yazili", "guvence degildir" in _uzak)
+ok("en yakin komsu degeri etikette", "0.15" in _uzak)
+ok("yakin molekulde bu uyari YOK",
+   "EGITIM KIMYASININ DISINDA" not in _yakin, _yakin)
+ok("yakinlik verilmezse etiket yine calisiyor",
+   "uyari yok" in AM.etiket_metni("herg", 0.10))
+ok("NaN yakinlik cokmuyor",
+   "uyari yok" in AM.etiket_metni("herg", 0.10, float("nan")))
+ok("uygulanabilirlik olcusu modulde var",
+   "def uygulanabilirlik" in AM_KAYNAK)
+ok("asama 2 yakinlik kolonu yaziyor", "_yakinlik" in ASAMA2)
+ok("asama 2 yakinligi etikete geciriyor",
+   "AM.etiket_metni(_ad, float(v), float(w))" in ASAMA2)
+ok("olculen ekstrapolasyon bulgusu kodda yazili",
+   "0.197" in AM_KAYNAK and "%90" in AM_KAYNAK)
+
+# ===========================================================================
+print("\n== F) BAKILMADI ile UYARI YOK AYRI ==")
+# ===========================================================================
+# Model kosmadiysa "uyari yok" DEGIL "bakilmadi" yazmali; ikisini ayni
+# gostermek, sorulmayan soruyu cevaplanmis gibi gostermek olurdu.
+ok("model yoksa 'bakilmadi' yaziliyor", '"bakilmadi"' in ASAMA2)
+ok("hata halinde SORULMADI diye uyariliyor", "SORULMADI" in ASAMA2)
+ok("hata sessizce yutulmuyor (C.warn var)",
+   "C.warn(f\"P-gp/hERG etiket modelleri kullanilamadi" in ASAMA2)
+
+# ===========================================================================
+print("\n== G) AYARLAR VE ONBELLEK ==")
+# ===========================================================================
+import config                                              # noqa: E402
+ok("USE_ADMET_ETIKET ayari var", hasattr(config, "USE_ADMET_ETIKET"))
+ok("varsayilan ACIK", config.USE_ADMET_ETIKET is True)
+ok("kapatma bayragi var", "--no-admet-etiket" in ASAMA2)
+ok("yeniden egitme bayragi var", "--retrain-admet-etiket" in ASAMA2)
+ok("ayarda maliyet ACIKCA yazili",
+   "hERG ~4 dakika" in CONFIG or "~4 dakika" in CONFIG)
+ok("onbellek grubu kayitli", "admet_etiket" in ONBELLEK)
+import onbellek as OB                                      # noqa: E402
+ok("onbellek grubu tanimli", "admet_etiket" in OB.GRUPLAR)
+ok("grup hedeften bagimsiz (hedefler arasi paylasiliyor)",
+   OB.GRUPLAR["admet_etiket"].get("hedeften_bagimsiz") is True)
+_parmak = OB._parmak_admet_etiket()
+ok("parmak izinde esik var (esik degisince onbellek duser)",
+   "esik_um" in _parmak and _parmak["esik_um"] == AM.ESIK_UM)
+ok("parmak izinde iki hedef de var",
+   set(_parmak["hedefler"]) == {"pgp", "herg"})
+
+# ===========================================================================
+print("\n== H) KAYIT DEFTERI GUNCEL ==")
+# ===========================================================================
+import filtreler as F                                      # noqa: E402
+ok("pgp artik EKLENMEYENLER'de degil", "pgp" not in F.EKLENMEYENLER,
+   str(list(F.EKLENMEYENLER)))
+ok("herg artik EKLENMEYENLER'de degil", "herg" not in F.EKLENMEYENLER)
+ok("ETIKET_MODELLERI defteri var", hasattr(F, "ETIKET_MODELLERI"))
+ok("pgp etiket defterinde", "pgp" in F.ETIKET_MODELLERI)
+ok("herg etiket defterinde", "herg" in F.ETIKET_MODELLERI)
+ok("defter 'eleme değil' diyor",
+   all("eleme değil" in v for v in F.ETIKET_MODELLERI.values()))
+ok("defter ChEMBL kimligini aniyor",
+   "CHEMBL4302" in F.ETIKET_MODELLERI["pgp"]
+   and "CHEMBL240" in F.ETIKET_MODELLERI["herg"])
+
+# ===========================================================================
+print("\n== I) VERI ETIKETLEME KURALI ==")
+# ===========================================================================
+# Sansurlu olcumler ('>' ve '<') cope atilmiyor: "IC50 > 50 uM" bir molekulun
+# INAKTIF oldugunu kesin soyler ve bu gercek bilgidir.
+_satirlar = [
+    {"molecule_chembl_id": "A", "canonical_smiles": "CCO",
+     "standard_value": "1000", "standard_units": "nM", "standard_relation": "="},
+    {"molecule_chembl_id": "B", "canonical_smiles": "CCC",
+     "standard_value": "50000", "standard_units": "nM", "standard_relation": ">"},
+    {"molecule_chembl_id": "C", "canonical_smiles": "CCN",
+     "standard_value": "5", "standard_units": "uM", "standard_relation": "="},
+    {"molecule_chembl_id": "D", "canonical_smiles": "CCCl",
+     "standard_value": "100", "standard_units": "nM", "standard_relation": "<"},
+]
+_etiketli, _sayac = AM.etiketle(_satirlar)
+_harita = {d["molecule_chembl_id"]: d for d in _etiketli}
+ok("1 uM '=' -> aktif", _harita["A"]["label"] == 1)
+ok("50 uM '>' -> inaktif (sansurlu kayit cope atilmadi)",
+   _harita["B"]["label"] == 0)
+ok("nM disi birim atildi ve SAYILDI",
+   "C" not in _harita and _sayac["birim_disi"] == 1)
+ok("0.1 uM '<' -> aktif", _harita["D"]["label"] == 1)
+ok("atilanlar sessizce kaybolmuyor",
+   {"kayit", "birim_disi", "etiketsiz"} <= set(_sayac))
+# Ortanca: tek bir aykiri deney etiketi cevirmesin.
+_cok = [{"molecule_chembl_id": "E", "canonical_smiles": "CCO",
+         "standard_value": v, "standard_units": "nM",
+         "standard_relation": "="} for v in ("100", "200", "900000")]
+_e, _ = AM.etiketle(_cok)
+ok("coklu olcumde ORTANCA aliniyor (aykiri deger etiketi cevirmiyor)",
+   _e[0]["label"] == 1 and _e[0]["ic50_nm"] == 200.0,
+   str(_e[0]))
+
+# ===========================================================================
+print("\n== J) MODEL KARTLARI (varsa) ==")
+# ===========================================================================
+_kartlar = [p for ad in ("pgp", "herg")
+            for p in [AM.kart_yolu(ad)] if p.exists()]
+if not _kartlar:
+    print("  (model karti yok: modeller bu makinede henuz egitilmedi;")
+    print("   kart alanlari SIMDI OLCULMEDI)")
+else:
+    for yol in _kartlar:
+        k = json.loads(yol.read_text(encoding="utf-8"))
+        ad = yol.name.split("_")[0]
+        for alan in ("source", "uniprot", "sorgu", "esik_um", "esik_notu",
+                     "split", "test_roc_auc", "test_balanced_accuracy",
+                     "test_mcc", "n_total", "n_aktif", "n_inaktif",
+                     "kullanim", "uygulanabilirlik_notu",
+                     "uygulanabilirlik_esigi_tanimoto"):
+            ok(f"{ad} kartinda '{alan}' var", alan in k)
+        ok(f"{ad} kartinda sorgu yeniden uretilebilir",
+           str(k.get("sorgu", "")).startswith("https://www.ebi.ac.uk/chembl"))
+        ok(f"{ad} ROC-AUC 0.70 uzerinde",
+           float(k.get("test_roc_auc", 0)) >= 0.70, str(k.get("test_roc_auc")))
+        ok(f"{ad} karti 'uyari yok' guvence degil diyor",
+           "GUVENCE DEGILDIR" in str(k.get("uygulanabilirlik_notu", "")))
+
+print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")
+print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
+sys.exit(0 if KALAN == 0 else 1)

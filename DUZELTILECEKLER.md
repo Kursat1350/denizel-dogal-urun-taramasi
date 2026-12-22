@@ -390,7 +390,21 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 - **Ne yapılacak:** Açık P-gp substrat/inhibitör veri seti bul (ChEMBL ya da
   yayınlanmış derlemeler), BBB modeliyle aynı yoldan eğit, sonucu ETİKET
   olarak ekle (eleme değil, bkz. A2-T). Kaynağı ve kapsamı sitede yazsın.
-- **Kaynak:** `src/filtreler.py` → `EKLENMEYENLER["pgp"]`.
+- **Kaynak:** `src/filtreler.py` → `ETIKET_MODELLERI["pgp"]`.
+
+**KAPANDI — 22 Aralık 2026.** `src/admet_modelleri.py` yazıldı; model
+eğitildi ve ölçüldü. Veri ChEMBL REST arayüzünden koşum anında iniyor;
+hedef **ChEMBL'in kendisinden doğrulandı**: CHEMBL4302 = "ATP-dependent
+translocase ABCB1", UniProt P08183.
+
+**Ölçülen:** 2 654 IC50 kaydı → 1 473 molekül (990 aktif / 483 inaktif),
+iskelet (Bemis-Murcko) bölmesi 80/20, RandomForest. **Test ROC-AUC 0,8846**,
+dengeli doğruluk 0,7642, MCC 0,5212. (Karşılaştırma: BBB modeli 0,9125.)
+
+**ETİKET, eleme değil:** çıktı `passed` maskesine, `bbb_composite` skoruna
+ve kapılara dokunmuyor; yalnızca `pgp_prob`, `pgp_yakinlik`, `pgp_etiket`
+kolonları ekleniyor. Bunu koruyan denetimler `tests/test_admet_etiket.py`
+A bölümünde.
 
 ### A23. hERG (kalp ritmi) toksisitesi bakılmıyor — YÜKSEK
 - **Sorun:** hERG kanalını bloke eden moleküller ölümcül kalp ritim
@@ -399,7 +413,74 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 - **Neden kolay değil:** A22 ile aynı — eğitilmiş model gerekiyor.
 - **Ne yapılacak:** Açık hERG veri setiyle model eğit, ETİKET olarak ekle.
   Bir adayın hERG uyarısı taşıması onu listeden atmaz; araştırmacı görür.
-- **Kaynak:** `src/filtreler.py` → `EKLENMEYENLER["herg"]`.
+- **Kaynak:** `src/filtreler.py` → `ETIKET_MODELLERI["herg"]`.
+
+**KAPANDI — 22 Aralık 2026.** Hedef ChEMBL'den doğrulandı: CHEMBL240 =
+"Voltage-gated inwardly rectifying potassium channel KCNH2", UniProt Q12809.
+
+**Ölçülen:** 19 130 IC50 kaydı → 13 798 molekül (6 556 aktif / 7 242
+inaktif), iskelet bölmesi 80/20, RandomForest. **Test ROC-AUC 0,8301**,
+dengeli doğruluk 0,7446, MCC 0,4927.
+
+**ETİKET, eleme değil** — A22 ile aynı; bir adayın hERG uyarısı taşıması onu
+listeden atmıyor.
+
+**ORTAK VE EN ÖNEMLİ BULGU — bu kütüphane modellerin kimyası değil.**
+Modeller eğitildikten sonra gerçek deniz doğal ürün kütüphanesinde ölçüldü
+ve şu çıktı:
+
+| | P-gp | hERG |
+|---|---|---|
+| Eğitim setinin kendi içinde en yakın komşu Tanimoto (ortanca) | 0,836 | 0,756 |
+| Kütüphaneden eğitim setine en yakın komşu (ortanca) | 0,197 | 0,197 |
+| Kütüphanenin en yakın molekülü | 0,46 | 0,42 |
+| Tanimoto < 0,30 olan kütüphane molekülü | 181/200 (%90) | 186/200 (%93) |
+| Eğitim setinde UYARI eşiğini geçen | %46,3 | %31,3 |
+| **Kütüphanede UYARI eşiğini geçen** | **0 (%0)** | **0 (%0)** |
+| Kütüphanedeki en yüksek olasılık | 0,664 | 0,589 |
+
+Yani modeller **kendi kimyasında** çalışıyor (ROC-AUC 0,88 / 0,83) ama deniz
+doğal ürünleri ChEMBL'deki sentetik ilaç kimyasından yapısal olarak uzak;
+neredeyse her molekülde **ekstrapolasyon** yapılıyor ve hiçbir molekül UYARI
+kademesine ulaşamıyor.
+
+**Bu yüzden "uyarı yok" çıktısını olduğu gibi basmak YANILTICI olurdu:**
+araştırmacı bunu "bu molekülde hERG riski yok" diye okur, oysa doğrusu
+"model bu molekül hakkında güvenle konuşamıyor". Eşiği düşürüp yapay uyarı
+üretmek de yanlış olurdu — o, sayıları istenen cevaba göre eğmek olur.
+Yapılan: **uzaklık ölçülüp her molekülün yanında söyleniyor.** Tanimoto
+< 0,30 olan molekülün etiketi şunu taşıyor:
+
+> `hERG: uyari yok (olasilik 0.12) -- MODELIN EGITIM KIMYASININ DISINDA (en
+> yakin komsu 0.18); bu tahmin ekstrapolasyondur, guvence degildir`
+
+0,30 eşiği uydurulmadı, **ölçüldü**: eğitim içi ortanca 0,75–0,84 iken bu
+kütüphanenin %90'ından fazlası 0,30'un altında. Model kartlarında
+`egitim_ici_en_yakin_komsu_ortanca` karşılaştırma noktası olarak duruyor.
+
+**EŞİK BİR SÖZLEŞME, ÖLÇÜM DEĞİL.** Aktif/inaktif ayrımı 10 µM'de yapılıyor
+ve bu sayının durumu araştırıldı: **tek bir yetkili eşik yok.** hERG için
+10 µM en yaygın varsayılan ama bazı gruplar 1 µM'yi savunuyor ve hiçbir
+düzenleyici kılavuz eşiği sabitlemiyor. P-gp için özgün Broccatelli (2011)
+derlemesi ikili eşik değil **boşluk** kullanıyor (inhibitör ≤ 15 µM,
+inhibitör olmayan ≥ 100 µM); 10 µM'lik ikili eşik 2021 tarihli çok hedefli
+ABCB1/ABCC1/ABCG2 derlemesinden geliyor. Hepsi model kartlarında yazılı.
+
+**MALİYETİ AÇIKÇA:** ilk koşumda ChEMBL'den veri iniyor ve iki model
+eğitiliyor — ölçülen: P-gp ~1 dakika, hERG ~4 dakika. Sonrası önbellekten ve
+**hedefler arasında paylaşılıyor** (modeller molekülün kendi özelliğini
+öğreniyor, taranan proteini değil). `--no-admet-etiket` ile kapatılabiliyor.
+
+**"Bakılmadı" ile "uyarı yok" ayrı tutuluyor:** model koşmazsa etiket
+`bakilmadi` yazıyor ve ekrana "bu koşumda P-gp ve hERG SORULMADI" basılıyor.
+İkisini aynı göstermek, sorulmayan soruyu cevaplanmış gibi göstermek olurdu.
+
+**AÇIK KALAN:** (a) kaynağın ve kapsamın **sitede** yazması (A22'nin kendi
+isteği) — şu an yalnızca model kartında ve CSV'de; aşama 7 / A33 ile
+birlikte yapılmalı. (b) Uygulanabilirlik bulgusu göz önündeyken bu iki
+etiketin bu kütüphane için pratik değeri sınırlı; asıl çözüm deniz doğal
+ürünlerini içeren bir eğitim seti bulmak ya da bu uzaklığı kullanıcıya
+sitede de göstermek.
 
 ### A24. Veber kuralının sınırında sürüm farkı var — DÜŞÜK
 - **Sorun:** ChemAxon'un belgesi Veber'i "dönebilen bağ < 12" diye yazıyor;
@@ -1639,6 +1720,17 @@ tarihle eklenir.
   süreçle iki yoldan sınandı (uzun yaşayan + çöken); gerçek `BASLAT.py` ile
   denenmedi, çünkü yerelde herkese açık tünel açardı. Ayırma sırasında
   defterin eksik indirdiği yakalandı ve düzeltildi. Sayılar hâlâ yok.
+- **22 Aralık 2026 (A22 ve A23 KAPANDI):** Arat "A22 ve A23'ü yap" dedi.
+  `src/admet_modelleri.py` yazıldı; iki model ChEMBL verisiyle eğitildi ve
+  ölçüldü (P-gp ROC-AUC 0,885 / 1 473 molekül; hERG 0,830 / 13 798 molekül).
+  Çıktılar ETİKET; hiçbir molekül elenmiyor ve bunu koruyan 99 denetim
+  yazıldı. Eğitimden sonra gerçek kütüphanede ölçüldü ve **modellerin bu
+  kütüphane için neredeyse her molekülde ekstrapolasyon yaptığı** bulundu
+  (eğitim içi en yakın komşu 0,75–0,84, kütüphanede 0,20; UYARI eşiğini
+  geçen molekül YOK). Bu yüzden etikete ölçülmüş bir uygulanabilirlik notu
+  eklendi: "uyarı yok" artık güvence olarak okunamıyor. 10 µM eşiğinin tek
+  bir yetkili kaynağı olmadığı araştırıldı ve kartlara yazıldı. Sitede
+  gösterim açık kaldı.
 - **18 Aralık 2026 (akşam):** Arat arayüzün hâlâ operatör paneli gibi
   olduğunu gösterdi (ekran görüntüsü). A18 yeniden açıldı; yeni madde **A33**
   (tek ana sayfa, sade ama ayrıntılı arayüz, siteyle birleşme). Kod
