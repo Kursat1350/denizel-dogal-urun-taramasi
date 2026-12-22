@@ -1522,10 +1522,45 @@ defter; 60 sn → 1440 → ~69 defter. Defterin varsayılanı **30 sn** yapıld�
 saatlerce süre istiyor; ben koşamam (Google'a giriş yapmam, oturumu
 saatlerce tutamam). Asıl sayı budur ve yoktur.
 
-**İkinci ölçüm de gerekiyor:** A43'ün sorusu karşılaştırmadır — yoklayan
-defter, Gradio açan defterden daha mı uzun yaşıyor? Tek sayıya bakıp karar
-vermek, ölçülmeyeni ölçüldü saymak olur. Aynı hesapta `notebooks/BASLA.ipynb`
-de benzer koşullarda koşturulup ömrü yazılmalı.
+**KARŞILAŞTIRMA KOLU DA KURULDU (22 Aralık 2026).** Arat "evet, ekle"
+dedi. A43'ün sorusu tek sayı değil, karşılaştırmadır; o yüzden ikinci kol
+yazıldı:
+
+- `deneyler/a43_omur.py` — **ortak ölçüm aleti.** İki kol da bunu kullanıyor:
+  aynı aralık, aynı satır biçimi, aynı sapma hesabı, aynı sonuç bloğu. Ayrı
+  ayrı ölçülseydi çıkan iki sayı aynı şeyi ölçmüş olmazdı ve karşılaştırma
+  geçersiz olurdu. Sapma tuzağının çözümü de burada tek yerde duruyor.
+- `deneyler/a43_gradio.py` — Gradio kolu. `BASLAT.py`'yi `--arayuz` kipiyle
+  **ayrı bir süreçte** başlatıyor (yani `BASLA.ipynb` ne yapıyorsa onu) ve ön
+  planda ömrü ölçüyor. **`BASLAT.py`'ye hiç dokunulmadı:** ölçülen şey
+  kullanıcının gerçekten koştuğu kodun aynısı olsun diye ölçüm dışarıda.
+- `notebooks/A43_GRADIO_DENEYI.ipynb` — karşılaştırma defteri ve iki kolu yan
+  yana koyan tablo.
+
+**Kurulum süresi sonuca karışmasın diye:** `BASLAT.py` önce bağımlılıkları
+kuruyor (dakikalar) ve o sırada ortada Gradio yok. Kol, paylaşım bağlantısı
+ilk göründüğü anı ayrı bir satır olarak basıyor; böylece "defter ne kadar
+yaşadı" ile "Gradio ne kadar ayakta kaldı" ayrı okunabiliyor.
+
+**Doğrulandı:** yoklama kolu ortak cetvelle canlı sunucuya karşı koştu
+(6 ölçüm, HTTP 200, sapma 0). Gradio kolu, `BASLAT.py` yerine taklit süreçle
+iki yoldan da sınandı: (1) uzun yaşayan süreç — bağlantı yakalandı, "ARAYUZ
+ACILDI" satırı basıldı, süreç sonunda temiz kapatıldı; (2) çöken süreç —
+çıkış kodu 3 ve son çıktı satırı sonuca geçti. Bu ayrım önemli: "Colab
+kapattı" ile "BASLAT.py çöktü" ayrı sonuçlardır ve karıştırılmamalı.
+
+**Kurarken bir kusur yakalandı:** ortak cetvel ayrı dosyaya çıkınca yoklama
+defteri eksik indirmeye başladı (yalnızca `a43_yoklama.py` iniyordu, o da
+`a43_omur.py`'yi içe aktarıyor) — Colab'da patlardı. İki defter de artık her
+iki dosyayı indiriyor.
+
+**SINIR — gerçek `BASLAT.py` ile denenmedi.** Gradio kolu taklit süreçle
+sınandı; gerçek `BASLAT.py --arayuz` yerelde koşturulmadı, çünkü bu
+bağımlılıkları kurup Arat'ın bilgisayarından **herkese açık bir paylaşım
+tüneli** açardı. Colab'daki ilk koşumda bu yol ilk kez gerçekten denenmiş
+olacak.
+
+**HÂLÂ ÖLÇÜLMEDİ — iki deneyin de kendisi.** Araçlar hazır; sayılar yok.
 
 ## B. KAPANANLAR
 
@@ -1597,7 +1632,13 @@ tarihle eklenir.
   hatası bulunup düzeltildi (geri çekilme sahte sapma sinyali üretiyordu).
   A43'teki istek bütçesi hesabı doğrulandı; defterin varsayılan aralığı 30 sn.
   **Deneyin kendisi koşulmadı:** Arat'ın Google hesabını ve saatlerce süre
-  istiyor. Karşılaştırma için Gradio'lu defterin ömrü de ölçülmeli.
+  istiyor.
+- **22 Aralık 2026 (A43 karşılaştırma kolu):** Arat "evet, ekle" dedi. Ölçüm
+  aleti ortak bir dosyaya (`a43_omur.py`) ayrıldı ki iki kol da aynı cetvelle
+  ölçsün; Gradio kolu (`a43_gradio.py`) ve defteri yazıldı. Gradio kolu taklit
+  süreçle iki yoldan sınandı (uzun yaşayan + çöken); gerçek `BASLAT.py` ile
+  denenmedi, çünkü yerelde herkese açık tünel açardı. Ayırma sırasında
+  defterin eksik indirdiği yakalandı ve düzeltildi. Sayılar hâlâ yok.
 - **18 Aralık 2026 (akşam):** Arat arayüzün hâlâ operatör paneli gibi
   olduğunu gösterdi (ekran görüntüsü). A18 yeniden açıldı; yeni madde **A33**
   (tek ana sayfa, sade ama ayrıntılı arayüz, siteyle birleşme). Kod
