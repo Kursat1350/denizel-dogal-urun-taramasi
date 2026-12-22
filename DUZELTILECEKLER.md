@@ -1490,6 +1490,43 @@ GitHub'daki not defterinden gelir. Aksi hâlde site, kullanıcının Colab'ında
   (A33 ile birlikte düşünülmeli). Küçük iş değil.
 **Karar:** Arat, önce deney (Colab'da yoklayan not defteri) sonra tasarım.
 
+**DENEY KURULDU, HENÜZ KOŞULMADI (22 Aralık 2026).** Arat "A43 deneyini
+yap" dedi. Yapılan:
+
+- `deneyler/a43_yoklama.py` — yoklama döngüsü. Gradio açmaz, tünel açmaz,
+  Drive'a dokunmaz, molekül göndermez; yalnızca A41 Worker'ının herkese açık
+  `/v1/durum` ucunu okur. Her yoklamada tek satır basar ve aynı satırı bir
+  kütüğe yazar.
+- `notebooks/A43_YOKLAMA_DENEYI.ipynb` — Colab defteri. Kodu depodan indirir
+  (A43'ün güvenlik ilkesi: kod her zaman GitHub'dan gelir), deneyi başlatır,
+  sonunda doldurulacak sonuç tablosunu gösterir.
+
+**Ölçüm nasıl kurgulandı:** oturum uyarısız kapatılırsa sonuç bloğu hiç
+basılmaz; o zaman cevap son `#sıra` satırının saatidir. Döngü ayrıca iki
+yoklama arasındaki GERÇEK süreyi yazar — beklenenden sapma, oturumun
+öldürülmeden önce yavaşlatıldığını gösterir ve bu ayrı bir sonuçtur.
+
+**Yerelde doğrulandı (gerçek canlı sunucuya karşı):** döngü koştu (7 yoklama,
+HTTP 200, sapma 0); ulaşılamayan adresle hata yolu ve geri çekilme de koştu
+(5→10→20→40 sn). Kurulurken bir ÖLÇÜM HATASI bulundu ve düzeltildi: sapma
+`aralik` ile karşılaştırılıyordu, oysa geri çekilme sırasında beklenen süre
+zaten büyük oluyor; bu hâliyle her ağ kesintisi sahte bir "Colab bizi
+yavaşlattı" sinyali üretiyordu ve sonucu yanlış okutabilirdi. Sapma artık
+bir önceki turda kararlaştırılan beklemeyle karşılaştırılıyor.
+
+**A43'teki istek bütçesi iddiası doğrulandı:** 10 sn aralık → günde 8640
+istek → ~11 eşzamanlı defter (100 bin tavan). Ölçülen: 30 sn → 2880 → ~34
+defter; 60 sn → 1440 → ~69 defter. Defterin varsayılanı **30 sn** yapıldı.
+
+**HÂLÂ ÖLÇÜLMEDİ — deneyin kendisi.** Koşmak Arat'ın Google hesabını ve
+saatlerce süre istiyor; ben koşamam (Google'a giriş yapmam, oturumu
+saatlerce tutamam). Asıl sayı budur ve yoktur.
+
+**İkinci ölçüm de gerekiyor:** A43'ün sorusu karşılaştırmadır — yoklayan
+defter, Gradio açan defterden daha mı uzun yaşıyor? Tek sayıya bakıp karar
+vermek, ölçülmeyeni ölçüldü saymak olur. Aynı hesapta `notebooks/BASLA.ipynb`
+de benzer koşullarda koşturulup ömrü yazılmalı.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -1554,6 +1591,13 @@ tarihle eklenir.
 - **18 Aralık 2026 (öğleden sonra, 2):** Arat hesaplamanın kendi bilgisayarında
   koşup normal kullanıcıların molekül göndermesini, Colab'ın isteğe bağlı
   kalmasını önerdi. Riskleriyle birlikte A32 olarak yazıldı (önce A29 yazılmıştı, başka oturum aynı numarayı almıştı; düzeltildi). Kod değişmedi.
+- **22 Aralık 2026 (A43 deneyi kuruldu):** Arat "A43 deneyini yap" dedi.
+  Yoklama betiği ve Colab defteri yazıldı, yerelde canlı sunucuya karşı
+  doğrulandı (başarı yolu, hata yolu ve geri çekilme). Kurulurken bir ölçüm
+  hatası bulunup düzeltildi (geri çekilme sahte sapma sinyali üretiyordu).
+  A43'teki istek bütçesi hesabı doğrulandı; defterin varsayılan aralığı 30 sn.
+  **Deneyin kendisi koşulmadı:** Arat'ın Google hesabını ve saatlerce süre
+  istiyor. Karşılaştırma için Gradio'lu defterin ömrü de ölçülmeli.
 - **18 Aralık 2026 (akşam):** Arat arayüzün hâlâ operatör paneli gibi
   olduğunu gösterdi (ekran görüntüsü). A18 yeniden açıldı; yeni madde **A33**
   (tek ana sayfa, sade ama ayrıntılı arayüz, siteyle birleşme). Kod
