@@ -1459,6 +1459,37 @@ yazmak yerine** koşum başına ayrı bir klasöre (zaman damgalı) yazsın; o
 zaman böyle bir olay sonradan incelenebilir. Ayrıca süit N kez arka arkaya
 koşturulup kararsız denetim aranabilir.
 
+### A43. ANA SİTEDE ARAYÜZ, KULLANICININ KENDİ COLAB'I ARKADA — ORTA (Arat'ın fikri, 22 Aralık 2026)
+
+**Fikir (Arat):** Kullanıcı arayüzü Gradio'da değil ana sitede (onkosilico.me)
+kullanır; hesaplama kullanıcının KENDİ Colab hesabında koşar. Arat'ın hesabı
+kullanılmaz (bu, A32 ve Colab'ın "tek hesapla herkese hizmet" riskini ortadan kaldırır).
+
+**Taslak tasarım (HİÇBİRİ denenmedi):**
+1. Site, kullanıcıya kısa bir EŞLEŞTİRME KODU verir ve "Colab'da aç" bağlantısını gösterir.
+2. Colab not defteri kodu girilince Gradio AÇMAZ, tünel AÇMAZ: yalnızca dışarıya doğru
+   (A41'deki Worker'ı) yoklar, iş gelince aşamaları koşar, ara paketleri ve sonucu
+   Worker/R2'ye yükler. Oturum kapanırsa A40'taki devam kodu zaten aynı yolu kullanır.
+3. Site, ilerlemeyi ve sonucu Worker'dan okuyup gösterir.
+Güvenlik ilkesi: işle KOD gelmez, yalnızca VERİ (molekül listesi, ayarlar); kod her zaman
+GitHub'daki not defterinden gelir. Aksi hâlde site, kullanıcının Colab'ında komut koşturabilir.
+
+**Bilinen sınırlar / ölçülecekler:**
+- Colab SSS: ücretsizde "notebook arayüzünü atlayıp web arayüzüyle etkileşmek" ve "dağıtık
+  hesaplama işçisi" kısıtlı, uyarısız kapatılabilir. Yoklayan not defteri bu kategoriye
+  girebilir; risk KULLANICININ hesabında. Yoklayan bir not defterinin Gradio'dan daha mı
+  az, daha mı çok kapatıldığı ÖLÇÜLMEDİ (önce küçük bir deney: ücretsiz hesapta saatlerce
+  yoklayan boş bir not defteri).
+- GİZLİLİK DEĞİŞİR: Gradio'da moleküller tarayıcıdan doğrudan kullanıcının Colab'ına gider;
+  burada Arat'ın Worker/R2'sinden geçer (şifreli DEĞİL, 7 gün). GIZLILIK.md ve arayüz bunu
+  açıkça söylemeli; gizli/patent öncesi yapılar için Gradio yolu kalmalı.
+- Worker ücretsiz katmanı günde 100 bin istek: 10 sn'de bir yoklayan bir not defteri günde
+  8 640 istek eder, yani ~11 eşzamanlı not defteri günlük sınırı bitirir. Uzun yoklama ve
+  geri çekilme (backoff) gerekir. Aşım hata verir, fatura çıkarmaz (Worker için).
+- Kod yazılacak: Worker'a iş kuyruğu uçları, not defteri işçi döngüsü, sitede yeni arayüz
+  (A33 ile birlikte düşünülmeli). Küçük iş değil.
+**Karar:** Arat, önce deney (Colab'da yoklayan not defteri) sonra tasarım.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
