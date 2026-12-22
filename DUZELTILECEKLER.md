@@ -1992,3 +1992,10 @@ girmez (kural 7).
 - 21 Aralık: A41 sunucu işi Arat'ın kararıyla BAŞLATILDI (R2 + D1; hesap var). Sıra: D1+Worker,
   sonra R2 (Arat Cloudflare'ın istediğini görüp karar verir), gizlilik metni Arat onayıyla.
 - 21 Aralık: Arat R2 için kart verdi, Node.js kurdu; terminal adımları ve Worker kodu Code oturumuna kaldı.
+- 22 Aralık: Colab SSS'si (research.google.com/colaboratory/faq.html, 22 Aralık'ta okundu)
+  yeniden okundu. ÜCRETSİZ çalışma zamanlarında 'notebook arayüzünü atlayıp esas olarak web
+  arayüzüyle etkileşmek' kısıtlı ve bu çalışma zamanları uyarısız kapatılabilir; SSS web
+  arayüzüyle içerik üretiminde sık kapatma olduğunu da yazıyor. Bizim Gradio arayüzü bu
+  kategoriye girebilir: A40'taki 'oturum kapanıyor' şikâyetinin bir sebebi OLABİLİR
+  (KANITLANMADI, yalnızca ipucu). Ayrıca herkese hizmet veren tek bir Colab hesabı 'web hizmeti
+  sunma' yasağına yaklaşır; bunu SSS doğrudan yazmıyor, yorumdur. Karar öncesi ölçülecek.
