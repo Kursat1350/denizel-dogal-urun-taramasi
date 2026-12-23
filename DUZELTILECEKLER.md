@@ -530,12 +530,39 @@ eğitiliyor — ölçülen: P-gp ~1 dakika, hERG ~4 dakika. Sonrası önbellekte
 `bakilmadi` yazıyor ve ekrana "bu koşumda P-gp ve hERG SORULMADI" basılıyor.
 İkisini aynı göstermek, sorulmayan soruyu cevaplanmış gibi göstermek olurdu.
 
-**AÇIK KALAN:** (a) kaynağın ve kapsamın **sitede** yazması (A22'nin kendi
-isteği) — şu an yalnızca model kartında ve CSV'de; aşama 7 / A33 ile
-birlikte yapılmalı. (b) Uygulanabilirlik bulgusu göz önündeyken bu iki
-etiketin bu kütüphane için pratik değeri sınırlı; asıl çözüm deniz doğal
-ürünlerini içeren bir eğitim seti bulmak ya da bu uzaklığı kullanıcıya
-sitede de göstermek.
+**SİTEYE TAŞINDI — 23 Aralık 2026.** A22'nin "kaynağı ve kapsamı sitede
+yazsın" isteği karşılandı. Aşama 2 ölçtüklerini özetine yazıyor, aşama 6
+raporuna ve aşama 7 sitesine oradan geçiyor:
+
+- **Tabloda** her aday için `P-gp etiketi`, `hERG etiketi` ve iki
+  `yakınlık` kolonu. Raporun tablosunda `*` = molekül modelin eğitim
+  kimyasının dışında, `?` = model bu koşumda hiç çalışmadı. İkisi de
+  tablonun altında tanımlı (tanımsız işaret işaret değildir).
+- **Yöntem metninde üç paragraf:** (1) iki etiketin hiçbir molekülü
+  elemediği + P-gp ve hERG'in ne olduğu + kaynak (ChEMBL hedef kimlikleri,
+  UniProt, eğitim seti büyüklüğü, ölçülen ROC-AUC); (2) eşiğin bir
+  **sözleşme** olduğu, tek bir yetkili eşik bulunmadığı, Broccatelli
+  boşluğu; (3) **ekstrapolasyon bulgusu** — kaç adayın eğitim kimyasının
+  dışında kaldığı, yakınlık ortancası, en yüksek olasılık, uyarı eşiğini
+  geçen aday sayısı.
+- **Hiçbir sayı sabit yazılmadı**; hepsi koşumun kendi ölçümünden geliyor.
+  Test bunu doğruluyor: başka sayılar verildiğinde metin değişiyor.
+- **Model kapalıyken** site "HESAPLANMADI … bu 'uyarı çıkmadı' DEĞİL,
+  'bakılmadı' demektir" yazıyor ve eşik/başarı paragrafları hiç yazılmıyor.
+
+**AÇIK KALAN:** uygulanabilirlik bulgusu göz önündeyken bu iki etiketin bu
+kütüphane için pratik değeri sınırlı. Asıl çözüm, deniz doğal ürünlerini
+içeren bir eğitim seti bulmak. Site artık uzaklığı dürüstçe söylüyor ama
+modelin kendisi hâlâ yabancı bir kimyaya bakıyor.
+
+**YOL BOYU BULUNAN YENİ EKSİK — BBB model kartı sitede yok.** P-gp/hERG
+künyesini eklerken fark edildi: BBB modelinin kaynağı (B3DB) ve ölçülen
+başarısı (ROC-AUC 0,9125) aşama 2'nin özetinde `bbb_model_card` olarak
+duruyor ama **sitede hiçbir yerde yazmıyor**. Tabloda yalnızca `BBB
+olasılık` sayısı var; okuyucu bu sayının nereden geldiğini ve ne kadar
+güvenilir olduğunu göremiyor. P-gp ve hERG artık söylüyor, BBB söylemiyor —
+bu tutarsız. **Kural 7'ye göre eksik:** kaynağı gösterilemeyen eşik eşik
+sayılmaz. Ayrı madde olarak açıldı: **A44**.
 
 ### A24. Veber kuralının sınırında sürüm farkı var — DÜŞÜK
 - **Sorun:** ChemAxon'un belgesi Veber'i "dönebilen bağ < 12" diye yazıyor;
@@ -1731,6 +1758,30 @@ tarihle eklenir.
   `BASLAT.py`'de birleşti. Ayrıntı A9 maddesinde; iki site klasörü açık
   kalıyor.
 
+### A44. BBB modelinin kaynağı ve başarısı SİTEDE YAZMIYOR
+
+- **Durum:** AÇIK. 23 Aralık 2026'da A22/A23'ü siteye taşırken bulundu.
+- **Sorun:** Aşama 2 BBB modelinin künyesini (`bbb_model_card`: kaynak
+  B3DB, eğitim seti 7 742 molekül, iskelet bölmesinde test ROC-AUC 0,9125)
+  özetine yazıyor ama **aşama 7 bunu hiç okumuyor.** Sitede tabloda
+  yalnızca `BBB olasılık` sayısı görünüyor; okuyucu bu sayının hangi
+  veriyle eğitilmiş bir modelden geldiğini, ne kadar isabetli olduğunu ve
+  hangi eşikle kullanıldığını göremiyor.
+- **Neden önemli:** kural 7 — "her eşik ve filtre kaynaklı olmalı".
+  Dahası artık tutarsızlık var: P-gp ve hERG kendi kaynağını, eşiğini ve
+  ölçülen başarısını sitede yazıyor (23 Aralık), BBB yazmıyor. BBB bu
+  projede ELEME yapan bir ölçüt — yani P-gp/hERG'den daha ağır bir
+  sorumluluk taşıyor ve daha az şeffaf.
+- **Uygulanabilirlik de eksik:** P-gp/hERG için her molekülün modele
+  yakınlığı ölçülüp yazılıyor. BBB modeli de aynı sorunu taşıyor olabilir
+  (B3DB de ağırlıklı olarak sentetik ilaç kimyası); ölçülmedi. Ölçülmeli.
+- **Ne yapılacak:** aşama 7'nin künyesine `bbb_model_card` eklensin, yöntem
+  metnine P-gp/hERG'inkine benzer bir paragraf yazılsın (kaynak + eşik +
+  ölçülen başarı), ve BBB modeli için de uygulanabilirlik (eğitim setine
+  yakınlık) ölçülüp tabloya bir kolon olarak eklensin.
+- **Kaynak:** `src/07_yayinla.py` → `koken_bilgisi()`;
+  `src/02_bbb_admet.py` → özetteki `bbb_model_card`.
+
 ## C. KAYIT
 
 - **18 Aralık 2026:** Dosya kuruldu. A1 (Arat'ın sorusu: site neden Alzheimer
@@ -1775,6 +1826,18 @@ tarihle eklenir.
   süreçle iki yoldan sınandı (uzun yaşayan + çöken); gerçek `BASLAT.py` ile
   denenmedi, çünkü yerelde herkese açık tünel açardı. Ayırma sırasında
   defterin eksik indirdiği yakalandı ve düzeltildi. Sayılar hâlâ yok.
+- **23 Aralık 2026 (A22/A23 siteye taşındı):** Arat "evet" dedi ve iki
+  etiket rapora + siteye çıkarıldı. Aşama 2 ölçtüklerini özetine yazıyor,
+  aşama 6 ve 7 oradan okuyor; hiçbir sayı sabit yazılmadı. Sitede artık
+  kaynak (ChEMBL kimlikleri, UniProt, eğitim seti, ROC-AUC), eşiğin bir
+  sözleşme olduğu ve **ekstrapolasyon bulgusu** yazıyor; model kapalıyken
+  "bakılmadı" ile "uyarı yok" ayrı tutuluyor. 143 denetim.
+  **Yeni eksik bulundu ve A44 olarak açıldı:** BBB modelinin kaynağı ve
+  ölçülen başarısı sitede hiç yazmıyor, oysa BBB ELEME yapıyor.
+  **NOT:** bu iş sırasında başka bir oturumun aynı klasörde çalıştığı ve
+  `notebooks/BASLA.ipynb`'yi çalışma ağacından silmiş olduğu görüldü
+  (04:10, `nb_satir_sonu/` deneyiyle birlikte). CLAUDE.md gereği o dosyaya
+  DOKUNULMADI; yalnızca bu işin kendi dosyaları commit edildi.
 - **22 Aralık 2026 (A22 ve A23 KAPANDI):** Arat "A22 ve A23'ü yap" dedi.
   `src/admet_modelleri.py` yazıldı; iki model ChEMBL verisiyle eğitildi ve
   ölçüldü (P-gp ROC-AUC 0,885 / 1 473 molekül; hERG 0,830 / 13 798 molekül).

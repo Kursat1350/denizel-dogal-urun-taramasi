@@ -54,6 +54,13 @@ REPORT_COLS = [
     "consensus_rank", "ligand_id", "source_name", "smiles",
     "chemprop_pred", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
     "bbb_composite", "bbb_prob", "cns_mpo4_norm", "MW", "cLogP", "TPSA",
+    # P-gp (A22) ve hERG (A23) ETIKETLERI. HICBIRI ELEMEZ (bkz. A2-T).
+    # `*_yakinlik` ZORUNLU: modelin bu molekule ne kadar yakin bir sey
+    # gordugu. Olculdu ki deniz dogal urunleri ChEMBL'in sentetik
+    # kimyasindan uzak; yakinlik olmadan "uyari yok" tasiyamayacagi bir
+    # guvence verir.
+    "pgp_prob", "pgp_yakinlik", "pgp_etiket",
+    "herg_prob", "herg_yakinlik", "herg_etiket",
     "HBD", "HBA", "RotB", "QED", "lipinski_violations", "pains",
     # Etiket filtreleri: HICBIRI ELEMEZ, hepsi rapora cikar (src/filtreler.py)
     "brenk", "nih", "ghose_ok", "muegge_ok", "sa_skoru", "np_skoru",
@@ -158,6 +165,10 @@ def load_tables() -> pd.DataFrame:
                             # karari kendisi vermeli (A2 karar tablosu).
                             "brenk", "nih", "ghose_ok", "muegge_ok",
                             "sa_skoru", "np_skoru", "filtre_etiketleri",
+                            # P-gp / hERG etiketleri (A22, A23): ELEMEZ,
+                            # yalnizca gorunur olur.
+                            "pgp_prob", "pgp_yakinlik", "pgp_etiket",
+                            "herg_prob", "herg_yakinlik", "herg_etiket",
                             "scaffold", "pass_mode") if c in a.columns]
         a = a[keep].rename(columns={"cmnpd_id": "ligand_id"})
         a["ligand_id"] = a["ligand_id"].astype(str)
@@ -456,12 +467,12 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         "| # | CMNPD ID | Chemprop pAct | Vina (kcal/mol) | CNNscore | CNNaffinity "
         "| MW | TPSA | "
         + ("BBB olasılık" if config.BBB_GEREKLI else "BBB olasılık (yok)")
-        + " | kilit rezidü | "
+        + " | P-gp | hERG | kilit rezidü | "
         + ("Konsensüs Z — HESAPLANAMAZ"
            if extra.get("consensus_durumu") else "Konsensüs Z")
         + " |",
         "|---|----------|---------------|-----------------|----------|-------------"
-        "|----|------|--------------|--------------|-------------|",
+        "|----|------|------|------|--------------|-------------|",
     ]
 
     def fmt(v, nd=2):
@@ -471,6 +482,25 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
             return f"{float(v):.{nd}f}"
         except (TypeError, ValueError):
             return "-" if v is None else str(v)
+
+    def _etiket_hucresi(olasilik, yakinlik) -> str:
+        """P-gp / hERG hucresi: olasilik + modelin bu molekule uzakligi.
+
+        BOS HUCRE ILE 'BAKILMADI' AYRI. Model hic kosmadiysa "?" yaziyor;
+        0.00 yazsaydik "olculdu ve temiz cikti" demis olurduk. Yildiz (*),
+        modelin egitim kimyasinin DISINDA kalan molekulu isaretliyor: o
+        satirdaki sayi bir olcum degil, bir ekstrapolasyon.
+        """
+        s = fmt(olasilik, 2)
+        if s == "-":
+            return "?"
+        try:
+            if yakinlik is not None and float(yakinlik) == float(yakinlik) \
+                    and float(yakinlik) < 0.30:
+                return s + " *"
+        except (TypeError, ValueError):
+            pass
+        return s
 
     for row in top.itertuples(index=False):
         lines.append(
@@ -482,10 +512,34 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
             f"| {fmt(getattr(row, 'MW', None), 1)} "
             f"| {fmt(getattr(row, 'TPSA', None), 1)} "
             f"| {fmt(getattr(row, 'bbb_prob', None), 2)} "
+            f"| {_etiket_hucresi(getattr(row, 'pgp_prob', None), getattr(row, 'pgp_yakinlik', None))} "
+            f"| {_etiket_hucresi(getattr(row, 'herg_prob', None), getattr(row, 'herg_yakinlik', None))} "
             f"| {getattr(row, 'key_residue_hits', '-')} "
             f"| {fmt(getattr(row, 'consensus_z', None), 3)} |")
 
+    # ISARET ACIKLANMAZSA ISARET DEGIL. Tablodaki "*" ve "?" burada
+    # tanimlaniyor; tanimsiz bir yildiz okuyucuyu yanlis yone goturur.
     lines += [
+        "",
+        "**P-gp ve hERG kolonları hakkında.** Bu iki sayı bir OLASILIK "
+        "tahminidir ve **hiçbir molekülü elemez** — adaylar listede bu "
+        "sayılara bakılmadan sıralandı. P-gp (ABCB1) beyin damarı "
+        "hücrelerindeki dışarı atma pompasıdır: bir molekül kan-beyin "
+        "bariyerini geçse bile bu pompa onu kana geri atabilir, yani BBB "
+        "geçişi tek başına \"beyinde kalıyor\" demek değildir. hERG (KCNH2) "
+        "kalp ritmini düzenleyen potasyum kanalıdır ve tıkanması ciddi bir "
+        "güvenlik sorunudur. Yüksek sayı = modelin \"etkiler\" dediği; "
+        "`?` = model bu koşumda HİÇ ÇALIŞMADI (\"uyarı yok\" DEĞİL, "
+        "\"bakılmadı\").",
+        "",
+        "`*` **işareti önemlidir:** o molekül modelin eğitim kimyasının "
+        "DIŞINDA kalıyor (eğitim setindeki en benzer moleküle Tanimoto "
+        "benzerliği 0,30'un altında). Yanındaki sayı bir ölçüm değil, bir "
+        "**ekstrapolasyondur** ve düşük olması güvence anlamına gelmez. "
+        "Modeller ChEMBL'deki sentetik ilaç kimyasıyla eğitildi; deniz "
+        "doğal ürünleri bu kimyadan yapısal olarak uzaktır. Ayrıntı ve "
+        "ölçülen başarı: `models/pgp_model_card.json` ve "
+        "`models/herg_model_card.json`.",
         "",
         "## Önerilen sonraki adımlar",
         "",

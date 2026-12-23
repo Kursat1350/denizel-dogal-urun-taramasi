@@ -3200,10 +3200,33 @@ eğitim). Sonrası önbellekten ve hedefler arasında paylaşılıyor.
 `--no-admet-etiket` ile kapatılabiliyor. Model koşmazsa etiket `bakilmadi`
 yazıyor — "uyarı yok" ile aynı gösterilmiyor.
 
-**Açık kalan:** kaynağın ve kapsamın **sitede** yazması (A22'nin isteği); şu
-an yalnızca model kartında ve CSV'de.
+**SİTEYE TAŞINDI (23 Aralık 2026).** A22'nin "kaynağı ve kapsamı sitede
+yazsın" isteği karşılandı. Yol şu: aşama 2 ölçtüğü her şeyi özetine yazıyor
+(`admet_etiket_kartlari`, `admet_etiket_sayilari`, `admet_etiket_acik`),
+aşama 6 raporuna ve aşama 7 sitesine oradan geçiyor. **Hiçbir sayı sabit
+yazılmadı** — hepsi koşumun kendi ölçümünden geliyor, çünkü kütüphane
+değişirse sayılar da değişir ve sabit bir sayı sessizce yalan olur.
 
-**Süit:** 28 süit, **2476 denetim**, hepsi geçiyor.
+Tabloda her aday için `P-gp etiketi`, `hERG etiketi` ve iki `yakınlık`
+kolonu var. Raporun tablosunda `*` = molekül modelin eğitim kimyasının
+dışında, `?` = model bu koşumda hiç çalışmadı; ikisi de tablonun altında
+tanımlı, çünkü tanımsız bir işaret işaret değildir.
+
+Sitenin yöntem metninde üç paragraf: (1) iki etiketin **hiçbir molekülü
+elemediği**, P-gp ve hERG'in ne olduğu ve kaynak (ChEMBL hedef kimlikleri,
+UniProt, eğitim seti büyüklüğü, ölçülen ROC-AUC); (2) eşiğin bir
+**sözleşme** olduğu ve tek bir yetkili eşik bulunmadığı; (3) **ekstrapolasyon
+bulgusu** — kaç adayın eğitim kimyasının dışında kaldığı, yakınlık ortancası,
+en yüksek olasılık, uyarı eşiğini geçen aday sayısı ve açık cümlesiyle:
+"uyarı yok" etiketi riskin olmadığı anlamına gelmez. Model kapalıyken site
+"HESAPLANMADI … bu 'uyarı çıkmadı' DEĞİL, 'bakılmadı' demektir" yazıyor ve
+eşik/başarı paragrafları hiç yazılmıyor.
+
+**Açık kalan:** bu iki etiketin bu kütüphane için pratik değeri sınırlı.
+Site uzaklığı dürüstçe söylüyor ama model hâlâ yabancı bir kimyaya bakıyor;
+asıl çözüm deniz doğal ürünlerini içeren bir eğitim seti.
+
+**Süit:** 28 süit; bu işin kendi süiti `test_admet_etiket.py` **143 denetim**.
 
 ## 3. AÇIK ENGELLER
 

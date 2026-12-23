@@ -247,6 +247,132 @@ else:
         ok(f"{ad} karti 'uyari yok' guvence degil diyor",
            "GUVENCE DEGILDIR" in str(k.get("uygulanabilirlik_notu", "")))
 
+# ===========================================================================
+print("\n== K) RAPORA VE SITEYE CIKIYOR (A22'nin kendi istegi) ==")
+# ===========================================================================
+# A22: "Kaynagi ve kapsami SITEDE yazsin." Model kartinda yazmasi yetmez;
+# arastirmaci kartlari acmaz, siteye bakar.
+ASAMA6 = (KOK / "src" / "06_consensus_ranking.py").read_text(encoding="utf-8")
+ASAMA7 = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
+
+for _k in ("pgp_prob", "pgp_yakinlik", "pgp_etiket",
+           "herg_prob", "herg_yakinlik", "herg_etiket"):
+    ok(f"asama 6 raporuna '{_k}' tasiniyor", _k in ASAMA6)
+ok("asama 6 etiketleri yan tablodan ALIYOR (merge listesinde)",
+   ASAMA6.count("pgp_etiket") >= 2)
+ok("asama 6 tablosunda P-gp kolonu var", "| P-gp | hERG |" in ASAMA6)
+ok("yildiz isareti TANIMLANMIS (tanimsiz isaret isaret degil)",
+   "`*` **işareti önemlidir" in ASAMA6)
+ok("rapor 'hicbir molekulu elemez' diyor",
+   "hiçbir molekülü elemez" in ASAMA6)
+ok("rapor '?' isaretini 'bakilmadi' diye tanimliyor",
+   "bakılmadı" in ASAMA6)
+ok("rapor ekstrapolasyonu aciklıyor", "ekstrapolasyon" in ASAMA6.lower())
+
+ok("site kolon listesinde P-gp etiketi var", '"P-gp (pompa) etiketi"' in ASAMA7)
+ok("site kolon listesinde hERG etiketi var", '"hERG (kalp) etiketi"' in ASAMA7)
+ok("site yakinlik kolonlarini da gosteriyor",
+   "pgp_yakinlik" in ASAMA7 and "herg_yakinlik" in ASAMA7)
+ok("site kunyesi asama 2'nin olcumunu okuyor",
+   "admet_etiket_sayilari" in ASAMA7 and "admet_etiket_kartlari" in ASAMA7)
+ok("asama 2 bu olcumleri ozete YAZIYOR",
+   "admet_etiket_sayilari" in ASAMA2 and "admet_etiket_acik" in ASAMA2)
+
+# Metnin kendisi: gercek kartlarla uretilip ICERIGI denetleniyor. Kolonun
+# listede olmasi, dogru seyin yazildigini gostermez.
+sys.path.insert(0, str(KOK / "src"))
+import importlib                                           # noqa: E402
+Y = importlib.import_module("07_yayinla")
+
+
+class _Bos(dict):
+    def __missing__(self, anahtar):      # eksik kunye alani cokmesin
+        return None
+
+
+_temel = _Bos(hedef="EGFR", ligand_kaynagi="CMNPD", vina_surum="1.2.5",
+              vina_exhaustiveness=16)
+_kartlar = {}
+for _a in ("pgp", "herg"):
+    _y = AM.kart_yolu(_a)
+    if _y.exists():
+        _kartlar[_a] = json.loads(_y.read_text(encoding="utf-8"))
+
+_acik = _Bos(_temel)
+_acik.update({
+    "admet_etiket_acik": True,
+    "admet_etiket_kartlari": _kartlar or {
+        "pgp": {"source": "ChEMBL REST API, hedef CHEMBL4302 (ABCB1)",
+                "uniprot": "P08183", "n_total": 1473, "n_aktif": 990,
+                "n_inaktif": 483, "test_roc_auc": 0.8846, "esik_um": 10.0},
+        "herg": {"source": "ChEMBL REST API, hedef CHEMBL240 (KCNH2)",
+                 "uniprot": "Q12809", "n_total": 13798, "n_aktif": 6556,
+                 "n_inaktif": 7242, "test_roc_auc": 0.8301, "esik_um": 10.0}},
+    "admet_etiket_sayilari": {
+        "pgp": {"n_molekul": 200, "n_egitim_disinda": 181,
+                "yakinlik_ortanca": 0.197, "en_yuksek_olasilik": 0.664,
+                "n_uyari": 0},
+        "herg": {"n_molekul": 200, "n_egitim_disinda": 186,
+                 "yakinlik_ortanca": 0.197, "en_yuksek_olasilik": 0.589,
+                 "n_uyari": 0}},
+})
+M = " ".join(Y.yontem_metni(_acik))
+
+ok("sitede 'HİÇBİR MOLEKÜLÜ ELEMEDİ' yaziyor", "HİÇBİR MOLEKÜLÜ ELEMEDİ" in M)
+ok("sitede P-gp'nin NE OLDUGU anlatiliyor (pompa)",
+   "dışarı atma pompası" in M)
+ok("sitede BBB gecisinin yetmedigi soyleniyor",
+   "beyinde kalıyor" in M)
+ok("sitede hERG'in NE OLDUGU anlatiliyor (kalp)",
+   "kalp ritmini düzenleyen" in M)
+ok("sitede KAYNAK yaziyor (A22'nin istegi)",
+   "CHEMBL4302" in M and "CHEMBL240" in M)
+ok("sitede UniProt kimlikleri yaziyor", "P08183" in M and "Q12809" in M)
+ok("sitede olculen basari yaziyor", "0.8846" in M and "0.8301" in M)
+ok("sitede egitim seti buyuklugu yaziyor", "1473" in M and "13798" in M)
+ok("sitede bolme yonteminin adi geciyor", "Bemis-Murcko" in M)
+ok("sitede esigin SOZLESME oldugu yaziyor", "SÖZLEŞMEDİR" in M)
+ok("sitede 'tek bir yetkili esik yoktur' yaziyor",
+   "tek bir yetkili eşik yoktur" in M)
+ok("sitede Broccatelli boslugu aniliyor", "Broccatelli" in M and "BOŞLUK" in M)
+ok("esik '10 µM' diye yaziliyor, '10.0' degil", "10 µM'de yapıldı" in M)
+# En onemlisi: ekstrapolasyon bulgusu sitede, OLCULEN sayilarla.
+ok("sitede 'BU KÜTÜPHANE MODELLERİN TANIDIĞI KİMYA DEĞİL' yaziyor",
+   "TANIDIĞI KİMYA DEĞİL" in M)
+ok("sitede olculen uzaklik sayisi var (181/200 ve 186/200)",
+   "181 / 200" in M and "186 / 200" in M)
+ok("sitede yuzdeler yaziyor", "%90" in M and "%93" in M)
+ok("sitede en yuksek olasilik yaziyor", "0.664" in M and "0.589" in M)
+ok("sitede EKSTRAPOLASYON kelimesi geciyor", "EKSTRAPOLASYON" in M)
+ok("sitede 'risk OLMADIĞI anlamına GELMEZ' yaziyor",
+   "risk OLMADIĞI anlamına GELMEZ" in M)
+ok("sitede 0,30 sinirinin OLCULDUGU yaziyor",
+   "uydurulmadı, ölçüldü" in M)
+ok("sitede gercek kararin DENEYLE verildigi yaziyor",
+   "patch-clamp" in M)
+# Sayilar sabit yazilmamis olmali: baska sayi versek metin DEGISMELI.
+_baska = _Bos(_acik)
+_baska["admet_etiket_sayilari"] = {
+    "pgp": {"n_molekul": 50, "n_egitim_disinda": 5, "yakinlik_ortanca": 0.6,
+            "en_yuksek_olasilik": 0.91, "n_uyari": 7}}
+M2 = " ".join(Y.yontem_metni(_baska))
+ok("sayilar SABIT YAZILMAMIS (kosumdan geliyor)",
+   "5 / 50" in M2 and "%10" in M2 and "181 / 200" not in M2, M2[-200:])
+ok("uyari esigini gecen aday sayisi da kosumdan",
+   "uyarı eşiğini geçen aday 7" in M2)
+
+# Kapali hal: "bakilmadi" ile "uyari yok" AYRI.
+_kapali = _Bos(_temel)
+_kapali.update({"admet_etiket_acik": False})
+MK = " ".join(Y.yontem_metni(_kapali))
+ok("kapaliyken site 'HESAPLANMADI' diyor", "HESAPLANMADI" in MK)
+ok("kapaliyken 'uyarı çıkmadı DEĞİL, bakılmadı' ayrimi yapiliyor",
+   "DEĞİL" in MK and "bakılmadı" in MK)
+ok("kapaliyken sonuc cikarilamayacagi soyleniyor",
+   "hiçbir sonuç çıkarılamaz" in MK)
+ok("kapaliyken esik/basari metni YAZILMIYOR (olmayan sey anlatilmaz)",
+   "SÖZLEŞMEDİR" not in MK and "0.8846" not in MK)
+
 print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 sys.exit(0 if KALAN == 0 else 1)

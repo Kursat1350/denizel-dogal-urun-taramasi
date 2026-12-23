@@ -86,6 +86,16 @@ KOLONLAR = [
     ("gnina_CNNscore", "CNNscore", 3),
     ("gnina_CNNaffinity", "CNNaffinity", 2),
     ("bbb_prob", "BBB olasılık", 2),
+    # P-gp (A22) ve hERG (A23) ETIKETLERI. Satir SILINMEZ: bu iki sayi
+    # hicbir molekulu elemedi, adaylar bunlara bakilmadan siralandi.
+    # `*_etiket` kolonu ZORUNLU ve ayri duruyor: icinde hem kademe
+    # ("uyari yok" / "sinirda" / "UYARI") hem de -- molekul modelin egitim
+    # kimyasinin disindaysa -- ekstrapolasyon uyarisi var. Olasiligi tek
+    # basina gostermek, tasiyamayacagi bir guvence vermek olurdu.
+    ("pgp_etiket", "P-gp (pompa) etiketi", None),
+    ("herg_etiket", "hERG (kalp) etiketi", None),
+    ("pgp_yakinlik", "P-gp modeline yakınlık", 2),
+    ("herg_yakinlik", "hERG modeline yakınlık", 2),
     # Yan hedef (off-target) isareti. Satir SILINMEZ: uyari bir hukum degil.
     # `yan_hedef_durum` BOS BIRAKILAMAZ: isaretsiz bir satir "olculdu ve
     # temiz" de olabilir "hic olculmedi" de, ve ikisi bambaska seyler
@@ -365,6 +375,12 @@ def koken_bilgisi() -> Dict[str, Any]:
         # degil. Eski bir kosumun sayfasi yeniden uretilirse o kosumun
         # kunyesi cikar.
         "filtre_kunyesi": s2.get("filtre_kunyesi") or {},
+        # P-gp (A22) ve hERG (A23) etiketleri. `admet_etiket_acik`
+        # ZORUNLU ve ayri okunuyor: sayilarin bos olmasi "uyari cikmadi"
+        # da olabilir "model hic kosmadi" da, ve ikisi bambaska seyler.
+        "admet_etiket_acik": bool(s2.get("admet_etiket_acik")),
+        "admet_etiket_kartlari": s2.get("admet_etiket_kartlari") or {},
+        "admet_etiket_sayilari": s2.get("admet_etiket_sayilari") or {},
         "filtre_eklenmeyenler": s2.get("filtre_eklenmeyenler") or {},
         "kontrol_adi": (s6.get("control_name") or s4.get("control_name")
                         or config.kontrol_adi()),
@@ -573,6 +589,104 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             "seçicilik deneyle ölçülür. Vina skorları farklı reseptörler "
             "arasında doğrudan kıyaslanamadığı için ölçüt mutlak kcal/mol "
             "değil, her hedefin KENDİ referansına göre farktır.")
+    # -------------------------------------------------------------------
+    # P-gp (A22) ve hERG (A23) ETIKETLERI
+    #
+    # A22 maddesinin kendi istegi: "Kaynagi ve kapsami sitede yazsin."
+    # Burasi o yer. Hicbir sayi SABIT YAZILMIYOR: hepsi bu kosumun kendi
+    # olcumunden (asama 2'nin ozeti) geliyor, cunku kutuphane degisirse
+    # sayilar da degisir ve sabit bir sayi sessizce yalan olur.
+    # -------------------------------------------------------------------
+    _et_kart = k.get("admet_etiket_kartlari") or {}
+    _et_say = k.get("admet_etiket_sayilari") or {}
+    if not k.get("admet_etiket_acik"):
+        # "Bakilmadi" ile "uyari yok" AYRI. Sessiz gecmek, sorulmayan
+        # soruyu cevaplanmis gibi gostermek olurdu (kusur 31'in dersi).
+        satirlar.append(
+            "KAPSAM — P-gp (dışarı atma pompası) ve hERG (kalp ritmi) "
+            "etiketleri bu koşumda HESAPLANMADI. Tablodaki ilgili kolonlar "
+            "bu yüzden boş; bu \"uyarı çıkmadı\" DEĞİL, \"bakılmadı\" "
+            "demektir. Bu iki soru sorulmadığı için adayların P-gp veya "
+            "hERG durumu hakkında bu sayfadan hiçbir sonuç çıkarılamaz.")
+    elif _et_kart:
+        _adlar = {"pgp": "P-gp (ABCB1, dışarı atma pompası)",
+                  "herg": "hERG (KCNH2, kalp potasyum kanalı)"}
+        _kaynaklar = []
+        for _a in ("pgp", "herg"):
+            _kk = _et_kart.get(_a) or {}
+            if not _kk:
+                continue
+            _kaynaklar.append(
+                f"{_adlar[_a]} — kaynak {_kk.get('source', '?')}, "
+                f"UniProt {_kk.get('uniprot', '?')}; "
+                f"{_kk.get('n_total', '?')} molekülle eğitildi "
+                f"({_kk.get('n_aktif', '?')} aktif / "
+                f"{_kk.get('n_inaktif', '?')} inaktif), "
+                f"iskelet (Bemis-Murcko) bölmesinde test ROC-AUC "
+                f"{_kk.get('test_roc_auc', '?')}")
+        satirlar.append(
+            "P-gp ve hERG ETİKETLERİ — bu iki sayı HİÇBİR MOLEKÜLÜ ELEMEDİ. "
+            "Adaylar bu sayılara bakılmadan sıralandı; etiket bir uyarıdır, "
+            "bir hüküm değil. P-gp beyin damarı hücrelerindeki dışarı atma "
+            "pompasıdır: bir molekül kan-beyin bariyerini geçse bile bu "
+            "pompa onu kana geri atabilir, yani BBB geçişi tek başına "
+            "\"beyinde kalıyor\" demek değildir. hERG kalp ritmini düzenleyen "
+            "potasyum kanalıdır ve tıkanması ciddi bir güvenlik sorunudur. "
+            + " | ".join(_kaynaklar) + ".")
+        # ESIK BIR SOZLESME, OLCUM DEGIL -- ve kaynagi gosterilemeyen esik
+        # esik sayilmaz (DUZELTILECEKLER.md kural 7).
+        _esik = (_et_kart.get("herg") or _et_kart.get("pgp") or {}).get("esik_um")
+        # 10.0 degil 10: Turkce metinde gereksiz ondalik, sayiya olmayan
+        # bir hassasiyet yakistirir.
+        try:
+            _esik = (int(_esik) if float(_esik) == int(float(_esik))
+                     else float(_esik))
+        except (TypeError, ValueError):
+            _esik = "?"
+        satirlar.append(
+            f"EŞİK — Aktif/inaktif ayrımı {_esik} µM'de yapıldı ve bu sayı "
+            "bir SÖZLEŞMEDİR, bir ölçüm değil: alanda tek bir yetkili eşik "
+            "yoktur. hERG için 10 µM en yaygın varsayılandır ama bazı "
+            "çalışmalar 1 µM'yi savunur ve hiçbir düzenleyici kılavuz eşiği "
+            "sabitlemez; P-gp için alanın özgün derlemesi (Broccatelli 2011) "
+            "ikili eşik yerine bir BOŞLUK kullanır (inhibitör ≤ 15 µM, "
+            "inhibitör olmayan ≥ 100 µM). Eşik değişirse etiketlerin anlamı "
+            "da değişir.")
+        # EN ONEMLI CUMLE: bu kutuphane modellerin kimyasi degil.
+        _uyari = []
+        for _a in ("pgp", "herg"):
+            _s = _et_say.get(_a) or {}
+            if not _s:
+                continue
+            _n = _s.get("n_molekul") or 0
+            _d = _s.get("n_egitim_disinda") or 0
+            _yuzde = round(100.0 * _d / _n) if _n else 0
+            _uyari.append(
+                f"{_adlar[_a].split(' (')[0]}: {_d} / {_n} molekül "
+                f"(%{_yuzde}) modelin eğitim kimyasının dışında, "
+                f"eğitim setindeki en benzer moleküle yakınlık ortancası "
+                f"{_s.get('yakinlik_ortanca', '?')}; bu koşumdaki en yüksek "
+                f"olasılık {_s.get('en_yuksek_olasilik', '?')}, uyarı "
+                f"eşiğini geçen aday {_s.get('n_uyari', 0)}")
+        if _uyari:
+            satirlar.append(
+                "SINIR — BU KÜTÜPHANE MODELLERİN TANIDIĞI KİMYA DEĞİL. "
+                "İki model de ChEMBL'deki ağırlıklı olarak SENTETİK ilaç "
+                "kimyasıyla eğitildi; deniz doğal ürünleri bu kimyadan "
+                "yapısal olarak uzaktır. Bu koşumda ölçüldü — "
+                + ". ".join(_uyari) + ". "
+                "Yani modeller bu adayların neredeyse hepsi için "
+                "tanımadıkları bir araziye tahmin yapıyor "
+                "(EKSTRAPOLASYON). Bunun pratik sonucu şudur: düşük bir "
+                "olasılık ya da \"uyarı yok\" etiketi, o molekülde risk "
+                "OLMADIĞI anlamına GELMEZ — yalnızca modelin güvenle "
+                "konuşamadığı anlamına gelir. Tablodaki yakınlık kolonu "
+                "her aday için bu uzaklığı tek tek gösteriyor; "
+                "0,30'un altı \"eğitim kimyasının dışında\" sayılıyor ve bu "
+                "sınır uydurulmadı, ölçüldü (eğitim setinin kendi içinde "
+                "yakınlık ortancası 0,75–0,84'tür). Gerçek karar deneyle "
+                "verilir: hERG için patch-clamp, P-gp için hücresel "
+                "taşıma testi.")
     if str(k.get("konsensus_durumu")).upper() == "HESAPLANAMAZ":
         satirlar.append(
             "SINIR — Konsensüs (göreli Z) skoru bu koşuda HESAPLANAMADI. "

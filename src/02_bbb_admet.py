@@ -533,6 +533,7 @@ def main() -> None:
     # geliyorlar.
     # -----------------------------------------------------------------
     etiket_kartlari: Dict[str, Any] = {}
+    etiket_sayim: Dict[str, Any] = {}
     etiket_ac = config.USE_ADMET_ETIKET and not args.no_admet_etiket
     if etiket_ac:
         C.step("2b) P-gp ve hERG etiket modelleri (ChEMBL + RF) — ELEME DEGIL")
@@ -556,8 +557,22 @@ def main() -> None:
                     for v, w in zip(_p, _y)]
                 _uzak = int((_y < AM.UZAK_TANIMOTO).sum())
                 C.check(f"{AM.HEDEFLER[_ad]['kisa']} egitim kimyasinin "
-                        f"DISINDA kalan molekul", 
+                        f"DISINDA kalan molekul",
                         f"{_uzak} / {len(df)}")
+                # OLCUMLER OZETE: site ve rapor bu sayilari buradan okuyor.
+                # Sabit yazilmiyorlar; HER KOSUMDA yeniden olculuyorlar,
+                # cunku kutuphane degisirse bu sayilar da degisir.
+                etiket_sayim[_ad] = {
+                    "n_molekul": int(len(df)),
+                    "n_uyari": int((_p >= config.ADMET_ETIKET_UYARI).sum()),
+                    "n_sinirda": int(((_p >= config.ADMET_ETIKET_SINIRDA)
+                                      & (_p < config.ADMET_ETIKET_UYARI)).sum()),
+                    "n_uyari_yok": int((_p < config.ADMET_ETIKET_SINIRDA).sum()),
+                    "n_egitim_disinda": _uzak,
+                    "en_yuksek_olasilik": round(float(_p.max()), 3),
+                    "yakinlik_ortanca": round(float(np.nanmedian(_y)), 3),
+                    "uzak_esigi": AM.UZAK_TANIMOTO,
+                }
                 _kisa = AM.HEDEFLER[_ad]["kisa"]
                 C.check(f"{_kisa} UYARI etiketi alan molekul",
                         int((_p >= config.ADMET_ETIKET_UYARI).sum()))
@@ -783,6 +798,15 @@ def main() -> None:
         "n_filtreden_gecen": int((df["pass_mode"] == "filtre").sum()),
         "n_tamamlama": int((df["pass_mode"] == "tamamlama").sum()),
         "bbb_model_card": bbb_card,
+        # P-gp (A22) ve hERG (A23) ETIKET modelleri. Hem kunye (kaynak,
+        # esik, esigin nereden geldigi, olculen basari) hem de BU KOSUMDA
+        # olculen sayilar yaziliyor; site ikisini de buradan okuyor.
+        # `etiket_acik` ZORUNLU: etiket kolonunun bos olmasi iki ayri sey
+        # demek olabilir ("model kostu, uyari yok" / "model hic kosmadi")
+        # ve ikisi bambaska seyler -- kusur 31'in dersi.
+        "admet_etiket_acik": bool(etiket_ac),
+        "admet_etiket_kartlari": etiket_kartlari,
+        "admet_etiket_sayilari": etiket_sayim,
         "prob_threshold": args.prob_threshold,
         "cns_mpo_note": "4 parametreli yuzey versiyonu (ClogD ve pKa dahil DEGIL)",
         # FILTRE KUNYESI: hangi filtre calisti, esigi nereden geliyor,
