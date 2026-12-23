@@ -4783,3 +4783,40 @@ bütün sonuç sayfalarını yeniden üretiyordu. Dünkü lisans altbilgisinin o
 Suit 80 denetimden **88**'e çıktı. Ders tek cümleyle: *"80/80 geçti" hiçbir
 şey ispatlamaz; bir denetimin işe yaradığı, ancak yakalaması gereken şey
 bilerek bozulup ölçülerek anlaşılır.*
+
+
+### 2.49 A54: A43'ÜN SÜİTİ WINDOWS'TA YARIM KOŞUYORDU (23 Aralık 2026)
+
+Lisans incelemesi bitip tam paket koşturulunca, bir saat önce `main`'e inen
+`test_is_kuyrugu.py` çöktü. Önce kanıtlandı ki kusur bu oturumun işinde
+değil: commit'im o dosyaların hiçbirine dokunmuyor ve süit tek başına da
+kalıyor; dosya `552c421` ile gelmiş. A43'ün kendi commit mesajı zaten
+"Sonnet yazdı, Opus gözden geçirsin" diyordu.
+
+**Node tarafı bu makinede bir kez bile koşmamış.** Modüller
+`await import(path.join(KOK, "..."))` ile çağrılıyordu; Node'un hata
+mesajı sebebi birebir söylüyor: Windows'ta mutlak yol geçerli bir
+`file://` adresi olmalı, `C:\...` ise `c:` adlı bir şema sanılıyor.
+Süit bunu "geçti" diye yazmıyordu — dürüstçe `[ATLANDI] ... uyum KOŞMADI`
+diyordu — ama **81 Node denetimi ve D bölümünün tamamı hiç koşmamıştı**.
+D bölümü bir şifreleme özelliğinin can damarı: Python'un şifrelediğini
+tarayıcı modülü gerçekten çözebiliyor mu. `pathToFileURL(...).href`
+eklenince (dosya zaten `node:url`'den içe aktarım yapıyordu, eksik olan
+tek kelimeydi) **81 denetimin 81'i geçti** ve D bölümü ilk kez koştu:
+*"PYTHON'un şifrelediğini TARAYICI modülü çözdü."* Yani A43'ün şifrelemesi
+sağlammış; görünmezmiş.
+
+**Süit bir `AttributeError` ile tamamen düşüyordu.** Son denetim
+`src/hesapla_hedef_listesi.py`'yi `-I` ile çağırıp çıktısını utf-8 diye
+okuyordu. `-I` (yalıtık kip) `PYTHONIOENCODING` gibi ortam değişkenlerini
+**yoksayar**, bu yüzden çocuk süreç Windows'ta cp1254 ile yazıyor; betik de
+`"_uretici"` satırında bir uzun tire basıyor (`—`, cp1254'te 0x97).
+Okuma iş parçacığı `UnicodeDecodeError` ile ölüyor, `r.stdout` `None`
+kalıyor, bir alt satırdaki `r.stdout.strip()` de süiti düşürüyordu.
+Ölçüldü: çocuk süreç 4 831 bayt yazıyor, utf-8 olarak çözülemiyor,
+`-X utf8` ile çözülüyor. Düzeltme `-X utf8`: bir **bayrak**, ortam
+değişkeni değil, bu yüzden `-I` onu bastırmıyor.
+
+Ders: **"ATLANDI" yazan bir denetim, geçen bir denetim değildir.** Süit
+dürüstçe atladığını yazıyordu ama kimse okumuyordu, üstelik atlanan şey
+özelliğin en önemli denetimiydi. Atlama, hata kadar görünür olmalı.

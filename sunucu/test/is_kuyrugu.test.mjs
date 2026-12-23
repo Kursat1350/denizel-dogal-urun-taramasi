@@ -9,14 +9,14 @@
 // Kullanim:  node sunucu/test/is_kuyrugu.test.mjs [--uret yol | --oku yol]
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const burasi = path.dirname(fileURLToPath(import.meta.url));
 const KOK = path.resolve(burasi, "..", "..");
-const worker = (await import(path.join(KOK, "sunucu/src/index.js"))).default;
-const S = await import(path.join(KOK, "docs/hesapla-sifre.js"));
-const I = await import(path.join(KOK, "docs/hesapla-istemci.js"));
+const worker = (await import(pathToFileURL(path.join(KOK, "sunucu/src/index.js")).href)).default;
+const S = await import(pathToFileURL(path.join(KOK, "docs/hesapla-sifre.js")).href);
+const I = await import(pathToFileURL(path.join(KOK, "docs/hesapla-istemci.js")).href);
 
 let toplam = 0, basarisiz = 0;
 function ok(ad, kosul, ek = "") {

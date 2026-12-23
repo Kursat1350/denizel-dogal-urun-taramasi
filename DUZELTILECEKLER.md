@@ -2257,6 +2257,42 @@ ayrı bir madde olarak açılır.
 öncesi/sonrası karşılaştırılabilir). Kiralite yolu için
 `src/common.py` → `morgan_features()`.
 
+### A54. A43'ün test süiti Windows'ta YARIM KOŞUYORDU — KAPANDI (23 Aralık 2026, lisans incelemesinden çıktı) — YÜKSEK
+
+A34/A35 incelemesi sırasında tam paket koşturulunca `test_is_kuyrugu.py`
+(A43 ile bir saat önce `main`'e inen yeni süit) **çöktü**. Kusur benim
+işimde değildi; `552c421` ile gelmişti ve tek başına da çıkıyordu
+(doğrulandı: benim commit'im o dosyaların hiçbirine dokunmuyor). İki ayrı
+kusur vardı, ikisi de **yalnızca Windows'ta**.
+
+**1) Node tarafı HİÇ KOŞMUYORDU.** `is_kuyrugu.test.mjs` modülleri
+`await import(path.join(KOK, "..."))` ile çağırıyordu. Node'un kendi hata
+mesajı sebebi söylüyor: *"On Windows, absolute paths must be valid file://
+URLs. Received protocol 'c:'"* — yani `C:\...` bir adres şeması sanılıyor.
+Süit bunu "geçti" diye yazmıyordu (dürüst davranıp `[ATLANDI] ... uyum
+KOŞMADI` diyordu), ama sonuç şuydu: **81 Node denetimi ve D bölümünün
+tamamı bu makinede bir kez bile koşmamıştı.** D bölümü bir şifreleme
+özelliğinin en önemli denetimi: *Python'un şifrelediğini tarayıcı modülü
+gerçekten çözebiliyor mu.* Düzeltme: `pathToFileURL(...).href` (dosya
+zaten `node:url`'den içe aktarım yapıyordu, eksik olan tek kelimeydi).
+Açılınca **81 denetimin 81'i geçti** — A43'ün şifrelemesi sağlammış,
+yalnızca görünmezmiş.
+
+**2) Süit bir `AttributeError` ile tamamen düşüyordu.** Son denetim
+`src/hesapla_hedef_listesi.py`'yi `-I` (yalıtık kip) ile çağırıp çıktısını
+utf-8 diye okuyordu. Ama `-I`, `PYTHONIOENCODING` gibi **ortam
+değişkenlerini yoksayar**, bu yüzden çocuk süreç Windows'ta cp1254 ile
+yazıyor; betik de bir uzun tire basıyor (`—`, cp1254'te 0x97). Okuma iş
+parçacığı `UnicodeDecodeError` ile ölüyor, `r.stdout` `None` kalıyor ve bir
+alt satırdaki `r.stdout.strip()` bütün süiti düşürüyordu. Ölçüldü: çocuk
+süreç 4 831 bayt yazıyor ve utf-8 olarak çözülemiyor; `-X utf8` ile
+çözülüyor. Düzeltme `-X utf8` — bir **bayrak**, ortam değişkeni değil, bu
+yüzden `-I` onu bastırmıyor.
+
+**Ders:** "ATLANDI" yazan bir denetim, geçen bir denetim değildir. Süit
+dürüstçe atladığını yazıyordu ama kimse okumuyordu; atlanan şey de
+özelliğin can damarıydı. Atlama, hata kadar görünür olmalı.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -3706,3 +3742,4 @@ girmez (kural 7).
 - 23 Aralık 2026 — **A2'nin toksisite (T) harfi EKLENDİ.** DILI (karaciğer hasarı, 469 molekül, ROC-AUC 0,914) ve Ames (mutasyon riski, 6 994 molekül, ROC-AUC 0,857). Makineye ikinci bir veri yolu açıldı: bu uç noktalarda ChEMBL protein hedefi yok ve etiket deneyden ikili geldiği için HİÇBİR EŞİK uygulanmıyor (kartta `esik_um: null`). Eleme yok: beş hedefte de kapıdan geçen molekül sayısı değişmedi. Dokuz uç noktanın hepsine **ROC-AUC %95 güven aralığı** eklendi — DILI'nin aralığı 0,849–0,965 (genişlik 0,12) çıktı, yani tek başına '0,9137' yazmak sahte kesinlikmiş. Yol üstünde **A47 kapandı** (önbellek dosya listesi elle yazılıyordu, beş CYP modeli paylaşılan önbelleğe hiç girmiyordu; ölçüldü: eski girdi 8 dosya, yenisi 36) ve **A48 açıldı** (etiket metinlerinde Türkçe harf yok).
 - 23 Aralık 2026 — **A43: şifreli iş kuyruğu uçları + `hesapla.html` önizleme sayfası yazıldı** (tarayıcıda AES-GCM, anahtar sunucuya gitmez). Dağıtılmadı, Colab işçisi yazılmadı, gerçek tarayıcıda/Cloudflare'da denenmedi. Ayrıntı A43.
 - 23 Aralık 2026 — **lisans suitinin kendi incelemesi: üç sahte denetim bulundu ve düzeltildi.** `/code-review ultra` çalışmadı (5 saatlik kullanım sınırı), inceleme elle yapıldı. Dün yazılan `tests/test_lisans.py` 80/80 geçiyordu ama: (a) NOTICE'te CMNPD ile B3DB'nin lisansları **takas edilince de geçiyordu**, yani "CMNPD: CC0 1.0 (yasak yok)" yazsa bile yeşil yanıyordu — adı ve lisansı aynı satırda aramıyordu; (b) "KAYNAK.json üreteçten geliyor" denetimi **dairesel**di, diske elle "999999 molekül, uydurma-dosya.sdf" yazılınca geçiyordu; (c) asıl A48 denetimi **kendi kendini kapatabiliyordu** — altbilgiye masum bir 4. paragraf eklenince 10 denetim sessizce yok oluyordu (80 → 71) ve tek hata satırı "4 paragraf" diyerek kişiyi korumayı kalıcı kapatmaya davet ediyordu. Üçü de iddia edilerek değil, bilerek bozulup **ölçülerek** bulundu (6 deney, deponun sıyırma klasöründeki kopyası üzerinde). Yol üstünde: hiç çalışmayan bir `hasattr(OK, "KLASOR")` dalı kaldırıldı (modülde o sabit yok; biri adı değiştirse test görel yola düşüp başka dosyayı denetleyecekti) ve kapak sayfası da artık birebir denetleniyor. Yanlış alarm elendi: `docs/<hedef>/index.html`'lerde lisans yok ama onlar 13 satırlık yönlendirme sayfaları, veri taşımıyorlar. Suit 80 → **88** denetim. Ayrıca başkasının "A44: sayfalar yeniden üretildi" commit'inden sonra dünkü lisans altbilgisinin sağ çıktığı doğrulandı.
+- 23 Aralık 2026 — **A54 AÇILDI VE KAPANDI: A43'ün test süiti Windows'ta yarım koşuyordu.** Lisans incelemesi için tam paket koşturulunca, bir saat önce `main`'e inen `test_is_kuyrugu.py` çöktü (kusur bende değil, `552c421`'de; doğrulandı). İki kusur: (1) `await import(path.join(...))` Windows'ta `C:\...`'yı adres şeması sanıyor, bu yüzden **81 Node denetimi ve D bölümünün tamamı bu makinede hiç koşmamıştı** — D, şifrelemenin can damarı: Python'un şifrelediğini tarayıcı çözebiliyor mu. `pathToFileURL(...).href` ile açıldı, 81/81 geçti (A43'ün şifrelemesi sağlammış, görünmezmiş). (2) `-I` ortam değişkenlerini yoksaydığı için çocuk süreç cp1254 yazıyor, test utf-8 okuyor; betiğin bastığı uzun tire (`—`, 0x97) okuma iş parçacığını öldürüyor, `r.stdout` `None` kalıyor ve `AttributeError` bütün süiti düşürüyordu — `-X utf8` (bayrak, ortam değişkeni değil) ile düzeldi. Ders: "ATLANDI" yazan bir denetim geçen bir denetim değildir; atlama hata kadar görünür olmalı.

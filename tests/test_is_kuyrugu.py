@@ -160,7 +160,14 @@ ok("sayfa: eval/new Function yok", "eval(" not in hjs and "new Function" not in 
 ok("sayfa: ana sayfadan (index.html) baglanmiyor",
    "hesapla.html" not in oku("docs/index.html"))
 import subprocess as _sp
-r = _sp.run([sys.executable, "-I", str(KOK / "src/hesapla_hedef_listesi.py")],
+# -X utf8 SART: -I (yalitik kip) PYTHONIOENCODING gibi ortam
+# degiskenlerini yoksayar, bu yuzden cocuk surec Windows'ta cp1254 ile
+# yaziyordu. Betik bir uzun tire ("\u2014", cp1254'te 0x97) bastigi icin
+# bu testin okuma is parcacigi UnicodeDecodeError ile oluyor, r.stdout
+# None kaliyor ve bir alt satir AttributeError ile butun suiti
+# dusuruyordu. -X utf8 bir BAYRAKTIR, -I onu bastirmaz.
+r = _sp.run([sys.executable, "-I", "-X", "utf8",
+             str(KOK / "src/hesapla_hedef_listesi.py")],
             capture_output=True, text=True, encoding="utf-8", cwd=str(GECICI))
 guncel = (KOK / "docs/hesapla-hedefler.json").read_text(encoding="utf-8")
 ok("hedef listesi katalogla GUNCEL (src/hesapla_hedef_listesi.py --yaz)",
