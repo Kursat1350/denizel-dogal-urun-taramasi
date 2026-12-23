@@ -2,9 +2,7 @@
 """Is kuyrugu sifreleme — Python tarafi (DUZELTILECEKLER A43).
 
 Tarayici modulu `docs/hesapla-sifre.js` ile AYNI bicimi okur ve yazar; ikisinin
-uyumu `tests/test_is_kuyrugu.py` icinde iki yonlu denetlenir. Bu dosya, ileride
-yazilacak Colab iscisinin kullanacagi parcadir; isci dongusunun kendisi
-HENUZ YAZILMADI.
+uyumu `tests/test_is_kuyrugu.py` icinde iki yonlu denetlenir. Bu dosyayi Colab iscisi (`src/is_isci.py`) kullanir.
 
 Bicim (surum 1):  [0x01] [IV: 12 bayt] [sifreli metin + 16 bayt GCM etiketi]
 Ek veri (AAD) = "onkosilico/v1/<ad>".
@@ -46,13 +44,29 @@ def base32_kodla(bayt: bytes) -> str:
     return "".join(s)
 
 
-def base32_coz(metin: str) -> bytes:
+def base32_duzelt(metin: str) -> str:
+    """Crockford base32 normalizasyonu (tarayicidaki `base32_duzelt` ile AYNI).
+
+    Kullanici anahtari ELLE yaziyor ya da yapistiriyor. Alfabede I, L, O, U
+    YOK; ama goz "1"i "l", "0"i "O" okur. Crockford'un kendi kurali bu
+    dordunu cozerken esleme sayar: I/L -> 1, O -> 0. (U hicbir seye
+    eslenmez: kasitli.) Tire, bosluk ve noktalama atilir, kucuk harf buyur.
+    """
     temiz = re.sub(r"[^0-9A-Z]", "", str(metin).upper())
+    return temiz.replace("I", "1").replace("L", "1").replace("O", "0")
+
+
+def base32_coz(metin: str) -> bytes:
+    temiz = base32_duzelt(metin)
     if len(temiz) != ANAHTAR_HANE:
         raise ValueError(f"Anahtar {ANAHTAR_HANE} karakter olmali, {len(temiz)} geldi.")
     bit = deger = 0
     cikti = bytearray()
     for h in temiz:
+        # NEDEN ayri denetim: `ALFABE.index` bulamazsa "substring not found"
+        # der; kullaniciya bunu gostermek bir sey anlatmaz.
+        if h not in ALFABE:
+            raise ValueError(f"Anahtarda gecersiz karakter: {h}")
         deger = (deger << 5) | ALFABE.index(h)
         bit += 5
         if bit >= 8:
@@ -69,10 +83,22 @@ def eslestirme_coz(dize: str):
     parca = str(dize).strip().split(".")
     if len(parca) != 2:
         raise ValueError("Eslestirme dizesi 'KOD.ANAHTAR' biciminde olmali.")
-    kod = re.sub(r"[^0-9A-Z]", "", parca[0].upper())
+    kod = base32_duzelt(parca[0])
     if len(kod) != 12:
         raise ValueError("Is kodu 12 karakter olmali.")
     return kod, base32_coz(parca[1])
+
+
+def eslestirme_dizesi(kod: str, anahtar: bytes) -> str:
+    """(kod, anahtar) -> 'KOD.ANAHTAR' (dortlu gruplar, tireli).
+
+    Tarayicidaki `eslestirme_dizesi` ile ayni dizeyi uretir; isci kendi
+    aldigi dizeyi gunluge basarken bunu kullanmaz (anahtar gunluge
+    yazilmaz), ama testler iki tarafin ayni dizeyi urettigini denetler.
+    """
+    def grupla(s: str) -> str:
+        return "-".join(s[i:i + 4] for i in range(0, len(s), 4))
+    return grupla(kod) + "." + grupla(base32_kodla(anahtar))
 
 
 def _turet(anahtar: bytes, etiket: str) -> bytes:

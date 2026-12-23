@@ -2074,10 +2074,90 @@ ve `hesapla-istemci.js` (tarayıcı), `docs/hesapla.html` + `hesapla.js`
 tarafı), `sunucu/IS_BICIMI.md`, GIZLILIK.md bölümü. Testler: Node 81 denetim,
 `tests/test_is_kuyrugu.py` 29 denetim (Python↔tarayıcı iki yönlü uyum
 dahil), `test_sunucu.py` 133 geçti.
-**KOŞMADI / YAPILMADI:** gerçek Cloudflare (D1/R2, CPU süresi); gerçek
-tarayıcıda sayfa; Worker + şema 002 dağıtımı (Arat'ın `wrangler`'ı);
-**Colab işçi döngüsü yazılmadı** (kimse işi almaz); A43 yoklama/Gradio
-deneyleri koşulmadı; tam test paketi koşulmadı.
+**İŞÇİ YAZILDI + SONNET'İN YAZDIĞI GÖZDEN GEÇİRİLDİ (23 Aralık, Opus kod
+oturumu).** Eklenen: `src/is_isci.py` (işçi döngüsü) ve
+`notebooks/A43_ISCI.ipynb` (tek hücrelik Colab defteri; eşleştirme dizesini
+forma değil `getpass` ile sorar, yoksa defteri kaydeden kullanıcı anahtarı
+da kaydederdi). İşçi girdiyi izin listesine karşı doğruluyor — `hedef`
+**yalnızca katalog anahtarı** (dosya yolu ve `CHEMBL279/4ASD` kısa biçimi
+reddediliyor: ikisi de işçinin dışarıdan gelen bir adresi okuması demek
+olurdu), SMILES RDKit'le gerçekten okunuyor, ad temizleniyor
+(`../../etc/passwd` → `etc_passwd`) — ve geçmeyen **sessizce düşmüyor**,
+nedeniyle özete yazılıyor. Özette **her girdi ligandı için tam olarak bir
+satır** var (`ligand_defteri.py` değişmezinin aynısı). `yan_hedefler`:
+`null` varsayılan, `[]` **kapalı** (aşama 6'ya `--yan-hedef-yok`) ve özet
+"bu 'yan etkisi yok' demek değildir" yazıyor, liste = seçilenler. İptal her
+aşamanın başında **ve aşama koşarken 15 saniyede bir** soruluyor; iptal
+edilince alt süreç gerçekten durduruluyor (ölçüldü). Redocking kapısı
+**kendiliğinden atlatılmıyor** (`--continue-on-redock-fail` hiçbir yerde
+yok; test bunu denetliyor).
+
+**SONNET'İN YAZDIĞINDA BULUNAN SEKİZ KUSUR — hepsi düzeltildi:**
+1. **90 MB'lık sonuç belleğe okunuyordu** (`request.arrayBuffer()`), oysa
+   Worker'ın bellek sınırı 128 MB: 90 MB'lık tavan kâğıt üzerinde vardı,
+   pratikte **kullanılamazdı**. Gövde artık R2'ye **akıtılıyor**, boyut
+   `content-length`'ten gövdeye dokunmadan denetleniyor (başlık zorunlu
+   oldu; yoksa 411). Bildirilen uzunluk bağlayıcı: çalışma ortamı gövdeyi o
+   uzunlukta kestiği için tavan atlatılamıyor.
+2. **Node süiti Windows'ta ilk satırda çöküyordu** (`import("C:\...")` dosya
+   URL'si değil) — yani A43'ün 93 denetimi Arat'ın bilgisayarında **hiç
+   koşmamıştı**. `pathToFileURL` ile düzeldi.
+3. **`tests/test_is_kuyrugu.py` tam test paketini çökertiyordu**
+   (`UnicodeDecodeError`): alt süreç `-I` ile koştuğu için `PYTHONUTF8` yok
+   sayılıyor, Windows kod sayfasıyla yazıyordu. `-I -X utf8` + baytları
+   kendimiz çözme ile düzeldi. **Bu kusuru başka bir oturum yakaladı ve
+   haber verdi;** ölçümünü doğruladım (çıktıdaki ASCII dışı baytlar:
+   0x97 uzun tire + Türkçe harfler).
+4. **Yoklamaya oran sınırı yoktu.** 2 saniyede bir yoklayan tek bir işçi
+   günde 43 200 istek eder ve ücretsiz plandaki 100 binlik günlük bütçe
+   **bütün kullanıcılarla paylaşılıyor**. Artık en az 5 saniye (429 +
+   `yeniden_dene_sn`), önerilen aralığı sunucu söylüyor; işçi 429'u hata
+   saymıyor. Bu bir **fatura** deliği değildi (Worker/D1'de sınır aşımı
+   fatura değil hata üretir), **erişilebilirlik** deliğiydi.
+5. **Sayfa, hedef listesi boş ya da eşleşmez gelirse çöküyordu**
+   (`h.gbm_gerekceli`, `h` tanımsız): seçici görünür, hiçbir düğme çalışmazdı.
+6. **`/v1/durum` "1000 aktif iş" sayısını elle yazıyordu;** artık `is.js`'ten
+   okuyor. (İki yerde ayrı yazılan bir sayı eninde sonunda ayrışır — A48'in dersi.)
+7. **Elle yazım hataları:** anahtarda `1` yerine `l`, `0` yerine `O`
+   yazılırsa artık Crockford eşlemesiyle düzeltiliyor (tarayıcı, Python ve
+   sunucu, üçünde birden). Python'un hata mesajı da düzeldi
+   (`ValueError: substring not found` yerine "Anahtarda gecersiz karakter: U").
+8. **Sayfa yoklaması yavaşlamıyordu:** 7 gün açık kalan bir sekme 15
+   saniyede bir yokluyordu. Hiçbir şey değişmezse aralık 2 dakikaya çıkıyor.
+
+**ŞİFRELEME KARARI — HKDF'e geçilmedi, bilerek.** A43_KALAN_ISLER.md
+"HKDF daha standarttır, değiştirilmeli mi?" diye sormuştu. Cevap: hayır, ve
+gerekçesi `sunucu/IS_BICIMI.md` içinde yazılı oldu. `K` zaten düzgün
+rastgele 256 bit (HKDF'in *extract* adımının düzeltecek bir düzensizliği
+yok) ve üç etiketten hiçbiri ötekinin uzantısı değil, yani SHA-256'nın
+uzunluk-uzatma özelliği bir etiketten ötekini vermiyor. Asıl sebep
+**sadelik**: aynı türetmenin tarayıcıda (Web Crypto) ve Python'da birebir
+aynı olması gerekiyor ve bu her koşumda iki yönlü denetleniyor.
+
+**YENİ ÖLÇÜM ALETİ:** `sunucu/test/yerel_sunucu.mjs` Worker'ı **gerçek bir
+HTTP sunucusu** olarak ayağa kaldırıyor; Python işçisi ona karşı koşuyor ve
+işi **sayfanın kendi modülleri** bırakıyor. Yani sayfa → sunucu → işçi →
+sunucu → sayfa turunun tamamı gerçek bir TCP bağlantısı üzerinden ölçülüyor
+(iş bulma, çözme, doğrulama, ilerleme, özet, iptal, bitmiş işi yeniden
+koşturmama, olmayan kod). Başlıkları — `content-length` dahil — Node'un HTTP
+yığını ve Python'un `urllib`'i koyuyor, test değil. **Gerçek Cloudflare
+DEĞİL:** D1 yerine bellekte SQLite, R2 yerine bir Map.
+
+**Testler:** Node 93 denetim, `tests/test_is_kuyrugu.py` 99 denetim,
+`test_sunucu.py` 133 — hepsi geçiyor.
+
+**KOŞMADI / YAPILMADI (Arat'ın işi):** gerçek Cloudflare (D1/R2, CPU süresi,
+90 MB'lık sonucun gerçekten yüklenmesi); gerçek tarayıcıda sayfa; Worker +
+şema 002 dağıtımı (`wrangler login`); gerçek Colab'da uçtan uca bir iş;
+A43 yoklama/Gradio deneyleri. Sayfa hâlâ **ÖNİZLEME** diyor ve neyin
+denenmediğini tek tek yazıyor. Kalanların tam listesi:
+`A43_KALAN_ISLER.md`.
+
+**KARAR BEKLİYOR (kod oturumu vermedi):** sayfa 1000 moleküle izin veriyor
+ama bir koşumda en fazla `config.MAX_LIGAND_PER_KOSUM` (200) ligand
+işleniyor, kalanı kuyruğa yazılıyor. İşçi bunu artık **açıkça söylüyor**
+("bu iş ilk partiyi kapsar, kalan N molekül bu işte koşmaz"), ama sayfanın
+sınırı 200'e mi inmeli, yoksa işçi kalan partileri kendisi mi koşturmalı?
 ### A51. İki "aynı lisans" koşulu aynı sayfada — ORTA (A35'ten çıktı, 23 Aralık 2026)
 
 - **Sorun:** Yayınlanan `veri.json` dosyalarının her satırı iki kaynağı
@@ -2292,6 +2372,41 @@ yüzden `-I` onu bastırmıyor.
 **Ders:** "ATLANDI" yazan bir denetim, geçen bir denetim değildir. Süit
 dürüstçe atladığını yazıyordu ama kimse okumuyordu; atlanan şey de
 özelliğin can damarıydı. Atlama, hata kadar görünür olmalı.
+
+### A55. Eski `/v1/oturum` ucu da 90 MB'ı belleğe okuyor — ORTA (23 Aralık 2026, A43'ten çıktı)
+
+**Ne:** `sunucu/src/index.js` → `parca_yaz()`, gövdeyi
+`await request.arrayBuffer()` ile **belleğe okuyor**, sonra R2'ye veriyor.
+`PARCA_TAVANI` 90 MiB; Worker'ın bellek sınırı 128 MB. Yani tavana yakın bir
+parça hem gövde hem R2 kopyası olarak bellekte durur ve Worker
+"exceeded memory limit" ile düşer.
+
+**Nasıl bulundu:** A43'te `is.js`'in blob uçlarında **aynı** kusur vardı ve
+orada düzeltildi (gövde artık R2'ye akıtılıyor, boyut `content-length`'ten
+denetleniyor). Düzeltirken eski ucun da aynı kalıbı kullandığı görüldü.
+
+**Neden DOKUNULMADI:** `/v1/oturum` **canlı** ve her kullanıcıda açık
+(A41). `is.js` henüz dağıtılmadı, yani orada yanlış bir şey yaparsam kimse
+etkilenmez; `index.js`'te yaparsam çalışan devam-kodu yolu kırılır. Ayrıca
+`content-length`'i zorunlu kılmak, bugün çalışan bir istemciyi (gönderdiği
+başlığa bakmadan) reddedebilir.
+
+**ÖLÇÜLMEDİ:** bu uçtan gerçekten 90 MB'lık bir parça yüklenip
+yüklenemediği denenmedi. `devam_paketi.py` paketi parçalara bölüyor;
+parçaların gerçek boyutu ölçülürse kusurun pratikte tetiklenip
+tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
+
+**İki yol:**
+1. `is.js`'teki ile aynı: `content-length` zorunlu + `request.body`'yi R2'ye
+   akıt. Doğru çözüm; `sunucu_istemci.py` başlığı zaten gönderiyor mu diye
+   bakmak gerekir.
+2. `PARCA_TAVANI`'yı bellekte güvenle durabilecek bir değere indir
+   (ör. 25 MB) ve `devam_paketi.py`'nin parça boyutunu da oraya çek.
+   Basit ama yüklenebilir paket boyutunu düşürür ve `GIZLILIK.md`'deki
+   sayılar da değişir.
+
+**Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
+`sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
 ## B. KAPANANLAR
 
@@ -3743,3 +3858,4 @@ girmez (kural 7).
 - 23 Aralık 2026 — **A43: şifreli iş kuyruğu uçları + `hesapla.html` önizleme sayfası yazıldı** (tarayıcıda AES-GCM, anahtar sunucuya gitmez). Dağıtılmadı, Colab işçisi yazılmadı, gerçek tarayıcıda/Cloudflare'da denenmedi. Ayrıntı A43.
 - 23 Aralık 2026 — **lisans suitinin kendi incelemesi: üç sahte denetim bulundu ve düzeltildi.** `/code-review ultra` çalışmadı (5 saatlik kullanım sınırı), inceleme elle yapıldı. Dün yazılan `tests/test_lisans.py` 80/80 geçiyordu ama: (a) NOTICE'te CMNPD ile B3DB'nin lisansları **takas edilince de geçiyordu**, yani "CMNPD: CC0 1.0 (yasak yok)" yazsa bile yeşil yanıyordu — adı ve lisansı aynı satırda aramıyordu; (b) "KAYNAK.json üreteçten geliyor" denetimi **dairesel**di, diske elle "999999 molekül, uydurma-dosya.sdf" yazılınca geçiyordu; (c) asıl A48 denetimi **kendi kendini kapatabiliyordu** — altbilgiye masum bir 4. paragraf eklenince 10 denetim sessizce yok oluyordu (80 → 71) ve tek hata satırı "4 paragraf" diyerek kişiyi korumayı kalıcı kapatmaya davet ediyordu. Üçü de iddia edilerek değil, bilerek bozulup **ölçülerek** bulundu (6 deney, deponun sıyırma klasöründeki kopyası üzerinde). Yol üstünde: hiç çalışmayan bir `hasattr(OK, "KLASOR")` dalı kaldırıldı (modülde o sabit yok; biri adı değiştirse test görel yola düşüp başka dosyayı denetleyecekti) ve kapak sayfası da artık birebir denetleniyor. Yanlış alarm elendi: `docs/<hedef>/index.html`'lerde lisans yok ama onlar 13 satırlık yönlendirme sayfaları, veri taşımıyorlar. Suit 80 → **88** denetim. Ayrıca başkasının "A44: sayfalar yeniden üretildi" commit'inden sonra dünkü lisans altbilgisinin sağ çıktığı doğrulandı.
 - 23 Aralık 2026 — **A54 AÇILDI VE KAPANDI: A43'ün test süiti Windows'ta yarım koşuyordu.** Lisans incelemesi için tam paket koşturulunca, bir saat önce `main`'e inen `test_is_kuyrugu.py` çöktü (kusur bende değil, `552c421`'de; doğrulandı). İki kusur: (1) `await import(path.join(...))` Windows'ta `C:\...`'yı adres şeması sanıyor, bu yüzden **81 Node denetimi ve D bölümünün tamamı bu makinede hiç koşmamıştı** — D, şifrelemenin can damarı: Python'un şifrelediğini tarayıcı çözebiliyor mu. `pathToFileURL(...).href` ile açıldı, 81/81 geçti (A43'ün şifrelemesi sağlammış, görünmezmiş). (2) `-I` ortam değişkenlerini yoksaydığı için çocuk süreç cp1254 yazıyor, test utf-8 okuyor; betiğin bastığı uzun tire (`—`, 0x97) okuma iş parçacığını öldürüyor, `r.stdout` `None` kalıyor ve `AttributeError` bütün süiti düşürüyordu — `-X utf8` (bayrak, ortam değişkeni değil) ile düzeldi. Ders: "ATLANDI" yazan bir denetim geçen bir denetim değildir; atlama hata kadar görünür olmalı.
+- 23 Aralık 2026 — **A43 BİTTİ (dağıtım hariç): Colab işçisi yazıldı ve Sonnet'in yazdığı gözden geçirildi.** Yeni: `src/is_isci.py` (işçi döngüsü) ve `notebooks/A43_ISCI.ipynb` (eşleştirme dizesini forma değil `getpass` ile sorar; form alanı defteri kaydeden kullanıcının anahtarını da kaydederdi). Doğrulama izin listesiyle: hedef **yalnızca katalog anahtarı** (dosya yolu ve `CHEMBL279/4ASD` kısa biçimi reddediliyor), SMILES RDKit'le gerçekten okunuyor, ad temizleniyor, geçmeyen **sessizce düşmüyor** — nedeniyle özete yazılıyor; özette her girdi ligandı için tam olarak bir satır var. **Sekiz kusur bulundu ve düzeltildi.** En ağırı: 90 MB'lık sonuç `request.arrayBuffer()` ile belleğe okunuyordu, oysa Worker'ın sınırı 128 MB — 90 MB'lık tavan kâğıt üzerinde vardı, **pratikte kullanılamazdı**; gövde artık R2'ye akıtılıyor ve boyut `content-length`'ten, gövdeye dokunmadan denetleniyor. İkincisi: A43'ün 93 denetimlik Node süiti Windows'ta ilk satırda çöküyordu (`import("C:\\...")` dosya URL'si değil), yani **hiç koşmamıştı**. Üçüncüsü: `tests/test_is_kuyrugu.py` tam paketi `UnicodeDecodeError` ile çökertiyordu (alt süreç `-I` ile koştuğu için `PYTHONUTF8` yok sayılıyordu) — **bunu başka bir oturum yakaladı ve haber verdi**, ölçümü doğrulandı. Ayrıca: yoklamaya 5 saniyelik oran sınırı (2 saniyede bir yoklayan tek işçi günde 43 200 istek eder, bütçe bütün kullanıcılarla paylaşılıyor), sayfanın hedef listesi boş gelince çökmesi, `/v1/durum`'un tavanı elle yazması, elle yazımda `l`/`O` karışması (Crockford eşlemesi), sayfa yoklamasının hiç yavaşlamaması. **HKDF'e geçilmedi, bilerek** — gerekçe `sunucu/IS_BICIMI.md`'de yazılı. Yeni ölçüm aleti: `sunucu/test/yerel_sunucu.mjs` Worker'ı **gerçek bir HTTP sunucusu** olarak kaldırıyor ve Python işçisi ona karşı koşuyor; sayfa → sunucu → işçi → sunucu → sayfa turunun tamamı gerçek bir TCP bağlantısı üzerinden ölçülüyor (gerçek Cloudflare değil: D1 yerine bellekte SQLite, R2 yerine Map). Node 93 + `test_is_kuyrugu.py` 99 denetim. **Dağıtılmadı; gerçek tarayıcıda, gerçek Cloudflare'da ve gerçek Colab'da denenmedi** — sayfa hâlâ ÖNİZLEME diyor ve neyin denenmediğini tek tek yazıyor. Kalanlar Arat'ta: `A43_KALAN_ISLER.md`. Yeni madde **A55** (eski `/v1/oturum` ucundaki `parca_yaz` da 90 MB'ı belleğe okuyor; o uç **canlı** olduğu için dokunulmadı). Karar bekliyor: sayfa 1000 moleküle izin veriyor ama bir koşumda en fazla 200 ligand işleniyor — sayfa mı insin, işçi mi kalan partileri koştursun? **Numara notu:** bu oturum dal uzerinde calisirken baska bir oturum A54 numarasini kullandi (Windows'ta yarim kosan suit), bu yuzden benim yeni maddem **A55** oldu. Yukaridaki 2. ve 3. kusuru o oturum **bagimsiz olarak** ayni gun buldu ve A54 diye kapatti; ayni duzeltme iki ayri dalda yazildi. Birlestirmede benim surumum kaldi (ustkume: ayni duzeltme + is.js sabitleri + 99 denetimlik yeni bolumler), yani A54'un duzeltmesi KAYBOLMADI, ayni islev duruyor. Birlesme sonrasi tam paket: **31 suit, 3032 denetim, hepsi gecti, atlanan yok.**

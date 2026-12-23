@@ -44,7 +44,7 @@
  * yalnizca oteki ucta yakalanir.
  */
 
-import { is_istek, is_temizle } from "./is.js";
+import { is_istek, is_temizle, AKTIF_IS_TAVANI } from "./is.js";
 
 const SURUM = 1;
 
@@ -116,9 +116,17 @@ function simdi() {
   return Math.floor(Date.now() / 1000);
 }
 
-/** Kullanicinin yazdigi kodu normalle: tire ve bosluk at, buyut. */
+/** Kullanicinin yazdigi kodu normalle: tire ve bosluk at, buyut, ve
+ *  Crockford'un esleme kuralini uygula (I/L -> 1, O -> 0).
+ *
+ *  NEDEN ESLEME: alfabede I, L, O yok -- yani uretilen hicbir kodda
+ *  gecmezler. Kullanici "1" yerine "l", "0" yerine "O" yazdiginda eskiden
+ *  "kod bicimi gecersiz" diyorduk; oysa ne demek istedigi belliydi. U
+ *  BILEREK eslenmiyor: o, rastgele kodda istenmeyen kelime olusmasin diye
+ *  alfabeden cikarilmisti, bir rakamin ikizi degil. */
 function kodu_duzelt(ham) {
-  return String(ham || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  return String(ham || "").toUpperCase().replace(/[^0-9A-Z]/g, "")
+    .replace(/[IL]/g, "1").replace(/O/g, "0");
 }
 
 function kod_gecerli_mi(kod) {
@@ -422,6 +430,7 @@ async function oturum_kaldir(request, env, kod) {
 async function durum(env) {
   const toplam = await toplam_oku(env);
   const sayi = await env.DB.prepare("SELECT COUNT(*) AS n FROM oturum").first();
+  const is_sayisi = await env.DB.prepare("SELECT COUNT(*) AS n FROM is_kaydi").first();
   return cevap({
     surum: SURUM,
     toplam_bayt: toplam,
@@ -434,7 +443,10 @@ async function durum(env) {
     yeni_oturum_kabul: toplam < TOPLAM_TAVAN,
     is_kuyrugu: {
       sifreli: true,
-      aktif_is_tavani: 1000,
+      // Sayi is.js'ten GELIYOR, burada elle YAZILMIYOR: iki yerde ayri
+      // yazilsaydi biri degisir, oteki eski sayiyi soylemeye devam ederdi.
+      aktif_is_tavani: AKTIF_IS_TAVANI,
+      aktif_is_sayisi: Number(is_sayisi.n),
       not: ("Is kuyrugundaki (/v1/is) icerik tarayicida AES-256-GCM ile "
             + "sifrelenir; sifre anahtari bu sunucuya gelmez ve sunucuyu "
             + "isleten kisi iceriklerini OKUYAMAZ. Eski /v1/oturum "
@@ -560,7 +572,7 @@ export default {
         toplam += n;
         if (n === 0) break;
       }
-      console.log(`temizlik: ${toplam} oturum silindi`);
+      console.log(`temizlik: ${toplam} kayit silindi (oturum + is kuyrugu)`);
     })());
   },
 };

@@ -1,99 +1,124 @@
 # A43 — kod oturumunda yapılacak kalan işler (23 Aralık 2026)
 
-Bu dosya Arat içindir: yeni bir KOD oturumu açıp "A43_KALAN_ISLER.md dosyasını
-oku ve kalanları yap" demen yeter. Kod oturumuna not: önce CLAUDE.md'deki
-başlangıç adımlarını yap, sonra bu dosyayı oku.
+Bu dosya Arat içindir. **23 Aralık akşamı Opus bir kod oturumunda 1. maddeyi
+yaptı ve Sonnet'in yazdığını gözden geçirdi;** aşağıda ne yapıldığı ve
+**geriye ne kaldığı** yazıyor. Kalanların hepsi **senin** yapacağın işler
+(Colab hesabı, `wrangler login`, gerçek tarayıcı) — kod oturumunun
+yapabileceği bir şey kalmadı.
 
-## Önemli: A43'ün mevcut kısmını SONNET yazdı, Opus ile çalışılacak
-Zaten yazılanlar (aşağıdaki liste) Sonnet modeliyle yazıldı ve hiçbir kısmı
-gerçek ortamda denenmedi. Arat bu işin devamını Opus ile yapacak. Opus'tan
-beklenen: önce var olanı BAĞIMSIZ gözle gözden geçirmek, eksik veya zayıf
-bulduğunu geliştirmek, sonra aşağıdaki yapılacaklara geçmek. Gözden geçirirken
-özellikle şuralara bak (Sonnet'in zayıf kalmış olabileceği yerler):
-* **Şifreleme:** `docs/hesapla-sifre.js` ve `src/is_sifre.py`. Belirteç/anahtar
-  türetme (SHA-256 ile etiketli türetme yerine HKDF daha standarttır; bilerek
-  mi seçildi, değiştirilmeli mi?), AAD kullanımı, IV üretimi, sabit zamanlı
-  karşılaştırma (`esit_mi`), base32 kodlama uç durumları. Kriptografik tasarımı
-  tarayıcıda ve Python'da ayrı ayrı yeniden doğrula.
-* **Worker (`sunucu/src/is.js`, `index.js`):** yetki matrisi, iptal edilmiş işin
-  dirilmemesi, sayaç tutarlılığı (R2 başarılı / D1 düştü durumu), istek
-  boyutu kontrolünün gövdeyi belleğe okumadan yapılıp yapılmadığı, CORS ve
-  OPTIONS davranışı, yoklama sıklığına karşı oran sınırı yok.
-* **Sayfa (`docs/hesapla.html`, `hesapla.js`):** hiç gerçek tarayıcıda
-  açılmadı. Erişilebilirlik, mobil görünüm, hata mesajları, tablo çok genişse
-  taşma, uzun işlerde yoklama davranışı, adres parçasındaki anahtarın tarayıcı
-  geçmişine yazılması (belirtilmiş ama azaltılabilir mi?).
-* **Testler:** sahte D1/R2 gerçek Cloudflare'ı taklit eder ama aynı değildir.
-  Testlerin yanlış güven vermediğinden emin ol; mümkünse gerçek `wrangler dev`.
-* **Sadelik:** Arat yazılımcı değil; kodda ve belgede gereksiz karmaşıklık
-  varsa sadeleştir, ama yaptığın her değişikliği sade Türkçeyle, hiçbir kısmı
-  atlamadan anlat.
+## YAPILDI — 23 Aralık (Opus, kod oturumu)
 
-## Zaten yapılan (commit 29fa365) — YENİDEN YAZMA
-* Worker uçları: `sunucu/src/is.js`, şema `sunucu/semalar/002_is_kuyrugu.sql`,
-  CORS izin listesi `sunucu/src/index.js` içinde.
-* Tarayıcı tarafı: `docs/hesapla-sifre.js` (şifreleme), `docs/hesapla-istemci.js`
-  (sunucu istemcisi), `docs/hesapla.html` + `docs/hesapla.js` (sayfa),
-  `docs/hesapla-hedefler.json` (`src/hesapla_hedef_listesi.py --yaz` ile üretilir).
-* Python şifreleme: `src/is_sifre.py` (tarayıcıyla iki yönlü uyumu test edildi).
-* Biçim belgesi: `sunucu/IS_BICIMI.md`. Gizlilik: `GIZLILIK.md` yeni bölüm.
-* Testler: `sunucu/test/is_kuyrugu.test.mjs` (Node, 81 denetim),
-  `tests/test_is_kuyrugu.py` (29 denetim), `hepsini_kostur.py`'ye kayıtlı.
-* Sayfa ana sayfadan BAĞLI DEĞİL ve üstünde "önizleme" uyarısı var. Bilerek.
+### 1. Colab işçi döngüsü — BİTTİ
+* `src/is_isci.py` — işçi. Eşleştirme dizesiyle işi bulur, girdiyi çözer,
+  **izin listesine karşı doğrular**, aşamaları koşturur, ilerlemeyi ve
+  sonucu şifreli geri bırakır.
+* `notebooks/A43_ISCI.ipynb` — tek hücrelik Colab defteri. Kodu GitHub'dan
+  klonlar; eşleştirme dizesini **forma değil gizli bir kutuya** sorar
+  (`getpass`), çünkü form alanı defteri kaydedince anahtarı da kaydederdi.
+* Doğrulama: `hedef` **yalnızca katalog anahtarı** (dosya yolu ve
+  `CHEMBL279/4ASD` kısa biçimi reddedilir), `smiles` RDKit'le gerçekten
+  okunur, `ad` temizlenir (`../../etc/passwd` → `etc_passwd`),
+  `yan_hedefler` katalog anahtarı olmak zorunda. Geçmeyen **sessizce
+  düşmez**, nedeniyle `ozet.uyarilar`'a yazılır.
+* `yan_hedefler`: `null` = varsayılan, `[]` = **kapalı** (aşama 6'ya
+  `--yan-hedef-yok` gider) ve özet "bu 'yan etkisi yok' demek değildir"
+  yazar, liste = seçilenler (`ONKO_YAN_HEDEF`).
+* İptal: her aşamanın başında **ve aşama koşarken 15 saniyede bir** sorulur;
+  iptal edilince alt süreç gerçekten durdurulur (testle ölçüldü). İptal
+  edilmiş iş diriltilmez.
+* Redocking: `--continue-on-redock-fail` **hiçbir zaman** verilmiyor (testle
+  denetleniyor), yani `ca9`/`ca2` gibi doğrulanmamış hedeflerde aşama 4 durur.
+* Özet değişmezi: **her girdi ligandı için tam olarak bir satır**
+  (`ligand_defteri.py` ile aynı ilke).
 
-## YAPILACAKLAR
+### Sonnet'in yazdığında bulunan ve düzeltilen kusurlar
+1. **Worker 90 MB'lık sonucu belleğe okuyordu** (`request.arrayBuffer()`),
+   oysa Worker'ın bellek sınırı 128 MB: 90 MB'lık tavan kâğıt üzerinde
+   vardı, pratikte **kullanılamazdı**. Artık gövde R2'ye **akıtılıyor** ve
+   boyut `content-length`'ten, gövdeye dokunmadan denetleniyor
+   (`content-length` artık zorunlu; yoksa 411).
+2. **Node testi Windows'ta ilk satırda çöküyordu** —
+   `import("C:\...")` dosya URL'si değil. Yani A43'ün 93 denetimlik Node
+   süiti senin bilgisayarında **hiç koşmamıştı**. `pathToFileURL` ile düzeldi.
+3. **`tests/test_is_kuyrugu.py` tam test paketini çökertiyordu**
+   (`UnicodeDecodeError`): alt süreç `-I` ile koştuğu için `PYTHONUTF8`
+   yok sayılıyor, Windows kod sayfasıyla yazıyordu. `-I -X utf8` ile düzeldi.
+   (Bunu başka bir oturum yakaladı ve haber verdi.)
+4. **Yoklamaya oran sınırı yoktu:** 2 saniyede bir yoklayan tek bir işçi
+   günde 43 200 istek eder ve 100 binlik günlük bütçe **bütün
+   kullanıcılarla paylaşılıyor**. Artık en az 5 saniye (429 +
+   `yeniden_dene_sn`); işçi 429'u hata saymıyor, bekleyip deniyor.
+5. **Sayfa, hedef listesi boş/eşleşmez gelirse çöküyordu**
+   (`h.gbm_gerekceli`, `h` tanımsız) — seçici görünür, hiçbir düğme çalışmazdı.
+6. **`/v1/durum` "1000 aktif iş" sayısını elle yazıyordu**; artık `is.js`'ten
+   okuyor (iki yerde ayrı yazılan sayı eninde sonunda ayrışır).
+7. **Elle yazım:** anahtarda `1` yerine `l`, `0` yerine `O` yazılırsa artık
+   Crockford eşlemesiyle düzeltiliyor (tarayıcı, Python ve sunucu, üçü de).
+   Python'un hata mesajı da düzeldi (`substring not found` yerine açık metin).
+8. Sayfa yoklaması artık **yavaşlıyor**: hiçbir şey değişmezse aralık 15
+   saniyeden 2 dakikaya çıkıyor (7 gün açık kalan bir sekme bütçe yiyordu).
 
-### 1. Colab işçi döngüsü — ana eksik (kod oturumu yazar)
-Şu an sayfadan iş bırakılırsa kimse almıyor. Yazılacak: Python işçi
-(`src/is_isci.py` gibi) ve onu başlatan Colab defteri.
-* Eşleştirme dizesini kullanıcı deftere yapıştırır (`KOD.ANAHTAR`);
-  `src/is_sifre.py` içindeki `eslestirme_coz` ve `belirtecler` kullanılır.
-* Döngü: `POST /v1/is/<kod>/yoklama` (işçi belirteciyle) → girdiyi indir →
-  AES-GCM çöz → doğrula → koştur → `PUT .../ilerleme` → `PUT .../ozet` ve
-  `.../sonuc` (şifreli) → durumu `bitti`/`hata` yap. Her aşamada önce
-  iptal edilmiş mi diye bak; iptal edilmiş işi diriltme.
-* **Güvenlik kuralı (A43 ilkesi): işle KOD gelmez, yalnızca VERİ.** Girdideki
-  hedef anahtarı katalogda var mı, SMILES'ı RDKit okuyor mu, molekül sayısı
-  ≤ 1000 mi denetlenecek. Geçersiz olanlar NEDENİYLE raporlanacak
-  (`ozet.uyarilar`), sessizce düşmeyecek. Kod her zaman GitHub'dan indirilir.
-* Redocking'i geçmeyen hedef (şu an `ca2`, `ca9`, A50): işçi bunu özette
-  açıkça yazmalı; `--continue-on-redock-fail` davranışı kullanıcıya sorulmadan
-  açılmamalı.
-* `girdi.yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI ve sonuç
-  bunu yazmalı ("yan etki yok" demek değildir), liste = seçilenler.
-* Ayrıntılı biçim: `sunucu/IS_BICIMI.md`.
+**Şifreleme kararı:** SHA-256 ile etiketli türetme **bilerek korundu**,
+HKDF'e geçilmedi. Gerekçe `sunucu/IS_BICIMI.md` içinde yazılı: `K` zaten
+düzgün rastgele 256 bit (HKDF'in *extract* adımının düzeltecek bir şeyi
+yok) ve üç etiketten hiçbiri ötekinin uzantısı değil, yani uzunluk-uzatma
+bir etiketten ötekini vermiyor. Asıl sebep sadelik: aynı türetmenin
+tarayıcıda ve Python'da birebir aynı olduğu her koşumda iki yönlü
+denetleniyor.
 
-### 2. Dağıtım (ARAT yapar, `wrangler login` gerekir)
+**Testler:** Node 93 denetim, `tests/test_is_kuyrugu.py` 99 denetim.
+Yeni: `sunucu/test/yerel_sunucu.mjs` Worker'ı **gerçek bir HTTP sunucusu**
+olarak ayağa kaldırıyor ve Python işçisi ona karşı koşuyor — yani sayfa →
+sunucu → işçi → sunucu → sayfa turunun tamamı (iş bulma, çözme, doğrulama,
+ilerleme, özet, iptal, bitmiş işi yeniden koşturmama) gerçek ağ üzerinden
+ölçülüyor. **Gerçek Cloudflare değil:** D1 yerine bellekte SQLite, R2
+yerine bir Map.
+
+## KALANLAR — hepsi ARAT'ın işi
+
+### 2. Dağıtım (`wrangler login` gerekir)
 1. `cd sunucu`, ardından `npx wrangler d1 execute <veritabani> --remote --file=semalar/002_is_kuyrugu.sql`
 2. `npx wrangler deploy`
-3. Dağıtımdan sonra `https://onkosilico-devam.onkosilico.workers.dev/v1/durum`
-   cevabında `is_kuyrugu` alanı görünmeli.
+3. Sonra `https://onkosilico-devam.onkosilico.workers.dev/v1/durum` cevabında
+   `is_kuyrugu` alanı görünmeli (içinde `aktif_is_tavani: 1000`).
 
-### 3. Gerçek ortamda denenmemiş şeyler (bu bulut sanal makinesinde yapılamadı)
-* `wrangler dev` ile yerel Worker'a karşı uçtan uca deneme (Linux sanal
-  makinesinde çalışmadı). Node testi sahte D1/R2 kullanıyor, gerçek Cloudflare değil.
-* Ücretsiz planda CPU süresi (10 ms sınırı?) — özellikle büyük `sonuc` yazımı.
-* `hesapla.html`'i gerçek tarayıcıda aç: hedef listesi yükleniyor mu, CSP
+**Dağıtımdan sonra ilk ölçülecek şey:** 90 MB'lık bir sonucun gerçekten
+yüklenip yüklenmediği. Akıtma kodu yazıldı ama gerçek R2'ye karşı
+denenmedi; ücretsiz plandaki işlemci süresi de (10 ms) ölçülmedi.
+
+### 3. Gerçek ortamda hâlâ denenmemiş olanlar
+* `hesapla.html`'i **gerçek tarayıcıda** aç: hedef listesi yükleniyor mu, CSP
   bir şeyi engelliyor mu, şifreleme/eşleştirme/ilerleme/indirme çalışıyor mu.
-  `?sunucu=http://127.0.0.1:8787` yalnızca yerel adres için kabul edilir.
+  (`?sunucu=http://127.0.0.1:8787` yalnızca yerel adres için kabul edilir.)
+* Gerçek bir Colab'da `notebooks/A43_ISCI.ipynb` ile **uçtan uca** bir iş.
+* Ücretsiz planda CPU süresi ve 90 MB'lık `sonuc` yazımı.
 
-### 4. Colab deneyleri (ARAT koşar, hesabı gerekir)
-* `notebooks/A43_YOKLAMA_DENEYI.ipynb` ve `A43_GRADIO_DENEYI.ipynb`
-  (betikleri `deneyler/` içinde). Soru: Colab yoklama işçisini ne kadar süre
-  ayakta bırakıyor? Bu sonuç işçinin tasarımını etkiler, bu yüzden 1. maddeden
-  önce ya da yanında yapılması iyi olur.
+### 4. Colab deneyleri (hesabın gerekiyor)
+* `notebooks/A43_YOKLAMA_DENEYI.ipynb` ve `A43_GRADIO_DENEYI.ipynb`.
+  Soru: Colab yoklayan bir işçiyi ne kadar ayakta bırakıyor? **Bu sayı işçinin
+  tasarımını hâlâ etkileyebilir** — şu an iş yarıda kalırsa baştan koşuyor,
+  kaldığı yerden değil. Colab 30 dakikada kapatıyorsa o tasarım yetmez.
 * A50 GNINA ölçümü: `A50_EVDE_YAPILACAK.md`.
 
 ### 5. Küçük kalanlar
-* Tam test paketi hiç koşulmadı (bulut makinesinde RDKit yok). Bilgisayarda
-  bir kez `python tests/hepsini_kostur.py` koş.
-* `GIZLILIK.md` ve `durum()` çıktısında eski `/v1/oturum` yolu hâlâ şifresiz
-  diye geçiyor; bu doğru. İşçi bitince "önizleme" ifadelerini gözden geçir.
-* İşçi çalışıp uçtan uca denendikten SONRA karar: `hesapla.html` ana sayfadan
+* **Tam test paketi** bilgisayarda bir kez koşsun: `python tests/hepsini_kostur.py`.
+  (Bu oturumda A43 ve sunucu süitleri koştu; tam paket de koştu, aşağıdaki
+  KAYIT satırına bak.)
+* İşçi uçtan uca denendikten **sonra** karar: `hesapla.html` ana sayfadan
   bağlansın mı? (Şu an bağlı değil; `test_is_kuyrugu.py` bunu denetliyor,
-  bağlayınca o denetimi bilerek değiştir.)
-* Sayfa SMILES için yalnızca karakter biçimine bakıyor; asıl doğrulama işçide.
-* Bekleyen commit'ler GitHub'a gitmedi: bilgisayarında `git pull` sonra `git push`.
+  bağlayınca o denetimi bilerek değiştir.) Sayfa hâlâ "ÖNİZLEME" diyor ve
+  **neyin denenmediğini tek tek yazıyor**.
+* **Karar bekleyen:** sayfa 1000 moleküle izin veriyor ama bir koşumda en
+  fazla `config.MAX_LIGAND_PER_KOSUM` (200) ligand işleniyor, kalanı
+  kuyruğa yazılıyor. İşçi bunu artık **açıkça söylüyor** ("bu iş ilk partiyi
+  kapsar"), ama sayfanın sınırı 200'e indirilsin mi, yoksa işçi kalan
+  partileri kendisi mi koştursun? Bu bir karar; kod oturumu vermedi.
+* **Yeni madde A55:** eski `/v1/oturum` ucundaki `parca_yaz` da 90 MB'ı
+  belleğe okuyor — `is.js`'te düzelttiğim kusurun aynısı, ama o uç **canlı**.
+  Dokunulmadı; karar senin. (A54 numarasını başka bir oturum aynı gün
+  kullandı: Windows'ta yarım koşan süit. Yukarıdaki 2. ve 3. kusuru o oturum
+  bağımsız olarak buldu ve kapattı; aynı düzeltme iki ayrı dalda yazıldı.)
 
 ### Arat'ın bekleyen kararları (A43 dışı, hatırlatma)
-A34 (lisans), A35 (CMNPD izni/lisanslar), A9, A11, A44 BBB önerisi, A50 seçenek 2/4.
+A34 (lisans), A35 (CMNPD izni/lisanslar), A9, A11, A44 BBB önerisi,
+A50 seçenek 2/4, A53 (BBB çelişkili etiketleri).

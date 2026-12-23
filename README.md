@@ -180,6 +180,7 @@ Boyutlar: Vina ~4 MB, **GNINA ~1.91 GB** (Drive'da + Colab diskinde birer kopya;
 | `notebooks/BASLA.ipynb` | Siteden açılan **tek hücrelik** defter; kodu GitHub'dan indirip `BASLAT.py`'yi çalıştırır |
 | `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | **İleri düzey:** aşamaları tek tek koşturmak isteyen ziyaretçi için |
 | `notebooks/DEFTERDEN_KOSTUR.ipynb` | **Yedek yol:** web arayüzü açmadan, hücre içinde koşturur; işi aşama 1-4 / 5-7 diye bölüp GPU'yu yalnız gerektiği yerde kullanmayı da anlatır |
+| `notebooks/A43_ISCI.ipynb` | **ÖNİZLEME (dağıtılmadı):** `docs/hesapla.html` sayfasının bıraktığı **şifreli işi** alıp koşturan işçi; eşleştirme dizesini `getpass` ile sorar, kodu GitHub'dan indirir. Sunucu tarafı henüz dağıtılmadığı için bugün çalışmaz — bkz. `A43_KALAN_ISLER.md` |
 | `src/capraz_hedef.py` | **Çapraz hedef:** polifarmakoloji kesişimi + yan hedef (off-target) işaretlemesi (bkz. `ARAYUZ.md`) |
 | `src/run_all.py` | Hepsini sırayla çalıştırır, süreleri raporlar |
 | `app/arayuz.py` · `is_yoneticisi.py` · `sonuclar.py` | Tarayıcı arayüzü (bkz. `ARAYUZ.md`) |

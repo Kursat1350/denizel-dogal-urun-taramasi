@@ -144,8 +144,15 @@ karıştırma.
 * **Saklama:** her iş **7 gün** sonra silinir; sen "Sil" dersen hemen.
 * **Sınır:** eşleştirme dizesini (`KOD.ANAHTAR`) ele geçiren içeriği açar.
   Dize kaybolursa içerik kimse tarafından geri getirilemez.
-* **Henüz yok:** bu işi alıp koşturacak Colab işçisi yazılmadı; sayfa
-  önizlemedir.
+* **Senin kendi bilgisayarında şifre yok.** Şifreleme **sunucuya karşıdır**.
+  Moleküllerin kendi ekranında ve kendi Colab'ında açık durur; işçi
+  (`src/is_isci.py`) her şeyi görür — çünkü o sensin.
+* **İşçi artık var** (`src/is_isci.py` + `notebooks/A43_ISCI.ipynb`): işi
+  alıp **senin kendi Colab hesabında** koşturur. Hesaplama senin kotandan
+  gider. **Ama bu yol henüz uçtan uca denenmedi** ve sunucu tarafı
+  dağıtılmadan çalışmaz; sayfa bu yüzden hâlâ "önizleme" diyor.
+* **İşçinin sunucuya yazdıkları da şifrelidir:** ilerleme metni, sonuç
+  özeti ve sonuç paketi. Sunucu yalnızca *durum* ve *boyut* görür.
 
 ## Teknik doğruluk notu
 

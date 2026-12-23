@@ -1,0 +1,1005 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Sifreli is kuyrugunun ISCISI — kullanicinin kendi Colab'inda kosar (A43).
+
+NE YAPIYOR
+----------
+Sitedeki `hesapla.html` sayfasi, kullanicinin molekullerini TARAYICIDA
+sifreleyip sunucuya birakir ve ekranda bir "eslestirme dizesi" gosterir:
+
+    ABCD-EFGH-JKMN.9QRS-TVWX-...          (KOD . ANAHTAR)
+
+Kullanici bu dizeyi kendi Colab defterine yapistirir; bu betik o dizeyle
+isini bulur, icerigi ACAR, boru hattini kosturur ve sonucu YINE SIFRELI
+olarak geri birakir. Sayfa sonucu kendi tarayicisinda cozer.
+
+Yani: hesaplama kullanicinin kendi Colab kotasindan gider, sunucu yalnizca
+sifreli baytlari tasir, sunucuyu isleten kisi (Arat dahil) icerigi okuyamaz.
+
+GUVENLIK ILKESI — ISLE KOD GELMEZ, YALNIZCA VERI
+------------------------------------------------
+Bu betigin en onemli kurali budur. Sunucudan inen sey bir molekul listesi
+ve birkac ayardir; KOMUT, BETIK, DOSYA YOLU ya da PAKET ADI DEGILDIR.
+Kod her zaman GitHub'daki depodan gelir (defter depoyu klonlar).
+
+Bu yuzden girdinin her alani izin listesine karsi denetlenir:
+  * `hedef` KATALOGDA olmalidir -- yalnizca `src/hedefler.py` icindeki
+    anahtarlar kabul edilir. `--hedef hedefim.json` gibi bir DOSYA YOLU ya
+    da `CHEMBL279/4ASD` gibi kisa bicim KABUL EDILMEZ: ikisi de iscinin
+    disaridan gelen bir adresi okumasi demek olurdu.
+  * `ligandlar[].smiles` RDKit ile GERCEKTEN okunur.
+  * `ligandlar[].ad` dosya adina girdigi icin temizlenir.
+  * `yan_hedefler` yine yalnizca katalog anahtarlari olabilir.
+Denetimden gecemeyen hicbir sey SESSIZCE DUSMEZ: nedeni `ozet.uyarilar`
+icine yazilir ve sayfada gorunur.
+
+IPTAL
+-----
+Kullanici sayfadan "Iptal et" diyebilir. Isci her asamanin BASINDA ve
+asama kosarken de birkac saniyede bir sunucuya sorar; iptal edilmis bir isi
+DIRILTMEZ (sunucu da buna izin vermez).
+
+KULLANIM
+--------
+    python src/is_isci.py --eslestirme "KOD.ANAHTAR"
+
+Secenekler icin: `python src/is_isci.py --yardim`. Colab defteri:
+`notebooks/A43_ISCI.ipynb`. Bicim: `sunucu/IS_BICIMI.md`.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+SRC = Path(__file__).resolve().parent
+KAYNAK_KOK = SRC.parent
+sys.path.insert(0, str(SRC))
+
+import is_sifre as SIFRE  # noqa: E402
+
+VARSAYILAN_SUNUCU = "https://onkosilico-devam.onkosilico.workers.dev"
+
+# Sunucudaki tavanlarla AYNI olmak zorunda (sunucu/src/is.js). Buradaki sayi
+# buyuk olsaydi isci sunucunun reddedecegi bir sonucu saatlerce hazirlar,
+# sonra yukleyemezdi; kucuk olsaydi yukleyebilecegi seyi gondermezdi.
+OZET_TAVANI = 1 * 1000 * 1000            # 1 MB  (sifreli)
+SONUC_TAVANI = 90 * 1024 * 1024          # 90 MiB (sifreli)
+EN_COK_MOLEKUL = 1000                    # girdi bicimi tavani
+# Ilerleme metni base64 olarak en fazla 4096 karakter olabiliyor. Base64
+# 3 bayti 4 karaktere cevirir, ustune 29 bayt sifreleme eki var:
+#   4096 karakter -> 3072 bayt -> 3072 - 29 = 3043 bayt duz metin
+# Pay birakiyoruz; mesaj uzunsa KIRPILIR (yukleme hic gitmemesindense
+# kirpilmis bir mesaj iyidir).
+ILERLEME_DUZ_TAVANI = 2800
+
+# Konsensus Z-skoru GORELI bir olcudur: molekullerin birbirine gore durumunu
+# soyler. Uc molekulle hesaplanan bir Z-skoru sayi uretir ama bir sey
+# anlatmaz. `KENDI_MOLEKULUNU_DENE.ipynb` de ayni sayiyi kullaniyor.
+EN_AZ_MOLEKUL = 5
+
+# Sayfanin gosterecegi tablonun kolonlari. HEPSINI gondermiyoruz: konsensus
+# tablosunda 50'den fazla kolon var ve sayfa basligi ilk satirdan uretiyor.
+OZET_KOLONLARI = [
+    "consensus_rank", "ligand_id", "source_name", "consensus_z",
+    "chemprop_pred", "vina_affinity", "gnina_CNNscore", "bbb_prob",
+    "pass_mode", "key_residue_hits", "yan_hedef_durum", "durum",
+]
+
+# Asamalar: (numara, betik, ad, yuzde). Yuzde, asama BASLARKEN gosterilir.
+# Sayilar olculen surelerin kaba orani (yerlestirme acik ara en uzun adim).
+ASAMALAR = [
+    (0, "00_setup.py", "kurulum (paketler, AutoDock Vina)", 2),
+    (1, "01_data_prep.py", "veri hazirligi (ChEMBL egitim verisi + molekullerin)", 12),
+    (2, "02_bbb_admet.py", "on eleme kapisi ve ADMET tanimlayicilari", 28),
+    (3, "03_dl_screening.py", "makine ogrenmesi sirlamasi (D-MPNN)", 45),
+    (4, "04_docking.py", "redocking dogrulamasi + yerlestirme (EN UZUN ADIM)", 55),
+    (5, "05_rescoring.py", "PLIP etkilesim analizi (+ GPU varsa CNN)", 82),
+    (6, "06_consensus_ranking.py", "konsensus siralama", 90),
+    (7, "07_yayinla.py", "sonuc sayfasi", 95),
+]
+
+
+# ---------------------------------------------------------------------------
+# Sunucu istemcisi
+# ---------------------------------------------------------------------------
+
+class SunucuHatasi(Exception):
+    """Sunucunun verdigi hata. `durum` HTTP kodu, `mesaj` Turkce metin."""
+
+    def __init__(self, mesaj: str, durum: int = 0, ek: Optional[dict] = None):
+        super().__init__(mesaj)
+        self.mesaj = mesaj
+        self.durum = durum
+        self.ek = ek or {}
+
+
+class Sunucu:
+    """`/v1/is/<kod>/...` uclarini konusan ince bir istemci (yalniz stdlib).
+
+    NEDEN `requests` DEGIL: Colab'da kurulu gelir ama bu betik kurulumdan
+    ONCE de (asama 0'dan once) sunucuyla konusuyor. Standart kutuphane her
+    zaman var.
+    """
+
+    def __init__(self, adres: str, kod: str, isci_tok: str, zaman_asimi: int = 60):
+        self.adres = adres.rstrip("/")
+        self.kod = kod
+        self.isci_tok = isci_tok
+        self.zaman_asimi = zaman_asimi
+
+    def _cagir(self, yol: str, metot: str = "GET", govde: Optional[bytes] = None,
+               icerik_turu: Optional[str] = None) -> Tuple[int, bytes]:
+        istek = urllib.request.Request(
+            f"{self.adres}/v1/is/{self.kod}{yol}", data=govde, method=metot)
+        istek.add_header("x-onko-anahtar", self.isci_tok)
+        if icerik_turu:
+            istek.add_header("content-type", icerik_turu)
+        if govde is not None:
+            # content-length ZORUNLU (sunucu/src/is.js): govde bellege
+            # okunmadan tavan denetlensin ve R2'ye akitilabilsin diye.
+            # urllib bunu kendisi koyuyor; yine de acikca yaziyoruz ki
+            # bir gun degisirse sessizce 411 almayalim.
+            istek.add_header("content-length", str(len(govde)))
+        try:
+            with urllib.request.urlopen(istek, timeout=self.zaman_asimi) as y:
+                return y.status, y.read()
+        except urllib.error.HTTPError as e:
+            ham = e.read()
+            try:
+                g = json.loads(ham.decode("utf-8"))
+            except Exception:  # noqa: BLE001
+                g = {}
+            raise SunucuHatasi(g.get("hata") or f"Sunucu hatasi ({e.code}).",
+                               e.code, g) from e
+        except urllib.error.URLError as e:
+            raise SunucuHatasi(f"Sunucuya ulasilamadi: {e.reason}", 0) from e
+
+    def _json(self, yol: str, metot: str = "GET", nesne: Any = None) -> dict:
+        govde = None if nesne is None else json.dumps(nesne).encode("utf-8")
+        _, ham = self._cagir(yol, metot, govde,
+                             "application/json" if govde else None)
+        return json.loads(ham.decode("utf-8")) if ham else {}
+
+    def yoklama(self) -> dict:
+        """"Buradayim" de, isin durumunu ogren.
+
+        429 (cok sik yokluyorsun) HATA DEGILDIR: sunucunun istek butcesini
+        koruyan freni. Soylendigi kadar bekleyip yeniden deniyoruz.
+        """
+        for _ in range(5):
+            try:
+                return self._json("/yoklama", "POST")
+            except SunucuHatasi as e:
+                if e.durum != 429:
+                    raise
+                bekle = float(e.ek.get("yeniden_dene_sn") or 5) + 0.5
+                time.sleep(min(bekle, 30))
+        raise SunucuHatasi("Sunucu surekli 'cok sik yokluyorsun' diyor.", 429)
+
+    def girdi_oku(self) -> bytes:
+        _, ham = self._cagir("/girdi")
+        return ham
+
+    def blob_yaz(self, ad: str, bayt: bytes) -> dict:
+        """`girdi`/`ozet`/`sonuc` blob'unu yaz (zaten SIFRELENMIS baytlar)."""
+        _, ham = self._cagir(f"/{ad}", "PUT", bayt, "application/octet-stream")
+        return json.loads(ham.decode("utf-8")) if ham else {}
+
+    def ilerleme_yaz(self, durum: Optional[str] = None,
+                     ilerleme_b64: Optional[str] = None) -> dict:
+        g: Dict[str, Any] = {}
+        if durum is not None:
+            g["durum"] = durum
+        if ilerleme_b64 is not None:
+            g["ilerleme"] = ilerleme_b64
+        return self._json("/ilerleme", "PUT", g)
+
+
+# ---------------------------------------------------------------------------
+# Girdi dogrulamasi — SAF fonksiyonlar (ag yok, dosya yok; testten cagrilir)
+# ---------------------------------------------------------------------------
+
+_AD_TEMIZ = re.compile(r"[^A-Za-z0-9_.+-]")
+# SMILES'ta gecebilecek karakterler. Sayfadakiyle (docs/hesapla.js) ayni
+# kume; asil denetim yine de RDKit'tir, bu yalnizca ucuz bir on elemedir.
+_SMILES_KARAKTER = re.compile(r"^[A-Za-z0-9@+\-\[\]()\\/=#$%.:*]+$")
+
+
+def ad_temizle(ham: Any, sira: int, kullanilan: set) -> str:
+    """Ligand adini dosya adina girebilecek bicime getir ve BENZERSIZ yap.
+
+    Ad `.smi` dosyasina yazilir; o bicim SMILES ile adi BOSLUKLA ayirir,
+    yani adda bosluk olamaz. Ad ayrica dosya/klasor adlarina giriyor (poz
+    dosyalari), bu yuzden `/`, `\\`, `..` gibi parcalar temizlenir -- yoksa
+    girdi, iscinin BASKA bir yere dosya yazmasini soyleyebilirdi.
+    """
+    ad = _AD_TEMIZ.sub("_", str(ham or "").strip())[:64].strip("._")
+    if not ad:
+        ad = f"molekul_{sira}"
+    temel, n = ad, 2
+    while ad.lower() in kullanilan:
+        ad = f"{temel}_{n}"
+        n += 1
+    kullanilan.add(ad.lower())
+    return ad
+
+
+def smiles_okunuyor_mu(smiles: str) -> bool:
+    """RDKit bu SMILES'i gercekten bir molekul olarak okuyor mu?
+
+    RDKit KURULU OLMALI. Kurulu degilse (asama 0 kosmadan once olabilir)
+    cagiran taraf `rdkit_var_mi()` ile bakar ve denetimi asama 0'dan SONRA
+    yeniden yapar -- 'gecerli' diye VARSAYMAZ (bkz. `isi_kostur`).
+    """
+    from rdkit import Chem, RDLogger  # noqa: PLC0415
+    RDLogger.DisableLog("rdApp.*")
+    return Chem.MolFromSmiles(smiles) is not None
+
+
+def rdkit_var_mi() -> bool:
+    try:
+        import rdkit  # noqa: F401,PLC0415
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
+                    rdkit_ile: bool = True) -> Dict[str, Any]:
+    """Sunucudan inen duz girdiyi IZIN LISTESINE karsi denetler.
+
+    Geri doner: {hedef, ligandlar, yan_hedefler, uyarilar, dusen}
+    Hata atar (ValueError) yalnizca isin HIC kosturulamayacagi durumlarda:
+    bicim bozuk, hedef katalogda yok, gecerli molekul kalmadi.
+
+    `dusen`: denetimden gecemeyen ligandlar, NEDENIYLE birlikte. Bunlar
+    sessizce atilmaz; `uyarilar` icine de yazilir ve sayfada gorunur.
+    """
+    uyarilar: List[str] = []
+    if not isinstance(girdi, dict):
+        raise ValueError("Girdi bir JSON nesnesi degil.")
+    surum = girdi.get("surum")
+    if surum != 1:
+        raise ValueError(
+            f"Girdi surumu {surum!r}; bu isci yalnizca surum 1 okuyor. "
+            "Depoyu guncelle (defteri yeniden calistir).")
+
+    # --- hedef: YALNIZCA katalog anahtari ---------------------------------
+    hedef = girdi.get("hedef")
+    if not isinstance(hedef, str) or hedef not in set(katalog_anahtarlari):
+        raise ValueError(
+            f"Hedef {hedef!r} katalogda yok. Isci yalnizca katalogdaki "
+            "anahtarlari kabul eder (dosya yolu ya da CHEMBL/PDB kisa bicimi "
+            "KABUL EDILMEZ: isle kod degil veri gelir). "
+            f"Katalog: {', '.join(sorted(katalog_anahtarlari))}")
+
+    # --- ligandlar ---------------------------------------------------------
+    ham_ligandlar = girdi.get("ligandlar")
+    if not isinstance(ham_ligandlar, list) or not ham_ligandlar:
+        raise ValueError("Girdide molekul listesi ('ligandlar') yok ya da bos.")
+    if len(ham_ligandlar) > EN_COK_MOLEKUL:
+        raise ValueError(
+            f"{len(ham_ligandlar)} molekul geldi; ust sinir {EN_COK_MOLEKUL}.")
+
+    ligandlar: List[Dict[str, str]] = []
+    dusen: List[Dict[str, str]] = []
+    kullanilan: set = set()
+    for i, ham in enumerate(ham_ligandlar, start=1):
+        if not isinstance(ham, dict):
+            dusen.append({"ad": f"satir_{i}", "smiles": "",
+                          "sebep": "kayit bir nesne degil"})
+            continue
+        smiles = str(ham.get("smiles") or "").strip()
+        ad = ad_temizle(ham.get("ad"), i, kullanilan)
+        if not smiles:
+            dusen.append({"ad": ad, "smiles": "", "sebep": "SMILES bos"})
+            continue
+        if len(smiles) > 500 or not _SMILES_KARAKTER.match(smiles):
+            dusen.append({"ad": ad, "smiles": smiles[:80],
+                          "sebep": "SMILES bicimi gecersiz (karakter ya da uzunluk)"})
+            continue
+        if rdkit_ile and not smiles_okunuyor_mu(smiles):
+            dusen.append({"ad": ad, "smiles": smiles[:80],
+                          "sebep": "RDKit bu SMILES'i molekul olarak OKUYAMADI"})
+            continue
+        ligandlar.append({"ad": ad, "smiles": smiles})
+
+    for d in dusen:
+        uyarilar.append(f"'{d['ad']}' alinmadi: {d['sebep']}.")
+    if not ligandlar:
+        raise ValueError(
+            "Gecerli molekul kalmadi; kosturulacak bir sey yok. "
+            + (" ".join(uyarilar) if uyarilar else ""))
+    if len(ligandlar) < EN_AZ_MOLEKUL:
+        uyarilar.append(
+            f"Yalnizca {len(ligandlar)} gecerli molekul var. Konsensus skoru bir "
+            f"Z-skorudur, yani molekullerin BIRBIRINE gore durumunu olcer; "
+            f"{EN_AZ_MOLEKUL}'ten az molekulle hesaplanan Z-skoru sayi uretir "
+            "ama bir sey anlatmaz. Sirlamayi buna gore oku.")
+
+    # --- yan hedefler ------------------------------------------------------
+    ham_yan = girdi.get("yan_hedefler", None)
+    yan: Optional[List[str]]
+    if ham_yan is None:
+        yan = None
+        uyarilar.append(
+            "Yan hedef taramasi icin secim yapilmadi; projenin varsayilani "
+            f"({', '.join(yan_varsayilan) or 'yok'}) isliyor. Isaret ancak o "
+            "hedeflerin TAMAMLANMIS bir kosumu varsa cikar; bu Colab'da "
+            "yoksa yan hedef kolonu HIC olusmaz (uydurma bir 'temiz' raporu "
+            "uretilmez).")
+    elif isinstance(ham_yan, list):
+        yan = []
+        for h in ham_yan:
+            if isinstance(h, str) and h in set(katalog_anahtarlari) and h != hedef:
+                if h not in yan:
+                    yan.append(h)
+            else:
+                uyarilar.append(
+                    f"Yan hedef {h!r} alinmadi: katalogda yok ya da ana hedefin "
+                    "kendisi (molekulun kendi hedefine baglanmasi 'yan etki' "
+                    "degildir).")
+        if not yan and not ham_yan:
+            uyarilar.append(
+                "YAN HEDEF TARAMASI KAPALI (kullanici istemedi). Bu 'yan etkisi "
+                "yok' DEMEK DEGILDIR: yan etkilere hic BAKILMADI.")
+        elif not yan:
+            uyarilar.append(
+                "Istenen yan hedeflerin hicbiri alinamadi; yan hedef taramasi "
+                "YAPILMAYACAK. Bu 'yan etkisi yok' demek degildir.")
+    else:
+        raise ValueError(
+            "'yan_hedefler' ya yok (null), ya bos liste, ya da katalog "
+            f"anahtarlarindan olusan bir liste olmali; {type(ham_yan).__name__} geldi.")
+
+    return {"hedef": hedef, "ligandlar": ligandlar, "yan_hedefler": yan,
+            "uyarilar": uyarilar, "dusen": dusen,
+            "rdkit_ile_dogrulandi": bool(rdkit_ile)}
+
+
+# ---------------------------------------------------------------------------
+# Ilerleme
+# ---------------------------------------------------------------------------
+
+def ilerleme_paketi(anahtar: bytes, asama: Optional[int], asama_adi: str,
+                    yuzde: Optional[float], mesaj: str) -> str:
+    """Ilerlemeyi sifrele ve base64'e cevir; tavani ASMAZ (mesaji kirpar)."""
+    def kur(m: str) -> bytes:
+        return json.dumps({"asama": asama, "asama_adi": asama_adi,
+                           "yuzde": yuzde, "mesaj": m},
+                          ensure_ascii=False).encode("utf-8")
+    duz = kur(mesaj)
+    if len(duz) > ILERLEME_DUZ_TAVANI:
+        # Kirpma SONDAN: hata mesajlarinda son satirlar en bilgilendirici
+        # olanlardir, ama basi da lazim. Basi tutup sonuna isaret koyuyoruz.
+        pay = ILERLEME_DUZ_TAVANI - (len(duz) - len(mesaj.encode("utf-8"))) - 16
+        mesaj = mesaj.encode("utf-8")[:max(0, pay)].decode("utf-8", "ignore") + " […kirpildi]"
+        duz = kur(mesaj)
+    return base64.b64encode(SIFRE.sifrele(anahtar, "ilerleme", duz)).decode("ascii")
+
+
+# ---------------------------------------------------------------------------
+# Isci
+# ---------------------------------------------------------------------------
+
+class Isci:
+    def __init__(self, sunucu: Sunucu, anahtar: bytes, kaynak: Path, kok: Path,
+                 *, hizli: bool, gnina: bool, yoklama_sn: int = 15,
+                 gunluk=print, akis=None):
+        self.s = sunucu
+        self.anahtar = anahtar
+        self.kaynak = kaynak
+        self.kok = kok
+        self.hizli = hizli
+        self.gnina = gnina
+        self.yoklama_sn = max(yoklama_sn, 5)   # sunucunun en az araligi 5 sn
+        self.yaz = gunluk
+        # Alt surecin ciktisi BURAYA aynen akitilir (Colab'da canli gorunsun).
+        # Ayarlanabilir olmasi testin binlerce satir basmamasi icindir.
+        self.akis = akis if akis is not None else sys.stdout
+        self.uyarilar: List[str] = []
+        self.son_durum: Optional[str] = None
+
+    # -- sunucuyla konusma --------------------------------------------------
+
+    def bildir(self, asama, ad, yuzde, mesaj, durum=None) -> None:
+        """Ilerlemeyi hem ekrana hem sunucuya yaz.
+
+        Ag hatasi burada isi DUSURMEZ: ilerleme bilgisi sustugu icin bir
+        taramanin saatlerce kosan isi bosa gitmemeli. Ama sessiz de kalmaz.
+        """
+        self.yaz(f"[%{yuzde if yuzde is not None else '--'}] {ad}: {mesaj}")
+        try:
+            self.s.ilerleme_yaz(durum, ilerleme_paketi(
+                self.anahtar, asama, ad, yuzde, mesaj))
+        except SunucuHatasi as e:
+            self.yaz(f"  !! ilerleme sunucuya yazilamadi ({e.mesaj}) -- is devam ediyor")
+
+    def iptal_mi(self) -> bool:
+        """Sunucuya sor: bu is iptal edildi mi? (Ag hatasi 'iptal' SAYILMAZ.)"""
+        try:
+            y = self.s.yoklama()
+        except SunucuHatasi as e:
+            self.yaz(f"  !! durum sorulamadi ({e.mesaj}) -- is devam ediyor")
+            return False
+        self.son_durum = y.get("durum")
+        return self.son_durum == "iptal"
+
+    # -- asama kosturma -----------------------------------------------------
+
+    def ortam_kur(self, hedef: str, yan: Optional[List[str]]) -> Dict[str, str]:
+        """Alt surecin ortami. YALNIZCA bizim koydugumuz degiskenler.
+
+        Girdiden gelen hicbir sey ortam degiskeni OLAMAZ; yalnizca
+        dogrulanmis `hedef` ve `yan` (ikisi de katalog anahtari) geciyor.
+        """
+        o = dict(os.environ)
+        o["ONKO_ROOT"] = str(self.kok)
+        o["ONKO_HEDEF"] = hedef
+        o["ONKO_GNINA"] = "1" if self.gnina else "0"
+        if yan:
+            o["ONKO_YAN_HEDEF"] = ",".join(yan)
+        else:
+            # Varsayilani ya da "kapali"yi ortamdan DEGIL bayraktan
+            # yonetiyoruz; disaridan gelmis eski bir deger isi kirletmesin.
+            o.pop("ONKO_YAN_HEDEF", None)
+            o.pop("GBM_YAN_HEDEF", None)
+        return o
+
+    def asama_kostur(self, betik: str, bayraklar: List[str], asama: int,
+                     ad: str, yuzde: int, ortam: Dict[str, str],
+                     zorunlu: bool = True) -> int:
+        """Bir asamayi alt surec olarak kostur; kosarken iptali de izle.
+
+        CIKTI IKI YERE GIDER: ekrana (Colab'da canli gorunsun) ve bir
+        gunluk dosyasina (sonuc paketine girsin, hata halinde son satirlar
+        sayfaya yazilsin). Bunun icin AYRI BIR IS PARCACIGI KULLANILMIYOR:
+        alt surec dosyaya yaziyor, biz de birkac saniyede bir dosyanin yeni
+        kismini okuyup basiyoruz. Ayni uyanista sunucuya da soruyoruz, yani
+        hem iptal goruluyor hem de sayfa "isci bagli" diyebiliyor.
+        """
+        gunluk_dizin = self.kok / "isci_gunlukleri"
+        gunluk_dizin.mkdir(parents=True, exist_ok=True)
+        gunluk = gunluk_dizin / f"asama{asama}_{betik.replace('.py', '')}.log"
+        # -u ZORUNLU: alt surecin ciktisi bir DOSYAYA gidiyor, yani Python
+        # onu bloklar halinde (8 KB) tamponlar. Tamponlu halde Colab'da
+        # dakikalarca hicbir sey gorunmez ve "canli cikti" sozu yalan olur.
+        komut = [sys.executable, "-u", str(self.kaynak / "src" / betik), *bayraklar]
+        self.bildir(asama, ad, yuzde, f"basliyor ({betik})")
+        self.yaz(">> " + " ".join(komut))
+
+        son_haber = time.time()
+        with open(gunluk, "wb") as yazilan, open(gunluk, "rb") as okunan:
+            p = subprocess.Popen(komut, cwd=str(self.kaynak), env=ortam,
+                                 stdout=yazilan, stderr=subprocess.STDOUT)
+            try:
+                while True:
+                    try:
+                        p.wait(timeout=3)
+                        self._gunluk_akit(okunan)
+                        break
+                    except subprocess.TimeoutExpired:
+                        self._gunluk_akit(okunan)
+                        if time.time() - son_haber >= self.yoklama_sn:
+                            son_haber = time.time()
+                            if self.iptal_mi():
+                                self.yaz("!! IPTAL EDILDI -- asama durduruluyor")
+                                p.terminate()
+                                try:
+                                    p.wait(timeout=30)
+                                except subprocess.TimeoutExpired:
+                                    p.kill()
+                                self._gunluk_akit(okunan)
+                                raise Iptal()
+            except KeyboardInterrupt:
+                p.terminate()
+                raise
+        if p.returncode != 0 and zorunlu:
+            kuyruk = self._son_satirlar(gunluk, 25)
+            raise AsamaHatasi(asama, betik, p.returncode, kuyruk)
+        if p.returncode != 0:
+            self.uyarilar.append(
+                f"Asama {asama} ({betik}) hata verdi (kod {p.returncode}) ama "
+                "zorunlu olmadigi icin kosum surdu.")
+        return p.returncode
+
+    def _gunluk_akit(self, okunan) -> None:
+        yeni = okunan.read()
+        if yeni:
+            self.akis.write(yeni.decode("utf-8", "replace"))
+            self.akis.flush()
+
+    @staticmethod
+    def _son_satirlar(yol: Path, n: int) -> str:
+        try:
+            satirlar = yol.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return ""
+        return "\n".join(satirlar[-n:])
+
+
+class Iptal(Exception):
+    """Kullanici sayfadan isi iptal etti."""
+
+
+class AsamaHatasi(Exception):
+    def __init__(self, asama: int, betik: str, kod: int, kuyruk: str):
+        super().__init__(f"Asama {asama} ({betik}) basarisiz (cikis kodu {kod}).")
+        self.asama = asama
+        self.betik = betik
+        self.kod = kod
+        self.kuyruk = kuyruk
+
+
+# ---------------------------------------------------------------------------
+# Sonuc paketi ve ozet
+# ---------------------------------------------------------------------------
+
+# Sonuc zip'ine HANGI klasorler girer. Ham yerlestirme dosyalari (docking/,
+# models/) BILEREK disarida: yuzlerce PDBQT ve egitilmis model dosyasi zip'i
+# sunucu tavanini asacak kadar sisirir, oysa kullanicinin istedigi sonuc
+# tablolari ve sayfadir. Colab'da duruyorlar, elle indirilebilirler.
+PAKET_KLASORLERI = ("site", "results", "logs", "figures")
+
+
+def sonuc_paketi(hedef_kok: Path, isci_gunlukleri: Path, cikti: Path) -> int:
+    """Sonuclari tek zip'e koy. Geri doner: zip'in bayt boyutu."""
+    with zipfile.ZipFile(cikti, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for klasor in PAKET_KLASORLERI:
+            kaynak = hedef_kok / klasor
+            if not kaynak.is_dir():
+                continue
+            for p in sorted(kaynak.rglob("*")):
+                if p.is_file():
+                    z.write(p, str(Path(klasor) / p.relative_to(kaynak)))
+        if isci_gunlukleri.is_dir():
+            for p in sorted(isci_gunlukleri.glob("*.log")):
+                z.write(p, str(Path("isci_gunlukleri") / p.name))
+    return cikti.stat().st_size
+
+
+def _sayi(deger):
+    """CSV'den gelen degeri JSON'a uygun hale getir (NaN JSON'da YOKTUR)."""
+    try:
+        import math  # noqa: PLC0415
+        if deger is None:
+            return None
+        if isinstance(deger, float) and (math.isnan(deger) or math.isinf(deger)):
+            return None
+        if hasattr(deger, "item"):          # numpy sayilari
+            deger = deger.item()
+        if isinstance(deger, float):
+            return round(deger, 4)
+        return deger
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def ozet_uret(hedef_kok: Path, ligandlar, dusen, uyarilar,
+              en_cok_satir: int = EN_COK_MOLEKUL) -> Dict[str, Any]:
+    """Sayfanin gosterecegi ozeti kur: HER ligand icin tam olarak bir satir.
+
+    DEGISMEZ (projenin `ligand_defteri.py` ilkesi): girdideki her ligand
+    ozette gorunur. Sirlamaya giren bir molekul skorlariyla, yolda dusen bir
+    molekul NEDENIYLE gorunur. "20 molekul verdim, 7 sonuc gordum, 13'une ne
+    oldu?" sorusu burada da yanitlanmali.
+    """
+    import pandas as pd  # noqa: PLC0415
+
+    satirlar: List[Dict[str, Any]] = []
+    kaynak_notu = ""
+    konsensus = hedef_kok / "results" / "consensus_ranking.csv"
+    defter = hedef_kok / "results" / "tum_ligandlar_durum.csv"
+
+    df = None
+    if konsensus.exists():
+        df = pd.read_csv(konsensus)
+        kaynak_notu = "results/consensus_ranking.csv"
+    if defter.exists():
+        d = pd.read_csv(defter)
+        if df is not None and "ligand_id" in df.columns and "ligand_id" in d.columns:
+            ortak = [k for k in df.columns if k not in d.columns or k == "ligand_id"]
+            df = d.merge(df[ortak], on="ligand_id", how="left")
+        else:
+            df = d
+        kaynak_notu = (kaynak_notu + " + " if kaynak_notu else "") + \
+            "results/tum_ligandlar_durum.csv"
+
+    if df is not None:
+        if "consensus_rank" in df.columns:
+            df = df.sort_values("consensus_rank", na_position="last")
+        kolonlar = [k for k in OZET_KOLONLARI if k in df.columns]
+        if not kolonlar:
+            kolonlar = list(df.columns)[:8]
+        for _, satir in df.head(en_cok_satir).iterrows():
+            satirlar.append({k: _sayi(satir.get(k)) for k in kolonlar})
+        if len(df) > en_cok_satir:
+            uyarilar.append(
+                f"Tabloda {len(df)} satirdan ilk {en_cok_satir} tanesi var "
+                "(sunucudaki ozet tavani). Tamami sonuc paketinin icinde.")
+    else:
+        uyarilar.append(
+            "Sonuc tablosu uretilemedi (results/consensus_ranking.csv yok). "
+            "Asama gunluklerine bak: sonuc paketinde `logs/` klasoru var.")
+
+    # Yolda hic baslamadan dusenler de tabloya girsin: gercekten HER ligand.
+    bilinen = {str(s.get("ligand_id") or s.get("source_name") or "").lower()
+               for s in satirlar}
+    for d in dusen:
+        if d["ad"].lower() not in bilinen:
+            satir = {k: None for k in (satirlar[0].keys() if satirlar else ["ligand_id"])}
+            satir["ligand_id"] = d["ad"]
+            satir["durum"] = "girdide reddedildi: " + d["sebep"]
+            satirlar.append(satir)
+
+    return {"adaylar": satirlar, "uyarilar": uyarilar,
+            "kaynak": kaynak_notu,
+            "molekul_sayisi": {"alinan": len(ligandlar), "reddedilen": len(dusen)}}
+
+
+# ---------------------------------------------------------------------------
+# Ana akis
+# ---------------------------------------------------------------------------
+
+def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
+    """Asamalari sirayla kostur. Geri doner: {hedef_kok, sureler}."""
+    hedef = dogrulanan["hedef"]
+    yan = dogrulanan["yan_hedefler"]
+    ortam = isci.ortam_kur(hedef, yan)
+    hizli = ["--smoke"] if isci.hizli else []
+    sureler: Dict[str, float] = {}
+
+    # --- ASAMA 0 EN BASTA, TEK BASINA ------------------------------------
+    # Sebep: RDKit bu asamada kuruluyor. Girdi denetimi RDKit'siz yapildiysa
+    # SMILES'lar GERCEKTEN okunup okunmadigi BILINMIYOR demektir; burada,
+    # kurulumdan hemen sonra, bir daha bakiyoruz. "Kurulu degildi, gecerli
+    # saydim" demiyoruz.
+    no, betik, ad, yuzde = ASAMALAR[0]
+    t0 = time.time()
+    isci.asama_kostur(betik, ["--hedef", hedef, "--install-deps"]
+                      + ([] if isci.gnina else ["--gnina-yok"]),
+                      no, f"Asama {no} — {ad}", yuzde, ortam)
+    sureler[str(no)] = round(time.time() - t0, 1)
+
+    ligandlar = dogrulanan["ligandlar"]
+    if not dogrulanan.get("rdkit_ile_dogrulandi"):
+        isci.bildir(0, "SMILES denetimi", 8,
+                    "RDKit kuruldu; molekuller simdi gercekten okunuyor")
+        kalan, yeni_dusen = [], []
+        for l in ligandlar:
+            if smiles_okunuyor_mu(l["smiles"]):
+                kalan.append(l)
+            else:
+                yeni_dusen.append({**l, "sebep":
+                                   "RDKit bu SMILES'i molekul olarak OKUYAMADI"})
+        for d in yeni_dusen:
+            isci.uyarilar.append(f"'{d['ad']}' alinmadi: {d['sebep']}.")
+            isci.yaz("  ! " + isci.uyarilar[-1])
+        dogrulanan["dusen"].extend(yeni_dusen)
+        dogrulanan["ligandlar"] = ligandlar = kalan
+        if not ligandlar:
+            raise ValueError(
+                "RDKit denetiminden sonra gecerli molekul kalmadi; "
+                "kosturulacak bir sey yok.")
+
+    # Molekuller diske: pipeline bir KUTUPHANE DOSYASI okuyor.
+    giris = isci.kok / "input"
+    giris.mkdir(parents=True, exist_ok=True)
+    smi = giris / "is_kuyrugu_molekulleri.smi"
+    smi.write_text("".join(f"{l['smiles']} {l['ad']}\n" for l in ligandlar),
+                   encoding="utf-8")
+    isci.yaz(f"{len(ligandlar)} molekul yazildi -> {smi}")
+
+    # --- ASAMA 1 ve sonrasi ----------------------------------------------
+    for no, betik, ad, yuzde in ASAMALAR[1:]:
+        if isci.iptal_mi():
+            raise Iptal()
+        bayraklar = ["--hedef", hedef]
+        if no == 1:
+            bayraklar += ["--input-file", str(smi)] + hizli
+        elif no == 3:
+            # --top-n: KULLANICININ molekullerinin HEPSI yerlestirilsin.
+            # Varsayilan davranis bir TARAMA'nin ust dilimini secer; burada
+            # eleme degil kontrol isteniyor.
+            bayraklar += ["--top-n", str(len(ligandlar))] + hizli
+        elif no == 5:
+            bayraklar += ([] if isci.gnina else ["--skip-gnina"]) + hizli
+        elif no == 6:
+            # Bos liste = "yan hedef taramasi istemiyorum" (None'dan FARKLI).
+            if yan is not None and not yan:
+                bayraklar += ["--yan-hedef-yok"]
+        elif no == 7:
+            bayraklar += ["--baslik", "Is kuyrugundan kosan tarama", "--colab-yok"]
+        else:
+            bayraklar += hizli
+        t0 = time.time()
+        isci.asama_kostur(betik, bayraklar, no, f"Asama {no} — {ad}", yuzde, ortam)
+        sureler[str(no)] = round(time.time() - t0, 1)
+
+    # Ligand defteri: "hicbir ligand sessizce dusmez" degismezi. Asama 7 de
+    # uretiyor ama yoksa burada acikca uretelim; ozet bu dosyaya dayaniyor.
+    isci.asama_kostur("ligand_defteri.py", ["--hedef", hedef], 7,
+                      "Ligand defteri (her molekulun akibeti)", 97, ortam,
+                      zorunlu=False)
+    return {"sureler": sureler, "ortam": ortam}
+
+
+def hedef_kokunu_bul(kaynak: Path, ortam: Dict[str, str], kok: Path,
+                     hedef: str) -> Path:
+    """Hedefin cikti klasoru. CEVABI `config.py` VERIR, biz tahmin etmeyiz.
+
+    `config.HEDEF_KOK` her zaman `<kok>/<hedef>` DEGILDIR: varsayilan hedefte
+    eski "duz duzen" (hedef klasoru olmayan) hala destekleniyor
+    (`config._duzen_koku`). Kurali burada bir daha yazsaydik, config degisince
+    isci sessizce YANLIS klasore bakardi ve "sonuc uretilmedi" derdi. Bu
+    yuzden alt surece soruyoruz; sorulamazsa bilinen kurala dusuyoruz.
+    """
+    try:
+        r = subprocess.run(
+            [sys.executable, "-I", "-X", "utf8", "-c",
+             "import sys; sys.path.insert(0, 'src')\n"
+             "import config; print(config.HEDEF_KOK)"],
+            cwd=str(kaynak), env=ortam, capture_output=True, timeout=120)
+        yol = r.stdout.decode("utf-8", "replace").strip().splitlines()
+        if r.returncode == 0 and yol:
+            return Path(yol[-1])
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return kok / hedef
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = argparse.ArgumentParser(
+        description="OnkoSilico is kuyrugu iscisi (A43)",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Ornek:\n"
+               '  python src/is_isci.py --eslestirme "ABCD-EFGH-JKMN.9QRS-..."')
+    ap.add_argument("--eslestirme", required=True, metavar="KOD.ANAHTAR",
+                    help="sayfanin gosterdigi eslestirme dizesi")
+    ap.add_argument("--sunucu", default=VARSAYILAN_SUNUCU)
+    ap.add_argument("--kok", default=None,
+                    help="kosum klasoru (varsayilan: ONKO_ROOT ya da ./is_kosumu)")
+    ap.add_argument("--kaynak", default=str(KAYNAK_KOK),
+                    help="depo kokku (asama betiklerinin yeri)")
+    ap.add_argument("--tam", action="store_true",
+                    help="HIZLI MOD KAPALI: tam epoch, tam ChEMBL, exhaustiveness 16 "
+                         "(cok daha yavas, yayina uygun)")
+    ap.add_argument("--gnina", action="store_true",
+                    help="CNN yeniden skorlama (GPU + ~1.9 GB indirme ister)")
+    ap.add_argument("--yoklama-sn", type=int, default=15,
+                    help="sunucuya kac saniyede bir sorulacak (en az 5)")
+    ap.add_argument("--bekle-dakika", type=float, default=60.0,
+                    help="girdi gelmezse en fazla bu kadar beklenir")
+    ap.add_argument("--yalniz-dogrula", action="store_true",
+                    help="girdiyi indir ve denetle, HICBIR SEY kosturma")
+    args = ap.parse_args(argv)
+
+    try:
+        kod, anahtar = SIFRE.eslestirme_coz(args.eslestirme)
+    except ValueError as e:
+        print(f"HATA: eslestirme dizesi okunamadi -- {e}", file=sys.stderr)
+        return 2
+    _, isci_tok = SIFRE.belirtecler(anahtar)
+    s = Sunucu(args.sunucu, kod, isci_tok)
+    kok = Path(args.kok or os.environ.get("ONKO_ROOT") or (Path.cwd() / "is_kosumu"))
+    kaynak = Path(args.kaynak).resolve()
+
+    print(f"is kodu  : {kod}")
+    print(f"sunucu   : {s.adres}")
+    print(f"kaynak   : {kaynak}")
+    print(f"kosum    : {kok}")
+    print(f"mod      : {'TAM' if args.tam else 'HIZLI (model zayif)'}")
+    print(f"CNN      : {'acik' if args.gnina else 'KAPALI (PLIP yine kosar)'}")
+    # ANAHTAR EKRANA BASILMAZ: Colab ciktisi defterle birlikte paylasilabilir
+    # ve anahtari goren icerigi acar.
+
+    isci = Isci(s, anahtar, kaynak, kok, hizli=not args.tam, gnina=args.gnina,
+                yoklama_sn=args.yoklama_sn)
+
+    # --- 1) isi bekle ------------------------------------------------------
+    bitis = time.time() + args.bekle_dakika * 60
+    while True:
+        y = s.yoklama()
+        durum = y.get("durum")
+        if durum == "iptal":
+            print("Bu is IPTAL EDILMIS; yapilacak bir sey yok.")
+            return 0
+        if durum in ("bitti", "hata"):
+            print(f"Bu is zaten '{durum}' durumunda; yeniden kosturulmuyor. "
+                  "Yeni bir is birakmak icin sayfaya don.")
+            return 0
+        # `and not ...`: bu dongu girdi gelene kadar donuyor; uyari her
+        # turda bir kez daha eklenmesin (ozette ayni cumle onlarca kez
+        # gorunurdu).
+        if durum == "calisiyor" and not any(
+                u.startswith("Is 'calisiyor'") for u in isci.uyarilar):
+            isci.uyarilar.append(
+                "Is 'calisiyor' durumundayken alindi: ya onceki isci (Colab "
+                "oturumu) kapandi ya da ayni is iki yerde kosuyor. Bu isci "
+                "bastan kosturuyor.")
+            print("!! " + isci.uyarilar[-1])
+        if y.get("girdi_var"):
+            break
+        if time.time() > bitis:
+            print("Girdi gelmedi (sayfa isi tamamlamamis olabilir); vazgecildi.")
+            return 1
+        bekle = max(args.yoklama_sn, int(y.get("onerilen_bekle_sn") or 15))
+        print(f"girdi bekleniyor... ({bekle} sn sonra yeniden)")
+        time.sleep(bekle)
+
+    # --- 2) girdiyi indir, coz, DOGRULA ------------------------------------
+    print("\ngirdi indiriliyor ve cozuluyor...")
+    try:
+        duz = SIFRE.coz(anahtar, "girdi", s.girdi_oku())
+        girdi = json.loads(duz.decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        print(f"HATA: girdi cozulemedi -- {e}", file=sys.stderr)
+        print("Eslestirme dizesini eksiksiz yapistirdigindan emin ol.", file=sys.stderr)
+        return 2
+
+    sys.path.insert(0, str(kaynak / "src"))
+    try:
+        import hedefler as H  # noqa: PLC0415
+        import config as CFG  # noqa: PLC0415
+        katalog = list(H.KATALOG.keys())
+        yan_varsayilan = tuple(CFG.YAN_HEDEFLER)
+        parti_tavani = int(CFG.MAX_LIGAND_PER_KOSUM)
+    except Exception as e:  # noqa: BLE001
+        print(f"HATA: katalog okunamadi ({e}). Depo dogru klonlandi mi?",
+              file=sys.stderr)
+        return 2
+
+    rdkit_ile = rdkit_var_mi()
+    if not rdkit_ile:
+        print("  (RDKit henuz kurulu degil; SMILES denetimi asama 0'dan SONRA "
+              "yeniden yapilacak -- 'gecerli' diye VARSAYILMIYOR.)")
+    try:
+        d = girdiyi_dogrula(girdi, katalog, yan_varsayilan, rdkit_ile=rdkit_ile)
+    except ValueError as e:
+        mesaj = f"Girdi kabul edilmedi: {e}"
+        print("HATA: " + mesaj, file=sys.stderr)
+        isci.bildir(None, "Girdi denetimi", 0, mesaj, durum="hata")
+        return 2
+
+    print(f"hedef    : {d['hedef']}")
+    print(f"molekul  : {len(d['ligandlar'])} gecerli, {len(d['dusen'])} reddedildi")
+    print(f"yan hedef: {'secilmedi (varsayilan)' if d['yan_hedefler'] is None else (', '.join(d['yan_hedefler']) or 'KAPALI')}")
+    for u in d["uyarilar"]:
+        print("  ! " + u)
+    if args.yalniz_dogrula:
+        print("\n--yalniz-dogrula verildi: hicbir sey kosturulmadi.")
+        return 0
+
+    isci.uyarilar.extend(d["uyarilar"])
+    # DURUSTLUK: sayfa 1000 molekule izin veriyor, ama asama 1 bir kosumda en
+    # fazla `config.MAX_LIGAND_PER_KOSUM` ligand isler ve kalanini KUYRUGA
+    # yazar (sebep: donanim; olculen maliyet config.py icinde). Yani 1000
+    # molekul gonderen kullanici bu kosumda ilk partinin sonucunu alir.
+    # Bunu SOYLEMEDEN kosmak, eksik bir tabloyu tam gibi sunmak olurdu.
+    if len(d["ligandlar"]) > parti_tavani:
+        isci.uyarilar.append(
+            f"{len(d['ligandlar'])} molekul gonderildi; bir kosumda en fazla "
+            f"{parti_tavani} ligand isleniyor (donanim siniri). Bu is ILK "
+            f"PARTIYI kapsar, kalan {len(d['ligandlar']) - parti_tavani} "
+            "molekul kuyruga yazilir ve bu iste KOSMAZ. Tamami icin kalan "
+            "partileri Colab'da `--parti 2`, `--parti 3` ... ile elle "
+            "kosturman gerekir.")
+        print("!! " + isci.uyarilar[-1])
+    hedef_kok = hedef_kokunu_bul(kaynak, isci.ortam_kur(d["hedef"], d["yan_hedefler"]),
+                                 kok, d["hedef"])
+    print(f"ciktilar : {hedef_kok}")
+
+    # --- 3) kostur ---------------------------------------------------------
+    t_basla = time.time()
+    try:
+        isci.bildir(0, "Baslangic", 1,
+                    f"{len(d['ligandlar'])} molekul, hedef {d['hedef']}",
+                    durum="calisiyor")
+        sonuc = isi_kostur(isci, d)
+    except Iptal:
+        print("\nIS IPTAL EDILDI. Hicbir sonuc yazilmadi.")
+        return 0
+    except AsamaHatasi as e:
+        print(f"\nHATA: {e}", file=sys.stderr)
+        # RDKit asama 0'dan sonra kuruldu: SMILES'lar gercekten okunuyor mu
+        # diye bir daha bakmadan 'hata' demeyelim -- ama asama zaten dustu.
+        isci.bildir(e.asama, f"Asama {e.asama} basarisiz", None,
+                    f"{e.betik} cikis kodu {e.kod}.\nSon satirlar:\n{e.kuyruk}",
+                    durum="hata")
+        _ozeti_yukle(isci, hedef_kok, d, {"hata": str(e)}, t_basla)
+        return 1
+    except ValueError as e:
+        print(f"\nHATA: {e}", file=sys.stderr)
+        isci.bildir(None, "Girdi denetimi", None, str(e), durum="hata")
+        _ozeti_yukle(isci, hedef_kok, d, {"hata": str(e)}, t_basla)
+        return 1
+    except SunucuHatasi as e:
+        print(f"\nHATA: sunucu -- {e.mesaj}", file=sys.stderr)
+        return 1
+
+    # --- 4) sonuc paketi, sonra ozet --------------------------------------
+    # SIRA: once paket, sonra ozet. Paketleme sirasinda cikan uyarilar (paket
+    # cok buyuk, yuklenemedi...) ozette GORUNSUN diye. Ozet tek kez yukleniyor:
+    # 1 MB'lik bir blob'u iki kez gondermek istek butcesinden bosuna yer.
+    isci.bildir(7, "Sonuc paketi", 98, "sonuc paketi hazirlaniyor (zip)")
+    paket = kok / f"onkosilico_sonuc_{s.kod}.zip"
+    try:
+        boyut = sonuc_paketi(hedef_kok, kok / "isci_gunlukleri", paket)
+        sifreli = SIFRE.sifrele(anahtar, "sonuc", paket.read_bytes())
+        if len(sifreli) > SONUC_TAVANI:
+            isci.uyarilar.append(
+                f"Sonuc paketi {boyut/1e6:.1f} MB; sunucu sinirinin "
+                f"({SONUC_TAVANI/1048576:.0f} MiB) ustunde oldugu icin "
+                f"YUKLENMEDI. Colab'da duruyor: {paket}")
+            print("!! " + isci.uyarilar[-1])
+        else:
+            s.blob_yaz("sonuc", sifreli)
+            print(f"sonuc yuklendi: {len(sifreli)/1e6:.1f} MB (sifreli)")
+    except SunucuHatasi as e:
+        isci.uyarilar.append(f"Sonuc paketi yuklenemedi: {e.mesaj}. "
+                             f"Colab'da duruyor: {paket}")
+        print("!! " + isci.uyarilar[-1])
+    except (OSError, MemoryError, zipfile.BadZipFile) as e:
+        isci.uyarilar.append(
+            f"Sonuc paketi hazirlanamadi ({type(e).__name__}: {e}). Sonuclar "
+            f"Colab'da duruyor: {hedef_kok}")
+        print("!! " + isci.uyarilar[-1])
+
+    _ozeti_yukle(isci, hedef_kok, d, sonuc, t_basla)
+    isci.bildir(7, "Bitti", 100,
+                f"{len(d['ligandlar'])} molekul, {round((time.time()-t_basla)/60)} dakika",
+                durum="bitti")
+    print("\nBITTI. Sayfa sonucu gosterecek.")
+    return 0
+
+
+def _ozeti_yukle(isci: Isci, hedef_kok: Path, d: Dict[str, Any],
+                 sonuc: Dict[str, Any], t_basla: float) -> None:
+    """Ozeti kur, sifrele, yukle. Yuklenemezse is DUSMEZ, uyari basar."""
+    try:
+        ozet = ozet_uret(hedef_kok, d["ligandlar"], d["dusen"],
+                         list(isci.uyarilar))
+    except Exception as e:  # noqa: BLE001
+        ozet = {"adaylar": [], "uyarilar": isci.uyarilar
+                + [f"Ozet tablosu kurulamadi: {type(e).__name__}: {e}"]}
+    ozet["kosum"] = {
+        "hedef": d["hedef"],
+        "yan_hedefler": d["yan_hedefler"],
+        "hizli_mod": isci.hizli,
+        "cnn_yeniden_skorlama": isci.gnina,
+        "dakika": round((time.time() - t_basla) / 60, 1),
+        "asama_sureleri_sn": sonuc.get("sureler", {}),
+    }
+    if "hata" in sonuc:
+        ozet["kosum"]["hata"] = sonuc["hata"]
+    ham = json.dumps(ozet, ensure_ascii=False).encode("utf-8")
+    try:
+        sifreli = SIFRE.sifrele(isci.anahtar, "ozet", ham)
+        if len(sifreli) > OZET_TAVANI:
+            # Tabloyu kisalt: uyarilar ve kunye kalsin, satirlar azalsin.
+            ozet["uyarilar"].append(
+                f"Ozet {len(sifreli)/1e6:.2f} MB ile sunucu tavanini asti; "
+                "tablo ilk 50 satira indirildi. Tamami sonuc paketinde.")
+            ozet["adaylar"] = ozet["adaylar"][:50]
+            sifreli = SIFRE.sifrele(isci.anahtar, "ozet",
+                                    json.dumps(ozet, ensure_ascii=False).encode("utf-8"))
+        isci.s.blob_yaz("ozet", sifreli)
+        print(f"ozet yuklendi: {len(ozet['adaylar'])} satir, "
+              f"{len(ozet['uyarilar'])} uyari")
+    except SunucuHatasi as e:
+        print(f"!! ozet yuklenemedi: {e.mesaj}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -10,12 +10,15 @@ const is = new Is(SUNUCU);
 const $ = (id) => document.getElementById(id);
 const EN_COK_MOLEKUL = 1000;
 const YOKLAMA_MS = 15000;     // 15 sn: Worker'in gunluk 100 bin istek butcesini yemesin
+const YOKLAMA_EN_COK_MS = 120000;  // hicbir sey degismiyorsa 2 dakikaya kadar yavasla
 const ISCI_CANLI_SN = 120;
 
 let hedefler = [];
 let aktif = null;             // {kod, anahtar}
 let zamanlayici = null;
 let son_kunye = null;
+let yoklama_ms = YOKLAMA_MS;
+let son_imza = null;          // durum + ilerleme: degismediyse aralik buyur
 
 function hata_goster(mesaj) {
   const k = $("hata");
@@ -45,7 +48,11 @@ async function hedefleri_yukle() {
     o.textContent = `${h.ad} — ${h.tam_ad}` + (h.uyari ? "  ⚠" : "") + (h.gbm_gerekceli ? "" : "  (yöntem örneği)");
     sec.appendChild(o);
   }
+  if (!sec.options.length) throw new Error("Hedef listesi bos geldi.");
   sec.value = d.varsayilan;
+  // Varsayilan anahtar listede yoksa tarayici `value`yi bosa cevirir; o
+  // zaman ilk secenege dus, yoksa hicbir hedef secili olmaz.
+  if (!sec.value) sec.selectedIndex = 0;
   sec.addEventListener("change", hedef_bilgisi);
   hedef_bilgisi();
   const yl = $("yan-liste");
@@ -60,6 +67,14 @@ async function hedefleri_yukle() {
 
 function hedef_bilgisi() {
   const h = hedefler.find((x) => x.anahtar === $("hedef").value);
+  // Eslesme YOKSA (liste bos geldi ya da varsayilan anahtar katalogda yok)
+  // eskiden burada `h.gbm_gerekceli` ile COKUYORDU ve sayfa sessizce yarim
+  // kaliyordu: hedef secici gorunur, ama hicbir dugme calismazdi.
+  if (!h) {
+    $("hedef-bilgi").textContent = "";
+    $("hedef-uyari").classList.add("gizli");
+    return;
+  }
   $("hedef-bilgi").textContent = h.gbm_gerekceli
     ? "Glioblastomadaki rolü: " + h.gbm_rolu
     : "Bu hedefin glioblastomadaki rolü kaynaklı olarak gösterilemedi; katalogda bir yöntem örneği olarak duruyor.";
@@ -177,8 +192,21 @@ async function yokla() {
   } catch (e) {
     $("durum").textContent = "Durum alınamadı: " + anlasilir(e);
   }
-  // Sekme gizliyken yoklama yapma: istek butcesini bosuna yemesin.
-  zamanlayici = setTimeout(yokla, document.hidden ? YOKLAMA_MS * 4 : YOKLAMA_MS);
+  // ARALIK DEGISIYOR. Bir is 7 gun durabilir; 15 saniyede bir yoklamak
+  // gunde 5 760 istek eder ve bu butce butun kullanicilarla PAYLASILIYOR.
+  // Bu yuzden: bir sey degistiginde 15 saniyeye don, hicbir sey
+  // degismiyorsa her turda yavasla (en cok 2 dakika). Sekme gizliyken
+  // ayrica dort kat.
+  const imza = son_kunye
+    ? `${son_kunye.durum}|${son_kunye.ilerleme || ""}|${son_kunye.sonuc_boyut}`
+    : null;
+  if (imza !== null && imza === son_imza) {
+    yoklama_ms = Math.min(YOKLAMA_EN_COK_MS, Math.round(yoklama_ms * 1.5));
+  } else {
+    yoklama_ms = YOKLAMA_MS;
+  }
+  son_imza = imza;
+  zamanlayici = setTimeout(yokla, document.hidden ? yoklama_ms * 4 : yoklama_ms);
 }
 
 async function sonucu_goster() {
@@ -243,7 +271,7 @@ async function sil_ve_kapat() {
 async function basla() {
   $("molekuller").addEventListener("input", sayac_guncelle);
   $("olustur").addEventListener("click", olustur);
-  $("yenile").addEventListener("click", yokla);
+  $("yenile").addEventListener("click", () => { yoklama_ms = YOKLAMA_MS; yokla(); });
   $("iptal").addEventListener("click", iptal_et);
   $("sil").addEventListener("click", sil_ve_kapat);
   $("indir").addEventListener("click", indir);
@@ -257,7 +285,10 @@ async function basla() {
     try {
       const { kod, anahtar } = S.eslestirme_coz(decodeURIComponent(location.hash.slice(1)));
       aktif = { kod, anahtar };
-      is_ekranini_ac(location.hash.slice(1));
+      // Ekrana HAM adres parcasi degil, duzeltilmis dize yazilir: kullanici
+      // adresi elle yazdiysa (kucuk harf, eksik tire, 1 yerine l) ekranda
+      // Colab'a yapistirilacak DOGRU bicim gorunsun.
+      is_ekranini_ac(S.eslestirme_dizesi(kod, anahtar));
     } catch (e) {
       hata_goster("Adresteki eşleştirme dizesi geçersiz: " + e.message);
     }

@@ -51,6 +51,26 @@ export const IS_TOPLAM_TAVANI = 150 * 1000 * 1000; // 150 MB, girdi+ozet+sonuc b
 export const ILERLEME_TAVANI = 4096;               // karakter (base64)
 export const AKTIF_IS_TAVANI = 1000;               // ayni anda en fazla bu kadar is
 
+// ---------------------------------------------------------------------------
+// YOKLAMA SIKLIGI — istek butcesini koruyan tek fren
+// ---------------------------------------------------------------------------
+// Ucretsiz Worker plani GUNDE 100 BIN istek verir. Yoklama bir dongudur:
+// 2 saniyede bir yoklayan TEK bir isci gunde 43 200 istek eder, ikisi 86 400.
+// Yani hatali yazilmis ya da kotu niyetli tek bir isci, gunun butun butcesini
+// yiyip OTEKI kullanicilarin islerini durdurabilir.
+//
+// Bu bir FATURA deligi DEGIL (index.js'in basindaki olcume bak: Worker ve
+// D1'de sinir asilinca istek hata verir, fatura olusmaz) -- ERISILEBILIRLIK
+// meselesidir. Fren olabildigince ucuz: sayac ya da IP kaydi TUTULMUYOR
+// (hesap yok, IP saklanmiyor), yalnizca kaydin kendi `son_yoklama` damgasina
+// bakiliyor.
+//
+// SINIR (bilerek): damga `ilerleme` yazimiyla da taziliyor, yani ilerleme
+// yazdiktan hemen sonraki yoklama da 429 alabilir. Zarari yok -- isci 429'u
+// hata saymiyor, soylenen kadar bekleyip yeniden deniyor (src/is_isci.py).
+export const YOKLAMA_EN_AZ_SN = 5;    // iki yoklama arasi en az bu kadar saniye
+export const YOKLAMA_ONERILEN_SN = 15; // sunucunun istedigi aralik (isciye soylenir)
+
 const TOK = /^[0-9a-f]{64}$/;
 const DURUMLAR_ISCI = ["calisiyor", "bitti", "hata"];
 const BLOB = {
@@ -191,7 +211,34 @@ async function is_kunye(env, kod, Y) {
   });
 }
 
-/** PUT /v1/is/<kod>/<girdi|ozet|sonuc> */
+/**
+ * PUT /v1/is/<kod>/<girdi|ozet|sonuc>
+ *
+ * GOVDE BELLEGE OKUNMAZ -- ONEMLI.
+ * Worker'in bellek siniri 128 MB. Eskiden govde once `request.arrayBuffer()`
+ * ile bellege aliniyor, sonra R2'ye veriliyordu; 90 MB'lik bir sonuc bu
+ * yolda iki kez bellekte durur ve Worker "exceeded memory limit" ile
+ * duserdi. Yani 90 MB'lik tavan kagit uzerinde vardi, pratikte
+ * KULLANILAMAZDI. Simdi:
+ *   1. Boyut ONCE `content-length` basligindan denetleniyor: tavani asan
+ *      istek, tek bayt bile okunmadan, R2'ye hic dokunulmadan reddedilir.
+ *   2. Govde R2'ye AKITILIYOR (`request.body`); bellekte birikmiyor.
+ *
+ * NEDEN content-length ZORUNLU: R2'ye akitmak icin uzunlugun BILINMESI
+ * gerekir, ve tavani govdeyi okumadan denetlemenin baska yolu yoktur.
+ * Gercek bir HTTP istemcisi (tarayicinin fetch'i, Python requests) bu
+ * basligi her zaman gonderir. Istemci eksik bildirip fazla gonderemez:
+ * calisma ortami govdeyi bildirilen uzunlukta keser, yani SAYILAN bayt ile
+ * SAKLANAN bayt ayni olur -- tavan atlatilamaz.
+ *
+ * KALAN ACIK (bilerek, kucuk): istemci FAZLA bildirip AZ gonderirse D1'deki
+ * boyut gercekten saklanandan buyuk kalir; yani sayac biraz fazla sayar ve
+ * kullanici kendi kotasindan fazla yemis gorunur. Tavan yine asilamaz
+ * (fazla sayilan taraf guvenli taraftir) ve bozuk parca sessizce
+ * gecmez: sayfa indirdiginde AES-GCM etiketi tutmaz ve cozme ACIK bir
+ * hatayla duser. Bunun icin fazladan bir dogrulama yazilmadi; gercek R2'ye
+ * karsi olculmeden yazilacak kod tahmin olurdu.
+ */
 async function blob_yaz(request, env, kod, ad, Y) {
   const [yazan, , tavan, sutun] = BLOB[ad];
   const k = await kayit_getir(env, kod);
@@ -203,16 +250,20 @@ async function blob_yaz(request, env, kod, ad, Y) {
     return Y.hata("Is baslamis; girdi artik degistirilemez.", 409);
   }
 
-  const bildirilen = Number(request.headers.get("content-length"));
-  if (Number.isFinite(bildirilen) && bildirilen > tavan) {
+  const basligi = request.headers.get("content-length");
+  const boyut = basligi === null ? NaN : Number(basligi);
+  if (!Number.isInteger(boyut) || boyut < 0) {
+    return Y.hata(
+      "Govde uzunlugu (content-length) bildirilmemis; akitarak yazmak icin "
+      + "uzunluk gerekiyor.", 411);
+  }
+  if (boyut > tavan) {
     return Y.hata(`En fazla ${(tavan / 1e6).toFixed(0)} MB kabul ediliyor.`, 413);
   }
-  const govde = await request.arrayBuffer();
-  const boyut = govde.byteLength;
   // 1 (surum) + 12 (IV) + 16 (GCM etiketi) = en az 29 bayt. Daha kisasi
   // sifreli bir sey olamaz.
   if (boyut < 29) return Y.hata("Govde sifreli bicimde degil (cok kisa).");
-  if (boyut > tavan) return Y.hata(`En fazla ${(tavan / 1e6).toFixed(0)} MB kabul ediliyor.`, 413);
+  if (!request.body) return Y.hata("Istek govdesi bos.");
 
   const diger = Number(k.girdi_boyut) + Number(k.ozet_boyut) + Number(k.sonuc_boyut)
     - Number(k[sutun]);
@@ -229,7 +280,7 @@ async function blob_yaz(request, env, kod, ad, Y) {
   }
 
   // R2 once, D1 sonra: R2 yazimi basarisiz olursa kayit yalan soylemez.
-  await env.PAKET.put(anahtar_r2(kod, ad), govde);
+  await env.PAKET.put(anahtar_r2(kod, ad), request.body);
   await env.DB.batch([
     env.DB.prepare(`UPDATE is_kaydi SET ${sutun} = ? WHERE kod = ?`).bind(boyut, kod),
     env.DB.prepare("UPDATE sayac SET deger = MAX(0, deger + ?) WHERE ad = 'toplam_bayt'").bind(delta),
@@ -263,9 +314,25 @@ async function yoklama(request, env, kod, Y) {
   if (!k) return Y.hata("Bu is kodu bulunamadi.", 404);
   if (!canli_mi(k, Y)) return Y.hata("Bu isin suresi dolmus.", 410);
   if (!(await yetkili_mi(request, k, "isci_ozeti", Y))) return Y.hata("Yetki belirteci gecersiz.", 403);
+  const t = Y.simdi();
+  const gecen = k.son_yoklama == null ? null : t - Number(k.son_yoklama);
+  if (gecen !== null && gecen >= 0 && gecen < YOKLAMA_EN_AZ_SN) {
+    return Y.hata(
+      `Cok sik yokluyorsun. En az ${YOKLAMA_EN_AZ_SN} saniye arayla yokla.`, 429,
+      { yeniden_dene_sn: YOKLAMA_EN_AZ_SN - gecen, en_az_bekle_sn: YOKLAMA_EN_AZ_SN });
+  }
   await env.DB.prepare("UPDATE is_kaydi SET son_yoklama = ? WHERE kod = ?")
-    .bind(Y.simdi(), kod).run();
-  return Y.cevap({ durum: k.durum, girdi_var: Number(k.girdi_boyut) > 0, biter: k.biter });
+    .bind(t, kod).run();
+  return Y.cevap({
+    durum: k.durum,
+    girdi_var: Number(k.girdi_boyut) > 0,
+    biter: k.biter,
+    // Araligi SUNUCU soyluyor: isciye sabit yazilsaydi, sunucu sikisinca
+    // isciyi yavaslatmanin yolu olmazdi (isci kullanicinin Colab'inda, biz
+    // guncelleyemeyiz).
+    en_az_bekle_sn: YOKLAMA_EN_AZ_SN,
+    onerilen_bekle_sn: YOKLAMA_ONERILEN_SN,
+  });
 }
 
 /** PUT /v1/is/<kod>/ilerleme — body: {durum?, ilerleme?} */

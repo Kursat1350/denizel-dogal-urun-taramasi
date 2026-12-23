@@ -18,11 +18,13 @@ NE OLCULMUYOR (acikca): gercek Cloudflare (D1/R2 davranisi, ucretsiz plan
 islemci butcesi, gercek ag), gercek tarayici, Colab. Worker bu oturumda
 DAGITILMADI.
 """
+import io
 import json
 import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -150,8 +152,19 @@ ok("sayfa: CSP var ve script-src 'self'",
    "Content-Security-Policy" in html and "script-src 'self'" in html)
 ok("sayfa: CSP connect-src yalniz sunucu + yerel",
    re.search(r"connect-src 'self' https://onkosilico-devam\.onkosilico\.workers\.dev http://127", html) is not None)
-ok("sayfa: onizleme uyarisi ve 'isci henuz yazilmadi' acik yaziyor",
-   "ÖNİZLEME" in html and "henüz yazılmadı" in html)
+# ONIZLEME METNI DOGRU MU: isci artik yazildi, ama HIC uctan uca
+# denenmedi. Sayfa ikisini de soylemek zorunda; "isci yok" demesi artik
+# YANLIS olurdu, "her sey hazir" demesi de yanlis olurdu.
+ok("sayfa: onizleme uyarisi duruyor", "ÖNİZLEME" in html)
+ok("sayfa: 'isci henuz yazilmadi' DEMIYOR (yazildi)",
+   "işçi henüz yazılmadı" not in html and "Colab işçisi henüz yazılmadı" not in html)
+ok("sayfa: uctan uca denenmedigini acikca yaziyor",
+   "denenmedi" in html and "dağıtılmış" in html)
+ok("sayfa: isci defterine Colab baglantisi var",
+   "colab.research.google.com/github/" in html and "A43_ISCI.ipynb" in html)
+ok("sayfa: Colab baglantisi rel=noopener tasiyor",
+   re.search(r'colab\.research[^"]*"[^>]*rel="noopener', html) is not None
+   or re.search(r'rel="noopener noreferrer"', html) is not None)
 ok("sayfa: innerHTML KULLANILMIYOR (isciden gelen metin textContent ile)",
    "innerHTML" not in hjs and "outerHTML" not in hjs and "insertAdjacentHTML" not in hjs)
 ok("sayfa: anahtar fetch govdesine/URL'ye koyulmuyor",
@@ -160,18 +173,411 @@ ok("sayfa: eval/new Function yok", "eval(" not in hjs and "new Function" not in 
 ok("sayfa: ana sayfadan (index.html) baglanmiyor",
    "hesapla.html" not in oku("docs/index.html"))
 import subprocess as _sp
-# -X utf8 SART: -I (yalitik kip) PYTHONIOENCODING gibi ortam
-# degiskenlerini yoksayar, bu yuzden cocuk surec Windows'ta cp1254 ile
-# yaziyordu. Betik bir uzun tire ("\u2014", cp1254'te 0x97) bastigi icin
-# bu testin okuma is parcacigi UnicodeDecodeError ile oluyor, r.stdout
-# None kaliyor ve bir alt satir AttributeError ile butun suiti
-# dusuruyordu. -X utf8 bir BAYRAKTIR, -I onu bastirmaz.
+# -X utf8 ZORUNLU, iki sebeple birden:
+#   * Betigin ciktisinda uzun tire (—) ve Turkce harfler var.
+#   * -I (yalitilmis kip) PYTHONUTF8 ve PYTHONIOENCODING'i YOK SAYAR, yani
+#     alt surec Windows'ta kod sayfasiyla (cp1254) yazar; biz utf-8 diye
+#     okuyunca UnicodeDecodeError ile COKERDI (23 Aralik 2026'da tam test
+#     paketinde boyle coktu). -X utf8 bir komut satiri secenegi oldugu icin
+#     yalitilmis kipte de GECERLIDIR.
+# Cozmeyi kendimiz yapiyoruz (text=True yerine): bir gun yine bozulursa
+# anlasilmaz bir yigin izi degil, okunabilir bir "KALDI" satiri cikar.
 r = _sp.run([sys.executable, "-I", "-X", "utf8",
              str(KOK / "src/hesapla_hedef_listesi.py")],
-            capture_output=True, text=True, encoding="utf-8", cwd=str(GECICI))
+            capture_output=True, cwd=str(GECICI))
+# \r\n -> \n: Windows'ta Python stdout'a metin kipinde yazarken satir
+# sonlarini \r\n yapar. `text=True` bunu kendiliginden geri cevirirdi;
+# baytlari kendimiz cozdugumuz icin burada acikca yapiyoruz, yoksa
+# karsilastirma yalnizca satir sonu yuzunden tutmaz.
+def _coz(ham):
+    return ham.decode("utf-8", errors="replace").replace("\r\n", "\n")
+
+
+r_cikti = _coz(r.stdout)
+r_hata = _coz(r.stderr)
 guncel = (KOK / "docs/hesapla-hedefler.json").read_text(encoding="utf-8")
 ok("hedef listesi katalogla GUNCEL (src/hesapla_hedef_listesi.py --yaz)",
-   r.returncode == 0 and r.stdout.strip() == guncel.strip(), r.stderr[-200:])
+   r.returncode == 0 and r_cikti.strip() == guncel.strip(), r_hata[-200:])
+
+print("E) Colab iscisi (src/is_isci.py)")
+import importlib  # noqa: E402
+
+try:
+    W = importlib.import_module("is_isci")
+    ISCI_OK = True
+except Exception as e:  # noqa: BLE001
+    ok("is_isci.py ice aktarilabiliyor", False, repr(e))
+    ISCI_OK = False
+
+if ISCI_OK:
+    KAT = ["egfr", "vegfr2", "ache", "maob", "ca9"]
+
+    def dogrula(**ek):
+        g = {"surum": 1, "hedef": "egfr",
+             "ligandlar": [{"ad": f"m{i}", "smiles": "CCO"} for i in range(6)]}
+        g.update(ek)
+        return W.girdiyi_dogrula(g, KAT, ("ache", "maob"))
+
+    def reddedilir(ad, **ek):
+        try:
+            dogrula(**ek)
+            ok(ad, False, "reddedilmedi")
+        except ValueError as e:
+            ok(ad, True)
+            return str(e)
+        return ""
+
+    # --- ISE KOD GELMEZ, YALNIZCA VERI ---------------------------------
+    m = reddedilir("hedef DOSYA YOLU olamaz (isle kod gelmez)", hedef="hedefim.json")
+    ok("reddetme gerekcesi KATALOGU soyluyor", "katalogda yok" in m, m[:80])
+    reddedilir("hedef CHEMBL/PDB kisa bicimi olamaz", hedef="CHEMBL279/4ASD")
+    reddedilir("hedef mutlak yol olamaz", hedef="/etc/passwd")
+    reddedilir("hedef bos olamaz", hedef="")
+    reddedilir("hedef katalog disi anahtar olamaz", hedef="braf2")
+    reddedilir("bilinmeyen girdi surumu reddedilir", surum=2)
+    reddedilir("ligand listesi bos olamaz", ligandlar=[])
+    reddedilir("1000'den cok molekul reddedilir",
+               ligandlar=[{"smiles": "CCO"}] * 1001)
+    reddedilir("yan_hedefler metin olamaz (null | [] | liste)", yan_hedefler="ache")
+
+    # --- SESSIZCE DUSMEZ ------------------------------------------------
+    d = dogrula(ligandlar=[{"ad": "iyi", "smiles": "CCO"},
+                           {"ad": "bozuk", "smiles": "C1CC"},
+                           {"ad": "cokuzun", "smiles": "C" * 501},
+                           {"ad": "bos", "smiles": ""},
+                           {"ad": "kotu_karakter", "smiles": "CC`whoami`"}])
+    ok("gecerli molekul alindi", [x["ad"] for x in d["ligandlar"]] == ["iyi"],
+       str(d["ligandlar"]))
+    ok("dusen 4 molekulun HEPSI nedeniyle raporlandi", len(d["dusen"]) == 4,
+       str(d["dusen"]))
+    ok("her dusenin adi uyarilarda geciyor (sessizce dusmedi)",
+       all(any(x["ad"] in u for u in d["uyarilar"]) for x in d["dusen"]))
+    ok("RDKit'in okumadigi SMILES nedeniyle ayri yaziliyor",
+       any("RDKit" in x["sebep"] for x in d["dusen"]), str(d["dusen"]))
+
+    # --- AD TEMIZLIGI: .smi bicimi ve dosya adlari -----------------------
+    k = set()
+    ok("adda bosluk kalmaz (.smi bicimi bosluga gore ayirir)",
+       " " not in W.ad_temizle("iki kelime", 1, k))
+    ok("yol parcasi temizlenir", "/" not in W.ad_temizle("../../etc/passwd", 1, set())
+       and "\\" not in W.ad_temizle("..\\win\\x", 1, set()))
+    k2 = set()
+    ok("ayni ad iki kez gelirse BENZERSIZ yapilir",
+       [W.ad_temizle("aspirin", 1, k2), W.ad_temizle("aspirin", 2, k2)]
+       == ["aspirin", "aspirin_2"])
+    ok("bos ad yerine sira numarali ad", W.ad_temizle("   ", 7, set()) == "molekul_7")
+    ok("kontrol karakteri temizlenir",
+       "\n" not in W.ad_temizle("a\nb", 1, set()))
+
+    # --- YAN HEDEF: null / [] / liste AYRI SEYLER ------------------------
+    ok("yan_hedefler yoksa (null) None kalir", dogrula()["yan_hedefler"] is None)
+    bos = dogrula(yan_hedefler=[])
+    ok("bos liste = KAPALI (None degil)", bos["yan_hedefler"] == [])
+    ok("KAPALI iken 'yan etkisi yok DEMEK DEGILDIR' yaziyor",
+       any("DEMEK DEGILDIR" in u for u in bos["uyarilar"]), str(bos["uyarilar"]))
+    sec = dogrula(yan_hedefler=["ache", "egfr", "yok_boyle", "ache"])
+    ok("ana hedefin kendisi yan hedef olamaz, tekrar atilir",
+       sec["yan_hedefler"] == ["ache"], str(sec["yan_hedefler"]))
+    ok("alinmayan yan hedefler nedeniyle raporlandi",
+       sum("alinmadi" in u for u in sec["uyarilar"]) >= 2, str(sec["uyarilar"]))
+    az = dogrula(ligandlar=[{"smiles": "CCO"}, {"smiles": "CCN"}])
+    ok("5'ten az molekulde Z-skoru uyarisi veriliyor",
+       any("Z-skor" in u for u in az["uyarilar"]), str(az["uyarilar"]))
+
+    # --- ILERLEME TAVANI: sunucu 4096 karakterden fazlasini REDDEDIYOR ---
+    if PY_OK:
+        a = os.urandom(32)
+        b64 = W.ilerleme_paketi(a, 4, "Asama 4", 55, "X" * 50000)
+        ok("cok uzun ilerleme mesaji 4096 karakter tavanini ASMIYOR",
+           len(b64) <= 4096, str(len(b64)))
+        ok("ilerleme base64 alfabesinde (sunucu bunu denetliyor)",
+           re.fullmatch(r"[A-Za-z0-9+/=]*", b64) is not None)
+        import base64 as _b64
+        geri = json.loads(P.coz(a, "ilerleme", _b64.b64decode(b64)).decode())
+        ok("kirpilmis ilerleme yine COZULUYOR ve kirpildigi yaziliyor",
+           geri["asama"] == 4 and "kirpildi" in geri["mesaj"], str(geri)[:120])
+        kisa = W.ilerleme_paketi(a, 1, "Asama 1", 12, "kisa mesaj")
+        ok("kisa ilerleme oldugu gibi gidiyor",
+           json.loads(P.coz(a, "ilerleme", _b64.b64decode(kisa)).decode())["mesaj"]
+           == "kisa mesaj")
+
+    # --- TAVANLAR SUNUCUYLA AYNI MI --------------------------------------
+    isci_kaynak = oku("src/is_isci.py")
+    ok("isci ozet tavani sunucudakiyle ayni (1 MB)",
+       W.OZET_TAVANI == 1 * 1000 * 1000 and "OZET_TAVANI = 1 * 1000 * 1000" in isjs)
+    ok("isci sonuc tavani sunucudakiyle ayni (90 MiB)",
+       W.SONUC_TAVANI == 90 * 1024 * 1024
+       and "SONUC_TAVANI = 90 * 1024 * 1024" in isjs)
+    ok("isci molekul tavani sayfayla ayni (1000)",
+       W.EN_COK_MOLEKUL == 1000 and "EN_COK_MOLEKUL = 1000" in hjs)
+
+    # --- GUVENLIK: statik ------------------------------------------------
+    ok("isci kabuk (shell=True) KULLANMIYOR", "shell=True" not in isci_kaynak)
+    ok("isci redocking denetimini KENDILIGINDEN atlatmiyor",
+       "--continue-on-redock-fail" not in isci_kaynak)
+    ok("isci anahtari ekrana BASMIYOR",
+       not re.search(r"print\([^)]*\banahtar\b", isci_kaynak))
+    ok("isci girdiden gelen degeri ortam degiskeni YAPMIYOR",
+       not re.search(r'o\[[^]]*\]\s*=\s*(girdi|g)\[', isci_kaynak))
+    ok("isci alt surecleri liste bicimiyle cagiriyor (komut dizesi degil)",
+       "subprocess.Popen(komut" in isci_kaynak and "os.system" not in isci_kaynak)
+    ok("defter kodu GitHub'dan indiriyor (isle kod gelmez)",
+       "git\", \"clone" in oku("notebooks/A43_ISCI.ipynb").replace("\\\"", "\""))
+    ok("defter eslestirme dizesini FORMA yazmiyor (anahtar kaydedilmesin)",
+       "getpass" in oku("notebooks/A43_ISCI.ipynb"))
+
+    # --- SONUC PAKETI -----------------------------------------------------
+    sahte = GECICI / "sahte_hedef"
+    for alt, ad in (("site", "index.html"), ("results", "consensus_ranking.csv"),
+                    ("logs", "04_docking_summary.json"), ("docking", "poz.pdbqt"),
+                    ("models", "model.pt")):
+        (sahte / alt).mkdir(parents=True, exist_ok=True)
+        (sahte / alt / ad).write_text("x" * 100, encoding="utf-8")
+    gunlukler = GECICI / "isci_gunlukleri"
+    gunlukler.mkdir(exist_ok=True)
+    (gunlukler / "asama4_04_docking.log").write_text("gunluk", encoding="utf-8")
+    zip_yolu = GECICI / "paket.zip"
+    W.sonuc_paketi(sahte, gunlukler, zip_yolu)
+    import zipfile as _zf
+    icerik = _zf.ZipFile(zip_yolu).namelist()
+    ok("pakette site, results, logs ve isci gunlugu var",
+       any(x.startswith("site/") for x in icerik)
+       and any(x.startswith("results/") for x in icerik)
+       and any(x.startswith("logs/") for x in icerik)
+       and any(x.startswith("isci_gunlukleri/") for x in icerik), str(icerik))
+    ok("pakette ham yerlestirme/model dosyalari YOK (zip sismesin)",
+       not any(x.startswith(("docking/", "models/")) for x in icerik), str(icerik))
+
+    # --- OZET: HER LIGAND ICIN TAM OLARAK BIR SATIR ----------------------
+    try:
+        import pandas as _pd
+        ligandlar = [{"ad": f"m{i}", "smiles": "CCO"} for i in range(1, 4)]
+        _pd.DataFrame([{"ligand_id": "m1", "durum": "tamam"},
+                       {"ligand_id": "m2", "durum": "elemeden_gecmedi"},
+                       {"ligand_id": "m3", "durum": "tamam"}]
+                      ).to_csv(sahte / "results" / "tum_ligandlar_durum.csv",
+                               index=False)
+        _pd.DataFrame([{"ligand_id": "m1", "consensus_rank": 1, "consensus_z": 1.2},
+                       {"ligand_id": "m3", "consensus_rank": 2, "consensus_z": 0.3}]
+                      ).to_csv(sahte / "results" / "consensus_ranking.csv",
+                               index=False)
+        dusen = [{"ad": "bozuk1", "smiles": "C1CC", "sebep": "RDKit okumadi"}]
+        o = W.ozet_uret(sahte, ligandlar, dusen, [])
+        adlar = [str(r.get("ligand_id")) for r in o["adaylar"]]
+        ok("ozette her ligand icin bir satir var (eleneni de, reddedileni de)",
+           sorted(adlar) == ["bozuk1", "m1", "m2", "m3"], str(adlar))
+        ok("girdide reddedilen ligandin satirinda SEBEP yaziyor",
+           any("reddedildi" in str(r.get("durum")) for r in o["adaylar"]),
+           str(o["adaylar"]))
+        ok("ozet JSON'a cevrilebiliyor (NaN yok)",
+           isinstance(json.dumps(o), str))
+    except ImportError as e:  # noqa: BLE001
+        print(f"  [ATLANDI] pandas yok: ozet denetimi KOSMADI ({e})")
+
+print("F) Isci <-> Worker, GERCEK HTTP uzerinden")
+# NE OLCULUYOR: Python iscisi (src/is_isci.py) gercek bir TCP baglantisi
+# uzerinden, GERCEK `sunucu/src/is.js` koduna karsi konusuyor. Basliklari
+# (content-length dahil) Node'un HTTP yigini ve Python'un urllib'i koyuyor,
+# test degil. Isi SAYFANIN kendi modulleri birakiyor.
+# NE OLCULMUYOR: gercek Cloudflare (D1 yerine bellekte SQLite, R2 yerine
+# Map), ucretsiz plan islemci butcesi, gercek ag gecikmesi. Ve hicbir asama
+# KOSMUYOR: bu bolum isin ALINMA tarafini olcer, taramayi degil.
+if not (node and PY_OK and ISCI_OK):
+    print("  [ATLANDI] node / Python sifreleme / isci yok: GERCEK HTTP denemesi KOSMADI")
+else:
+    import base64 as _b64
+    import urllib.request as _ur
+
+    bilgi = GECICI / "yerel_is.json"
+    girdi_yolu = GECICI / "yerel_girdi.json"
+    girdi_yolu.write_text(json.dumps({
+        "surum": 1, "hedef": "egfr",
+        "ligandlar": [{"ad": "aspirin", "smiles": "CC(=O)Oc1ccccc1C(=O)O"},
+                      {"ad": "kafein", "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C"},
+                      {"ad": "bozuk molekul", "smiles": "C1CC"},
+                      {"ad": "../../kotu ad", "smiles": "CCO"}],
+        "yan_hedefler": []}, ensure_ascii=False), encoding="utf-8")
+
+    surec = subprocess.Popen(
+        [node, "--no-warnings", str(KOK / "sunucu/test/yerel_sunucu.mjs"),
+         "--port", "0", "--hazirla", str(bilgi), "--girdi", str(girdi_yolu)],
+        stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8")
+    try:
+        ilk = (surec.stdout.readline() or "").strip()
+        ok("yerel Worker sunucusu ayaga kalkti", ilk.startswith("HAZIR "),
+           ilk or (surec.stderr.read() if surec.poll() is not None else "")[-300:])
+        if ilk.startswith("HAZIR "):
+            b = json.loads(bilgi.read_text(encoding="utf-8"))
+            adres, kod = b["adres"], b["kod"]
+            anahtar = P.base32_coz(b["anahtar_b32"])
+            yaz_tok, isci_tok = P.belirtecler(anahtar)
+            ok("sayfanin urettigi eslestirme dizesini PYTHON de ayni kuruyor",
+               P.eslestirme_dizesi(kod, anahtar) == b["eslestirme"], b["eslestirme"])
+
+            def isciyi_kostur(*ek):
+                r = subprocess.run(
+                    [sys.executable, "-u", str(KOK / "src/is_isci.py"),
+                     "--eslestirme", b["eslestirme"], "--sunucu", adres,
+                     "--kok", str(GECICI / "kosum"), "--kaynak", str(KOK), *ek],
+                    capture_output=True, text=True, encoding="utf-8", timeout=300)
+                return r
+
+            r = isciyi_kostur("--yalniz-dogrula")
+            ok("isci isi buldu, girdiyi COZDU ve dogruladi (gercek HTTP)",
+               r.returncode == 0 and "hedef    : egfr" in r.stdout,
+               (r.stdout + r.stderr)[-400:])
+            ok("isci bozuk SMILES'i RDKit ile yakaladi ve RAPORLADI",
+               "bozuk_molekul" in r.stdout and "OKUYAMADI" in r.stdout,
+               r.stdout[-300:])
+            ok("isci yol parcasi tasiyan adi temizledi",
+               "../" not in r.stdout.split("molekul  :")[-1][:200])
+            ok("isci 'yan etkisi yok demek degildir' uyarisini yazdi",
+               "DEMEK DEGILDIR" in r.stdout)
+            ok("isci ANAHTARI ekrana basmadi",
+               b["anahtar_b32"] not in r.stdout and b["eslestirme"] not in r.stdout)
+
+            # --- isci sinifi: ilerleme ve ozet gercekten yukleniyor mu ----
+            S2 = W.Sunucu(adres, kod, isci_tok)
+            y = S2.yoklama()
+            ok("yoklama: girdi_var ve sunucunun istedigi aralik geliyor",
+               y.get("girdi_var") is True and y.get("en_az_bekle_sn") == 5, str(y))
+            ok("ust uste yoklama 429 verince isci BEKLEYIP yeniden deniyor "
+               "(hata saymiyor)", S2.yoklama().get("durum") == "bekliyor")
+            b64 = W.ilerleme_paketi(anahtar, 4, "Asama 4", 55, "yerlestirme")
+            S2.ilerleme_yaz("calisiyor", b64)
+            ozet = P.sifrele(anahtar, "ozet", json.dumps(
+                {"adaylar": [{"ligand_id": "aspirin", "consensus_z": 1.1}],
+                 "uyarilar": ["deneme"]}).encode("utf-8"))
+            S2.blob_yaz("ozet", ozet)
+
+            # Sayfa tarafi: kunyeyi oku, ilerlemeyi ve ozeti COZ.
+            with _ur.urlopen(f"{adres}/v1/is/{kod}", timeout=30) as c:
+                k = json.loads(c.read().decode("utf-8"))
+            ok("sayfa iscinin yazdigi durumu goruyor", k["durum"] == "calisiyor", str(k))
+            ilerleme = json.loads(
+                P.coz(anahtar, "ilerleme", _b64.b64decode(k["ilerleme"])).decode())
+            ok("sayfa iscinin ILERLEMESINI cozebiliyor",
+               ilerleme["yuzde"] == 55 and ilerleme["asama"] == 4, str(ilerleme))
+            istek_ozet = _ur.Request(f"{adres}/v1/is/{kod}/ozet",
+                                     headers={"x-onko-anahtar": yaz_tok})
+            with _ur.urlopen(istek_ozet, timeout=30) as c:
+                o = json.loads(P.coz(anahtar, "ozet", c.read()).decode())
+            ok("sayfa iscinin OZETINI cozebiliyor",
+               o["adaylar"][0]["ligand_id"] == "aspirin", str(o))
+
+            # --- bitmis is YENIDEN kosturulmaz ----------------------------
+            S2.ilerleme_yaz("bitti", None)
+            r = isciyi_kostur()
+            ok("bitmis isi isci YENIDEN KOSTURMUYOR",
+               r.returncode == 0 and "zaten 'bitti'" in r.stdout,
+               (r.stdout + r.stderr)[-300:])
+
+            # --- iptal edilmis is DIRILTILMEZ -----------------------------
+            iptal = _ur.Request(f"{adres}/v1/is/{kod}/iptal", method="POST",
+                                headers={"x-onko-anahtar": yaz_tok})
+            with _ur.urlopen(iptal, timeout=30) as c:
+                ok("sayfa isi iptal edebildi",
+                   json.loads(c.read().decode())["durum"] == "iptal")
+            r = isciyi_kostur()
+            ok("iptal edilmis isi isci DIRILTMIYOR",
+               r.returncode == 0 and "IPTAL EDILMIS" in r.stdout,
+               (r.stdout + r.stderr)[-300:])
+
+            # --- olmayan is ------------------------------------------------
+            sahte = P.eslestirme_dizesi("00000000000X", anahtar)
+            r = subprocess.run(
+                [sys.executable, "-u", str(KOK / "src/is_isci.py"),
+                 "--eslestirme", sahte, "--sunucu", adres,
+                 "--kok", str(GECICI / "kosum"), "--yalniz-dogrula"],
+                capture_output=True, text=True, encoding="utf-8", timeout=120)
+            ok("olmayan is kodu ACIK bir hata veriyor (sessizce beklemiyor)",
+               r.returncode != 0 and "bulunamadi" in (r.stdout + r.stderr),
+               (r.stdout + r.stderr)[-300:])
+    finally:
+        try:
+            surec.stdin.close()
+            surec.wait(timeout=15)
+        except Exception:  # noqa: BLE001
+            surec.kill()
+
+print("G) Asama kosturma: gunluk, hata kuyrugu, IPTAL")
+# Bu, iscinin en riskli parcasi: alt surec + yoklama dongusu. Gercek asamalar
+# saatler surdugu icin burada SAHTE asama betikleri kullaniliyor; olculen sey
+# dongunun kendisidir (cikti akiyor mu, hata kuyrugu geliyor mu, iptal
+# edildiginde alt surec GERCEKTEN durduruluyor mu).
+if not ISCI_OK:
+    print("  [ATLANDI] is_isci yok")
+else:
+    sahte_kaynak = GECICI / "sahte_kaynak"
+    (sahte_kaynak / "src").mkdir(parents=True, exist_ok=True)
+    (sahte_kaynak / "src" / "iyi.py").write_text(
+        "print('asama calisti')\n", encoding="utf-8")
+    (sahte_kaynak / "src" / "kotu.py").write_text(
+        "import sys\n"
+        "for i in range(40): print(f'satir {i}')\n"
+        "print('SON SATIR: sebep burada', file=sys.stderr)\n"
+        "sys.exit(7)\n", encoding="utf-8")
+    (sahte_kaynak / "src" / "uzun.py").write_text(
+        "import time, sys\n"
+        "print('basladim', flush=True)\n"
+        "time.sleep(120)\n", encoding="utf-8")
+
+    class SahteSunucu:
+        """Ag yok: yalnizca iscinin kullandigi iki yontem."""
+
+        def __init__(self, durum="bekliyor"):
+            self.durum = durum
+            self.ilerlemeler = []
+
+        def yoklama(self):
+            return {"durum": self.durum, "girdi_var": True}
+
+        def ilerleme_yaz(self, durum=None, ilerleme_b64=None):
+            self.ilerlemeler.append((durum, ilerleme_b64))
+            return {"durum": durum or self.durum}
+
+    def isci_kur(ss):
+        # akis=io.StringIO: alt surecin ciktisi testin ekranini doldurmasin
+        # (gercekte sys.stdout'a akiyor; "gunluk dosyasi yazildi mi" ayrica
+        # denetleniyor).
+        return W.Isci(ss, os.urandom(32), sahte_kaynak, GECICI / "asama_kok",
+                      hizli=True, gnina=False, yoklama_sn=5,
+                      gunluk=lambda *a: None, akis=io.StringIO())
+
+    ss = SahteSunucu()
+    i1 = isci_kur(ss)
+    kod_ = i1.asama_kostur("iyi.py", [], 1, "Sahte asama", 10, dict(os.environ))
+    gunluk = (GECICI / "asama_kok" / "isci_gunlukleri" / "asama1_iyi.log")
+    ok("basarili asama 0 donuyor ve gunluk dosyasi yaziliyor",
+       kod_ == 0 and gunluk.exists()
+       and "asama calisti" in gunluk.read_text(encoding="utf-8", errors="replace"))
+    ok("asama basinda ILERLEME sunucuya yazildi", len(ss.ilerlemeler) >= 1)
+
+    try:
+        isci_kur(SahteSunucu()).asama_kostur(
+            "kotu.py", [], 4, "Dusen asama", 55, dict(os.environ))
+        ok("dusen asama HATA atiyor", False, "atmadi")
+    except W.AsamaHatasi as e:
+        ok("dusen asama HATA atiyor", True)
+        ok("hatada cikis kodu ve son satirlar var",
+           e.kod == 7 and "SON SATIR: sebep burada" in e.kuyruk, e.kuyruk[-120:])
+        ok("hata kuyrugu KIRPILMIS (butun gunluk degil, son satirlar)",
+           "satir 0" not in e.kuyruk and "satir 39" in e.kuyruk)
+
+    # IPTAL: sunucu 'iptal' derse alt surec GERCEKTEN durdurulmali.
+    ss2 = SahteSunucu("iptal")
+    t0 = time.time()
+    try:
+        isci_kur(ss2).asama_kostur("uzun.py", [], 4, "Uzun asama", 55,
+                                   dict(os.environ))
+        ok("iptal edilince asama durduruluyor", False, "Iptal atilmadi")
+    except W.Iptal:
+        gecen = time.time() - t0
+        ok("iptal edilince asama durduruluyor (120 sn beklemiyor)",
+           gecen < 45, f"{gecen:.1f} sn")
+    except W.AsamaHatasi as e:  # noqa: BLE001
+        ok("iptal edilince asama durduruluyor", False, f"AsamaHatasi: {e}")
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 sys.exit(1 if KALAN else 0)

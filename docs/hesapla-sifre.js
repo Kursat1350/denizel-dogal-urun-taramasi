@@ -47,8 +47,19 @@ export function base32_kodla(bayt) {
   return s;
 }
 
+/** Crockford base32 normalizasyonu: kullanici anahtari ELLE yaziyor.
+ *  Alfabede I, L, O, U YOK; ama goz "1"i "l", "0"i "O" okur. Crockford'un
+ *  kendi kurali bu dordunu cozerken esleme sayar: I/L -> 1, O -> 0.
+ *  (U hicbir seye eslenmez: kasitli, cunku rastgele kodda istenmeyen
+ *  kelime olusmasin diye alfabeden cikarilmisti.) Tireler ve bosluklar
+ *  atilir, kucuk harf buyutulur. */
+export function base32_duzelt(metin) {
+  return String(metin).toUpperCase().replace(/[^0-9A-Z]/g, "")
+    .replace(/[IL]/g, "1").replace(/O/g, "0");
+}
+
 export function base32_coz(metin) {
-  const temiz = String(metin).toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const temiz = base32_duzelt(metin);
   if (temiz.length !== ANAHTAR_HANE) {
     throw new Error(`Anahtar ${ANAHTAR_HANE} karakter olmali, ${temiz.length} geldi.`);
   }
@@ -157,7 +168,7 @@ export function eslestirme_dizesi(kod, anahtar) {
 export function eslestirme_coz(dize) {
   const parca = String(dize).trim().split(".");
   if (parca.length !== 2) throw new Error("Eslestirme dizesi 'KOD.ANAHTAR' biciminde olmali.");
-  const kod = parca[0].toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const kod = base32_duzelt(parca[0]);
   if (kod.length !== 12) throw new Error("Is kodu 12 karakter olmali.");
   return { kod, anahtar: base32_coz(parca[1]) };
 }

@@ -7,16 +7,23 @@
 // plan islemci butcesi, gercek ag). Bunlar ancak dagitimdan sonra olculur.
 //
 // Kullanim:  node sunucu/test/is_kuyrugu.test.mjs [--uret yol | --oku yol]
-import { DatabaseSync } from "node:sqlite";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { ortam as sahte_ortam, istek } from "./sahte_ortam.mjs";
 
 const burasi = path.dirname(fileURLToPath(import.meta.url));
 const KOK = path.resolve(burasi, "..", "..");
-const worker = (await import(pathToFileURL(path.join(KOK, "sunucu/src/index.js")).href)).default;
-const S = await import(pathToFileURL(path.join(KOK, "docs/hesapla-sifre.js")).href);
-const I = await import(pathToFileURL(path.join(KOK, "docs/hesapla-istemci.js")).href);
+// pathToFileURL ZORUNLU: Windows'ta `import("C:\\...")` calismaz
+// ("Only URLs with a scheme in: file, data, node" -- surucu harfi 'c:' bir
+// protokol sanilir). Bu test Linux'ta kosuyordu ve Arat'in bilgisayarinda
+// (Windows) daha ilk satirda COKUYORDU; yani tam test paketi orada bu
+// suiti hic kosturamiyordu.
+const ice = (goreli) => import(pathToFileURL(path.join(KOK, goreli)).href);
+const worker = (await ice("sunucu/src/index.js")).default;
+const { OZET_TAVANI: OZET, AKTIF_IS_TAVANI: AKTIF } = await ice("sunucu/src/is.js");
+const S = await ice("docs/hesapla-sifre.js");
+const I = await ice("docs/hesapla-istemci.js");
 
 let toplam = 0, basarisiz = 0;
 function ok(ad, kosul, ek = "") {
@@ -29,42 +36,15 @@ async function hata_verir(ad, f, parca = "") {
   catch (e) { ok(ad, parca === "" || String(e.message).includes(parca), String(e.message)); }
 }
 
-// --- sahte Cloudflare ------------------------------------------------------
-function ortam() {
-  const db = new DatabaseSync(":memory:");
-  for (const s of ["001_kurulum.sql", "002_is_kuyrugu.sql"]) {
-    db.exec(readFileSync(path.join(KOK, "sunucu/semalar", s), "utf-8"));
-  }
-  const hazirla = (sql) => ({
-    sql, args: [],
-    bind(...a) { this.args = a; return this; },
-    async first() { return db.prepare(sql).get(...this.args) ?? null; },
-    async all() { return { results: db.prepare(sql).all(...this.args) }; },
-    async run() { db.prepare(sql).run(...this.args); return { success: true }; },
-  });
-  const DB = {
-    prepare: hazirla,
-    async batch(liste) {
-      db.exec("BEGIN");
-      try { for (const s of liste) db.prepare(s.sql).run(...s.args); db.exec("COMMIT"); }
-      catch (e) { db.exec("ROLLBACK"); throw e; }
-      return [];
-    },
-  };
-  const depo = new Map();
-  const PAKET = {
-    async put(k, v) { depo.set(k, new Uint8Array(v)); },
-    async get(k) { return depo.has(k) ? { body: depo.get(k) } : null; },
-    async delete(k) { depo.delete(k); },
-  };
-  return { DB, PAKET, db, depo };
-}
+// --- sahte Cloudflare (sahte_ortam.mjs) -------------------------------
+const ortam = () => sahte_ortam(KOK);
 
 const ADRES = "https://sunucu.test";
+
 function istemci(env) {
-  return new I.Is(ADRES, (url, init) => worker.fetch(new Request(url, init), env));
+  return new I.Is(ADRES, (url, init) => worker.fetch(istek(url, init), env));
 }
-const ham = (env, yol, init = {}) => worker.fetch(new Request(ADRES + yol, init), env);
+const ham = (env, yol, init = {}) => worker.fetch(istek(ADRES + yol, init), env);
 const sayac = (env) => env.db.prepare("SELECT deger FROM sayac WHERE ad='toplam_bayt'").get().deger;
 
 // --- Python capraz denetimi -------------------------------------------------
@@ -267,8 +247,19 @@ console.log("G) Iptal, tavanlar, sureler, CORS");
     body: JSON.stringify({ durum: "calisiyor" }) })).json();
   ok("iptal edilmis isi isci CANLANDIRAMAZ", dn.durum === "iptal");
   ok("iptal edilmis isa blob yazilamaz (409)", (await w("ozet", t.isci_tok, { method: "PUT", body: new Uint8Array(40) })).status === 409);
+  const cok_sik = await w("yoklama", t.isci_tok, { method: "POST" });
+  ok("ust uste yoklama 429 (istek butcesi freni)", cok_sik.status === 429,
+     String(cok_sik.status));
+  const sik_govde = await cok_sik.json();
+  ok("429 ne kadar beklenecegini SOYLUYOR",
+     Number(sik_govde.yeniden_dene_sn) > 0 && sik_govde.en_az_bekle_sn === 5,
+     JSON.stringify(sik_govde));
+  // Damgayi geri al: 5 saniye beklemeden asil denetime gec.
+  env.db.exec("UPDATE is_kaydi SET son_yoklama = son_yoklama - 60");
   const yk = await (await w("yoklama", t.isci_tok, { method: "POST" })).json();
   ok("yoklamada isci 'iptal' goruyor", yk.durum === "iptal");
+  ok("yoklama sunucunun istedigi araligi bildiriyor",
+     yk.en_az_bekle_sn === 5 && yk.onerilen_bekle_sn === 15, JSON.stringify(yk));
 
   // ayni belirtec iki rol
   const ayni = "a".repeat(64);
@@ -319,6 +310,59 @@ console.log("G) Iptal, tavanlar, sureler, CORS");
   ok("eski /v1/oturum ucu hala calisiyor (regresyon)", (await ham(env, "/v1/oturum", { method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ hedef: "egfr", kapsam: "ara", bildirilen: 100, parca_sayisi: 1 }) })).status === 201);
+}
+
+console.log("H) Govde uzunlugu ve elle yazim duzeltmesi");
+{
+  const env = ortam();
+  const is = istemci(env);
+  const j = await is.ac();
+  const t = await S.belirtecler(j.anahtar);
+  const govde = await S.sifrele(j.anahtar, "girdi", S.metin_bayt("merhaba"));
+
+  // content-length olmadan: akitarak yazmak icin uzunluk SART.
+  const basliksiz = await worker.fetch(new Request(`${ADRES}/v1/is/${j.kod}/girdi`, {
+    method: "PUT", headers: { "x-onko-anahtar": t.yaz_tok }, body: govde }), env);
+  ok("content-length bildirilmeyen govde 411", basliksiz.status === 411, String(basliksiz.status));
+  ok("411'den sonra R2'ye HICBIR SEY yazilmadi", env.depo.size === 0, String(env.depo.size));
+
+  // Bildirilen uzunluk tavani asiyorsa: govde OKUNMADAN reddedilir.
+  const yalanci = await worker.fetch(new Request(`${ADRES}/v1/is/${j.kod}/ozet`, {
+    method: "PUT",
+    headers: { "x-onko-anahtar": t.isci_tok, "content-length": String(OZET + 1) },
+    body: new Uint8Array(40) }), env);
+  ok("bildirilen uzunluk ozet tavanini asarsa 413 (govde okunmadan)",
+     yalanci.status === 413, String(yalanci.status));
+
+  // Dogru baslikla: akitilarak yazilir, saklanan bayt sayilan bayt.
+  await is.girdi_yaz(j.kod, j.anahtar, { surum: 1, hedef: "egfr", ligandlar: [] });
+  const k = await is.kunye(j.kod, j.anahtar);
+  const yazilan = env.depo.get(`is/${j.kod}/girdi`).length;
+  ok("akitilarak yazilan bayt, kunyedeki boyutla AYNI",
+     yazilan === k.girdi_boyut && yazilan > 29, `${yazilan} / ${k.girdi_boyut}`);
+
+  // Crockford: kullanici anahtari ELLE yaziyor.
+  const a = S.yeni_anahtar();
+  const b32 = S.base32_kodla(a);
+  const yanlis_yazim = b32.replace(/1/g, "l").replace(/0/g, "O");
+  ok("anahtarda 1 yerine l, 0 yerine O yazilirsa yine COZULUR (Crockford)",
+     S.onaltilik(S.base32_coz(yanlis_yazim)) === S.onaltilik(a), yanlis_yazim);
+  const c = S.eslestirme_coz("abcd-efgh-jkmn.".replace("jkmn", "jkmn") + yanlis_yazim);
+  ok("eslestirme dizesindeki kod da buyutulup duzeltiliyor", c.kod === "ABCDEFGHJKMN"
+     && S.onaltilik(c.anahtar) === S.onaltilik(a));
+  await hata_verir("alfabede OLMAYAN harf (U) acik bir hata verir",
+                   async () => S.base32_coz("U".repeat(52)), "gecersiz karakter");
+  // Kodda da ayni esleme: sunucu "l" yazilmis kodu "1" diye okur.
+  const kod_l = j.kod.replace(/1/g, "l").replace(/0/g, "O");
+  const kunye_l = await ham(env, `/v1/is/${kod_l}`);
+  ok("sunucu elle yazim hatasi olan kodu da buluyor (I/L -> 1, O -> 0)",
+     kunye_l.status === 200, `${kod_l} -> ${kunye_l.status}`);
+
+  // /v1/durum'daki sayi is.js'ten geliyor mu
+  const d = await (await ham(env, "/v1/durum")).json();
+  ok("/v1/durum aktif is tavanini is.js'ten aliyor",
+     d.is_kuyrugu.aktif_is_tavani === AKTIF && d.is_kuyrugu.aktif_is_sayisi === 1,
+     JSON.stringify(d.is_kuyrugu));
 }
 
 console.log(`\n${toplam} denetim, ${basarisiz} basarisiz`);

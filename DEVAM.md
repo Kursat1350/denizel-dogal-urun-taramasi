@@ -28,8 +28,9 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 30 test süiti, 3004 denetim, hepsi geçiyor
-(23 Aralık, A52 sonrası tam koşum).
+**koştu**, sonuçlar yayında. 31 test süiti, 3032 denetim, hepsi geçiyor
+(23 Aralık, A43 işçisi + A52/A53/A54 birleşmesinden sonra tam koşum;
+atlanan süit yok).
 **Katalog 23 Aralık'ta 10'dan 14 hedefe çıktı (A28):** `pdgfra`, `cdk4`,
 `cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
 Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
@@ -47,6 +48,20 @@ Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, arayüze bağlandı ve
 **Cloudflare'a dağıtıldı; canlı ve her kullanıcıda açık** (bkz. §2.33 ve
 `sunucu/README.md`).
+**Şifreli iş kuyruğu (A43) 23 Aralık'ta tamamlandı — ama DAĞITILMADI.**
+Sayfa (`docs/hesapla.html`) molekülleri tarayıcıda şifreliyor, Worker
+yalnızca şifreli baytı taşıyor, **Colab işçisi** (`src/is_isci.py` +
+`notebooks/A43_ISCI.ipynb`) işi alıp kullanıcının kendi Colab hesabında
+koşturuyor; anahtar sunucuya hiç gitmiyor. İşle **kod değil yalnızca veri**
+geliyor: hedef katalog anahtarı olmak zorunda, SMILES RDKit'le okunuyor,
+geçmeyen **sessizce düşmüyor**, nedeniyle özete yazılıyor. Gözden geçirmede
+Sonnet'in yazdığında **sekiz kusur** bulundu ve düzeltildi; en ağırı,
+90 MB'lık sonucun belleğe okunmasıydı (Worker'ın sınırı 128 MB: tavan kâğıt
+üzerinde vardı, kullanılamazdı) — gövde artık R2'ye akıtılıyor. İkincisi,
+A43'ün Node süitinin Windows'ta **hiç koşmamış** olmasıydı. **Hâlâ gerçek
+Cloudflare'a, gerçek tarayıcıya ve gerçek Colab'a karşı denenmedi**; sayfa
+bu yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek tek yazıyor. Dağıtım
+ve uçtan uca deneme Arat'ta: `A43_KALAN_ISLER.md`.
 **Düzeltilen gerçek kusur:** 42 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 

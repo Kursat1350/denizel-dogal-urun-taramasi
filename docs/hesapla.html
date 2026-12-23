@@ -56,12 +56,22 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
 <p class="alt">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
 
 <div class="kart onizleme" id="onizleme">
-  <h2>Bu sayfa bir ÖNİZLEMEDİR — henüz uçtan uca çalışmıyor</h2>
-  <p>Bu sayfa şu an <strong>iş bırakabilir</strong> (moleküllerin şifrelenir, sunucuya konur,
-  eşleştirme dizesi üretilir) ve ilerlemeyi gösterebilir. Ama <strong>bu işi alıp koşturacak
-  Colab işçisi henüz yazılmadı</strong>; yani bir iş bırakırsan şu an kimse onu almaz. Ayrıca
-  sunucunun bu özelliğe geçmiş (dağıtılmış) olması gerekir; geçmediyse bir hata mesajı görürsün.
-  Sayfa Colab'ın gerçekten hangi süreyle çalıştığını da henüz ölçmedi.</p>
+  <h2>Bu sayfa bir ÖNİZLEMEDİR — hiç uçtan uca denenmedi</h2>
+  <p><strong>Colab işçisi artık yazıldı</strong> (<code>src/is_isci.py</code> ve
+  <code>notebooks/A43_ISCI.ipynb</code>): bıraktığın işi alacak, kendi Colab'ında koşturacak ve
+  sonucu buraya geri gönderecek bir taraf var. Ama <strong>bu yolun hiçbir parçası gerçek ortamda
+  denenmedi</strong>, dürüst olmak gerekirse:</p>
+  <ul>
+    <li><strong>Sunucunun bu özelliğe geçmiş (dağıtılmış) olması gerekir.</strong> Geçmediyse
+    aşağıdaki düğme bir hata mesajı verir. Testler gerçek Cloudflare'a karşı değil, taklit bir
+    veritabanı ve depoya karşı koştu.</li>
+    <li><strong>Colab'ın böyle bir işçiyi ne kadar ayakta bıraktığı ölçülmedi.</strong> Oturum
+    kapanırsa iş yarıda kalır ve defteri yeniden çalıştırmak işi <em>baştan</em> koşturur.</li>
+    <li>İşçi ve bu sayfa hiç <strong>aynı anda, gerçek bir tarayıcı ve gerçek bir Colab</strong>
+    ile denenmedi.</li>
+  </ul>
+  <p>Yani: deneyebilirsin, ama ilk deneyen sen olabilirsin. Bir şey ters giderse moleküllerin
+  kaybolmaz — Colab'da da, bu ekranda da durur.</p>
 </div>
 
 <div class="kart uyari gizli" id="hata" role="alert"></div>
@@ -89,10 +99,11 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
     <p class="ipucu">Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar. Her ek hedef
     taramayı yaklaşık yarım saat uzatır (yerelde ölçülen değer; Colab'da ölçülmedi).</p>
     <fieldset>
+      <legend>Yan hedef taraması</legend>
       <label><input type="radio" name="yan" value="varsayilan" checked> Varsayılanı kullan</label>
       <label><input type="radio" name="yan" value="yok"> İstemiyorum</label>
       <label><input type="radio" name="yan" value="sec"> Seçtiklerim:</label>
-      <div id="yan-liste"></div>
+      <div id="yan-liste" role="group" aria-label="Taranacak yan hedefler"></div>
     </fieldset>
     <p class="ipucu"><strong>"İstemiyorum" demek "yan etkisi yok" demek değildir:</strong> o durumda yan etkilere
     hiç bakılmaz ve sonuç sayfası bunu yazar.</p>
@@ -114,6 +125,10 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
     (ben de, sunucu da).</p>
     <code class="dize" id="dize"></code>
     <button class="ikincil" id="kopyala">Kopyala</button>
+    <p class="ipucu">Sırada ne var: <a id="colab-bag" href="https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/A43_ISCI.ipynb" target="_blank" rel="noopener noreferrer">işçi defterini Colab'da aç</a>,
+    tek hücreyi çalıştır ve bu dizeyi istediği gizli kutuya yapıştır. Defter dizeyi forma
+    <strong>yazmaz</strong> (kaydedilen deftere anahtar girmesin diye). Hesaplama senin Colab
+    kotandan gider.</p>
     <p class="ipucu">Adres çubuğundaki bağlantı da aynı anahtarı taşır (# işaretinden sonrası sunucuya
     gitmez ama tarayıcı geçmişine yazılır). Ortak bir bilgisayardaysan işin bitince "Sil" ile kapat.</p>
   </div>
@@ -146,8 +161,10 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
     <li><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
     <li><strong>Sınır:</strong> kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini
     ele geçiren herkes içeriği açabilir.</li>
-    <li><strong>Henüz ölçülmeyenler:</strong> gerçek Cloudflare'da davranış, Colab'ın bu tür bir işçiyi ne kadar
-    süre ayakta bırakacağı (A43 deneyi).</li>
+    <li><strong>Henüz ölçülmeyenler:</strong> gerçek Cloudflare'da davranış, gerçek bir tarayıcıda bu sayfa,
+    Colab'ın bu tür bir işçiyi ne kadar süre ayakta bırakacağı (A43 deneyi).</li>
+    <li><strong>İşçi ne görür:</strong> her şeyi — moleküllerin, ayarların ve sonuçların senin Colab'ında
+    <em>açık</em> durur. Şifreleme sunucuya karşıdır, kendi bilgisayarına karşı değil.</li>
   </ul>
 </div>
 </div>
