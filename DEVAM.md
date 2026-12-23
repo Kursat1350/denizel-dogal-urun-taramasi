@@ -23,7 +23,12 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 28 test süiti, 2481 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 28 test süiti, 2763 denetim, hepsi geçiyor.
+**Katalog 23 Aralık'ta 10'dan 14 hedefe çıktı (A28):** `pdgfra`, `cdk4`,
+`cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
+Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
+(5,944 Å) ve karşılaştırma için koşulan `ca2` daha kötü çıktı (7,919 Å) —
+karbonik anhidraz ailesinin Vina ile doğrulanamaması **A50** olarak açık.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
@@ -101,8 +106,9 @@ Hepsini sırayla koşturan: `src/run_all.py`. Gradio arayüzü: `app/arayuz.py`.
 
 **Hedef seçilebilir:** `--hedef <anahtar | CHEMBL../PDB | *.json>` ya da
 `GBM_HEDEF` ortam değişkeni. Katalog: `egfr, vegfr2, braf, abl1, ache, maob,
-cdk2, parp1, ca2` (9 Aralık 2026'da canlı ChEMBL + RCSB ile tek tek
-doğrulandı). Ayrıntı: `HEDEFLER.md`.
+cdk2, parp1, met, ca2` (9 Aralık 2026'da canlı ChEMBL + RCSB ile tek tek
+doğrulandı) + **A28 ile eklenen dördü**: `pdgfra, cdk4, cdk6, ca9`
+(23 Aralık 2026'da aynı şekilde doğrulandı). Ayrıntı: `HEDEFLER.md`.
 
 Çıktılar hedef başına ayrı klasörde: `<proje kökü>/<hedef>/{interim,results,
 models,docking,figures,logs,site}`. `input/` ve `bin/` paylaşılır.

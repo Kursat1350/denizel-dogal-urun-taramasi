@@ -283,6 +283,34 @@ _EGFR_LITERATUR = (
     "THR766", "GLN767", "MET769", "LEU820", "THR830", "ASP831",
 )
 
+# --- A28: uc yeni hedefin kilit rezidulari -----------------------------------
+# NEDEN LISTE BURADA VE NEREDEN GELDI: bu uc liste EZBERDEN yazilmadi,
+# ko-kristal yapinin KENDISINDEN olculdu (23 Aralik 2026). Olcum: ligandin
+# herhangi bir atomuna 4.5 A'dan yakin butun rezidler, sonra bunlarin icinden
+# cebin tanimlayici noktalari secildi (kapici, mentese, DFG, katalitik lizin,
+# alfa-C glutamati; CA IX'ta cinko ucgeni ve Thr199/Thr200).
+# Olculen tam listeler DUZELTILECEKLER A28'de duruyor; burada kisaltilmis
+# hali var cunku kilit_rezidu "cebi tarif eden" listedir, temas listesi degil.
+_PDGFRA_OLCULEN = (
+    "LYS627", "GLU644", "MET648", "ILE672", "THR674", "CYS677",
+    "CYS835", "ASP836", "PHE837",
+)
+_CDK6_OLCULEN = (
+    "ILE19", "VAL27", "LYS43", "PHE98", "VAL101", "ASP104",
+    "THR107", "GLN149", "ASP163",
+)
+# CDK4 ile CDK6 ayni cebi paylasir ama numaralandirma BES KAYIKTIR
+# (CDK6 Val101 mentesesi = CDK4 Val96). Iki liste bu yuzden ayri; birinin
+# numaralarini otekine uygulamak sessizce yanlis rezidu secerdi.
+_CDK4_OLCULEN = (
+    "ILE12", "VAL20", "LYS35", "PHE93", "VAL96", "ASP99",
+    "THR102", "GLU144", "ASP158",
+)
+_CA9_OLCULEN = (
+    "GLN92", "HIS94", "HIS96", "HIS119", "VAL121", "VAL131",
+    "LEU198", "THR199", "THR200", "TRP209",
+)
+
 KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
     Hedef(
         anahtar="egfr", ad="EGFR", chembl_id="CHEMBL203", pdb_id="1M17",
@@ -360,7 +388,9 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                   "PDGFR. Bu hedef katalogta YONTEM ORNEGI olarak duruyor "
                   "(Arat'in 18 Aralik 2026 karari, DUZELTILECEKLER A26). "
                   "Kaynak: Reardon ve ark. 2008, Neuro Oncol 10(3):330-40, "
-                  "doi:10.1215/15228517-2008-003 (PubMed)."),
+                  "doi:10.1215/15228517-2008-003 (PubMed). "
+                  "A28 (23 Aralik 2026): o aile uyesi artik katalogta -- "
+                  "`pdgfra`. Beyin tumoru calisiyorsan ABL1 yerine onu sec."),
         notlar=("İmatinib (STI) ko-kristali, DFG-out. Yapıda ligandın 4 kopyası "
                 "var; zincir otomatik seçilir. Referans ilaç imatinibin "
                 "KENDİSİ: yani kıyas eşiği aynı zamanda redocking "
@@ -415,7 +445,10 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                   "YONTEM ORNEGI olarak duruyor (Arat'in 18 Aralik 2026 "
                   "karari, DUZELTILECEKLER A26). Kaynak: Bronner ve ark. "
                   "2019, Bioorg Med Chem Lett 29(16):2294-2301, "
-                  "doi:10.1016/j.bmcl.2019.06.021 (PubMed)."),
+                  "doi:10.1016/j.bmcl.2019.06.021 (PubMed). "
+                  "A28 (23 Aralik 2026): o iki uye artik katalogta -- "
+                  "`cdk4` ve `cdk6`. Beyin tumoru calisiyorsan CDK2 "
+                  "yerine onlari sec."),
         notlar=("Yapı siklin A ile kompleks ve Thr160 fosforile (TPO): "
                 "modifiye rezidü reseptörde korunur, ligand sayılmaz. "
                 "REFERANS İLAÇ YOK — bilerek: onaylı CDK inhibitörleri "
@@ -486,14 +519,250 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                   "Bu hedef katalogta YONTEM ORNEGI olarak duruyor "
                   "(Arat'in 18 Aralik 2026 karari, DUZELTILECEKLER A26). "
                   "Kaynak: Cetin ve ark. 2018, Neuropathology 38(5):457-462, "
-                  "doi:10.1111/neup.12485 (PubMed)."),
-        notlar=("Katalitik Zn(II) reseptörde KORUNUR. Sülfonamid inhibitörleri "
+                  "doi:10.1111/neup.12485 (PubMed). "
+                  "A28 (23 Aralik 2026): CA IX artik katalogta -- `ca9`. "
+                  "CA II yine de ise yariyor: bir CA IX adayinin CA II'ye "
+                  "karsi SECICILIGI bu hedefle olculur."),
+        notlar=("*** REDOCKING GEÇMEDİ — 23 Aralık 2026'da ÖLÇÜLDÜ. *** "
+                "Asetazolamid kendi kristal pozuna geri oturmadı: en iyi "
+                "skorlu poz 7.919 A sapmış, HİÇBİR poz 6.169 A'nın altına "
+                "inmemiş, en iyi afinite 0.00 kcal/mol — yani Vina bu "
+                "hedefte büsbütün başarısız. Aşama 4 kendiliğinden durur. "
+                "Aşağıdaki metal uyarısı 9 Aralık'tan beri yazılıydı ama "
+                "ÖLÇÜLMEMİŞTİ, çünkü bu hedef hiç koşmamıştı; ölçüm "
+                "uyarının sandığından da kötü çıktı. CA IX (`ca9`) aynı "
+                "testte 5.944 A verdi ve doğru pozu 4. sırada buldu, yani "
+                "bu ikisinden DAHA İYİ olanı CA IX. "
+                "Ayrıntı ve karar: DUZELTILECEKLER A50. "
+                "Katalitik Zn(II) reseptörde KORUNUR. Sülfonamid inhibitörleri "
                 "çinkoya KOORDİNE olur; Vina bu metal koordinasyonunu doğru "
                 "puanlamaz — skorlar bu hedefte yanıltıcı olabilir. Referans "
                 "ilaç asetazolamid de bir sülfonamiddir, yani EŞİĞİN KENDİSİ "
                 "de aynı hatadan etkilenir: bu hedefte referansla kıyas, "
                 "mutlak kcal/mol'den daha güvenilir ama yine de ihtiyatla "
                 "okunmalı."),
+    ),
+    # -----------------------------------------------------------------------
+    # A28 (23 Aralik 2026): ABL1, CDK2 ve CA II'nin DOGRU AKRABALARI.
+    # A26'da olculen sey suydu: bu uc hedefin ucu de, glioblastomada gercekten
+    # onemli olan bir protein ailesinin YANLIS uyesi. Dogru uyeler asagida.
+    # Yanlis uyeler katalogtan CIKARILMADI -- "yontem ornegi" diye duruyorlar
+    # ve gbm_notu'nda dogru akrabasini gosteriyorlar; artik o akraba da burada.
+    # Her ucu de 23 Aralik 2026'da CANLI ChEMBL ve RCSB'ye karsi dogrulandi.
+    # -----------------------------------------------------------------------
+    Hedef(
+        anahtar="pdgfra", ad="PDGFRA", chembl_id="CHEMBL2007", pdb_id="6JOL",
+        tam_ad="insan PDGFRA kinaz alanı", gen="PDGFRA",
+        ligand_resname="STI", zincir="A",
+        kontrol_smiles=("Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc"
+                        "(-c2cccnc2)n1"),
+        kontrol_adi="Imatinib_control", kontrol_chembl="CHEMBL941",
+        kilit_rezidu=_PDGFRA_OLCULEN,
+        kilit_rezidu_kaynagi=("olculdu (6JOL ko-kristal temas kabugu 4.5 A, "
+                              "23 Aralik 2026) + tip-II belirtecleri"),
+        imza_hbond=("CYS677", "GLU644", "ASP836", "THR674"),
+        hastalik="gastrointestinal stromal tümör (GIST); PDGFRA-değişimli "
+                 "glioma", cns=True,
+        gbm_rolu=("İmatinibin malign gliomda denenmesinin ASIL gerekçesi: "
+                  "ilaç ABL1 ile PDGFR'yi birden tutuyor, glioma "
+                  "tarafındaki hedef ise PDGFR. PDGFRA geni çoğalması "
+                  "glioblastomanın tanımlı alt gruplarından birinde görülür."),
+        gbm_kaynak=("Reardon ve ark. 2008, Neuro Oncol 10(3):330-40, "
+                    "doi:10.1215/15228517-2008-003 (PubMed)"),
+        deney_notu=(
+            "In vitro: PDGFRA-amplifiye GBM hattı ya da hasta türevi kültür "
+            "+ MTT/CellTiter-Glo IC50; p-PDGFRA (Tyr754) Western blot. "
+            "Kontrol olarak imatinib. SINIR, deneyi tasarlarken bilinmeli: "
+            "imatinibin malign gliomdaki klinik sonucu ZAYIFTI; bu hedef "
+            "'işe yarayacağı kanıtlanmış' diye değil, 'glioma tarafındaki "
+            "gerçek hedef bu' diye katalogta."),
+        notlar=("6JOL = YABANIL TİP PDGFRA kinaz alanı + imatinib, 1.90 A. "
+                "Ko-kristal ligand (STI) referans ilacın KENDİSİ, yani kıyas "
+                "eşiği bu hedefte en güvenilir hâlinde. "
+                "DÜRÜSTLÜK NOTU: bu yapı RCSB'de 'To be published' "
+                "durumunda — çökeltilmiş ama makalesi yok (23 Aralık 2026'da "
+                "bakıldı). Makalesi olan PDGFRA+ilaç yapılarının hepsi "
+                "T674I DİRENÇ MUTANTI (8PQH avapritinib, Nat Commun 2024; "
+                "9GZH ponatinib türevi, J Med Chem 2025). Genel bir tarama "
+                "için direnç mutantını varsayılan yapmak yanlış olurdu, bu "
+                "yüzden yabanıl tip seçildi ve yapının makalesizliği burada "
+                "yazıyor. "
+                "Bağlanma kipi TİP-II (DFG-out): ölçülen H-bağı adayları "
+                "Cys677 menteşe NH (2.88 A), Asp836 DFG omurga NH (2.94 A), "
+                "Glu644 alfa-C (3.00 A) ve kapıcı Thr674 OG1 (3.00 A). "
+                "Tip-II cep yalnızca bu konformasyonda açıktır; sonuçlar bu "
+                "yapıya koşulludur. "
+                "REDOCKING DOĞRULANDI (23 Aralık 2026, WSL): imatinib kendi "
+                "kristal pozuna RMSD 0.505 A ile geri oturdu — eşik 2.0 A, "
+                "yani protokol bu hedefte GEÇERLİ ve katalogtaki en temiz "
+                "redocking sonucu bu. Vina skoru -12.25 kcal/mol. "
+                "EĞİTİM VERİSİ SINIRI: ChEMBL'de IC50/Ki/Kd kaydı 1743 "
+                "(23 Aralık 2026) — katalogtaki EN AZ veriye sahip iki "
+                "hedeften biri (karşılaştırma: EGFR 30661, CA IX 8298, "
+                "CDK2 5367). Aşama 3'ün modeli bu hedefte daha az veriyle "
+                "eğitiliyor; sıralama buna göre okunmalı."),
+    ),
+    Hedef(
+        anahtar="cdk6", ad="CDK6", chembl_id="CHEMBL2508", pdb_id="5L2S",
+        tam_ad="insan siklin bağımlı kinaz 6", gen="CDK6",
+        ligand_resname="6ZV", zincir="A",
+        kontrol_smiles=("CCN1CCN(Cc2ccc(Nc3ncc(F)c(-c4cc(F)c5nc(C)n(C(C)C)"
+                        "c5c4)n3)nc2)CC1"),
+        kontrol_adi="Abemaciclib_control", kontrol_chembl="CHEMBL3301610",
+        kilit_rezidu=_CDK6_OLCULEN,
+        kilit_rezidu_kaynagi=("olculdu (5L2S ko-kristal temas kabugu 4.5 A, "
+                              "23 Aralik 2026)"),
+        imza_hbond=("VAL101", "LYS43"),
+        hastalik="hormon reseptörü pozitif meme kanseri", cns=True,
+        gbm_rolu=("Glioblastomada sık bozulan hücre döngüsü yolağının "
+                  "hedeflenebilir ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 "
+                  "çoğalması. Beyne geçen CDK4/6 inhibitörü tasarımı bu "
+                  "ikiliyi hedefler; CDK2 o tasarımda bilerek ANTİ-HEDEF "
+                  "tutulur."),
+        gbm_kaynak=("Bronner ve ark. 2019, Bioorg Med Chem Lett "
+                    "29(16):2294-2301, doi:10.1016/j.bmcl.2019.06.021 "
+                    "(PubMed)"),
+        deney_notu=(
+            "In vitro: RB1-sağlam GBM hattı (RB1 kaybında CDK4/6 inhibisyonu "
+            "etkisizdir — hat seçimi bu yüzden kritik) + MTT/CellTiter-Glo "
+            "IC50; p-RB (Ser807/811) Western blot. Kontrol olarak "
+            "abemasiklib. BBB: PAMPA-BBB; abemasiklibin kendisi beyne geçen "
+            "CDK4/6 inhibitörüdür, yani bu hedefte referans hem aktivite hem "
+            "geçirgenlik için anlamlı bir eşiktir."),
+        notlar=("5L2S = insan CDK6 + ABEMASİKLİB, 2.27 A (Chen ve ark. 2016, "
+                "Mol Cancer Ther 15:2273, PMID 27496135). Ko-kristal ligand "
+                "(6ZV) referans ilacın KENDİSİ. Abemasiklib bilerek seçildi: "
+                "onaylı üç CDK4/6 inhibitöründen BEYNE GEÇENİ odur "
+                "(palbosiklib 5L2I ve ribosiklib 5L2T yapıları da var ama "
+                "beyin tümörü için uygun referans değiller). "
+                "Ölçülen H-bağı adayları: Val101 menteşe karbonili (2.95 A) "
+                "ve katalitik Lys43 NZ (2.91 A); kapıcı Phe98 cebin "
+                "tabanında. "
+                "Yolağın öbür yarısı CDK4 ve o da katalogta: `cdk4` "
+                "(7SJ3, aynı ilaç). CDK4/6 inhibitörleri ikisini birden "
+                "tutar; ikisini ayrı hedef tutmak, bir adayın hangisine "
+                "daha iyi bağlandığını görmeyi sağlar. "
+                "REDOCKING DOĞRULANDI (23 Aralık 2026, WSL): RMSD 1.510 A, "
+                "eşik 2.0 A -> GEÇTİ. Vina skoru -10.85 kcal/mol. "
+                "PDGFRA'nın 0.505 A'sı kadar temiz değil ama eşiğin "
+                "altında. "
+                "EĞİTİM VERİSİ SINIRI: ChEMBL'de IC50/Ki/Kd kaydı 1384 "
+                "(23 Aralık 2026) — katalogtaki EN AZ veri. Aşama 3 modeli "
+                "bu hedefte en zayıf eğitilen modeldir."),
+    ),
+    Hedef(
+        anahtar="cdk4", ad="CDK4", chembl_id="CHEMBL331", pdb_id="7SJ3",
+        tam_ad="insan siklin bağımlı kinaz 4 (siklin D3 ile kompleks)",
+        gen="CDK4",
+        ligand_resname="6ZV", zincir="A",
+        kontrol_smiles=("CCN1CCN(Cc2ccc(Nc3ncc(F)c(-c4cc(F)c5nc(C)n(C(C)C)"
+                        "c5c4)n3)nc2)CC1"),
+        kontrol_adi="Abemaciclib_control", kontrol_chembl="CHEMBL3301610",
+        kilit_rezidu=_CDK4_OLCULEN,
+        kilit_rezidu_kaynagi=("olculdu (7SJ3 ko-kristal temas kabugu 4.5 A, "
+                              "23 Aralik 2026)"),
+        imza_hbond=("VAL96", "LYS35"),
+        hastalik="hormon reseptörü pozitif meme kanseri", cns=True,
+        gbm_rolu=("Glioblastomada sık bozulan hücre döngüsü yolağının öbür "
+                  "ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 çoğalması. CDK4 "
+                  "bu ikilinin GBM'de en sık çoğalan üyesidir."),
+        gbm_kaynak=("Bronner ve ark. 2019, Bioorg Med Chem Lett "
+                    "29(16):2294-2301, doi:10.1016/j.bmcl.2019.06.021 "
+                    "(PubMed)"),
+        deney_notu=(
+            "CDK6 ile AYNI deney kurgusu (RB1-sağlam hat, p-RB Western "
+            "blot, abemasiklib kontrolü). İkisi ayrı hedef olarak "
+            "koşturulduğunda asıl soru şu: aday hangisine daha iyi "
+            "bağlanıyor? Çapraz karşılaştırma sekmesi bu soruyu cevaplar."),
+        notlar=("7SJ3 = CDK4 + siklin D3 + ABEMASİKLİB, 2.51 A (Chen ve "
+                "ark. 2022, NPJ Breast Cancer; RCSB birincil atfı). "
+                "Ko-kristal ligand (6ZV) referans ilacın KENDİSİ, CDK6 "
+                "yapısındakiyle AYNI ligand — iki hedefin kıyas eşiği bu "
+                "yüzden birbiriyle karşılaştırılabilir. "
+                "Yapı İKİ ZİNCİRLİDİR: A = CDK4, B = siklin D3. Kinaz tek "
+                "başına aktif değildir, siklin olmadan kristalleşmez; "
+                "zincir A kullanılıyor ve siklin reseptöre DAHİL DEĞİL. "
+                "Bu, cebin siklinle temas eden kenarının modellenmediği "
+                "anlamına gelir — CDK6 yapısında (5L2S) bu sorun yok, "
+                "orası tek zincir. "
+                "Ölçülen H-bağı adayları: Val96 menteşe karbonili (3.06 A) "
+                "ve katalitik Lys35 NZ (3.06 A); kapıcı Phe93. CDK6'nın "
+                "Val101/Lys43/Phe98 üçlüsünün tam karşılığı, numaralandırma "
+                "BEŞ KAYIK. "
+                "REDOCKING DOĞRULANDI (23 Aralık 2026, WSL): RMSD 1.711 A, "
+                "eşik 2.0 A -> GEÇTİ, ama EŞİĞE EN YAKIN olan bu. "
+                "Vina skoru -11.46 kcal/mol. Muhtemel sebep yukarıda "
+                "yazan siklin kenarının modellenmemiş olması; CDK6 aynı "
+                "ligandla 1.510 A veriyor. Bu hedefin pozlarını CDK6'ya "
+                "göre daha ihtiyatlı oku. "
+                "EĞİTİM VERİSİ SINIRI: ChEMBL'de IC50/Ki/Kd kaydı 2294 "
+                "(23 Aralık 2026) — CDK6'dan (1384) fazla, ama katalogtaki "
+                "eski hedeflerin hepsinden az."),
+    ),
+    Hedef(
+        anahtar="ca9", ad="CA IX", chembl_id="CHEMBL3594", pdb_id="3IAI",
+        tam_ad="insan karbonik anhidraz IX katalitik alanı", gen="CA9",
+        ligand_resname="AZM", zincir="A", koru_hetero=("ZN",),
+        kontrol_smiles="CC(=O)Nc1nnc(S(N)(=O)=O)s1",
+        kontrol_adi="Acetazolamide_control", kontrol_chembl="CHEMBL20",
+        kilit_rezidu=_CA9_OLCULEN,
+        kilit_rezidu_kaynagi=("olculdu (3IAI ko-kristal temas kabugu 4.5 A, "
+                              "23 Aralik 2026)"),
+        imza_hbond=("THR199", "THR200", "HIS94", "HIS96", "HIS119"),
+        hastalik="hipoksik solid tümörler", cns=True,
+        gbm_rolu=("Hipoksi belirteci: glioblastomada CA IX'un yüksek olması "
+                  "kısa sağkalımla ilişkili bulundu. Tümörün oksijensiz "
+                  "kalan bölgelerinde asit dengesini tutan enzim."),
+        gbm_kaynak=("Cetin ve ark. 2018, Neuropathology 38(5):457-462, "
+                    "doi:10.1111/neup.12485 (PubMed)"),
+        deney_notu=(
+            "In vitro: GBM hattını HİPOKSİDE (%1 O2) büyüt — CA IX "
+            "normokside eksprese EDİLMEZ, normokside ölçüm yapmak hedefi "
+            "ıskalar. Enzim inhibisyonu için durmuş akış CO2 hidrasyon "
+            "deneyi; hücre tarafında hipoksik CA IX Western blot. Kontrol "
+            "olarak asetazolamid. SEÇİCİLİK ŞART: CA II her yerde bulunur, "
+            "bir CA IX adayının CA II'ye karşı seçiciliği ölçülmeden "
+            "anlamlı değildir — katalogtaki `ca2` hedefi tam da bu "
+            "karşılaştırma için kullanılabilir."),
+        notlar=("3IAI = tümörle ilişkili insan CA IX'un KATALİTİK ALANI + "
+                "asetazolamid, 2.20 A (Alterio ve ark. 2009, PNAS "
+                "106:16233, doi:10.1073/pnas.0908301106). Ko-kristal ligand "
+                "(AZM) referans ilacın KENDİSİ. Yapı dört zincir içerir "
+                "(A-D); zincir A kullanılıyor. "
+                "Katalitik Zn(II) reseptörde KORUNUR. "
+                "CA II İLE AYNI UYARI, aynı sebeple: sülfonamid "
+                "inhibitörleri çinkoya KOORDİNE olur, Vina bu metal "
+                "koordinasyonunu doğru puanlamaz — mutlak kcal/mol bu "
+                "hedefte yanıltıcıdır. Referans asetazolamid de bir "
+                "sülfonamiddir, yani eşiğin kendisi de aynı hatadan "
+                "etkilenir; referansla KIYAS, mutlak skordan daha "
+                "güvenilirdir ama yine de ihtiyatla okunmalı. "
+                "Ölçülen polar temaslar: Thr199 OG1 (2.75 A), Thr200 OG1 "
+                "(2.84 A) ve çinko üçgeni His94 / His96 / His119 "
+                "(3.16-3.47 A). "
+                "ÖNEMLİ FARK: CA IX hücre YÜZEYİNDE, katalitik alanı "
+                "HÜCRE DIŞINDA duran bir enzimdir. Yani adayın hücre zarını "
+                "geçmesi gerekmez — ama beyin tümörüne ulaşması için kan-"
+                "beyin bariyerini yine de geçmesi gerekir, bu yüzden CNS "
+                "kapısı açık (cns=True). "
+                "*** REDOCKING GEÇMEDİ — BU HEDEF KOŞMAYA HAZIR DEĞİL. *** "
+                "23 Aralık 2026'da WSL'de ölçüldü: asetazolamid kendi "
+                "kristal pozuna geri OTURMADI. En iyi SKORLU poz 5.944 A "
+                "sapmış (eşik 2.0 A), skoru yalnızca -6.55 kcal/mol. "
+                "Yukarıdaki metal uyarısının ÖLÇÜLMÜŞ hâli budur: Vina "
+                "doğru pozu buluyor (9 pozdan 4. sıradaki 1.813 A) ama "
+                "çinko koordinasyonunu puanlayamadığı için onu en üste "
+                "koyamıyor. Yani sorun arama değil, SKORLAMA. "
+                "Aşama 4 bu yüzden bu hedefte KENDİLİĞİNDEN DURUR; koşmak "
+                "isteyen `--continue-on-redock-fail` demek zorunda ve "
+                "çıkan sıralamanın doğrulanmamış bir protokolden geldiğini "
+                "bilmek zorunda. "
+                "BU, YENİ HEDEFİN KUSURU DEĞİL, AİLENİN SINIRI: aynı ölçüm "
+                "katalogtaki `ca2` için de yapıldı ve o DAHA KÖTÜ çıktı "
+                "(üst poz 7.919 A, hiçbir pozu 6.169 A'nın altına inmedi, "
+                "en iyi afinite 0.00 kcal/mol — yani Vina orada büsbütün "
+                "başarısız). CA IX en azından doğru pozu buluyor. "
+                "Ayrıntı ve karar: DUZELTILECEKLER A50."),
     ),
 )}
 

@@ -549,6 +549,126 @@ def main() -> int:
     bildir("hastalik alani korunuyor (bilgi silinmedi)",
            all(H.KATALOG[a].hastalik for a in ("braf", "abl1", "ca2")))
 
+    # --- 10b) A28: yanlis aile uyesinin DOGRU AKRABASI katalogta ---------
+    # NEDEN: A26 olctu ki ABL1, CDK2 ve CA II'nin ucu de, glioblastomada
+    # gercekten onemli olan ailenin YANLIS uyesi. O zaman dogru uyeyi
+    # gostermek yetmisti ("notunda yaziyor"); A28 onlari katalogta
+    # kullanilabilir hale getirdi. Asagidaki kurallar, bu dort satirin
+    # sessizce bozulmasini (kimlik degismesi, gerekcenin kaynaksiz
+    # kalmasi, kilit rezidunun ezberden yazilmasi) engelliyor.
+    print("\n--- 10b) A28: dogru akrabalar katalogta ---")
+    A28 = {
+        "pdgfra": ("CHEMBL2007", "6JOL", "STI", "CHEMBL941"),
+        "cdk4":   ("CHEMBL331",  "7SJ3", "6ZV", "CHEMBL3301610"),
+        "cdk6":   ("CHEMBL2508", "5L2S", "6ZV", "CHEMBL3301610"),
+        "ca9":    ("CHEMBL3594", "3IAI", "AZM", "CHEMBL20"),
+    }
+    for a, (chembl, pdb, lig, kontrol) in sorted(A28.items()):
+        bildir(f"{a}: katalogta var", a in H.KATALOG)
+        h = H.KATALOG[a]
+        # Kimlikler 23 Aralik 2026'da CANLI ChEMBL ve RCSB'ye karsi
+        # dogrulandi. Degistirilirse yeniden dogrulanmasi gerekir.
+        bildir(f"{a}: ChEMBL kimligi {chembl}", h.chembl_id == chembl,
+               h.chembl_id)
+        bildir(f"{a}: PDB kimligi {pdb}", h.pdb_id == pdb, h.pdb_id)
+        bildir(f"{a}: ko-kristal ligand {lig}", h.ligand_resname == lig,
+               str(h.ligand_resname))
+        bildir(f"{a}: referans ilacin ChEMBL kimligi {kontrol}",
+               h.kontrol_chembl == kontrol, str(h.kontrol_chembl))
+        bildir(f"{a}: referans ilacin YAPISI var",
+               bool(h.kontrol_smiles))
+        # Bu dordu gercek bir GBM gerekcesiyle girdi; "yontem ornegi"
+        # DEGILLER. Biri gerekcesiz kalirsa katalog yine eski halindeki
+        # gibi "neden burada?" sorusunu cevapsiz birakir.
+        bildir(f"{a}: gerekceli (yontem ornegi DEGIL)", h.gbm_gerekceli)
+        bildir(f"{a}: kaynakta doi geciyor",
+               "doi" in h.gbm_kaynak.lower(), h.gbm_kaynak[:60])
+        # Amac beyin tumoru: dordu de BBB kapisindan gecmeli.
+        bildir(f"{a}: CNS kapisi acik (beyin hedefi)", h.cns)
+        bildir(f"{a}: kapi modu bbb", h.kapi_modu == "bbb", h.kapi_modu)
+        # Kilit rezidu EZBERDEN yazilmadi: kaynagi "olculdu" diyor ve
+        # hangi yapidan olculdugu yaziyor.
+        bildir(f"{a}: kilit rezidu listesi dolu", len(h.kilit_rezidu) >= 9,
+               str(len(h.kilit_rezidu)))
+        bildir(f"{a}: kilit rezidunun kaynagi OLCUM",
+               "olculdu" in h.kilit_rezidu_kaynagi.lower(),
+               h.kilit_rezidu_kaynagi[:60])
+        bildir(f"{a}: kaynakta olculen yapi yaziyor ({pdb})",
+               pdb in h.kilit_rezidu_kaynagi, h.kilit_rezidu_kaynagi[:60])
+        bildir(f"{a}: imza H-bagi listesi dolu", bool(h.imza_hbond))
+        # Olculen her imza rezidusu kilit rezidu listesinde de olmali:
+        # olmazsa rapor, cebin tarifinde gecmeyen bir rezidu icin
+        # "imza etkilesim" der.
+        bildir(f"{a}: imza rezidulerinin hepsi kilit listede",
+               set(h.imza_hbond) <= set(h.kilit_rezidu),
+               str(set(h.imza_hbond) - set(h.kilit_rezidu)))
+
+    # CDK4 ile CDK6 AYNI cebi paylasir ama numaralandirma BES KAYIKTIR.
+    # Iki listeyi karistirmak sessizce yanlis rezidu secer; bu yuzden
+    # listelerin AYNI OLMADIGI ayrica siniliyor.
+    bildir("cdk4 ve cdk6 kilit rezidu listeleri AYNI DEGIL",
+           H.KATALOG["cdk4"].kilit_rezidu != H.KATALOG["cdk6"].kilit_rezidu)
+    bildir("cdk6 mentesesi VAL101", "VAL101" in H.KATALOG["cdk6"].kilit_rezidu)
+    bildir("cdk4 mentesesi VAL96", "VAL96" in H.KATALOG["cdk4"].kilit_rezidu)
+    bildir("cdk4 ve cdk6 ayni referans ilaci kullaniyor (abemasiklib)",
+           H.KATALOG["cdk4"].kontrol_chembl == H.KATALOG["cdk6"].kontrol_chembl)
+
+    # CA IX katalitik cinko TASIR: kofaktor reseptorde kalmazsa
+    # sulfonamid cebi diye bir sey kalmaz.
+    bildir("ca9: katalitik cinko korunuyor",
+           "ZN" in H.KATALOG["ca9"].koru_hetero,
+           str(H.KATALOG["ca9"].koru_hetero))
+    bildir("ca9: cinko ucgeni kilit rezidulerde",
+           {"HIS94", "HIS96", "HIS119"} <= set(H.KATALOG["ca9"].kilit_rezidu))
+
+    # Eski uc hedefin notu artik dogru akrabanin KATALOG ANAHTARINI
+    # veriyor. Kullanici "PDGFR onemliymis" deyip nereye bakacagini
+    # bilemiyordu; artik yazili.
+    for a, anahtar in (("abl1", "pdgfra"), ("cdk2", "cdk4"),
+                       ("cdk2", "cdk6"), ("ca2", "ca9")):
+        bildir(f"{a}: notu `{anahtar}` anahtarini gosteriyor",
+               anahtar in H.KATALOG[a].gbm_notu,
+               H.KATALOG[a].gbm_notu[-90:])
+        bildir(f"{a}: gosterilen akraba katalogta gercekten var",
+               anahtar in H.KATALOG)
+
+    # Egitim verisi sinirlari KAYITLI: bu dort hedefin ChEMBL kaydi
+    # katalogtaki eskilerden az. Sayiyi gizlemek, siralamayi oldugundan
+    # guvenilir gosterirdi.
+    for a in ("pdgfra", "cdk4", "cdk6"):
+        bildir(f"{a}: egitim verisi sinirini YAZIYOR",
+               "EĞİTİM VERİSİ SINIRI" in H.KATALOG[a].notlar,
+               H.KATALOG[a].notlar[:60])
+
+    # REDOCKING SONUCU NOTTA YAZILI OLMAK ZORUNDA.
+    # NEDEN: A28 dort hedefi katalogta kullanilabilir yapti, ama ucu
+    # protokol dogrulamasindan GECTI, biri (ca9) GECMEDI. Gecmeyeni
+    # "eklendi" diye yazip sonucu gizlemek, kullaniciya dogrulanmamis bir
+    # siralamayi dogrulanmis gibi gosterirdi. Asagidakiler o cumlelerin
+    # sessizce silinmesini engelliyor.
+    for a, rmsd in (("pdgfra", "0.505"), ("cdk4", "1.711"), ("cdk6", "1.510")):
+        bildir(f"{a}: redocking GECTIGI ve RMSD'si notta yaziyor",
+               "REDOCKING DOĞRULANDI" in H.KATALOG[a].notlar
+               and rmsd in H.KATALOG[a].notlar,
+               H.KATALOG[a].notlar[:70])
+    for a in ("ca9", "ca2"):
+        bildir(f"{a}: redocking GECMEDIGI notta yaziyor",
+               "REDOCKING GEÇMEDİ" in H.KATALOG[a].notlar,
+               H.KATALOG[a].notlar[:70])
+        bildir(f"{a}: olculen RMSD notta yaziyor",
+               ("5.944" if a == "ca9" else "7.919") in H.KATALOG[a].notlar)
+        bildir(f"{a}: A50 maddesine yonlendiriyor",
+               "A50" in H.KATALOG[a].notlar)
+
+    # PDGFRA yapisinin makalesi YOK; bu, notta yazili olmak zorunda.
+    bildir("pdgfra: yapinin makalesizligi notta yaziyor",
+           "To be published" in H.KATALOG["pdgfra"].notlar)
+    # CDK4 yapisi iki zincirli (siklin D3); reseptore siklin DAHIL DEGIL.
+    bildir("cdk4: siklin zinciri notta aciklaniyor",
+           "siklin" in H.KATALOG["cdk4"].notlar.lower()
+           and H.KATALOG["cdk4"].zincir == "A",
+           str(H.KATALOG["cdk4"].zincir))
+
     # JSON sablonu da yeni alanlari tanitmali, yoksa kendi hedefini
     # tanimlayan kullanici bu alanlari hic ogrenemez.
     bildir("JSON sablonunda gbm_rolu var", "gbm_rolu" in H.SABLON)

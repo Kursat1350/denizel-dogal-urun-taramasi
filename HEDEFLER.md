@@ -19,7 +19,7 @@ Arayüzde hedef, **Çalıştır** sekmesinin en üstündeki seçiciden değişir
 
 ## 1. Gömülü katalog
 
-On hedef. Bu satırlardaki her alan **9 Aralık 2026'da** (c-MET ve referans ilaçlar **15 Aralık 2026'da**) ChEMBL REST API
+On dört hedef. Bu satırlardaki her alan **9 Aralık 2026'da** (c-MET ve referans ilaçlar **15 Aralık 2026'da**; son dört satır **23 Aralık 2026'da**) ChEMBL REST API
 (`/target/<id>.json`) ve RCSB (`files.rcsb.org/download/<PDB>.pdb`)
 üzerinden tek tek doğrulandı — hafızadan yazılmadı.
 
@@ -35,6 +35,10 @@ On hedef. Bu satırlardaki her alan **9 Aralık 2026'da** (c-MET ve referans ila
 | `parp1` | PARP1 | CHEMBL3105 | 7KK4 | `09L` | **Olaparib** (CHEMBL521686) | ilaç-benzerliği | |
 | `met` | c-MET (HGF reseptörü) | CHEMBL3717 | 2WGJ | `VGH` (krizotinib) | **Crizotinib** (CHEMBL601719) | BBB | MET-amplifiye GBM; krizotinibin kendi BBB geçişi SINIRLI |
 | `ca2` | Karbonik anhidraz II | CHEMBL205 | 3K34 | `SUA` | **Acetazolamide** (CHEMBL20) | ilaç-benzerliği | **Zn²⁺** reseptörde kalır; Vina metal koordinasyonunu iyi skorlamaz |
+| `pdgfra` | PDGFRA kinaz alanı | CHEMBL2007 | 6JOL | `STI` (imatinib) | **Imatinib** (CHEMBL941) | BBB | **A28.** ABL1'in yerine doğru akraba. Yapı yabanıl tip, 1.90 Å, ama RCSB'de makalesi YOK |
+| `cdk4` | CDK4 (siklin D3 ile) | CHEMBL331 | 7SJ3 | `6ZV` (abemasiklib) | **Abemaciclib** (CHEMBL3301610) | BBB | **A28.** CDK2'nin yerine doğru akraba. Yapı iki zincirli; siklin reseptöre dahil değil |
+| `cdk6` | CDK6 | CHEMBL2508 | 5L2S | `6ZV` (abemasiklib) | **Abemaciclib** (CHEMBL3301610) | BBB | **A28.** CDK2'nin yerine doğru akraba. Katalogtaki en az eğitim verisi (1384 kayıt) |
+| `ca9` | Karbonik anhidraz IX | CHEMBL3594 | 3IAI | `AZM` (asetazolamid) | **Acetazolamide** (CHEMBL20) | BBB | **A28.** CA II'nin yerine doğru akraba. **Zn²⁺** kalır; aynı metal uyarısı geçerli |
 
 `python src/hedefler.py --ayrintili` tam ad, hastalık ve notları da yazar.
 
@@ -52,6 +56,24 @@ değildir.**
 * **CDK2'nin referansı bilerek yok.** Onaylı CDK inhibitörleri (palbosiklib,
   ribosiklib, abemasiklib) CDK4/6'yı hedefliyor, CDK2'yi değil. Yanlış bir
   eşik koymaktansa eşiksiz bırakmak doğrudur; rapor bunu açıkça yazar.
+  **23 Aralık 2026'dan beri** o CDK4/6 ikilisi katalogta (`cdk4`, `cdk6`) ve
+  referansları **abemasiklib** — yani eşiksiz kalan tek CDK hedefi CDK2.
+* **`cdk4` ile `cdk6` aynı ilacı referans alıyor, bilerek.** İkisinin
+  ko-kristal ligandı da abemasiklib (`6ZV`). Aynı eşiği paylaştıkları için
+  bir adayın hangisine daha iyi bağlandığı **karşılaştırılabilir**; ayrı
+  ilaçlar seçilseydi iki skor aynı cetvelde olmazdı. Dikkat: cep aynı, ama
+  **numaralandırma beş kayık** (CDK6 Val101 menteşesi = CDK4 Val96). Kilit
+  rezidü listeleri bu yüzden ayrı tutuluyor.
+* **`pdgfra` yapısının makalesi yok.** 6JOL (yabanıl tip PDGFRA + imatinib,
+  1.90 Å) RCSB'de "To be published" durumunda. Makalesi olan PDGFRA+ilaç
+  yapılarının hepsi **T674I direnç mutantı**; genel bir taramada direnç
+  mutantını varsayılan yapmak yanlış olurdu, bu yüzden yabanıl tip seçildi
+  ve eksiklik burada yazıyor.
+* **`ca9`, `ca2`'nin metal uyarısının aynısını taşır** ve bir fazlasını:
+  CA IX hücre **yüzeyinde**, katalitik alanı **hücre dışında** duran bir
+  enzimdir — adayın hücre zarını geçmesi gerekmez, ama beyin tümörüne
+  ulaşmak için kan-beyin bariyerini geçmesi gerekir. `ca2` artık işe
+  yarıyor: bir CA IX adayının **CA II'ye karşı seçiciliği** onunla ölçülür.
 * **CA II'nin referansı aynı zayıflığı paylaşır.** Asetazolamid bir
   sülfonamid, yani adaylarla aynı Zn²⁺ koordinasyonu sorununa tabi. Eşik
   yine de bilgilendirici ama "iyi bağlanıyor" yorumu burada daha temkinli

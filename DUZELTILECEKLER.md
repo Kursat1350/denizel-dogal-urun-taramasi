@@ -686,27 +686,53 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   `src/06_consensus_ranking.py`, `app/arayuz.py`, `tests/test_hedefler.py`
   (80 → 154 denetim), `tests/test_kapak.py` (64 → 83), `docs/index.html`.
 
-### A28. Üç hedefin doğru akrabası katalogta yok — ORTA
-- **Nereden çıktı:** A26 araştırması (18 Aralık 2026). Katalogdaki ABL1,
-  CDK2 ve CA II'nin glioblastomada gerekçesi yok; ama her birinin aynı
-  ailedeki **başka bir üyesinin** gerekçesi var ve o üye katalogta yok:
-  * **PDGFR** (ABL1 yerine) — imatinibin gliomdaki asıl gerekçesi.
-  * **CDK4 / CDK6** (CDK2 yerine) — CDKN2A/CCND2/CDK4/CDK6 yolağı GBM'de
-    sık bozuk; beyne geçen inhibitör tasarımı bu ikisini hedefliyor.
-  * **CA IX** (CA II yerine) — hipoksi belirteci, GBM'de yüksek olması
-    kısa sağkalımla ilişkili.
-  Kaynaklar A26 maddesinde.
-- **Ne yapılacak:** Her biri için ChEMBL hedefi, PDB yapısı, ko-kristal
-  ligand, kilit rezidüler ve referans ilaç seçilip katalogdaki biçime
-  göre doğrulanacak (redocking RMSD dahil). Bu, etiket düzeltmesi değil;
-  üç yeni hedefin tam kurulumu.
-- **Neden hemen yapılmadı:** A26'da Arat "dürüstçe etiketle" dedi; o
-  karar bugünkü yanlış görüntüyü kaldırdı. Yeni hedef eklemek ayrı ve
-  büyük bir iş. **A27 23 Aralık 2026'da kapandı:** kullanıcı artık kendi
-  reseptörünü arayüzden ekleyebiliyor, yani bu iş kullanıcının kendi eliyle
-  de yapılabilir hale geldi. Katalogu genişletmek yine de ayrı bir iş
-  (kataloğa giren hedefin kaynaklı gerekçesi ve kilit rezidüleri olmalı).
-- **Dokunulacak yerler:** `src/hedefler.py`, `tests/test_hedefler.py`.
+### A28. Üç hedefin doğru akrabası katalogta yok — KAPANDI (23 Aralık 2026) — ORTA
+- Dört hedef katalağa girdi: `pdgfra`, `cdk4`, `cdk6`, `ca9`. Ayrıntı ve
+  ölçümler B bölümünde.
+- **Bu iş yeni bir madde açtı: A50** (karbonik anhidraz ailesi redocking
+  doğrulamasından geçmiyor; `ca2` bunu 9 Aralık'tan beri taşıyormuş ama hiç
+  ölçülmemiş).
+
+### A50. Karbonik anhidraz hedefleri redocking doğrulamasından GEÇMİYOR — YÜKSEK
+- **Nereden çıktı:** A28'in redocking doğrulaması (23 Aralık 2026). Yeni
+  eklenen `ca9` geçmeyince karşılaştırma için `ca2` de koşuldu.
+- **Ölçülen durum (WSL, AutoDock Vina 1.2.5, exhaustiveness 32):**
+
+  | hedef | ko-kristal ligand | en iyi SKORLU pozun sapması | en yakın poz | en iyi afinite | sonuç |
+  |---|---|---|---|---|---|
+  | `ca9` (CA IX, 3IAI) | asetazolamid | **5,944 Å** | 1,813 Å (9 pozdan 4.) | −6,55 kcal/mol | GEÇMEDİ |
+  | `ca2` (CA II, 3K34) | `SUA` | **7,919 Å** | 6,169 Å (9.) | **0,00 kcal/mol** | GEÇMEDİ |
+
+  Eşik 2,0 Å. Karşılaştırma için aynı gün ölçülen üç kinaz: `pdgfra` 0,505 Å,
+  `cdk6` 1,510 Å, `cdk4` 1,711 Å — üçü de geçti.
+- **Sebep (ölçümün gösterdiği):** sorun ARAMA değil, SKORLAMA. CA IX'ta Vina
+  doğru pozu buluyor (1,813 Å) ama çinko koordinasyonunu puanlayamadığı için
+  onu dördüncü sıraya koyuyor. CA II'de büsbütün başarısız: en iyi afinite
+  0,00 kcal/mol, yani hiçbir anlamlı bağlanma bulamamış.
+- **Neden önemli:** `ca2` katalogta **9 Aralık 2026'dan beri** duruyor ve bu
+  kusuru o günden beri taşıyor. Kimse görmedi çünkü **`ca2` hiç koşmadı** —
+  uyarı notta yazılıydı ("Vina metal koordinasyonunu iyi skorlamaz") ama
+  ÖLÇÜLMEMİŞTİ. Ölçüm, uyarının sandığından kötü çıktı.
+- **Şu an ne oluyor (kusur DEĞİL, doğru davranış):** aşama 4 bu iki hedefte
+  kendiliğinden DURUYOR. Koşmak isteyen `--continue-on-redock-fail` demek
+  zorunda. Yani kimse farkında olmadan doğrulanmamış bir sıralama almıyor.
+- **Arat'ın kararı gerekiyor — seçenekler:**
+  1. **Olduğu gibi bırak.** İkisi de katalogta kalır, ölçüm notlarda yazılı,
+     aşama 4 durur. Maliyeti sıfır; karbonik anhidraz çalışmak isteyen
+     bilerek `--continue-on-redock-fail` der.
+  2. **Protokolü bu aile için düzelt.** Vina'nın önerdiği yollar: kutuyu
+     küçült, exhaustiveness 64, protonasyonu `pdb2pqr` ile yeniden yap.
+     Sonuç garanti DEĞİL — Vina'nın skor fonksiyonunda metal koordinasyonu
+     yok, bu bir ayar sorunu olmayabilir.
+  3. **Çinko-uyumlu bir skorlayıcıya geç** (aşama 5'teki GNINA bu işi daha
+     iyi yapar: öğrenilmiş skor fonksiyonu metalleri görür). Bu hedeflerde
+     Vina sıralamasını eleme için değil yalnızca poz üretmek için kullanıp
+     kararı GNINA'ya bırakmak. En doğrusu bu olabilir ama A6 açık: GNINA
+     hiç koşmadı.
+  4. **İkisini de katalogtan çıkar.** Dürüst ama kayıp: CA IX'un GBM
+     gerekçesi kaynaklı ve gerçek (hipoksi belirteci, kısa sağkalım).
+- **Dokunulacak yerler:** `src/04_docking.py` (ayarlar), `src/hedefler.py`
+  (notlar), `src/05_rescoring.py` (GNINA yolu seçilirse).
 
 ### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — YÜKSEK
 - **Sorun:** Amaç beyin tümörü olduğu halde VEGFR2 koşumunda bariyer kapısı
@@ -1756,6 +1782,56 @@ olacak.
 `DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
 tarihle eklenir.
 
+- **A28 (23 Aralık 2026, KAPANDI): Üç hedefin doğru akrabası katalogta
+  yok.** A26 ölçmüştü ki ABL1, CDK2 ve CA II'nin üçü de, glioblastomada
+  gerçekten önemli olan ailenin YANLIŞ üyesi. Doğru üyeler artık katalogta ve
+  her biri **23 Aralık 2026'da canlı ChEMBL + RCSB'ye karşı** doğrulandı:
+
+  | yeni | yerine geçtiği | ChEMBL | PDB | ko-kristal ligand | referans ilaç |
+  |---|---|---|---|---|---|
+  | `pdgfra` | `abl1` | CHEMBL2007 | 6JOL (1,90 Å) | `STI` = imatinib | imatinib |
+  | `cdk4` | `cdk2` | CHEMBL331 | 7SJ3 (2,51 Å) | `6ZV` = abemasiklib | abemasiklib |
+  | `cdk6` | `cdk2` | CHEMBL2508 | 5L2S (2,27 Å) | `6ZV` = abemasiklib | abemasiklib |
+  | `ca9` | `ca2` | CHEMBL3594 | 3IAI (2,20 Å) | `AZM` = asetazolamid | asetazolamid |
+
+  Dördünde de **ko-kristal ligand referans ilacın KENDİSİ** — yani kıyas
+  eşiği en güvenilir hâlinde (VEGFR2'de böyle değil, orada ko-kristal
+  sorafenib ama referans aksitinib).
+  - **Kilit rezidüler EZBERDEN yazılmadı, ÖLÇÜLDÜ.** Her yapı indirildi ve
+    ligandın 4,5 Å'ı içindeki rezidüler sayıldı; listeye cebin tanımlayıcı
+    noktaları alındı. Aşama 4'ün kendi bağımsız denetimi de doğruladı:
+    PDGFRA'da "literatür listesi temas kabuğuyla örtüşüyor: 9/9".
+    H-bağı adayları da ölçüldü (ağır atom mesafesi, ≤3,5 Å): PDGFRA'da
+    Cys677 menteşe 2,88 Å / Asp836 DFG 2,94 Å / Glu644 3,00 Å / kapıcı
+    Thr674 3,00 Å; CDK6'da Val101 2,95 Å ve Lys43 2,91 Å; CA IX'ta Thr199
+    2,75 Å, Thr200 2,84 Å ve çinko üçgeni 3,16–3,47 Å.
+  - **REDOCKING ÖLÇÜLDÜ (WSL, Vina 1.2.5, exhaustiveness 32), üçü geçti:**
+    `pdgfra` **0,505 Å** (−12,25 kcal/mol; katalogtaki en temiz sonuç),
+    `cdk6` **1,510 Å** (−10,85), `cdk4` **1,711 Å** (−11,46; eşiğe en
+    yakın olan bu, sebebi muhtemelen siklin kenarının modellenmemesi).
+    **`ca9` GEÇMEDİ: 5,944 Å.** Bu yeni hedefin kusuru değil, ailenin
+    sınırı — karşılaştırma için koşulan `ca2` daha kötü çıktı (7,919 Å).
+    Ayrı madde olarak açıldı: **A50**.
+  - **CDK4 ile CDK6 ikisi birden eklendi**, çünkü CDK4/6 inhibitörleri
+    ikisini birden tutar; ayrı hedef olunca bir adayın hangisine daha iyi
+    bağlandığı görülebiliyor. Cep aynı ama **numaralandırma beş kayık**
+    (CDK6 Val101 = CDK4 Val96); listeler bu yüzden ayrı tutuluyor ve bir
+    test ikisinin aynı olmadığını denetliyor.
+  - **Dürüstlük notları (hepsi kodda ve testte):** 6JOL RCSB'de "To be
+    published" — makalesi yok; makalesi olan PDGFRA+ilaç yapılarının hepsi
+    T674I DİRENÇ MUTANTI olduğu için yabanıl tip seçildi. 7SJ3 iki
+    zincirli (siklin D3), siklin reseptöre dahil değil. Üç yeni kinazın
+    ChEMBL kaydı katalogtaki eskilerin hepsinden az (PDGFRA 1743, CDK4
+    2294, CDK6 1384; karşılaştırma: EGFR 30661) — aşama 3'ün modeli bu
+    hedeflerde daha az veriyle eğitiliyor ve bu notlarda yazıyor.
+  - **Eski üç hedef katalogtan ÇIKARILMADI** (Arat'ın 18 Aralık kararı
+    duruyor): "yöntem örneği" etiketleri yerinde, ama notları artık doğru
+    akrabanın katalog anahtarını veriyor. `ca2` ayrıca işe yarıyor: bir
+    CA IX adayının CA II'ye karşı seçiciliği onunla ölçülür.
+  - **Testler:** `tests/test_hedefler.py` 200 → 288 denetim (88 yeni).
+  - **Dokunulan yerler:** `src/hedefler.py`, `tests/test_hedefler.py`,
+    `HEDEFLER.md`, `DEVAM.md`.
+
 - **A27 (23 Aralık 2026, KAPANDI): Kullanıcı kendi reseptörünü web
   arayüzünden ekleyemiyordu.** Özellik komut satırında vardı
   (`--hedef hedefim.json`), arayüzdeki kutu ise kullanıcıyı komut satırına
@@ -2128,6 +2204,24 @@ ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır
 
 ## C. KAYIT
 
+- **23 Aralık (A28 KAPANDI, A50 açıldı):** ABL1, CDK2 ve CA II'nin doğru
+  akrabaları katalağa girdi — `pdgfra`, `cdk4`, `cdk6`, `ca9`. Dördünün de
+  kimliği canlı ChEMBL ve RCSB'ye karşı doğrulandı, kilit rezidüleri
+  yapının kendisinden ÖLÇÜLDÜ (ezberden yazılmadı; aşama 4'ün bağımsız
+  denetimi PDGFRA'da 9/9 örtüşme verdi). Redocking de ölçüldü: üçü geçti
+  (0,505 / 1,510 / 1,711 Å), **`ca9` geçmedi (5,944 Å)**. Geçmeyeni
+  "eklendi" deyip susmak yerine ölçüm koda, belgeye ve teste yazıldı.
+  Karşılaştırma için `ca2` de koşuldu ve **daha kötü** çıktı (7,919 Å, en
+  iyi afinite 0,00 kcal/mol) — yani bu, yeni hedefin değil karbonik
+  anhidraz ailesinin sınırı ve `ca2` bunu 9 Aralık'tan beri taşıyormuş,
+  hiç koşmadığı için görülmemiş. O bulgu **A50** olarak açıldı ve Arat'ın
+  kararını bekliyor (dört seçenek yazılı). Bu iş sırasında kendi yazdığım
+  bir cümle yanlış çıktı ve düzeltildi: "CDK4'ün ilaç bağlı ko-kristali
+  yok" demiştim, oysa 7SJ3 var (abemasiklib, 2,51 Å, makalesi de var) —
+  CDK4 bu yüzden katalağa EKLENDİ, mazeretle geçiştirilmedi.
+  **NOT:** bu iş başlarken A49 başka bir oturumda yazılıyordu; o oturumun
+  commit edilmemiş dosyalarına (CLAUDE.md gereği) DOKUNULMADI, iş bitince
+  `7aa9d4b` olarak indi.
 - **23 Aralık (A49 KAPANDI):** Yan etki hedeflerini artık kullanıcı
   seçiyor. Seçim kendi çalışma alanına yazılıyor ve alt sürece gerçekten
   geçiyor (ölçüldü). "Seçmedim" ile "istemiyorum" ayrıldı: ilkinde davranış
