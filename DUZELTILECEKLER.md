@@ -2555,6 +2555,59 @@ bağlı). Kod oturumu işe başlamadan **her satır için Arat'a sorsun**
 seçici + 3B poz + çapraz hedef + grafikler, (5) devam paketi/kodu (A40),
 (6) kendi hedefini ekleme.
 
+### A58. SİTE NEDEN ÇALIŞMIYOR: SUNUCU DAĞITILMADI + İŞÇİ KİMLİKSİZ İSTEK ATIYOR — AÇIK (24 Aralık 2026, Arat: "neden çalışmıyor, nasıl çalıştırırız") — YÜKSEK
+
+**Canlıda ölçüldü (24 Aralık, 00:30):**
+* `https://onkosilico.me/hesapla.html` AÇILIYOR (sayfa yayında, üstünde
+  "ÖNİZLEME" uyarısı var).
+* `https://onkosilico-devam.onkosilico.workers.dev/v1/durum` cevabında
+  **`is_kuyrugu` alanı YOK** ve `sifreli: false` (eski devam-kodu yolu). Yani
+  yayındaki Worker, 21 Aralık'taki ESKİ sürüm: `/v1/is` uçları yüklenmedi.
+  Sayfa "İşi oluştur"a basılınca sunucudan "böyle bir uç yok" alır.
+* **Bu tek başına yolu kapatıyor.** Önce bu giderilmeden ne sayfa ne Colab
+  defteri bir şey yapabilir.
+
+**1. Engel — Arat'ın yapacağı (kod oturumu yapamaz; `wrangler` Arat'ın
+bilgisayarında ve hesabında):** PowerShell'de, proje klasöründe:
+```
+cd C:\Users\Arat\Documents\denizel-tarama\sunucu
+npm install
+npx wrangler whoami
+npx wrangler d1 execute onkosilico-devam --remote --file=semalar/002_is_kuyrugu.sql
+npx wrangler deploy
+```
+`whoami` giriş yapılmadığını söylerse önce `npx wrangler login`. 21 Aralık'ta
+yapılan giriş hâlâ geçerli olabilir. Doğrulama: tarayıcıda
+`https://onkosilico-devam.onkosilico.workers.dev/v1/durum` açılınca cevapta
+`"is_kuyrugu"` görünmeli. Sıra önemli: ÖNCE şema (002), SONRA `deploy`.
+Maliyet notu: iş paketleri Arat'ın R2 kovasına gider; frenler (toplam 8 GB
+tavan, iş başına tavanlar, 7 gün sonra silme) kodda var ama R2 aşımı
+engellemez, faturalar.
+
+**2. Büyük olasılıkla ikinci engel — kod oturumu düzeltsin:**
+`src/is_isci.py` (işçi) sunucuya `urllib` ile istek atıyor ve
+**User-Agent başlığını kendisi koymuyor.** DEVAM.md'deki **Kusur 41**: aynı
+Worker'a Python'un varsayılan kimliği (`Python-urllib/3.x`) ile gelen HER
+istek Cloudflare'dan **403 Forbidden** döndü, `curl` geçti; eski istemci
+(`src/sunucu_istemci.py`) bu yüzden `ISTEMCI_KIMLIGI` koyuyor. İşçide bu
+HENÜZ ÖLÇÜLMEDİ (sunucu yayında olmadığı için ölçülemedi), ama aynı Worker
+ve aynı kütüphane: dağıtımdan sonra işçi ilk istekte 403 alıp işi hiç
+bulamayabilir. Yapılacak: `is_isci.py`'ye kimlik başlığı ekle (eski istemcideki
+değeri kullan), dağıtımdan sonra gerçek sunucuya karşı bir istek at.
+
+**3. Küçük eksikler (kod oturumu):**
+* `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklenmedi
+  (`sema-canli` yalnızca 001'i kuruyor; yukarıdaki komut elle).
+* `GIZLILIK.md`/`DEVAM.md` dağıtım gerçekleşince "dağıtılmadı" ifadeleri
+  güncellenecek; ana sayfa ve `hesapla.html`'deki ÖNİZLEME uyarıları
+  uçtan uca deneme yapılana kadar KALSIN.
+
+**4. Dağıtımdan sonra Arat'ın deneyeceği ilk uçtan uca sıra:** (a) `/v1/durum`
+doğrula; (b) `hesapla.html`'de bir molekülle (hazır kütüphane) iş oluştur;
+eşleştirme dizesini al; (c) `notebooks/BASLA.ipynb`'yi Colab'da aç, tek hücreyi
+çalıştır, dizeyi gizli kutuya yapıştır; (d) sayfada ilerleme ve sonuç. Hangi
+adımda takılırsa tam hata mesajını kod oturumuna ver.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -3651,6 +3704,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
