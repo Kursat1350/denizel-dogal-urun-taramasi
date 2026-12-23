@@ -869,6 +869,41 @@ def main() -> int:
         bildir(f"{_dosya}: gerekce metninin IKINCI kopyasi yok",
                "ENDOTEL" not in _ic)
 
+    print("\n--- 10d) A52: braf ve parp1 bariyer kapisina alindi ---")
+    # Arat 23 Aralik 2026'da "evet" dedi: ikisinin de hedefi hucrenin
+    # ICINDE (BRAF kinaz, PARP1 cekirdekte onarim enzimi), oraya varmak
+    # icin bariyerin arkasina gecmek gerek. Bu denetim, isaretin bir
+    # gun sessizce geri alinmasini yakalar.
+    for _a, _iz in (("braf", "İÇİNDE"), ("parp1", "ÇEKİRDEĞİNDE")):
+        _h = H.KATALOG[_a]
+        bildir(f"{_a}: beyin hedefi diye isaretli", _h.cns is True)
+        bildir(f"{_a}: kapi modu bbb", _h.kapi_modu == "bbb", _h.kapi_modu)
+        bildir(f"{_a}: gerekce hedefin YERINI soyluyor",
+               _iz in _h.kapi_gerekce, _h.kapi_gerekce[:70])
+        # Karar kimin oldugu ve hangi maddeden geldigi yazili olmali:
+        # yarin "bu neden boyle?" diye soran biri cevabi burada bulsun.
+        bildir(f"{_a}: gerekce karari ve maddeyi aniyor",
+               "A52" in _h.kapi_gerekce)
+        # Bedeli de yazili: kapi aday havuzunu kucultuyor.
+        bildir(f"{_a}: gerekce havuzun kuculdugunu yaziyor",
+               "KÜÇÜLTÜR" in _h.kapi_gerekce)
+        # Ikisi de yayina atif yapiyor -> kaynak ZORUNLU (yukaridaki
+        # genel denetim de bunu goruyor, burada acikca tekrarlaniyor).
+        bildir(f"{_a}: kapi kaynaginda doi var",
+               "doi" in _h.kapi_kaynak.lower(), _h.kapi_kaynak[:60])
+    # Bu is A3'un acik ucuydu: artik hicbir hedefin gerekcesinde
+    # "gozden gecirilmeli" diye bekleyen bir uyari KALMAMALI.
+    _bekleyen = sorted(h.anahtar for h in H.KATALOG.values()
+                       if "gözden geçirilmeli" in h.kapi_gerekce)
+    bildir("hicbir kapida 'gozden gecirilmeli' uyarisi kalmadi",
+           not _bekleyen, str(_bekleyen))
+    # Kapi dagilimi: 10 bariyer / 4 ilac-benzerligi. Sayi degisirse
+    # birinin isareti degismis demektir; o zaman belgeler de guncellenmeli.
+    _bbb = sorted(h.anahtar for h in H.KATALOG.values() if h.cns)
+    bildir("bariyer kapili hedef sayisi 10", len(_bbb) == 10, str(len(_bbb)))
+    bildir("ilac-benzerligi kapili hedef sayisi 4",
+           len(H.KATALOG) - len(_bbb) == 4)
+
     print()
     print(f"GECTI: {gecen}   BASARISIZ: {len(basarisiz)}")
     if basarisiz:

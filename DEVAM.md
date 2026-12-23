@@ -28,8 +28,8 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 30 test süiti, 2987 denetim, hepsi geçiyor
-(23 Aralık, A3/A4 sonrası tam koşum).
+**koştu**, sonuçlar yayında. 30 test süiti, 3004 denetim, hepsi geçiyor
+(23 Aralık, A52 sonrası tam koşum).
 **Katalog 23 Aralık'ta 10'dan 14 hedefe çıktı (A28):** `pdgfra`, `cdk4`,
 `cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
 Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
@@ -4524,7 +4524,7 @@ güncellendi ve sonuç doğrulandı:
 * **HENÜZ CANLI OLMAYAN tek şey:** künyedeki "Bu kapı neden" satırı. O,
   sayfanın künye tablosunda duruyor ve ancak bir sonraki yayında çıkacak.
 
-**A3'ÜN YAN BULGUSU → A52 AÇILDI.** Kapılara tek tek bakınca iki hedef daha
+**A3'ÜN YAN BULGUSU → A52 AÇILDI** (aynı gün kapandı, §2.46). Kapılara tek tek bakınca iki hedef daha
 göze battı: `braf` ve `parp1` kaynaklı bir glioblastoma gerekçesi taşıyor
 ama bariyer kapısı KAPALI. İkisi de hücrenin **içinde** çalışıyor (BRAF bir
 kinaz, PARP1 çekirdekte bir DNA onarım enzimi), yani oraya ulaşmak için
@@ -4586,3 +4586,73 @@ tanımıyordu (sahte güncellendi + iki yeni denetim), `test_docking_sinir.py`
 ise süreye bakan bir denetimde yük altında kaymıştı — tek başına yeniden
 koşuldu, 29/0 temiz; bu gözlem A42'ye yazıldı (o madde ikinci kez
 görüldüğünü zaten yazmış, bu üçüncü gözlem).
+
+
+### 2.46 A52 KAPANDI: `braf` VE `parp1` BARİYER KAPISINA ALINDI (23 Aralık 2026)
+
+**Soru Arat'a soruldu, cevabı "önerdiğini yap" oldu.** A3 çalışılırken 14
+hedefin kapısına tek tek bakılmıştı ve iki hedef göze batmıştı: `braf` ile
+`parp1` ilaç-benzerliği kapısındaydı, yani adayların **beyne geçip
+geçemeyeceği hiç ölçülmüyordu** — oysa ikisinin de hedefi hücrenin
+içindedir. O gün bilerek değiştirilmedi, çünkü bu bir **kapsam kararıydı**
+(aday havuzunu küçültür) ve karar Arat'ın. Cevap gelince yapıldı.
+
+**NE DEĞİŞTİ.** `src/hedefler.py` içinde iki satır: `cns=False` →
+`cns=True`. Başka hiçbir yerde ayar yok; A3'te ölçülmüştü, kapıyı seçen
+tek şey bu işaret (`kapi_modu` → `bbb`). Yani AŞAMA 2 artık bu iki hedefte
+`ilac_benzeri_ok` yerine `bbb_rule_ok` kolonundan eliyor, BBB
+sınıflandırıcısı ve CNS MPO da devreye giriyor.
+
+**GEREKÇELER KAYNAKLI YAZILDI** (kaynaksız yazılamazdı zaten: gerekçede
+yıl geçiyorsa `kapi_kaynak` ZORUNLU, kod reddediyor).
+
+* **BRAF.** Hedef hücre içinde bir kinaz; bu hedefin glioblastoma
+  gerekçesi de kafatasının içindeki bir tümörü gösteriyor. Bariyerin
+  aşılabildiği biliniyor: BRAF V600E taşıyan yüksek dereceli gliomda
+  dabrafenib+trametinib hastaların **%33'ünde** yanıt verdi (Wen ve ark.
+  2022, ROAR faz 2, doi:10.1016/S1470-2045(21)00578-7). Yani küçük
+  moleküller bu hedefe kafa içinde ulaşabiliyor; kapı bir duvar değil,
+  doğru ölçüt.
+* **PARP1.** Hedef çekirdekte bir DNA onarım enzimi ve glioblastomada
+  temozolomidin bıraktığı hasarı orada onarıyor. Burada engel **ölçülmüş**:
+  fare glioma modellerinde yeterli beyin geçişi etkinliğin **ön koşulu**,
+  ama bugüne dek geliştirilen PARP inhibitörlerinin **çoğu** bariyerdeki
+  P-gp ve BCRP pompaları yüzünden beyne az geçiyor (de Gooijer ve ark.
+  2018, doi:10.1021/acs.molpharmaceut.8b00742 — son yazar van Tellingen,
+  VEGFR2'nin gerekçesinde de kaynak olan isim). Bu yüzden beyin tümörü
+  için **özellikle** bariyeri geçsin diye tasarlanmış PARP1 inhibitörleri
+  yapılıyor (AZD9574; Staniszewska ve ark. 2024,
+  doi:10.1158/1078-0432.CCR-23-2094). İki kaynak da PubMed'den doğrulandı.
+
+**ÖLÇMEDİĞİM ŞEY, GEREKÇEYE YAZILDI.** Kaynak "çoğu PARP inhibitörü" diyor,
+bu projenin pozitif kontrolü **olaparibi tek tek ölçmüyor** — ve ben de
+ölçmedim, çünkü bu hedef hiç koşmadı. Gerekçede aynen şu yazıyor:
+olaparibin bu kapıdan geçip geçmediği hedef koşunca **görülecek**, geçmezse
+bu bir yazılım hatası değil, bu ilaç sınıfının bilinen sorunudur. Bu cümle
+bilerek konuldu: koşumda pozitif kontrol elenirse okuyan kişi bunun
+beklenen bir sonuç olduğunu bilsin.
+
+**BEDELİ DE YAZILDI.** Bariyer kapısı daha sert eliyor: ölçülen
+kütüphanede bariyer kapısından ~%63, ilaç-benzerliği kapısından ~%80
+molekül geçiyor. Yani bu iki hedefte aday havuzu küçülür. **Yayınlanmış
+hiçbir sayı değişmedi**, çünkü iki hedef de hiç koşmadı — site yeniden
+üretilmedi, üretilmesine gerek de yok.
+
+**BELGELER.** `HEDEFLER.md` tablosunda iki satırın "kapı" sütunu
+`ilaç-benzerliği` → `BBB` oldu, `parp1` satırının notuna değişiklik
+yazıldı, ve kapı bölümüne değişikliğin öyküsü (sebep + bedel + yeni
+dağılım) eklendi. **Kapı dağılımı artık 10 bariyer / 4 ilaç-benzerliği**
+(`abl1`, `ca2`, `cdk2`, `vegfr2`).
+
+**AÇIK UÇ KAPANDI.** A3 kapandığında iki hedefin gerekçesinde "işaret
+gözden geçirilmeli — açık iş A52" yazıyordu; dürüsttü ama bekleyen bir
+uyarıydı. Artık **hiçbir hedefin gerekçesinde böyle bir uyarı yok** ve
+bunu bir denetim koruyor.
+
+**TESTLER.** `tests/test_hedefler.py` yeni "10d) A52" bölümü, +17 denetim
+(366 toplam): iki hedefin işareti, kapı modu, gerekçenin hedefin YERİNİ
+söylemesi ("İÇİNDE" / "ÇEKİRDEĞİNDE"), kararın ve madde numarasının
+anılması, havuzun küçüldüğünün yazılması, kaynakta DOI, hiçbir kapıda
+bekleyen uyarı kalmaması, ve **10/4 dağılımı**. Son denetim bilerek sayıya
+bakıyor: biri işareti sessizce geri alırsa ya da yeni hedef eklerse test
+düşer ve belgelerin bayatladığı anlaşılır (A48'in dersi).

@@ -426,14 +426,25 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles=("CCCS(=O)(=O)Nc1ccc(F)c(C(=O)c2c[nH]c3ncc(-c4ccc(Cl)"
                         "cc4)cc23)c1F"),
         kontrol_adi="Vemurafenib_control", kontrol_chembl="CHEMBL1229517",
-        hastalik="BRAF V600E mutant melanom", cns=False,
-        kapi_gerekce=("Katalogta beyin hedefi İŞARETLENMEDİ, bu yüzden "
-                      "ilaç-benzerliği kapısı işliyor ve beyne geçiş "
-                      "ÖLÇÜLMÜYOR. AMA bu hedefin glioblastoma gerekçesi "
-                      "(BRAF V600E taşıyan alt grup) hücre İÇİNDEKİ bir "
-                      "kinazı gösteriyor; oraya ulaşmak için bariyerin "
-                      "arkasına geçmek gerekir. İşaret gözden geçirilmeli — "
-                      "açık iş: DUZELTILECEKLER A52."),
+        hastalik="BRAF V600E mutant melanom", cns=True,
+        kapi_gerekce=("Beyin hedefi diye İŞARETLENDİ (Arat'ın kararı, "
+                      "23 Aralık 2026; DUZELTILECEKLER A52), bu yüzden ön "
+                      "eleme kan-beyin bariyeri kuralıyla yapılıyor. SEBEP: "
+                      "BRAF hücrenin İÇİNDE çalışan bir kinazdır ve bu "
+                      "hedefin glioblastoma gerekçesi kafatasının içindeki "
+                      "bir tümörü gösteriyor; molekülün hedefine varması "
+                      "için bariyerin arkasına geçmesi ŞART. Bunun "
+                      "olabildiği biliniyor: BRAF V600E taşıyan yüksek "
+                      "dereceli gliomda dabrafenib+trametinib hastaların "
+                      "%33'ünde yanıt verdi (Wen ve ark. 2022), yani küçük "
+                      "moleküller bu hedefe kafatasının içinde "
+                      "ulaşabiliyor. SINIR: bu kapı aday havuzunu "
+                      "KÜÇÜLTÜR — ölçülen kütüphanede bariyer kapısından "
+                      "~%63, ilaç-benzerliği kapısından ~%80 molekül "
+                      "geçiyor. Bu hedef henüz HİÇ KOŞMADI, yani seçim "
+                      "yayınlanmış hiçbir sonucu değiştirmiyor."),
+        kapi_kaynak=("Wen ve ark. 2022, Lancet Oncol 23(1):53-64 (ROAR "
+                     "faz 2), doi:10.1016/S1470-2045(21)00578-7 (PubMed)"),
         gbm_rolu=("NADİR bir glioblastoma alt grubu: BRAF V600E taşıyan "
                   "yüksek dereceli gliomda dabrafenib+trametinib ile "
                   "hastaların %33'ünde yanıt alındı (45 hastanın 31'i "
@@ -557,13 +568,34 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles=("O=C(c1cc(Cc2n[nH]c(=O)c3ccccc23)ccc1F)N1CCN(C(=O)"
                         "C2CC2)CC1"),
         kontrol_adi="Olaparib_control", kontrol_chembl="CHEMBL521686",
-        hastalik="BRCA-mutant meme/over tümörleri", cns=False,
-        kapi_gerekce=("Katalogta beyin hedefi İŞARETLENMEDİ, bu yüzden "
-                      "ilaç-benzerliği kapısı işliyor ve beyne geçiş "
-                      "ÖLÇÜLMÜYOR. AMA PARP1 hücre ÇEKİRDEĞİNDE çalışan bir "
-                      "DNA onarım enzimidir; oraya ulaşmak için bariyerin "
-                      "arkasına geçmek gerekir. İşaret gözden geçirilmeli — "
-                      "açık iş: DUZELTILECEKLER A52."),
+        hastalik="BRCA-mutant meme/over tümörleri", cns=True,
+        kapi_gerekce=("Beyin hedefi diye İŞARETLENDİ (Arat'ın kararı, "
+                      "23 Aralık 2026; DUZELTILECEKLER A52), bu yüzden ön "
+                      "eleme kan-beyin bariyeri kuralıyla yapılıyor. SEBEP: "
+                      "PARP1 hücre ÇEKİRDEĞİNDE çalışan bir DNA onarım "
+                      "enzimidir ve glioblastomada temozolomidin bıraktığı "
+                      "hasarı orada onarır; molekülün işini görmesi için "
+                      "bariyerin arkasına geçmesi ŞART. Bu, kâğıt üstünde "
+                      "bir kaygı değil ÖLÇÜLMÜŞ bir engeldir: fare glioma "
+                      "modellerinde yeterli beyin geçişi etkinliğin ÖN "
+                      "KOŞULU, ama bugüne dek geliştirilen PARP "
+                      "inhibitörlerinin ÇOĞU bariyerdeki P-gp ve BCRP "
+                      "pompaları yüzünden beyne az geçiyor (de Gooijer ve "
+                      "ark. 2018). Bu yüzden beyin tümörü için ÖZELLİKLE "
+                      "bariyeri geçsin diye tasarlanmış PARP1 "
+                      "inhibitörleri yapılıyor (AZD9574; Staniszewska ve "
+                      "ark. 2024). Kaynak 'çoğu' diyor, bu projenin "
+                      "pozitif kontrolü OLAPARİBİ tek tek ölçmüyor: "
+                      "olaparibin bu kapıdan geçip geçmediği hedef "
+                      "koşunca GÖRÜLECEK, geçmezse bu bir yazılım hatası "
+                      "değil bu ilaç sınıfının bilinen sorunudur. SINIR: "
+                      "kapı aday havuzunu KÜÇÜLTÜR — ölçülen kütüphanede "
+                      "bariyer kapısından ~%63, ilaç-benzerliği kapısından "
+                      "~%80 molekül geçiyor. Bu hedef henüz HİÇ KOŞMADI."),
+        kapi_kaynak=("de Gooijer ve ark. 2018, Mol Pharm 15(11):5236-5243, "
+                     "doi:10.1021/acs.molpharmaceut.8b00742; Staniszewska "
+                     "ve ark. 2024, Clin Cancer Res 30(7):1338-1351, "
+                     "doi:10.1158/1078-0432.CCR-23-2094 (ikisi de PubMed)"),
         gbm_rolu=("Glioblastomanın standart kemoterapisi temozolomid DNA'da "
                   "hasar bırakıyor; PARP1 o hasarı onarıyor. PARP1 "
                   "inhibitörleri temozolomidin etkisini artırmak için "

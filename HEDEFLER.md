@@ -45,12 +45,12 @@ On dört hedef. Bu satırlardaki her alan **9 Aralık 2026'da** (c-MET ve refera
 |---|---|---|---|---|---|---|---|
 | `egfr` **(varsayılan)** | EGFR kinaz alanı | CHEMBL203 | 1M17 | `AQ4` (Erlotinib) | **Erlotinib** (CHEMBL553) | BBB | literatür cep rezidüleri + GBM deney notu |
 | `vegfr2` | VEGFR2 (KDR) | CHEMBL279 | 4ASD | `BAX` (sorafenib) | **Axitinib** (CHEMBL1289926) | ilaç-benzerliği | tip-II, DFG-out konformasyon |
-| `braf` | BRAF | CHEMBL5145 | 3OG7 | `032` (vemurafenib) | **Vemurafenib** (CHEMBL1229517) | ilaç-benzerliği | V600E mutant yapı |
+| `braf` | BRAF | CHEMBL5145 | 3OG7 | `032` (vemurafenib) | **Vemurafenib** (CHEMBL1229517) | BBB | V600E mutant yapı |
 | `abl1` | ABL1 | CHEMBL1862 | 2HYY | `STI` (imatinib) | **Imatinib** (CHEMBL941) | ilaç-benzerliği | yapıda 4 ligand kopyası var |
 | `ache` | Asetilkolinesteraz | CHEMBL220 | 4EY7 | `E20` (donepezil) | **Donepezil** (CHEMBL502) | BBB | NAG/FUC glikanları hetero olarak gelir |
 | `maob` | MAO-B | CHEMBL2039 | 2V5Z | `SAG` (safinamid) | **Safinamide** (CHEMBL396778) | BBB | **FAD kofaktörü** reseptörde kalır |
 | `cdk2` | CDK2 | CHEMBL301 | 1H1S | `4SP` | — (bilerek yok, aşağıya bak) | ilaç-benzerliği | fosfo-Thr160 (`TPO`) polimerin parçası |
-| `parp1` | PARP1 | CHEMBL3105 | 7KK4 | `09L` | **Olaparib** (CHEMBL521686) | ilaç-benzerliği | |
+| `parp1` | PARP1 | CHEMBL3105 | 7KK4 | `09L` | **Olaparib** (CHEMBL521686) | BBB | **A52.** Kapı 23 Aralık'ta bariyere çevrildi |
 | `met` | c-MET (HGF reseptörü) | CHEMBL3717 | 2WGJ | `VGH` (krizotinib) | **Crizotinib** (CHEMBL601719) | BBB | MET-amplifiye GBM; krizotinibin kendi BBB geçişi SINIRLI |
 | `ca2` | Karbonik anhidraz II | CHEMBL205 | 3K34 | `SUA` | **Acetazolamide** (CHEMBL20) | ilaç-benzerliği | **Zn²⁺** reseptörde kalır; Vina metal koordinasyonunu iyi skorlamaz |
 | `pdgfra` | PDGFRA kinaz alanı | CHEMBL2007 | 6JOL | `STI` (imatinib) | **Imatinib** (CHEMBL941) | BBB | **A28.** ABL1'in yerine doğru akraba. Yapı yabanıl tip, 1.90 Å, ama RCSB'de makalesi YOK |
@@ -83,6 +83,18 @@ VEGFR2'nin bariyer kapısından geçmemesinin sebebi oradadır (hedef, damarın
 **kan tarafındaki** endotel yüzeyindedir) ve kaynağıyla birlikte yazılıdır.
 Gerekçesi yazılmamış bir hedefte boş hücre bırakılmaz: "gerekçesi
 yazılmadı" denir.
+
+**İki hedefin kapısı 23 Aralık 2026'da DEĞİŞTİ (A52).** `braf` ve `parp1`
+daha önce ilaç-benzerliği kapısındaydı; ikisinin de hedefi hücrenin
+içindedir (BRAF bir kinaz, PARP1 çekirdekte bir DNA onarım enzimi), yani
+molekülün oraya varması için bariyerin arkasına geçmesi şarttır. Kapı,
+Arat'ın kararıyla **bariyer kapısına** çevrildi; gerekçeleri ve
+kaynakları katalogta yazılı. Bedeli de orada yazıyor: bariyer kapısı
+ölçülen kütüphanede molekülleri daha sert eliyor (~%63 geçiyor; ilaç
+benzerliği kapısından ~%80), yani iki hedefte aday havuzu küçülür. İkisi
+de henüz hiç koşmadığı için yayınlanmış hiçbir sayı bundan etkilenmedi.
+**Şu an 14 hedefin 10'u bariyer kapısında, 4'ü ilaç-benzerliği kapısında**
+(`abl1`, `ca2`, `cdk2`, `vegfr2`).
 
 ### Referans ilaç (pozitif kontrol) nedir, ne değildir
 
