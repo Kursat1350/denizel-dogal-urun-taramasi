@@ -410,6 +410,120 @@ else:
            _r.returncode == 0 and _m.group(2) == "0" and int(_m.group(1)) >= 19,
            "\n".join(l for l in _r.stdout.splitlines() if "[HATA]" in l)[:600])
 
+# --- A57/6: kendi hedefini ekleme ----------------------------------------
+print("D4) A57 madde 6 — sayfadan kendi hedefini ekleme (A27)")
+_hd = oku("docs/hesapla-hedef.js")
+_hj = oku("docs/hesapla.js")
+
+# Sayfada form var mi, ve her alan GERCEKTEN bagli mi? (Bir kutuyu HTML'e
+# koyup JS'te okumamak sessiz bir kusurdur: kullanici doldurur, etkisi olmaz.)
+_kutular = ["oh-ad", "oh-chembl", "oh-pdb", "oh-gen", "oh-tam", "oh-cns",
+            "oh-rol", "oh-kaynak", "oh-resname", "oh-zincir",
+            "oh-ref-ad", "oh-ref-smiles", "oh-ref-chembl"]
+ok("formdaki her kutu sayfada VAR",
+   all(f'id="{k}"' in _hh for k in _kutular),
+   [k for k in _kutular if f'id="{k}"' not in _hh])
+ok("formdaki her kutu JS'te OKUNUYOR (koyulup unutulan kutu yok)",
+   all(f'"{k}"' in _hj for k in _kutular),
+   [k for k in _kutular if f'"{k}"' not in _hj])
+ok("'Dogrula ve ekle' dugmesi var ve bagli",
+   'id="oh-ekle"' in _hh and '$("oh-ekle").addEventListener' in _hj)
+ok("'kaldir' dugmesi var ve bagli",
+   'id="oh-sil"' in _hh and '$("oh-sil").addEventListener' in _hj)
+
+# SINIR: sayfa bir YOL ya da ADRES kutusu SUNMUYOR. Sunsaydi, isle kod degil
+# veri gelmesi kuralinin delinmesi icin ilk adim atilmis olurdu.
+ok("sayfa PDB dosyasi YUKLETMIYOR (adresi iscinin kodu kuruyor)",
+   "oh-pdb-dosya" not in _hh and "pdb_url" not in _hd)
+ok("sayfa bir ADRES kutusu sunmuyor",
+   not any(x in _hh for x in ('id="oh-url"', 'id="oh-adres"', 'type="url"')))
+
+# Dogrulama kaliplari iscideki ile BIREBIR ayni mi? Ayrisirsa sayfa, iscide
+# reddedilecek bir tanimi "eklendi" diye gosterir.
+_py = oku("src/hedefler.py")
+ok("ChEMBL kalibi iscideki ile ayni",
+   r"^CHEMBL\d+$" in _py and r"/^CHEMBL\d+$/" in _hd)
+ok("PDB kalibi iscideki ile ayni",
+   r"^[0-9][A-Za-z0-9]{3}$" in _py and r"/^[0-9][A-Za-z0-9]{3}$/" in _hd)
+ok("HET kodu kalibi iscideki ile ayni",
+   r"^[A-Z0-9]{1,3}$" in _py and r"/^[A-Z0-9]{1,3}$/" in _hd)
+ok("sayfa kaliplarin kopya oldugunu ve birlikte degismesi gerektigini YAZIYOR",
+   "BIREBIR" in _hd and "hedefler.py" in _hd)
+
+# Saflik: bu modul kosturulabilir olmali (DOM/ag/anahtar yok).
+for _yasak, _ad in ((["document.", "window."], "DOM"),
+                    (["fetch("], "ag"),
+                    # "anahtar" ARANMIYOR: bu dosyada o kelime HEDEF
+                    # anahtarini (klasor adini) anlatiyor, sifre anahtarini
+                    # degil. Aranan sey sifreleme: crypto ve sifre modulu.
+                    (["crypto.subtle", "hesapla-sifre"], "sifre anahtari")):
+    ok(f"hesapla-hedef.js {_ad} kullanmiyor (bu yuzden gercekten kosturulabiliyor)",
+       not any(y in _hd for y in _yasak),
+       [y for y in _yasak if y in _hd])
+
+# Durustluk: dogrulanmamis hedef oldugu SOYLENIYOR mu?
+ok("sayfa redocking dogrulamasinin YAPILMADIGINI soyluyor",
+   "redocking" in _hh and "DOĞRULANMADI" in _hd)
+ok("secicide 'dogrulanmamis' etiketi var",
+   "kendi eklediğin hedef (doğrulanmamış)" in _hj)
+ok("sayfa kimliklerin gercekten var oldugunun ANCAK kosumda anlasildigini yaziyor",
+   "koşum başlayınca" in _hj or "koşum başlayınca" in _hd)
+ok("sayfa yanlis kapi seciminin ne demek oldugunu anlatiyor",
+   "kan-beyin bariyeri kapısı" in _hh and "yanlış" in _hh.lower())
+ok("ko-kristal ligandi olan bir yapi secilmesi gerektigi yaziyor",
+   "Ko-kristal ligandı olan" in _hh)
+
+# Katalogdaki dogrulanmis bir tanimin USTUNE yazilamaz.
+ok("katalog anahtariyla cakisma REDDEDILIYOR",
+   "katalogdaki bir hedefle çakışıyor" in _hj)
+
+# Is bicimi: alan gonderilmiyorsa HIC gonderilmiyor (eski isciyi kirmasin).
+ok("ozel_hedef alani yalnizca VARSA gonderiliyor",
+   "{ ozel_hedef: ozel_hedef.alanlar } : {}" in _hj)
+
+# Iscinin izin listesi ile sayfanin urettigi alanlar birebir mi?
+_isci_src = oku("src/is_isci.py")
+_m_alan = re.search(r"OZEL_HEDEF_ALANLARI = \(([^)]*)\)", _isci_src, re.S)
+_isci_alanlari = set(re.findall(r'"([a-z_]+)"', _m_alan.group(1))) if _m_alan else set()
+_sayfa_alanlari = set(re.findall(r'^\s{6}([a-z_]+)[:,]', _hd, re.M))
+ok("isci izin listesi 13 alan",
+   len(_isci_alanlari) == 13, sorted(_isci_alanlari))
+ok("sayfanin urettigi alanlar iscinin izin listesinin ICINDE "
+   "(fazlasi sessizce atilirdi)",
+   _sayfa_alanlari <= _isci_alanlari or not _sayfa_alanlari,
+   sorted(_sayfa_alanlari - _isci_alanlari))
+
+# Isci tarafi: yol HALA reddediliyor, tanimi isci KENDI yaziyor.
+ok("isci hala 'isle kod degil veri gelir' diyor",
+   "isle kod degil veri gelir" in _isci_src)
+ok("isci ozel hedefi hedefler.formdan() ile dogruluyor (komut satiriyla AYNI)",
+   "H.formdan(" in _isci_src)
+ok("isci tanim dosyasini KENDI yaziyor",
+   "hedef_istegini_hazirla" in _isci_src and "H.json_yaz(" in _isci_src)
+ok("isci referans SMILES'ini de RDKit ile okuyor",
+   "Referans ilacin SMILES'ini RDKit" in _isci_src)
+ok("katalog + ozel birlikte gelirse REDDEDILIYOR",
+   "Ikisinden yalnizca biri olmali" in _isci_src)
+ok("taninmayan alan SESSIZCE atilmiyor, yaziliyor",
+   "taninmayan alan(lar) yok sayildi" in _isci_src)
+
+# --- Node denemesi: dogrulama GERCEKTEN kosuyor --------------------------
+if not node:
+    print("  [ATLANDI] node yok: ozel hedef dogrulamasinin DENEMESI KOSMADI "
+          "(bu 'gecti' DEGILDIR)")
+else:
+    _r6 = subprocess.run([node, "--no-warnings",
+                          str(KOK / "sunucu/test/ozel_hedef.test.mjs")],
+                         capture_output=True, text=True, encoding="utf-8",
+                         timeout=300)
+    _son6 = _r6.stdout.strip().splitlines()[-1] if _r6.stdout.strip() else ""
+    _m6 = re.search(r"(\d+) denetim, (\d+) basarisiz", _son6)
+    ok("ozel hedef denemesi bitti", bool(_m6), (_r6.stderr or _r6.stdout)[-400:])
+    if _m6:
+        ok(f"ozel hedef denemesi: {_m6.group(1)} denetimin hepsi gecti",
+           _r6.returncode == 0 and _m6.group(2) == "0" and int(_m6.group(1)) >= 58,
+           "\n".join(l for l in _r6.stdout.splitlines() if "[KALDI]" in l)[:600])
+
 # --- A57/5: devam paketi KULLANICIYA anlatiliyor mu ----------------------
 # A40'in kurali: "Kullaniciya acikca soylenir: molekullerin ve ara
 # sonuclarin bu sure boyunca projenin sunucusunda durur. Gizlilik metni

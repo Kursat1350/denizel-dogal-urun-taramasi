@@ -6,6 +6,8 @@ import * as S from "./hesapla-sifre.js";
 import { Is, sunucu_adresi } from "./hesapla-istemci.js";
 import { dosyayi_oku, csv_oku } from "./hesapla-dosya.js";
 import { paketi_ac, tabloyu_coz, EN_COK_SATIR } from "./hesapla-sonuc.js";
+import { ozel_hedefi_oku, secili_hedefi_kur, SMILES_KARAKTER }
+  from "./hesapla-hedef.js";
 
 const SUNUCU = sunucu_adresi(location.search);
 const is = new Is(SUNUCU);
@@ -16,6 +18,11 @@ const YOKLAMA_EN_COK_MS = 120000;  // hicbir sey degismiyorsa 2 dakikaya kadar y
 const ISCI_CANLI_SN = 120;
 
 let hedefler = [];
+// Kullanicinin kendi ekledigi hedef (A57/6). Katalogdakilerle AYNI listeye
+// girmiyor: `hedefler` sunucudan inen dogrulanmis katalog, bu ise yalnizca
+// bu tarayici oturumunda yasayan bir tanim. Karistirilirsa "Ne olacak?"
+// kutusu dogrulanmamis bir hedefi katalogdaymis gibi anlatirdi.
+let ozel_hedef = null;
 let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
 let tahmin = null;            // olculen sure/eleme sabitleri (A57)
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
@@ -75,8 +82,12 @@ async function hedefleri_yukle() {
   }
 }
 
+function secili_hedef() {
+  return secili_hedefi_kur($("hedef").value, hedefler, ozel_hedef);
+}
+
 function hedef_bilgisi() {
-  const h = hedefler.find((x) => x.anahtar === $("hedef").value);
+  const h = secili_hedef();
   // Eslesme YOKSA (liste bos geldi ya da varsayilan anahtar katalogda yok)
   // eskiden burada `h.gbm_gerekceli` ile COKUYORDU ve sayfa sessizce yarim
   // kaliyordu: hedef secici gorunur, ama hicbir dugme calismazdi.
@@ -87,14 +98,79 @@ function hedef_bilgisi() {
   }
   $("hedef-bilgi").textContent = h.gbm_gerekceli
     ? "Glioblastomadaki rolü: " + h.gbm_rolu
-    : "Bu hedefin glioblastomadaki rolü kaynaklı olarak gösterilemedi; katalogda bir yöntem örneği olarak duruyor.";
+    : h.ozel
+      ? "Bu hedefi sen ekledin; glioblastomadaki rolü için kaynaklı bir gerekçe girilmedi. Rapor bunu böyle yazar."
+      : "Bu hedefin glioblastomadaki rolü kaynaklı olarak gösterilemedi; katalogda bir yöntem örneği olarak duruyor.";
   const u = $("hedef-uyari");
   u.textContent = h.uyari;
   u.classList.toggle("gizli", !h.uyari);
 }
 
+function ozel_formu_oku() {
+  return ozel_hedefi_oku({
+    ad: $("oh-ad").value, chembl_id: $("oh-chembl").value,
+    pdb_id: $("oh-pdb").value, gen: $("oh-gen").value,
+    tam_ad: $("oh-tam").value, cns: $("oh-cns").checked,
+    gbm_rolu: $("oh-rol").value, gbm_kaynak: $("oh-kaynak").value,
+    ligand_resname: $("oh-resname").value, zincir: $("oh-zincir").value,
+    kontrol_adi: $("oh-ref-ad").value, kontrol_smiles: $("oh-ref-smiles").value,
+    kontrol_chembl: $("oh-ref-chembl").value,
+  });
+}
+
+function ozel_durum(metin, iyi) {
+  const k = $("oh-durum");
+  k.textContent = metin;
+  k.classList.remove("gizli");
+  k.classList.toggle("tamam", !!iyi);
+  k.classList.toggle("uyari", !iyi);
+}
+
+function ozel_hedefi_ekle() {
+  const { hatalar, anahtar, alanlar } = ozel_formu_oku();
+  if (hatalar.length) {
+    ozel_durum("Eklenmedi. " + hatalar.join(" "), false);
+    return;
+  }
+  // Katalogda ayni anahtar varsa USTUNE YAZMA: kullanici katalogdaki
+  // dogrulanmis bir hedefi farkinda olmadan kendi tanimiyla degistirirdi.
+  if (hedefler.some((x) => x.anahtar === anahtar)) {
+    ozel_durum(`Eklenmedi: “${anahtar}” adı katalogdaki bir hedefle çakışıyor. ` +
+      "Katalogdaki doğrulanmış tanımın üstüne yazılmaz; başka bir kısa ad seç.", false);
+    return;
+  }
+  ozel_hedef = { anahtar, alanlar };
+  const sec = $("hedef");
+  for (const o of [...sec.options]) if (o.dataset.ozel) o.remove();
+  const o = document.createElement("option");
+  o.value = anahtar;
+  o.dataset.ozel = "1";
+  o.textContent = `${alanlar.ad} — kendi eklediğin hedef (doğrulanmamış)`;
+  sec.appendChild(o);
+  sec.value = anahtar;
+  hedef_bilgisi();
+  ne_olacak_yenile();
+  $("oh-sil").classList.remove("gizli");
+  ozel_durum(
+    `“${alanlar.ad}” eklendi ve seçildi (${alanlar.chembl_id}, PDB ${alanlar.pdb_id}, ` +
+    (alanlar.cns ? "kan-beyin bariyeri kapısı" : "ilaç benzerliği kapısı") + "). " +
+    "Biçim denetimini geçti; kimliklerin GERÇEKTEN var olup olmadığına ve " +
+    "yerleştirme yönteminin doğrulanıp doğrulanmadığına işçi bakar — bu adımlar " +
+    "koşum başlayınca yapılır, burada değil.", true);
+}
+
+function ozel_hedefi_kaldir() {
+  ozel_hedef = null;
+  const sec = $("hedef");
+  for (const o of [...sec.options]) if (o.dataset.ozel) o.remove();
+  if (!sec.value) sec.selectedIndex = 0;
+  hedef_bilgisi();
+  ne_olacak_yenile();
+  $("oh-sil").classList.add("gizli");
+  ozel_durum("Eklediğin hedef kaldırıldı; katalogdaki hedefe dönüldü.", true);
+}
+
 // --- molekul girdisi -------------------------------------------------------
-const SMILES_KARAKTER = /^[A-Za-z0-9@+\-\[\]()\\/=#$%.:*]+$/;
 
 export function molekulleri_ayikla(metin) {
   const ligandlar = [];
@@ -249,7 +325,7 @@ function ne_olacak_yenile() {
   if (!kutu) return;
   // Baslik disindaki her sey yeniden yaziliyor.
   while (kutu.children.length > 1) kutu.removeChild(kutu.lastChild);
-  const h = hedefler.find((x) => x.anahtar === $("hedef").value);
+  const h = secili_hedef();
   const { ligandlar } = molekulleri_ayikla($("molekuller").value);
   const n = ligandlar.length;
   const parca = [];
@@ -348,6 +424,12 @@ async function olustur() {
     j = await is.ac();
     await is.girdi_yaz(j.kod, j.anahtar, {
       surum: 1, hedef: $("hedef").value, ligandlar, yan_hedefler: yan,
+      // Kendi hedefini ekleme (A57/6). Alan YOKSA gonderilmiyor: eski bir
+      // isci onu gormezden gelir, yeni isci de `null` ile katalog hedefini
+      // karistirmaz. Gonderilen sey yalnizca KIMLIK ve METIN; dosya, yol ya
+      // da adres degil -- adresi iscinin kendi kodu kuruyor.
+      ...(ozel_hedef && ozel_hedef.anahtar === $("hedef").value
+          ? { ozel_hedef: ozel_hedef.alanlar } : {}),
       // A57: derinlik artik SAYFADAN geliyor. Eskiden yalnizca defterdeki
       // form kutusunda vardi ve VARSAYILANI "hizli" idi: yani sayfadan is
       // birakan herkes, haberi olmadan bir PROVA kosturuyordu. Alan yeni
@@ -721,6 +803,8 @@ async function basla() {
     r.addEventListener("change", ne_olacak_yenile);
   }
   $("yan-liste").addEventListener("change", ne_olacak_yenile);
+  $("oh-ekle").addEventListener("click", ozel_hedefi_ekle);
+  $("oh-sil").addEventListener("click", ozel_hedefi_kaldir);
   $("olustur").addEventListener("click", olustur);
   $("yenile").addEventListener("click", () => { yoklama_ms = YOKLAMA_MS; yokla(); });
   $("iptal").addEventListener("click", iptal_et);

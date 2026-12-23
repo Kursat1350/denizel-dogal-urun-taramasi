@@ -28,8 +28,8 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, **3231 denetim**, hepsi geçiyor
-(24 Aralık, A57'nin (5)'inden sonra tam koşum; atlanan süit yok).
+**koştu**, sonuçlar yayında. 31 test süiti, **3261 denetim**, hepsi geçiyor
+(24 Aralık, A57'nin (6)'sından sonra tam koşum; atlanan süit yok).
 Sayının 3021'den 3163'e çıkmasının iki sebebi var: A57 yeni denetimler
 ekledi, **ve** `test_is_kuyrugu.py`'nin 142 denetimi artık toplama giriyor
 — özet satırını koşucunun beklediği biçimde yazmadığı için o süite ait
@@ -5096,3 +5096,84 @@ A40'ın kendi kuralı bunu şart koşuyor, bu yüzden **A40 kapanmadı**.
 bulamaz (404) ve devam özelliği **sessizce çalışmaz** — tarama yine koşar,
 yalnızca kapanınca baştan başlar. `sunucu/` klasöründe iki komut:
 `npm run sema003-canli` ve `npx wrangler deploy`.
+
+### 2.53 KENDİ HEDEFİNİ EKLEME: SAYFA ARTIK KATALOG DIŞINA ÇIKABİLİYOR (A57/6, A27, 24 Aralık 2026)
+
+Gradio arayüzünde A27 ile gelen "kendi hedefini ekle" formu yeni sayfada
+yoktu; artık var. Form: kısa ad, ChEMBL kimliği, PDB kimliği, gen, tam ad,
+"bu hedef beyinle ilgili" kutusu, glioblastomadaki rol + kaynağı; "Daha
+fazla" içinde ko-kristal ligandın HET kodu, zincir ve referans ilaç (ad,
+SMILES, ChEMBL). "Doğrula ve ekle" deyince hedef seçicinin sonuna
+**"kendi eklediğin hedef (doğrulanmamış)"** etiketiyle giriyor.
+
+**SINIR DELİNMEDİ — ve bu, bu maddenin asıl işi.** A43'ün kuralı: işe
+**kod değil veri** gelir. Kendi hedefini eklemek ilk bakışta bunu zorluyor,
+çünkü "hedef" demek bir ChEMBL ve bir PDB kimliğinden veri indirmek demek.
+Çözüm: giden şey bir yol, dosya ya da **adres değil** — yalnızca kimlik ve
+metin. Adresi kullanıcı değil projenin kendi kodu kuruyor
+(`https://files.rcsb.org/download/<PDB>.pdb` kalıbı `src/hedefler.py`'de
+sabit), doğrulanmış 4 karakterlik kimlikle.
+
+`hedef` alanı **hâlâ** bir yol olamaz: anahtar `^[a-z0-9][a-z0-9_-]{0,31}$`
+kalıbına uymak zorunda, çünkü bu ad bir **klasör adı** olarak kullanılıyor.
+`ozel_hedef` göndermek bunu gevşetmiyor.
+
+**Doğrulama İKİ KERE YAZILMADI.** İşçi kendi denetimini yazmıyor;
+`hedefler.formdan()` çağırıyor, yani komut satırındaki
+`--hedef hedefim.json` yolunun kullandığı **aynı** doğrulama
+(`Hedef.dogrula`). Sayfadaki kalıplar da `hedefler.py`'den birebir kopya ve
+bunu söyleyen bir yorum taşıyor. Ayrışırlarsa sayfa, işçide reddedilecek bir
+tanımı "eklendi" diye gösterir — bu yüzden ikisi birlikte değişmeli (A48).
+
+**Doğrulanan tanımı işçi KENDİ yazıyor:** `<kök>/ozel_hedefler/<anahtar>.json`.
+Aşamalara verilen `--hedef` değeri o dosyanın yolu; dışarıdan gelen bir yol
+hiçbir zaman açılmıyor. Ortam değişkeni de aynı değeri taşıyor: bayrak
+ortamı zaten eziyor, ama ikisi **farklı** şey söylerse bayraksız çalışan bir
+yardımcı betik sessizce başka bir hedefe bakardı.
+
+**Katalog + özel birlikte gelirse iş REDDEDİLİYOR.** Hangisinin geçerli
+olduğu belli değil; sessizce birini seçmek yanlış bir koşum üretirdi.
+
+**Sürüm neden artmadı:** alan isteğe bağlı. Bunu bilmeyen eski bir işçi
+`ozel_hedef`'i görmezden gelir, ama `hedef` katalogda olmadığı için işi
+**açıkça reddeder** — sessizce yanlış bir hedefte koşmaz. Gürültülü bir
+hata, sessiz bir yanlıştan iyidir.
+
+**YENİ DOSYA: `docs/hesapla-hedef.js`.** Doğrulama `hesapla.js` içinde
+bırakılmadı: o dosya tepe seviyesinde `location`a dokunduğu için Node'da
+import edilemiyor, yani orada kalsaydı yalnızca "şu dize kaynakta var mı"
+diye bakılabilirdi. Kusur 16'nın dersi tam olarak bu. Ayrı, **saf** bir
+modül (DOM yok, ağ yok, şifre anahtarı yok) olduğu için gerçekten
+koşturuluyor: `sunucu/test/ozel_hedef.test.mjs`, 58 denetim.
+
+**KENDİ KODUMDA BİR KUSUR BULUNDU.** Kısa addan üretilen klasör adı
+`"Çöğüşİı"` için `cogusi-i` çıkıyordu. Sebebi: JavaScript'te
+`"İ".toLowerCase()` tek harf değil, `i` + U+0307 (birleşen nokta) veriyor;
+o nokta harf/rakam olmadığı için tireye dönüyordu. Artık noktalı/noktasız
+i'ler **küçültmeden önce** çevriliyor, kalan işaretler NFD ile ayrılıp
+atılıyor. Bu, metin aramasıyla değil **koşturarak** bulundu.
+
+**DÜRÜSTLÜK.** Katalogdaki 14 hedefin yerleştirme protokolü redocking ile
+doğrulanmıştır; kullanıcının eklediğininki **doğrulanmadı**. Bu dört yerde
+yazılı: formun başında, seçicinin etiketinde, hedef uyarı kartında ve
+`ozet.uyarilar` içinde. Aşama 4 redocking denetimini geçemezse koşum
+**durur**. Kaynaksız rol reddediliyor; kimlik verilip SMILES verilmeyen
+referans ilaç da. Katalogdaki bir anahtarla çakışan ad **üstüne yazmıyor**.
+Gizlilik bölümüne yeni madde: kimlikler de şifreleniyor, ama *kullanıcının
+kendi işçisi* ChEMBL ve RCSB'ye bu kimliklerle gidiyor — hangi hedefe
+bakıldığı **o iki siteye** görünüyor (katalog hedeflerinde de böyle).
+
+**Hedef tanımını .json dosyasından yükleme GELMEYECEK** (bilerek): işçinin
+dışarıdan gelen bir dosyayı/yolu açması kuralı delerdi. Aynı alanların
+hepsi formda var.
+
+**UÇTAN UCA ÖLÇÜLDÜ:** gerçek tarayıcıda form dolduruldu → iş bırakıldı →
+yerel Worker'a gitti → Python'da çözüldü → işçi doğrulamasını geçti → işçi
+tanım dosyasını kendi kökünde yazdı → `hedefler.coz` o dosyadan hedefi
+okudu → PDB adresi projenin kendi kalıbından kuruldu. Enjeksiyon
+denemeleri (`/etc/passwd`, `../../hedefim.json`, `CHEMBL; rm -rf /`,
+`http://kotu/x`, `../x`) reddedildi.
+
+**NE ÖLÇÜLMEDİ:** kendi eklenen bir hedefte **gerçek** bir tarama
+(ChEMBL/PDB indirme, redocking denetiminin gerçekten çalışması). Gerçek bir
+Colab koşumu gerekiyor; A40'ın uçtan uca denemesi hâlâ açık.

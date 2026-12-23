@@ -276,6 +276,101 @@ def rdkit_var_mi() -> bool:
         return False
 
 
+# Ozel hedef tanimindan ALINAN alanlar. IZIN LISTESI: burada olmayan bir
+# alan sessizce gecmez, "taninmadi" diye uyariya yazilir. Liste
+# `hedefler.formdan()`in imzasiyla birebir; oraya bir alan eklenirse burasi
+# da guncellenmeli (ikisi ayrisirsa alan sessizce yok sayilir).
+OZEL_HEDEF_ALANLARI = (
+    "ad", "chembl_id", "pdb_id", "gen", "tam_ad", "cns",
+    "kontrol_smiles", "kontrol_adi", "kontrol_chembl",
+    "ligand_resname", "zincir", "gbm_rolu", "gbm_kaynak",
+)
+# Metin alanlari icin ust sinir. Bu metinler rapora ve ekrana giriyor;
+# sinirsiz birakmak, ozeti sunucunun 1 MB tavanina dayandirabilirdi.
+OZEL_METIN_TAVANI = 400
+
+
+def ozel_hedefi_dogrula(ham: Any, beklenen_anahtar: str,
+                        uyarilar: List[str],
+                        rdkit_ile: bool = True) -> Dict[str, Any]:
+    """Kullanicinin kendi hedef tanimini denetle (A57 madde 6 / A27).
+
+    Dogrulamayi BURASI YAPMIYOR: `hedefler.formdan()` yapiyor, yani komut
+    satirindaki `--hedef hedefim.json` yolunun kullandigi AYNI dogrulama.
+    Burada yapilan tek sey, gelen JSON'u o fonksiyonun bekledigi bicime
+    IZIN LISTESIYLE cevirmek. Ayri bir dogrulama yazsaydik iki yol farkli
+    seyleri kabul ederdi.
+    """
+    if not isinstance(ham, dict):
+        raise ValueError("'ozel_hedef' bir JSON nesnesi degil.")
+
+    taninmayan = [k for k in ham if k not in OZEL_HEDEF_ALANLARI]
+    if taninmayan:
+        # Sessizce atmiyoruz: kullanici bir alan yazip etkisini gormezse
+        # sebebini arayamaz.
+        uyarilar.append(
+            "Ozel hedef taniminda taninmayan alan(lar) yok sayildi: "
+            + ", ".join(sorted(taninmayan)[:8]) + ".")
+
+    alanlar: Dict[str, Any] = {}
+    for k in OZEL_HEDEF_ALANLARI:
+        d = ham.get(k)
+        if k == "cns":
+            if d is not None and not isinstance(d, bool):
+                raise ValueError(
+                    "'cns' yalnizca true/false olabilir (kan-beyin bariyeri "
+                    "kapisi uygulansin mi).")
+            alanlar[k] = bool(d)
+            continue
+        if d is None:
+            alanlar[k] = ""
+            continue
+        if not isinstance(d, str):
+            raise ValueError(f"Ozel hedefte '{k}' metin olmali.")
+        if len(d) > OZEL_METIN_TAVANI:
+            raise ValueError(
+                f"Ozel hedefte '{k}' cok uzun ({len(d)} karakter; "
+                f"ust sinir {OZEL_METIN_TAVANI}).")
+        alanlar[k] = d.strip()
+
+    # Referans ilacin SMILES'i de GERCEKTEN okunuyor -- ligandlarla ayni
+    # ozen. Okunmayan bir yapiyla uretilen "referans esigi" sessiz bir
+    # yalan olurdu.
+    ks = alanlar.get("kontrol_smiles") or ""
+    if ks:
+        if len(ks) > 500 or not _SMILES_KARAKTER.match(ks):
+            raise ValueError(
+                "Referans ilacin SMILES'i bicim olarak gecersiz "
+                "(karakter ya da uzunluk).")
+        if rdkit_ile and not smiles_okunuyor_mu(ks):
+            raise ValueError(
+                "Referans ilacin SMILES'ini RDKit molekul olarak OKUYAMADI.")
+
+    try:
+        import hedefler as H  # noqa: PLC0415
+        h = H.formdan(
+            anahtar=beklenen_anahtar,
+            **{k: (alanlar[k] or None)
+               if k in ("kontrol_smiles", "kontrol_adi", "kontrol_chembl",
+                        "ligand_resname", "zincir") else alanlar[k]
+               for k in OZEL_HEDEF_ALANLARI})
+    except Exception as e:  # noqa: BLE001
+        # `HedefHatasi` zaten Turkce ve anlasilir; oldugu gibi gecsin.
+        raise ValueError(f"Ozel hedef tanimi gecersiz: {e}") from None
+
+    uyarilar.append(
+        f"Bu kosum KATALOGDA OLMAYAN bir hedefte yapiliyor: {h.ad} "
+        f"({h.chembl_id}, PDB {h.pdb_id}). Katalogdaki hedeflerin "
+        "yerlestirme protokolu redocking ile dogrulanmistir; bu hedefinki "
+        "DOGRULANMADI. Asama 4 redocking denetimini gecemezse kosum "
+        "DURUR -- dogrulanmamis bir protokolden skor uretilmez.")
+    if not (alanlar.get("gbm_rolu") or ""):
+        uyarilar.append(
+            "Bu hedefin glioblastomadaki rolu icin kaynakli bir gerekce "
+            "girilmedi; rapor bunu boyle yaziyor.")
+    return h.to_dict()
+
+
 def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
                     rdkit_ile: bool = True) -> Dict[str, Any]:
     """Sunucudan inen duz girdiyi IZIN LISTESINE karsi denetler.
@@ -296,14 +391,43 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
             f"Girdi surumu {surum!r}; bu isci yalnizca surum 1 okuyor. "
             "Depoyu guncelle (defteri yeniden calistir).")
 
-    # --- hedef: YALNIZCA katalog anahtari ---------------------------------
+    # --- hedef: katalog anahtari YA DA dogrulanmis OZEL HEDEF -------------
+    #
+    # SINIR DEGISMEDI: isle hala KOD degil VERI geliyor. `hedef` alani bir
+    # dosya yolu ya da `CHEMBL279/4ASD` kisa bicimi OLAMAZ -- ikisi de
+    # iscinin disaridan gelen bir ADRESI okumasi demek olurdu.
+    #
+    # Kendi hedefini eklemek (A57 madde 6 / A27) bunu DELMIYOR: kullanici
+    # bir yol ya da dosya gondermiyor, yalnizca KIMLIK ve METIN alanlari
+    # gonderiyor (ChEMBL kimligi, PDB kimligi, gen simgesi, kisa ad...).
+    # Bunlar `hedefler.formdan()` ile dogrulaniyor -- komut satirindaki
+    # `--hedef hedefim.json` yolunun kullandigi AYNI dogrulama
+    # (`Hedef.dogrula`): ChEMBL `^CHEMBL\d+$`, PDB 4 karakter, zincir tek
+    # karakter, HET kodu 1-3 karakter. Adresi kullanici degil, iscinin
+    # KENDI kodu kuruyor (ChEMBL ve RCSB adres kaliplari `src/common.py`'de
+    # sabit). Dogrulanan tanimi isci kendi calisma klasorune kendisi
+    # yaziyor; disaridan dosya almiyor.
     hedef = girdi.get("hedef")
-    if not isinstance(hedef, str) or hedef not in set(katalog_anahtarlari):
+    ozel = girdi.get("ozel_hedef")
+    ozel_hedef = None
+    if not isinstance(hedef, str) or not hedef:
+        raise ValueError("Girdide 'hedef' yok ya da metin degil.")
+    if hedef not in set(katalog_anahtarlari):
+        if ozel is None:
+            raise ValueError(
+                f"Hedef {hedef!r} katalogda yok. Isci yalnizca katalogdaki "
+                "anahtarlari ya da dogrulanmis bir 'ozel_hedef' tanimini "
+                "kabul eder (dosya yolu ya da CHEMBL/PDB kisa bicimi "
+                "KABUL EDILMEZ: isle kod degil veri gelir). "
+                f"Katalog: {', '.join(sorted(katalog_anahtarlari))}")
+        ozel_hedef = ozel_hedefi_dogrula(ozel, hedef, uyarilar,
+                                         rdkit_ile=rdkit_ile)
+    elif ozel is not None:
+        # Hem katalog anahtari hem ozel tanim: hangisi gecerli belli degil.
+        # Sessizce birini secmek yanlis bir kosum uretirdi.
         raise ValueError(
-            f"Hedef {hedef!r} katalogda yok. Isci yalnizca katalogdaki "
-            "anahtarlari kabul eder (dosya yolu ya da CHEMBL/PDB kisa bicimi "
-            "KABUL EDILMEZ: isle kod degil veri gelir). "
-            f"Katalog: {', '.join(sorted(katalog_anahtarlari))}")
+            f"Hem katalog hedefi ({hedef!r}) hem de 'ozel_hedef' gonderildi. "
+            "Ikisinden yalnizca biri olmali.")
 
     # --- ligandlar ---------------------------------------------------------
     ham_ligandlar = girdi.get("ligandlar")
@@ -402,7 +526,8 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
             "true/false kabul ediliyor. Yok sayildi: derinlik defterdeki "
             "kutudan okunacak.")
 
-    return {"hedef": hedef, "ligandlar": ligandlar, "yan_hedefler": yan,
+    return {"hedef": hedef, "ozel_hedef": ozel_hedef,
+            "ligandlar": ligandlar, "yan_hedefler": yan,
             "hizli_mod": hizli_mod,
             "uyarilar": uyarilar, "dusen": dusen,
             "rdkit_ile_dogrulandi": bool(rdkit_ile)}
@@ -481,8 +606,13 @@ class Isci:
     def ortam_kur(self, hedef: str, yan: Optional[List[str]]) -> Dict[str, str]:
         """Alt surecin ortami. YALNIZCA bizim koydugumuz degiskenler.
 
-        Girdiden gelen hicbir sey ortam degiskeni OLAMAZ; yalnizca
-        dogrulanmis `hedef` ve `yan` (ikisi de katalog anahtari) geciyor.
+        Girdiden gelen hicbir sey ortam degiskeni OLAMAZ. `hedef` ya bir
+        katalog anahtaridir ya da -- ozel hedefte -- ISCININ KENDI yazdigi
+        tanim dosyasinin yoludur (`hedef_istegini_hazirla`); kullanicidan
+        gelen bir yol degildir. Bayrakla ayni degeri koyuyoruz: `--hedef`
+        bayragi zaten ortam degiskenini eziyor, ikisi FARKLI sey soylerse
+        bayraksiz calisan bir yardimci betik sessizce baska bir hedefe
+        bakardi. `yan` her zaman katalog anahtarlaridir.
         """
         o = dict(os.environ)
         o["ONKO_ROOT"] = str(self.kok)
@@ -799,7 +929,9 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     """Asamalari sirayla kostur. Geri doner: {hedef_kok, sureler}."""
     hedef = dogrulanan["hedef"]
     yan = dogrulanan["yan_hedefler"]
-    ortam = isci.ortam_kur(hedef, yan)
+
+    hedef_istegi = hedef_istegini_hazirla(isci, dogrulanan)
+    ortam = isci.ortam_kur(hedef_istegi, yan)
     hizli = ["--smoke"] if isci.hizli else []
     sureler: Dict[str, float] = {}
 
@@ -810,7 +942,7 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     # saydim" demiyoruz.
     no, betik, ad, yuzde = ASAMALAR[0]
     t0 = time.time()
-    isci.asama_kostur(betik, ["--hedef", hedef, "--install-deps"]
+    isci.asama_kostur(betik, ["--hedef", hedef_istegi, "--install-deps"]
                       + ([] if isci.gnina else ["--gnina-yok"]),
                       no, f"Asama {no} — {ad}", yuzde, ortam)
     sureler[str(no)] = round(time.time() - t0, 1)
@@ -879,7 +1011,7 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
             continue
         if isci.iptal_mi():
             raise Iptal()
-        bayraklar = ["--hedef", hedef]
+        bayraklar = ["--hedef", hedef_istegi]
         if no == 1:
             bayraklar += ["--input-file", str(smi)] + hizli
         elif no == 3:
@@ -908,10 +1040,33 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
 
     # Ligand defteri: "hicbir ligand sessizce dusmez" degismezi. Asama 7 de
     # uretiyor ama yoksa burada acikca uretelim; ozet bu dosyaya dayaniyor.
-    isci.asama_kostur("ligand_defteri.py", ["--hedef", hedef], 7,
+    isci.asama_kostur("ligand_defteri.py", ["--hedef", hedef_istegi], 7,
                       "Ligand defteri (her molekulun akibeti)", 97, ortam,
                       zorunlu=False)
     return {"sureler": sureler, "ortam": ortam}
+
+
+def hedef_istegini_hazirla(isci: "Isci", dogrulanan: Dict[str, Any]) -> str:
+    """Asamalara verilecek `--hedef` degeri. Ozel hedefse tanimi YAZAR.
+
+    Kullanici bir DOSYA ya da YOL gondermedi; dogrulanmis alanlar geldi
+    (bkz. `ozel_hedefi_dogrula`). Tanim dosyasini burada, iscinin KENDI
+    calisma klasorunde uretiyoruz ve asamalara onun yolunu veriyoruz.
+    Disaridan gelen bir yol hicbir zaman acilmiyor.
+
+    Iki kez cagrilabilir (cikti klasorunu sorarken ve kosarken); ayni
+    dosyayi yeniden yazmak zararsizdir, icerik aynidir.
+    """
+    hedef = dogrulanan["hedef"]
+    ozel = dogrulanan.get("ozel_hedef")
+    if not ozel:
+        return hedef
+    import hedefler as H  # noqa: PLC0415
+    tanim = isci.kok / "ozel_hedefler" / f"{hedef}.json"
+    if not tanim.exists():
+        H.json_yaz(H.Hedef.from_dict(ozel), tanim)
+        isci.yaz(f"Ozel hedef tanimi yazildi -> {tanim}")
+    return str(tanim)
 
 
 def hedef_kokunu_bul(kaynak: Path, ortam: Dict[str, str], kok: Path,
@@ -1104,8 +1259,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             "partileri Colab'da `--parti 2`, `--parti 3` ... ile elle "
             "kosturman gerekir.")
         print("!! " + isci.uyarilar[-1])
-    hedef_kok = hedef_kokunu_bul(kaynak, isci.ortam_kur(d["hedef"], d["yan_hedefler"]),
-                                 kok, d["hedef"])
+    hedef_istegi = hedef_istegini_hazirla(isci, d)
+    hedef_kok = hedef_kokunu_bul(
+        kaynak, isci.ortam_kur(hedef_istegi, d["yan_hedefler"]), kok, d["hedef"])
     print(f"ciktilar : {hedef_kok}")
 
     # --- 3) kostur ---------------------------------------------------------

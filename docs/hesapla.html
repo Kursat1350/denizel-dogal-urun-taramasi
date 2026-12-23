@@ -39,6 +39,17 @@ select, textarea, input[type=text] { width:100%; font:inherit; padding:.5rem; bo
        border:1px solid #b8b8c0; background:inherit; color:inherit; }
 textarea { min-height:9rem; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9rem; }
 .ipucu { font-size:.88rem; color:#666; margin:.2rem 0 0; }
+/* Kendi hedefini ekleme formu (A57/6). `details` icindeki her sey .9rem'e
+   dusuyor; bu form dolduruluyor, okunmuyor -- kendi boyunu geri aliyor.
+   Rol kutusu 2 satirlik bir CUMLE, SMILES listesi degil: 9rem'lik tek-aralikli
+   molekul kutusu burada yanlis isaret verirdi. */
+#ozel-hedef-kutu { font-size:1rem; }
+#ozel-hedef-kutu textarea { min-height:3.6rem; font-family:inherit; font-size:1rem; }
+#ozel-hedef-kutu .ipucu { font-size:.85rem; }
+.zorunlu { font-weight:400; color:#c0392b; font-size:.85em; }
+@media (prefers-color-scheme: dark){ .zorunlu{color:#f08a7c} }
+.tamam { border-color:#2e7d32; background:#eaf6ea; color:#17391a; }
+@media (prefers-color-scheme: dark){ .tamam{background:#14240f;color:#bfe3bc;border-color:#2c6b2f} }
 @media (prefers-color-scheme: dark){ .ipucu{color:#9a9aa2} }
 button { font:inherit; padding:.55rem 1rem; border-radius:.4rem; border:1px solid #2a6fdb;
          background:#2a6fdb; color:#fff; cursor:pointer; margin:.3rem .3rem .3rem 0; }
@@ -135,6 +146,75 @@ ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666
     <select id="hedef"></select>
     <p class="ipucu" id="hedef-bilgi"></p>
     <div class="kart uyari gizli" id="hedef-uyari"></div>
+
+    <details id="ozel-hedef-kutu">
+      <summary>Listede olmayan bir reseptör ekle</summary>
+      <p class="ipucu">Katalogdaki 14 hedefin yerleştirme yöntemi <strong>redocking ile
+      doğrulandı</strong>: kristal yapıdaki ligand kendi cebine geri yerleştirildi ve
+      2&nbsp;Å’den yakın çıktı. Kendi eklediğin hedefte bu doğrulama <strong>yapılmadı</strong>.
+      Koşum redocking denetimini geçemezse <strong>durur</strong> — doğrulanmamış bir
+      yöntemden sıralama üretilmez. Bu, aracın en önemli kuralı ve senin için de
+      gevşetilmiyor.</p>
+
+      <label for="oh-ad">Kısa ad <span class="zorunlu">(zorunlu)</span></label>
+      <input type="text" id="oh-ad" maxlength="60" placeholder="PIM1" autocomplete="off">
+      <p class="ipucu">Ekranda ve raporlarda görünen ad.</p>
+
+      <label for="oh-chembl">ChEMBL hedef kimliği <span class="zorunlu">(zorunlu)</span></label>
+      <input type="text" id="oh-chembl" maxlength="30" placeholder="CHEMBL2147" autocomplete="off">
+      <p class="ipucu">Etkinlik verisi (IC50/Ki) buradan iniyor; aktif/inaktif eşiği ve
+      ADMET eğitim kümesi bu veriden kuruluyor. <code>CHEMBL</code> + rakam biçiminde.</p>
+
+      <label for="oh-pdb">PDB kimliği <span class="zorunlu">(zorunlu)</span></label>
+      <input type="text" id="oh-pdb" maxlength="4" placeholder="2O3P" autocomplete="off">
+      <p class="ipucu">Reseptörün üç boyutlu yapısı. 4 karakter, rakamla başlar.
+      <strong>Ko-kristal ligandı olan</strong> bir yapı seç: cep de, redocking denetimi de
+      ondan çıkarılıyor. Ligandsız bir yapıda cep bulunamaz ve koşum durur.</p>
+
+      <label for="oh-gen">Gen simgesi</label>
+      <input type="text" id="oh-gen" maxlength="30" placeholder="PIM1" autocomplete="off">
+
+      <label for="oh-tam">Tam ad</label>
+      <input type="text" id="oh-tam" maxlength="120" placeholder="Proto-onkogen serin/treonin-protein kinaz Pim-1" autocomplete="off">
+
+      <label><input type="checkbox" id="oh-cns"> Bu hedef <strong>beyinle ilgili</strong></label>
+      <p class="ipucu">İşaretlersen <strong>kan-beyin bariyeri kapısı</strong> çalışır: beyne
+      geçemeyeceği öngörülen moleküller elenir. İşaretlemezsen onun yerine ilaç benzerliği
+      (Lipinski + Veber) kapısı çalışır. Yanlış seçim sessiz bir hata değil, <em>yanlış
+      moleküllerin elenmesi</em> demektir — hedefin beyin tümöründe mi yoksa beyin dışında mı
+      hedeflendiğine göre seç.</p>
+
+      <label for="oh-rol">Glioblastomadaki rolü</label>
+      <textarea id="oh-rol" rows="2" maxlength="400" placeholder="Glioblastomda aşırı ifade edilir ve ..."></textarea>
+      <label for="oh-kaynak">Bu rolün kaynağı</label>
+      <input type="text" id="oh-kaynak" maxlength="200" placeholder="Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896" autocomplete="off">
+      <p class="ipucu">Rol yazarsan kaynağı da <strong>zorunlu</strong>. Kaynağı gösterilmeyen
+      bir cümle raporda literatür gibi görünür. İkisini de boş bırakabilirsin; rapor o zaman
+      &ldquo;kullanıcı ekledi, kaynaklı gerekçe girilmedi&rdquo; yazar.</p>
+
+      <details>
+        <summary>Daha fazla (boş bırakılırsa otomatik belirlenir)</summary>
+        <label for="oh-resname">Ko-kristal ligandın PDB kodu</label>
+        <input type="text" id="oh-resname" maxlength="3" placeholder="AQ4" autocomplete="off">
+        <label for="oh-zincir">Zincir</label>
+        <input type="text" id="oh-zincir" maxlength="1" placeholder="A" autocomplete="off">
+        <p class="ipucu">Boş bırakırsan ikisi de yapıdan otomatik seçilir.</p>
+        <label for="oh-ref-ad">Referans ilacın adı</label>
+        <input type="text" id="oh-ref-ad" maxlength="60" placeholder="erlotinib" autocomplete="off">
+        <label for="oh-ref-smiles">Referans ilacın SMILES'i</label>
+        <input type="text" id="oh-ref-smiles" maxlength="400" placeholder="C#Cc1cccc(Nc2ncnc3cc(OCCOC)c(OCCOC)cc23)c1" autocomplete="off">
+        <label for="oh-ref-chembl">Referans ilacın ChEMBL kimliği</label>
+        <input type="text" id="oh-ref-chembl" maxlength="30" placeholder="CHEMBL553" autocomplete="off">
+        <p class="ipucu">Aday moleküller bu ilaca göre kıyaslanır (&ldquo;referanstan iyi&rdquo;
+        sütunu). Boş bırakırsan kıyas <strong>ko-kristal ligandına</strong> göre yapılır.
+        Kimlik yazarsan SMILES de zorunlu: yapısı olmayan bir kimlik tek başına kıyas eşiği
+        üretmez.</p>
+      </details>
+
+      <button type="button" id="oh-ekle">Doğrula ve ekle</button>
+      <button type="button" id="oh-sil" class="ikincil gizli">Eklediğim hedefi kaldır</button>
+      <div class="kart uyari gizli" id="oh-durum" role="status"></div>
+    </details>
   </div>
 
   <div class="kart">
@@ -311,6 +391,12 @@ ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666
     <li><strong>Sunucu ne görür:</strong> işin kodu, durumu (bekliyor/çalışıyor/bitti), işçinin son haber verme zamanı,
     şifreli baytların boyutu. <strong>Ne görmez:</strong> hedef adı, moleküller, ayarlar, ilerleme metni, sonuçlar.</li>
     <li><strong>Sunucuyu işleten kişi</strong> (Arat) içeriği okuyamaz; çünkü anahtar sunucuya gelmez.</li>
+    <li><strong>Kendi eklediğin hedef:</strong> yazdığın ad, ChEMBL ve PDB kimlikleri, rol metni ve
+    referans ilaç da <strong>moleküllerinle aynı pakete girer ve aynı anahtarla şifrelenir</strong>.
+    Sunucu bunları da göremez. Ama <em>senin işçin</em>, ChEMBL ve RCSB'den bu kimliklerle veri
+    indirecek: o iki siteye giden istek senin Colab'ından çıkar ve <strong>hangi hedefe baktığını
+    o sitelere gösterir</strong>. Bu, katalogdaki hedefler için de böyledir; kendi hedefinde farklı
+    olan tek şey, hedefin seçimini senin yapmış olman.</li>
     <li><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
     <li><strong>Devam paketi:</strong> Colab oturumun kapanırsa iş baştan koşmasın diye işçi her adımdan sonra
     sunucuya küçük bir <em>devam paketi</em> bırakır (ara dosyalar ve yerleştirme çıktıları). Bu paket de

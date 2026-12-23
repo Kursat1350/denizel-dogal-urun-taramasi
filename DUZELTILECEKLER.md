@@ -2417,7 +2417,7 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
-### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — KISMEN YAPILDI: (1)(2)(3)(4)(5) BİTTİ, (6) AÇIK (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
+### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — YAPILDI: (1)(2)(3)(4)(5)(6) BİTTİ (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
 
 **ARAT'IN KARARLARI (23 Aralık, soruldu ve cevaplandı):**
 * **Kapsam:** önce *"1-2-3 (sayfa işleri)"* — dosya yükleme + hazır
@@ -2512,10 +2512,10 @@ Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
 |---|---|
 | Hedef seç + "Glioblastomadaki rolü" (kaynaklı) | VAR |
 | "Daha fazla bilgi — hedef ne demek" açıklaması | YOK |
-| "Listede olmayan bir protein ekle" (ad, gen, ChEMBL, PDB, rol, tam ad) ve "Doğrula ve ekle" (A27) | **YOK** |
-| Referans ilaç (ad, SMILES, ChEMBL) girişi | **YOK** |
-| Glioblastomadaki rol metni + kaynak girişi (kendi hedefin için) | **YOK** |
-| Hedef tanımını .json dosyasından yükleme | **YOK** |
+| "Listede olmayan bir protein ekle" (ad, gen, ChEMBL, PDB, rol, tam ad) ve "Doğrula ve ekle" (A27) | **GELDİ** (24 Ara; aynı doğrulama: `hedefler.formdan()`) |
+| Referans ilaç (ad, SMILES, ChEMBL) girişi | **GELDİ** (24 Ara; "Daha fazla" bölümünde, SMILES RDKit'le okunur) |
+| Glioblastomadaki rol metni + kaynak girişi (kendi hedefin için) | **GELDİ** (24 Ara; kaynaksız rol REDDEDİLİR) |
+| Hedef tanımını .json dosyasından yükleme | **GELMEYECEK** (24 Ara; bilerek: işçinin dışarıdan gelen bir dosya/yol açması "işe kod değil veri gelir" kuralını delerdi. Aynı alanlar formda var) |
 | Yan etki hedefi seçimi (kaydet / varsayılana dön / tazele, A49) | VAR (seçim); kaydetme ve varsayılana dönüş farklı çalışıyor |
 | Aynı anda birden çok hedefi seçip tek tabloda görmek (A33 madde 2) | YOK (Gradio'da da yoktu, açık madde) |
 
@@ -2724,6 +2724,73 @@ kapanmaz"), bu yüzden **A40 kapanmadı**.
 ucunu bulamaz (404) ve devam özelliği sessizce çalışmaz — tarama yine
 koşar, yalnızca kapanınca baştan başlar. İki komut, `sunucu/` klasöründe:
 `npm run sema003-canli` ve `npx wrangler deploy`.
+
+**(6) NE YAPILDI — 24 Aralık 2026 (A27'nin sayfa karşılığı).**
+Sayfaya "Listede olmayan bir reseptör ekle" formu geldi: kısa ad, ChEMBL
+kimliği, PDB kimliği, gen, tam ad, "bu hedef beyinle ilgili" kutusu,
+glioblastomadaki rol + kaynağı; "Daha fazla" içinde ko-kristal ligandın HET
+kodu, zincir ve referans ilaç (ad, SMILES, ChEMBL). "Doğrula ve ekle"
+deyince hedef seçicinin sonuna **"kendi eklediğin hedef (doğrulanmamış)"**
+etiketiyle ekleniyor ve seçiliyor; "Ne olacak?" kutusu da onu anlatıyor
+(hangi kapı çalışacak ve **neden**: "bu hedefi beyinle ilgili olarak sen
+işaretledin").
+
+**Sınır delinmedi, ve bu ölçüldü.** İşe hâlâ **kod değil veri** geliyor:
+giden şey bir yol, dosya ya da adres değil, yalnızca kimlik ve metin.
+Doğrulamayı işçi kendi yazmıyor — `hedefler.formdan()` çağırıyor, yani
+komut satırındaki `--hedef hedefim.json` yolunun kullandığı **aynı**
+doğrulama (`Hedef.dogrula`). Ayrı bir doğrulama yazılsaydı iki yol farklı
+şeyleri kabul ederdi; biri ötekinde reddedilen bir tanımı "eklendi" diye
+gösterirdi. Doğrulanan tanımı **işçi kendi** çalışma klasörüne yazıyor
+(`<kök>/ozel_hedefler/<anahtar>.json`) ve aşamalara onun yolunu veriyor.
+İndirme adresini de kullanıcı değil projenin kendi kodu kuruyor
+(`https://files.rcsb.org/download/<PDB>.pdb` kalıbı sabit). ÖLÇÜLDÜ:
+`hedef` alanına `/etc/passwd`, `../../hedefim.json`, `C:\x\h.json`,
+`hedefim.json` ve `CHEMBL279/4ASD` konunca hepsi reddedildi; `ozel_hedef`
+**ile birlikte** gönderilen `../../kotu` da reddedildi (anahtar bir klasör
+adı olduğu için `^[a-z0-9][a-z0-9_-]{0,31}$` kalıbına uymak zorunda).
+`chembl_id` alanına `CHEMBL; rm -rf /`, `http://kotu/x`, `pdb_id` alanına
+`../x` konunca da reddedildi. Tanınmayan alan (`pdb_url`, `komut`) sessizce
+atılmıyor, "tanınmadı" diye uyarıya yazılıyor.
+
+**Kendi kodumda bir kusur bulundu ve düzeltildi.** Kısa addan üretilen
+klasör adı, `"Çöğüşİı"` için `cogusi-i` çıkıyordu. Sebebi: JavaScript'te
+`"İ".toLowerCase()` tek harf değil, `i` + U+0307 (birleşen nokta) veriyor;
+o nokta harf/rakam olmadığı için tireye dönüyordu. Artık noktalı/noktasız
+i'ler **küçültmeden önce** çevriliyor, kalan işaretler NFD ile ayrılıp
+atılıyor. Üretilen her anahtarın işçinin kalıbına uyduğu 10 ayrı adla
+ölçüldü.
+
+**Dürüstlük.** Katalogdaki 14 hedefin yerleştirme protokolü redocking ile
+doğrulanmıştır; kullanıcının eklediğininki **doğrulanmadı**. Bu formun
+başında, seçicinin etiketinde, hedef uyarı kartında ve `ozet.uyarilar`
+içinde yazılı; aşama 4 redocking denetimini geçemezse koşum **durur**.
+Kaynaksız rol **reddediliyor** (kaynağı gösterilmeyen cümle raporda
+literatür gibi görünür); kimlik verilip SMILES verilmeyen referans ilaç da
+reddediliyor (yapısı olmayan kimlik tek başına kıyas eşiği üretmez).
+Katalogdaki bir anahtarla çakışan ad **üstüne yazmıyor**, reddediliyor.
+Gizlilik bölümüne yeni bir madde girdi: kimlikler de şifreleniyor ama
+*senin işçin* ChEMBL ve RCSB'ye bu kimliklerle gidiyor, yani hangi hedefe
+baktığın **o iki siteye** görünüyor (katalog hedeflerinde de böyle).
+
+**Yeni dosya: `docs/hesapla-hedef.js`.** Doğrulama `hesapla.js` içinde
+bırakılmadı, çünkü o dosya tepe seviyesinde `location`a dokunuyor ve
+Node'da import edilemiyor — orada kalsaydı yalnızca "şu dize kaynakta var
+mı" diye bakılabilirdi, kusur 16'nın dersi tam olarak bu. Ayrı, saf bir
+modül olarak **gerçekten koşturuluyor**: `sunucu/test/ozel_hedef.test.mjs`,
+58 denetim. `tests/test_is_kuyrugu.py` 210 → 240 (formdaki her kutunun JS'te
+gerçekten okunduğu, sayfanın bir adres kutusu sunmadığı, kalıpların
+`hedefler.py` ile birebir aynı olduğu, sayfanın ürettiği alanların işçinin
+izin listesinin içinde kaldığı dahil). **UÇTAN UCA ÖLÇÜLDÜ:** gerçek
+tarayıcıda form dolduruldu → iş bırakıldı → yerel Worker'a gitti →
+Python'da çözüldü → işçi doğrulaması geçti → işçi tanım dosyasını kendi
+kökünde yazdı → `hedefler.coz` o dosyadan hedefi okudu → PDB adresi
+`https://files.rcsb.org/download/2O3P.pdb` olarak **projenin kendi
+kalıbından** kuruldu. Tam paket: 31 süit, **3261 denetim**, 0 kaldı.
+
+**NE ÖLÇÜLMEDİ:** kendi eklenen bir hedefte gerçek bir tarama (ChEMBL/PDB
+indirme, redocking denetimi). Bunun için gerçek bir Colab koşumu gerekiyor;
+uçtan uca deneme (A40'ın açık kalan maddesi) hâlâ yapılmadı.
 
 **Kapsam notu:** bu liste Gradio'daki HER bileşeni kapsıyor; hepsinin geri
 gelmesi gerekmeyebilir (örn. çalışma alanı, hızlı/tam kip sunucu bütçesine
@@ -3943,6 +4010,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A57'nin (6)'sı yapıldı: sayfadan kendi hedefini ekleme (A27'nin sayfa karşılığı); A57 KAPANDI.** Sayfaya "Listede olmayan bir reseptör ekle" formu geldi: ad, ChEMBL, PDB, gen, tam ad, "beyinle ilgili" kutusu (kapıyı o seçiyor), rol + kaynağı, ve "Daha fazla" içinde ko-kristal ligand kodu, zincir, referans ilaç. **Sınır delinmedi:** işe hâlâ kod değil veri geliyor — giden şey yalnızca kimlik ve metin, doğrulamayı işçi `hedefler.formdan()` ile yapıyor (komut satırının kullandığı AYNI doğrulama), tanım dosyasını **işçi kendi** klasörüne yazıyor, indirme adresini projenin kendi sabit kalıbı kuruyor. **ÖLÇÜLDÜ:** `hedef` alanına konan `/etc/passwd`, `../../hedefim.json`, `CHEMBL279/4ASD` ve `ozel_hedef` ile birlikte gönderilen `../../kotu` dahil hepsi reddedildi; `CHEMBL; rm -rf /` ve `http://kotu/x` da öyle; tanınmayan alan sessizce atılmıyor, yazılıyor. **Kendi kodumda kusur bulup düzelttim:** kısa addan üretilen klasör adı `"Çöğüşİı"` için `cogusi-i` çıkıyordu — JavaScript'te `"İ".toLowerCase()` iki kod noktası (i + birleşen nokta) veriyor, nokta tireye dönüyordu; artık i'ler küçültmeden önce çevriliyor. **Dürüstlük:** katalogdaki protokoller redocking ile doğrulanmıştır, kullanıcının eklediğininki DEĞİL — bu formda, seçici etiketinde, uyarı kartında ve `ozet.uyarilar`'da yazılı, aşama 4 denetimi geçemezse koşum durur; kaynaksız rol ve SMILES'siz referans kimliği reddediliyor; katalog anahtarıyla çakışan ad üstüne yazmıyor. Gizlilik bölümüne yeni madde: kimlikler şifreli ama **senin işçin** ChEMBL ve RCSB'ye onlarla gidiyor. Hedef tanımını **.json dosyasından yükleme GELMEYECEK** (bilerek: işçinin dışarıdan dosya açması kuralı delerdi; aynı alanlar formda var). Yeni dosya `docs/hesapla-hedef.js` — `hesapla.js` Node'da import edilemediği için doğrulama ayrı, saf bir modüle alındı ve **gerçekten koşturuluyor** (`sunucu/test/ozel_hedef.test.mjs`, 58 denetim); `test_is_kuyrugu.py` 210 → 240; tam paket **31 süit, 3261 denetim, 0 kaldı**. **UÇTAN UCA ÖLÇÜLDÜ:** gerçek tarayıcıda form dolduruldu → iş bırakıldı → yerel Worker'a gitti → Python'da çözüldü → işçi doğrulamasını geçti → işçi tanımı kendi kökünde yazdı → `hedefler.coz` o dosyadan okudu → PDB adresi projenin kalıbından kuruldu. **ÖLÇÜLMEDİ:** kendi eklenen bir hedefte gerçek tarama (ChEMBL/PDB indirme, redocking denetimi); gerçek Colab koşumu gerekiyor, A40'ın uçtan uca denemesi hâlâ açık.
 - 24 Aralık 2026 — **A57'nin (5)'i yapıldı: devam paketi / devam kodu (A40 madde 8-c de kapandı).** Ücretsiz Colab oturumu kapanırsa iş artık baştan koşmuyor: işçi her aşamadan sonra sunucuya **şifreli** bir devam paketi bırakıyor, aynı eşleştirme dizesiyle açılan yeni bir Colab onu indirip **kaldığı aşamadan** sürüyor. **Ayrı bir devam kodu üretilmedi**, bilerek: bu yolda o kod zaten elde — eşleştirme dizesinin kendisi; ikincisi kullanıcıya ezberlenecek ikinci bir sır olurdu. **Ölçüm tasarımı değiştirdi:** paket 9–11 MB çıkıyordu; `docking/`'in %94'ünün `plip/` (19 MB) ve `complexes/` (10 MB) olduğu, ikisini de aşama 5'in `docking_poses_best.sdf`'ten yeniden ürettiği görüldü. Çıkarılınca **3,4–3,8 MB**. Pahalı olan yerleştirmenin çıktısı (~1 MB) ve yarım kalan aşamanın kısmi kayıtları pakette; `interim/` bilerek tam tutuldu (eksik bir ara dosya devamı SESSİZCE kırardı, kazanç riske değmez). Yeni: `sunucu/semalar/003_devam.sql`, `ara` blob'u (20 MB tavan, **sayfa okuyamaz** — en az yetki), `devam_paketi.py`'de `"kosum"` kapsamı, işçide `devam_paketi_yaz`/`_al`. Hangi aşamadan sürüleceği **diske bakılarak** bulunuyor, paketin iddiasına göre değil. **Yolda iki kusur düzeltildi:** (a) bir işin toplam boyutu üç ayrı yerde elle toplanıyordu, dördüncü blob eklenirken biri unutulsa tavan sessizce yanlış sayardı — artık BLOB tablosundan türüyor (A48); (b) test ortamı şema listesini elle tutuyordu, 003 eklenince güncellenmesi unutulsa testler eksik şemaya karşı koşup "geçti" derdi — artık klasörden okunuyor. **ÖLÇÜLDÜ, gerçek Worker koduna karşı gerçek HTTP üzerinden:** ağaç kuruldu → paket bırakıldı → sunucudaki baytların düz zip OLMADIĞI görüldü → ağaç silindi → yeni işçi indirip açtı → dosyalar geri geldi → doğru aşama bulundu; ağır klasörler girmedi, başka hedefin paketi reddedildi ve sebebi yazıldı. `test_is_kuyrugu.py` 183 → 210, Worker süiti 93 → 103, tam paket **31 süit, 3231 denetim, 0 kaldı**. **ÖLÇÜLMEDİ:** gerçek Colab'da oturumu bilerek kapatıp devam etme — A40'ın kendi kuralı bunu şart koştuğu için **A40 kapanmadı**. **ARAT'TA:** `npm run sema003-canli` + `npx wrangler deploy`; dağıtım yapılmadan işçi `ara` ucunu bulamaz ve devam özelliği sessizce çalışmaz (tarama yine koşar, yalnızca kapanınca baştan başlar).
 - 24 Aralık 2026 — **A57'nin (4)'ü yapıldı: sonuç ekranı.** Sayfa artık sonuç paketini açıp tam raporu gösteriyor: künye tablosu (ön eleme kapısı ve *neden o kapı*, redocking, referans ilaç, konsensüs bileşenleri, GNINA atlandıysa sebebi, BBB model künyesi — kaynak, eğitim seti, bölme, ROC-AUC, eşik), 39 sütunlu aday tablosu (★ referanstan iyi, ⚠ yan hedef uyarısı; üç süzgeç), paketteki bütün grafikler, `results/*.csv` için tablo seçici. **En önemli karar:** pakette hazır duran `site/index.html` BİR ÇERÇEVEYE KONMADI — o HTML sunucudan geliyor ve eşleştirme dizesini ele geçiren biri onu değiştirebilirdi; betiksiz göstermek de işe yaramıyordu, çünkü o sayfanın tablosunu JavaScript çiziyor ve tablo boş çıkardı (kusur 35'in tekrarı olurdu). Bunun yerine sayfa raporu `site/veri.json`'dan **kendi koduyla** çiziyor: A43'ün "işe kod değil veri gider" ilkesinin ters yönü. Yeni dosya `docs/hesapla-sonuc.js` (saf: ağ yok, anahtar yok, DOM yok); `hesapla-dosya.js`'deki ZIP okuyucu ikiye bölünüp paylaşıldı, ikinci bir kopya yazılmadı (A48). CSP'ye `img-src blob:` eklendi. **ÖLÇÜLDÜ, gerçek tarayıcıda, gerçek EGFR çıktılarından kurulmuş 766 KB'lık bir paketle:** 14 satır künye, 21×40 tablo, süzgeç 21→5, arama 20/1/11, 10 grafiğin hepsi yüklendi, tırnaklı SMILES bozulmadan okundu, blob resim geçti — dış adres ve `data:` engellendi, konsolda yeni hata yok. **Bakarak iki kusur bulundu ve düzeltildi:** 40 sütunlu tablo sayfaya sıkışıp başlıkları harf harf alt alta diziyordu (hiçbir şey çökmüyordu, yalnızca bakınca görülüyordu) ve süzgeç ayraçları kendi satırlarına düşüyordu. **ÖLÇÜLMEDİ:** gerçek Colab'da koşan gerçek bir işçinin paketi — uçtan uca deneme hâlâ yapılmadı, ÖNİZLEME uyarıları duruyor. **(4)'ten kalan:** 3B poz görüntüleyici; pozlar sonuç paketine hiç girmiyor (`PAKET_KLASORLERI`'nde `docking/` yok), yani önce işçi değişmeli — **Arat'a soru**. `test_is_kuyrugu.py` 147 → 183 denetim; yeni Node denemesi `sunucu/test/sonuc_paketi.test.mjs` (19 denetim).
 - 24 Aralık 2026 — **A58 KAPANDI:** Arat dağıtımı yaptı (şema 002 + `wrangler deploy`, sürüm `54abe2e6`); `/v1/durum` artık `is_kuyrugu` döndürüyor (`sifreli: true`). Kusur 41 **varsayım değilmiş, ölçüldü:** aynı uca kimliksiz istek **403**, `OnkoSilico/1` ile **200**. İşçinin kendi kodu gerçek sunucuya karşı koştu (olmayan iş kodu; sunucuda hiçbir şey oluşmadı, R2'ye tek bayt yazılmadı) ve **404 "Bu iş kodu bulunamadı"** aldı — yani istek Cloudflare'ı geçti. Düzeltme olmasaydı işçi Colab'da ilk istekte 403 alıp işi hiç bulamayacaktı. **Uçtan uca deneme hâlâ YAPILMADI** (tarayıcıdan iş bırak → Colab'da koş → sonuç dönsün); ÖNİZLEME uyarıları kalıyor.

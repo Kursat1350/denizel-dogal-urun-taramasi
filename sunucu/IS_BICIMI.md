@@ -62,10 +62,12 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 
 ## Düz metin şemaları (şifrelenmeden önce)
 * girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...],
-  hizli_mod: true|false|yok}`
+  hizli_mod: true|false|yok, ozel_hedef: {...}|yok}`
   (`yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI)
   (`hizli_mod`: `true` = kısa prova, `false` = tam koşum, **alan yoksa**
   işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
+  (`ozel_hedef`: kullanıcının kendi eklediği hedefin tanımı — A57/6,
+  24 Aralık 2026; aşağıda)
 * ilerleme: `{asama, asama_adi, yuzde, mesaj}`
 * ozet: `{adaylar:[...], uyarilar:[...]}`; sonuc: zip.
 * ara (devam paketi): zip; içinde `paket.json` künyesi (hedef, sürüm,
@@ -73,7 +75,8 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 
 ## İşçinin görevi
 İşle KOD değil yalnızca VERİ gelir. İşçi girdiyi izin listesine karşı
-doğrular: `hedef` **yalnızca katalog anahtarı** olabilir (dosya yolu ya da
+doğrular: `hedef` **yalnızca katalog anahtarı ya da doğrulanmış bir
+`ozel_hedef` tanımının anahtarı** olabilir (dosya yolu ya da
 `CHEMBL279/4ASD` kısa biçimi reddedilir — ikisi de işçinin dışarıdan gelen
 bir adresi okuması demek olurdu), `smiles` RDKit'le gerçekten okunur, `ad`
 dosya adına girdiği için temizlenir, `yan_hedefler` yine katalog
@@ -88,6 +91,63 @@ defterdeki kutuya düşer. İki yönde de kırılma yok, bu yüzden `surum`
 ya da sayı gelirse sessizce "hızlı" sayılmaz, **reddedilir** ve kullanıcıya
 uyarı olarak yazılır. Sayfa ile defter çelişirse **sayfanın** dediği
 uygulanır (koşumu kuran kişi sayfada kuruyor) ve bu da uyarıya geçer.
+
+## Kendi hedefini ekleme (A57/6, A27, 24 Aralık 2026)
+
+`ozel_hedef` **isteğe bağlı** bir nesnedir; yalnızca `hedef` katalogda
+olmadığında okunur. İkisi birden gelirse (katalog anahtarı **ve**
+`ozel_hedef`) iş **reddedilir**: hangisinin geçerli olduğu belli değildir,
+sessizce birini seçmek yanlış bir koşum üretirdi.
+
+Alanlar (izin listesi, 13 tane; başkası *sessizce* atılmaz, "tanınmadı"
+diye uyarıya yazılır):
+
+| alan | ne | denetim |
+|---|---|---|
+| `ad` | ekranda ve raporda görünen kısa ad | zorunlu, boş olamaz |
+| `chembl_id` | etkinlik verisi buradan iner | `^CHEMBL\d+$` |
+| `pdb_id` | reseptörün 3B yapısı | 4 karakter, rakamla başlar |
+| `gen` | gen simgesi | metin |
+| `tam_ad` | uzun ad | metin |
+| `cns` | beyinle ilgili mi (**kapıyı seçer**) | yalnızca `true`/`false` |
+| `gbm_rolu` | glioblastomadaki rolü | kaynaksız yazılamaz |
+| `gbm_kaynak` | o rolün kaynağı | rol varsa **zorunlu** |
+| `ligand_resname` | ko-kristal ligandın HET kodu | 1-3 karakter ya da boş |
+| `zincir` | zincir | tek karakter ya da boş |
+| `kontrol_adi` | referans ilacın adı | metin |
+| `kontrol_smiles` | referans ilacın yapısı | **RDKit'le okunur** |
+| `kontrol_chembl` | referans ilacın kimliği | SMILES'siz verilemez |
+
+Her metin alanı en çok **400 karakter** (bu metinler rapora ve özete
+giriyor; sınırsız bırakmak özeti sunucunun 1 MB tavanına dayandırabilirdi).
+
+**SINIR DELİNMEDİ.** Gelen şey bir yol, dosya ya da adres *değil*; yalnızca
+kimlik ve metin. Doğrulamayı işçi kendi yazmıyor: `hedefler.formdan()`
+çağırıyor, yani komut satırındaki `--hedef hedefim.json` yolunun kullandığı
+**aynı** doğrulama (`Hedef.dogrula`). Ayrı bir doğrulama yazılsaydı iki yol
+farklı şeyleri kabul ederdi. Doğrulanan tanımı **işçi kendi** çalışma
+klasörüne (`<kök>/ozel_hedefler/<anahtar>.json`) yazıyor ve aşamalara
+**onun** yolunu veriyor; dışarıdan gelen bir yol hiçbir zaman açılmıyor.
+İndirme adresini de kullanıcı değil projenin kendi kodu kuruyor
+(`https://files.rcsb.org/download/<PDB>.pdb` kalıbı `src/hedefler.py`'de
+sabit), doğrulanmış 4 karakterlik kimlikle.
+
+`hedef` alanı **hâlâ** bir yol olamaz: anahtar `^[a-z0-9][a-z0-9_-]{0,31}$`
+kalıbına uymak zorunda, çünkü bu ad bir **klasör adı** olarak kullanılıyor.
+`ozel_hedef` göndermek bunu gevşetmiyor — ölçüldü: `hedef: "../../kotu"`
+`ozel_hedef` ile birlikte de reddediliyor.
+
+**Sürüm neden artmadı:** alan isteğe bağlı. Bunu bilmeyen eski bir işçi
+`ozel_hedef`'i görmezden gelir, ama `hedef` katalogda olmadığı için işi
+**açıkça reddeder** ("katalogda yok") — sessizce yanlış bir hedefte koşmaz.
+Gürültülü bir hata, sessiz bir yanlıştan iyidir; bu yüzden `surum` 1 kaldı.
+
+**Dürüstlük.** Katalogdaki hedeflerin yerleştirme protokolü redocking ile
+doğrulanmıştır; kullanıcının eklediğininki **doğrulanmadı**. Bu hem sayfada
+(seçicide "doğrulanmamış" etiketi, formun başında uyarı) hem de
+`ozet.uyarilar` içinde yazılı. Aşama 4 redocking denetimini geçemezse koşum
+**durur** — doğrulanmamış bir yöntemden sıralama üretilmez. Kaynaklı rol
+girilmediyse rapor bunu da yazar.
 
 ## Devam paketi — kaldığı yerden sürmek (A57/5, 24 Aralık 2026)
 
