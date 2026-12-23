@@ -1,6 +1,6 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 23 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Tarih:** 24 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
 birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
 **EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
@@ -28,8 +28,8 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, 3163 denetim, hepsi geçiyor
-(24 Aralık, A57'nin ilk üçünden sonra tam koşum; atlanan süit yok).
+**koştu**, sonuçlar yayında. 31 test süiti, **3168 denetim**, hepsi geçiyor
+(24 Aralık, A58'in kod tarafından sonra tam koşum; atlanan süit yok).
 Sayının 3021'den 3163'e çıkmasının iki sebebi var: A57 yeni denetimler
 ekledi, **ve** `test_is_kuyrugu.py`'nin 142 denetimi artık toplama giriyor
 — özet satırını koşucunun beklediği biçimde yazmadığı için o süite ait
@@ -4866,3 +4866,47 @@ değişkeni değil, bu yüzden `-I` onu bastırmıyor.
 Ders: **"ATLANDI" yazan bir denetim, geçen bir denetim değildir.** Süit
 dürüstçe atladığını yazıyordu ama kimse okumuyordu, üstelik atlanan şey
 özelliğin en önemli denetimiydi. Atlama, hata kadar görünür olmalı.
+
+### 2.50 A58'İN KOD TARAFI: İŞÇİ ARTIK KİMLİĞİNİ SÖYLÜYOR (24 Aralık 2026)
+
+A58 iki engel sayıyordu. **Birincisi Arat'ta** (Cloudflare'a şema 002 +
+`wrangler deploy`; `wrangler` onun bilgisayarında ve hesabında, kod oturumu
+yapamaz). İkincisi ve üçüncüsü kod işiydi; bu oturumda yapıldı.
+
+**İşçinin istekleri kimliksizdi.** `src/is_isci.py` (A43'ün Colab işçisi)
+sunucuya `urllib` ile gidiyor ve `user-agent` başlığını koymuyordu.
+**Kusur 41** (21 Aralık, §2.33) tam olarak bunu ölçmüştü: Cloudflare,
+Python'un varsayılan kimliğini (`Python-urllib/3.x`) bot sayıp **403
+Forbidden** döndürüyor; `curl` geçtiği için sunucu sağlıklı görünüyor.
+O gün `src/sunucu_istemci.py` düzeltilmişti, ama işçi **sonradan yazıldı**
+ve aynı tuzağa girdi. Yani dağıtımdan sonra işçi ilk istekte 403 alıp işi
+hiç bulamayabilirdi — ve hata mesajı "sunucuya ulaşılamadı" diyeceği için
+sebep görünmeyecekti.
+
+**Kimlik ikinci bir yere YAZILMADI.** `is_isci.py` değeri
+`sunucu_istemci.ISTEMCI_KIMLIGI`'den (`OnkoSilico/1`) içe aktarıyor. Elle
+ikinci bir sabit yazmak A48'in tam olarak ısırdığı kalıptı: aynı değer iki
+dosyada ayrı durursa biri değişir, öteki unutulur. Başlıkta projenin
+adından başka hiçbir şey yok ve olmayacak.
+
+**Test metin araması YAPMIYOR.** Kaynakta `"user-agent"` aramak kusur
+16'nın (ve 23 Aralık'ta üçüncü kez tekrarlanan kalıbın) ta kendisiydi:
+arama, denetimin kendi açıklamasına çarpar. Bunun yerine `urlopen`
+değiştirilip **isteğin kendisi** yakalanıyor ve başlığına bakılıyor. Dört
+şey ölçülüyor: başlık var mı, Python'un varsayılanı değil mi, eski
+istemciyle **aynı tek kaynaktan** mı geliyor, içinde kişisel bilgi var mı.
+
+**`sunucu/package.json`** artık `sema002` ve `sema002-canli` betiklerini de
+taşıyor; eskiden `sema-canli` yalnızca 001'i kuruyordu ve 002 elle
+yazılmak zorundaydı.
+
+**ÖLÇÜLDÜ:** `tests/test_is_kuyrugu.py` **142 → 147 denetim**, 0 başarısız.
+Gerçek yerel Worker'a karşı koşan F bölümü (gerçek TCP, gerçek `is.js`) de
+yeni başlıkla sorunsuz geçti, yani başlık eklemek var olan yolu bozmadı.
+
+**ÖLÇÜLMEYEN — saklanmıyor.** 403'ün gerçekten gidip gitmediği hâlâ
+ölçülemedi. Yerel `wrangler dev` taklidinde Cloudflare'ın bot denetimi
+**yok**; kusur 41'i de yalnızca gerçek dağıtım göstermişti. Kimlik şimdi
+doğru yerde duruyor, ama "düzeldi" demek için dağıtımdan sonra gerçek
+sunucuya karşı bir istek gerekiyor. `hesapla.html`'deki ÖNİZLEME uyarısı
+ve belgelerdeki "dağıtılmadı" ifadeleri bu yüzden **kaldırılmadı**.

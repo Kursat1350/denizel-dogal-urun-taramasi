@@ -2555,7 +2555,34 @@ bağlı). Kod oturumu işe başlamadan **her satır için Arat'a sorsun**
 seçici + 3B poz + çapraz hedef + grafikler, (5) devam paketi/kodu (A40),
 (6) kendi hedefini ekleme.
 
-### A58. SİTE NEDEN ÇALIŞMIYOR: SUNUCU DAĞITILMADI + İŞÇİ KİMLİKSİZ İSTEK ATIYOR — AÇIK (24 Aralık 2026, Arat: "neden çalışmıyor, nasıl çalıştırırız") — YÜKSEK
+### A58. SİTE NEDEN ÇALIŞMIYOR: SUNUCU DAĞITILMADI + İŞÇİ KİMLİKSİZ İSTEK ATIYOR — KOD TARAFI YAPILDI (24 Aralık 2026), DAĞITIM ARAT'TA — YÜKSEK
+
+**24 Aralık, kod oturumu: 2. ve 3. maddeler YAPILDI.**
+* **İşçiye kimlik başlığı kondu.** `src/is_isci.py` → `Sunucu._cagir()`
+  artık her isteğe `user-agent` koyuyor. Değer **ikinci bir yere
+  yazılmadı**: `sunucu_istemci.ISTEMCI_KIMLIGI`'den okunuyor (`OnkoSilico/1`),
+  çünkü aynı değer iki dosyada ayrı dursaydı biri değişip öteki
+  unutulurdu — A48'in dersi. Kimlikte proje adından başka hiçbir şey yok.
+* **Test eklendi, metin araması değil ölçüm.** `tests/test_is_kuyrugu.py`
+  E bölümüne 5 denetim: `urlopen` değiştirilip isteğin **kendisi**
+  yakalanıyor ve başlığına bakılıyor (kusur 16'nın dersi: kaynakta metin
+  aramak kendi satırına çarpar). Denetlenen dört şey: başlık var mı,
+  Python'un varsayılanı değil mi, eski istemciyle **aynı tek kaynaktan**
+  mı geliyor, içinde kişisel bilgi var mı. Süit **142 → 147 denetim**,
+  hepsi geçti; gerçek yerel Worker'a karşı koşan F bölümü de yeni başlıkla
+  sorunsuz geçti.
+* **`sunucu/package.json`'a iki betik eklendi:** `sema002` (yerel) ve
+  `sema002-canli` (gerçek D1). Eskiden yalnızca 001 kuruluyordu ve 002
+  elle yazılmak zorundaydı.
+
+**ÖLÇÜLMEYEN, saklanmıyor:** 403'ün gerçekten gidip gitmediği hâlâ
+**ölçülemedi** — Worker yayında olmadığı için ölçülemiyor. Yerel
+`wrangler dev` taklidinde Cloudflare'ın bot denetimi **yok**, yani kusur
+41'i yalnızca gerçek dağıtım gösterebilir (21 Aralık'ta da öyle olmuştu).
+Kimlik şimdi doğru yerde duruyor, ama "düzeldi" demek için dağıtımdan
+sonra gerçek sunucuya karşı bir istek gerekiyor.
+
+**1. madde hâlâ Arat'ta** (aşağıdaki komutlar). Kod oturumu yapamaz.
 
 **Canlıda ölçüldü (24 Aralık, 00:30):**
 * `https://onkosilico.me/hesapla.html` AÇILIYOR (sayfa yayında, üstünde
@@ -2584,7 +2611,10 @@ Maliyet notu: iş paketleri Arat'ın R2 kovasına gider; frenler (toplam 8 GB
 tavan, iş başına tavanlar, 7 gün sonra silme) kodda var ama R2 aşımı
 engellemez, faturalar.
 
-**2. Büyük olasılıkla ikinci engel — kod oturumu düzeltsin:**
+Artık `npx wrangler d1 execute ...` yerine `npm run sema002-canli` de
+diyebilirsin (betik 24 Aralık'ta eklendi); komut birebir aynı işi yapıyor.
+
+**2. Büyük olasılıkla ikinci engel — YAPILDI (24 Aralık, kod oturumu):**
 `src/is_isci.py` (işçi) sunucuya `urllib` ile istek atıyor ve
 **User-Agent başlığını kendisi koymuyor.** DEVAM.md'deki **Kusur 41**: aynı
 Worker'a Python'un varsayılan kimliği (`Python-urllib/3.x`) ile gelen HER
@@ -2592,12 +2622,14 @@ istek Cloudflare'dan **403 Forbidden** döndü, `curl` geçti; eski istemci
 (`src/sunucu_istemci.py`) bu yüzden `ISTEMCI_KIMLIGI` koyuyor. İşçide bu
 HENÜZ ÖLÇÜLMEDİ (sunucu yayında olmadığı için ölçülemedi), ama aynı Worker
 ve aynı kütüphane: dağıtımdan sonra işçi ilk istekte 403 alıp işi hiç
-bulamayabilir. Yapılacak: `is_isci.py`'ye kimlik başlığı ekle (eski istemcideki
-değeri kullan), dağıtımdan sonra gerçek sunucuya karşı bir istek at.
+bulamayabilir.
+**→ Kimlik 24 Aralık'ta kondu** (yukarıdaki özete bak). Kalan tek şey:
+dağıtımdan sonra gerçek sunucuya karşı bir istek atıp 403 gelmediğini
+ölçmek.
 
 **3. Küçük eksikler (kod oturumu):**
-* `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklenmedi
-  (`sema-canli` yalnızca 001'i kuruyor; yukarıdaki komut elle).
+* ~~`sunucu/package.json`'a `sema002` / `sema002-canli` betikleri
+  eklenmedi.~~ **YAPILDI (24 Aralık).**
 * `GIZLILIK.md`/`DEVAM.md` dağıtım gerçekleşince "dağıtılmadı" ifadeleri
   güncellenecek; ana sayfa ve `hesapla.html`'deki ÖNİZLEME uyarıları
   uçtan uca deneme yapılana kadar KALSIN.
@@ -3704,6 +3736,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A58'in KOD TARAFI YAPILDI:** işçinin (`src/is_isci.py`) her isteğine kimlik başlığı kondu; değer eski istemciden (`sunucu_istemci.ISTEMCI_KIMLIGI`) okunuyor, ikinci bir kopya yazılmadı. `tests/test_is_kuyrugu.py`'ye 5 denetim: `urlopen` değiştirilip isteğin kendisi yakalanıyor (metin araması değil), süit 142 → 147. `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklendi. **403'ün gerçekten gittiği ÖLÇÜLMEDİ:** yerel taklitte Cloudflare'ın bot denetimi yok, bunu yalnızca gerçek dağıtım gösterir. **1. madde (şema 002 + deploy) hâlâ Arat'ta.**
 - 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)

@@ -495,6 +495,46 @@ if ISCI_OK:
     except ImportError as e:  # noqa: BLE001
         print(f"  [ATLANDI] pandas yok: ozet denetimi KOSMADI ({e})")
 
+    # --- A58/2: ISTEK KIMLIGI (KUSUR 41 geri gelmesin) -------------------
+    # NEDEN: Cloudflare, Python'un varsayilan kimligini (`Python-urllib/3.x`)
+    # bot sayip 403 Forbidden donduruyor. 21 Aralik'ta ayni Worker'da
+    # olculdu; `sunucu_istemci.py` o gun duzeltildi ama isci kendi
+    # isteklerine kimlik koymuyordu. Metin aramasi YAPMIYORUZ: istegin
+    # KENDISI yakalanip basligina bakiliyor (kusur 16'nin dersi).
+    import urllib.request as _ur_k
+
+    SI = importlib.import_module("sunucu_istemci")
+    _yakalanan = []
+
+    def _yakala(istek, timeout=None):  # noqa: ARG001
+        _yakalanan.append(istek)
+        raise _ur_k.URLError("test: ag yok")
+
+    _eski = _ur_k.urlopen
+    try:
+        _ur_k.urlopen = _yakala
+        s = W.Sunucu("https://ornek.gecersiz", "KOD", "tok")
+        try:
+            s.yoklama()
+        except Exception:  # noqa: BLE001
+            pass
+    finally:
+        _ur_k.urlopen = _eski
+
+    ok("isci gercekten bir istek kurdu", len(_yakalanan) == 1,
+       str(len(_yakalanan)))
+    if _yakalanan:
+        _ua = _yakalanan[0].get_header("User-agent")
+        ok("iscinin isteginde user-agent basligi VAR (A58/2, kusur 41)",
+           bool(_ua), repr(_ua))
+        ok("kimlik Python'un varsayilani DEGIL (Cloudflare 403 verir)",
+           bool(_ua) and "urllib" not in str(_ua).lower(), repr(_ua))
+        ok("kimlik eski istemciyle AYNI tek kaynaktan geliyor",
+           _ua == SI.ISTEMCI_KIMLIGI, f"{_ua!r} vs {SI.ISTEMCI_KIMLIGI!r}")
+        ok("kimlikte kisisel bilgi yok (yalnizca proje adi)",
+           str(_ua).startswith("OnkoSilico/")
+           and "@" not in str(_ua) and " " not in str(_ua), repr(_ua))
+
 print("F) Isci <-> Worker, GERCEK HTTP uzerinden")
 # NE OLCULUYOR: Python iscisi (src/is_isci.py) gercek bir TCP baglantisi
 # uzerinden, GERCEK `sunucu/src/is.js` koduna karsi konusuyor. Basliklari

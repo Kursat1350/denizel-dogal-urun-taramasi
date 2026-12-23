@@ -7,6 +7,8 @@
     "yerel": "wrangler dev --local --port 8787",
     "sema": "wrangler d1 execute onkosilico-devam --local --file semalar/001_kurulum.sql",
     "sema-canli": "wrangler d1 execute onkosilico-devam --remote --file semalar/001_kurulum.sql",
+    "sema002": "wrangler d1 execute onkosilico-devam --local --file semalar/002_is_kuyrugu.sql",
+    "sema002-canli": "wrangler d1 execute onkosilico-devam --remote --file semalar/002_is_kuyrugu.sql",
     "dagit": "wrangler deploy"
   },
   "devDependencies": {

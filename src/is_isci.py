@@ -69,6 +69,19 @@ sys.path.insert(0, str(SRC))
 
 import is_sifre as SIFRE  # noqa: E402
 
+# KUSUR 41 (21 Aralik 2026) tekrar etmesin diye: Cloudflare, Python'un
+# varsayilan kimligini (`Python-urllib/3.x`) bot sayip 403 Forbidden
+# donduruyor. Bu AYNI Worker'da olculmustu ve `src/sunucu_istemci.py` o gun
+# duzeltilmisti; ama BU betik (A43'un iscisi) sonradan yazildi ve kendi
+# isteklerine kimlik KOYMUYORDU, yani dagitimdan sonra ilk istekte 403 alip
+# isi hic bulamayabilirdi (A58 madde 2).
+#
+# Kimlik IKINCI BIR YERE YAZILMIYOR, eski istemciden okunuyor: ayni deger
+# iki dosyada ayri dursaydi biri degisip oteki unutulurdu (A48'in dersi).
+# Iceride yalnizca PROJE ADI var; kullanicinin adi, e-postasi ya da baska
+# kisisel bilgisi bu baslikta YOKTUR ve olmayacak.
+from sunucu_istemci import ISTEMCI_KIMLIGI  # noqa: E402
+
 VARSAYILAN_SUNUCU = "https://onkosilico-devam.onkosilico.workers.dev"
 
 # Sunucudaki tavanlarla AYNI olmak zorunda (sunucu/src/is.js). Buradaki sayi
@@ -143,6 +156,9 @@ class Sunucu:
                icerik_turu: Optional[str] = None) -> Tuple[int, bytes]:
         istek = urllib.request.Request(
             f"{self.adres}/v1/is/{self.kod}{yol}", data=govde, method=metot)
+        # Kimlik HER istege gidiyor (yoklama, girdi okuma, blob yazma...):
+        # Cloudflare 403'u yola gore degil, isteyene gore veriyor.
+        istek.add_header("user-agent", ISTEMCI_KIMLIGI)
         istek.add_header("x-onko-anahtar", self.isci_tok)
         if icerik_turu:
             istek.add_header("content-type", icerik_turu)
