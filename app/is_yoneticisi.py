@@ -345,6 +345,7 @@ class IsYoneticisi:
                hedef: Optional[str] = None,
                tam: bool = False,
                asama_ek: Optional[Dict[int, List[str]]] = None,
+               yan_hedefler: Optional[List[str]] = None,
                ) -> Tuple[bool, str]:
         """Secilen asamalari KUYRUGA al. Donen: (kabul_edildi_mi, mesaj).
 
@@ -352,6 +353,16 @@ class IsYoneticisi:
         surece HEM --hedef bayragi HEM GBM_HEDEF ortam degiskeni gecirilir:
         biri eksik kalirsa asamalar sessizce BASKA bir proteinin klasorune
         yazar.
+
+        `yan_hedefler` (A49): YAN ETKI olarak isaretlenecek hedefler.
+          None -> kullanici secmedi; projenin varsayilani (config.YAN_HEDEFLER)
+                  isler, yani davranis DEGISMEZ.
+          []   -> kullanici yan hedef taramasi istemiyor; asama 6'ya
+                  `--yan-hedef-yok` gecirilir.
+          dolu -> alt surece GBM_YAN_HEDEF olarak gecirilir. Ortam
+                  degiskeni kullaniliyor cunku config.yan_hedefler() zaten
+                  oradan okuyor; ayri bir bayrak eklemek ayni ayari iki
+                  yerden okutmak olurdu.
 
         BU METOT SURECI BASLATMAZ. Komutu, ortami ve gunluk yolunu hesaplar
         (bunlar cagiranin alanina baglidir, bkz. Istek) ve istegi kuyruga
@@ -397,6 +408,14 @@ class IsYoneticisi:
             # Arayuzdeki bilimsel ayarlar. `--extra` DEGIL: o bayraklari her
             # asamaya ekler ve `--prob-threshold` gibi tek asamaya ait bir
             # bayrak AŞAMA 1'i `unrecognized arguments` ile dusururdu.
+            # A49: "yan hedef istemiyorum" secimi asama 6'nin bayragi.
+            # asama_ek KOPYALANIYOR: cagiranin sozlugune yazmak, ayni
+            # sozlugu tekrar kullanan bir sonraki kosuya bayragi sizdirirdi.
+            if yan_hedefler is not None and not yan_hedefler:
+                asama_ek = {no: list(b) for no, b in (asama_ek or {}).items()}
+                asama_ek.setdefault(6, [])
+                if "--yan-hedef-yok" not in asama_ek[6]:
+                    asama_ek[6].append("--yan-hedef-yok")
             for no in sorted(asama_ek or {}):
                 bayraklar = [str(b) for b in (asama_ek or {})[no] if str(b)]
                 if bayraklar:
@@ -419,6 +438,11 @@ class IsYoneticisi:
                          GBM_ROOT=str(kok),
                          GBM_HEDEF=hedef_istek,
                          GBM_BUTCE=str(butce))
+            # A49: secim varsa alt surece gecir. Secim YOKSA degisken
+            # ELLENMIYOR: os.environ'dan gelen bir deger varsa (operator
+            # yolu) onu silmek, operatorun ayarini sessizce iptal ederdi.
+            if yan_hedefler:
+                ortam["GBM_YAN_HEDEF"] = ",".join(yan_hedefler)
             ortam.update(self._ortam_ek)
             self._butce = butce
             self._aktif_kullanici = aktif

@@ -1006,5 +1006,80 @@ ok("kutulardaki kalin yazi rengi zorlaniyor",
    ".gbm-gpu b" in _kaynak and "color: inherit" in _kaynak)
 
 
+# ---------------------------------------------------------------------------
+# A49: YAN ETKI HEDEFLERI ALAN BASINA
+#
+# Hedefin kendisiyle ayni risk: liste modul duzeyinde ya da ortam
+# degiskeninde tutulsaydi bir arastirmacinin secimi herkesin secimi olurdu.
+# Ayrica "secmedim" (None) ile "hicbirini istemiyorum" ([]) AYNI SEY DEGIL:
+# ilki projenin varsayilanina duser, ikincisi taramayi KAPATIR.
+# ---------------------------------------------------------------------------
+print("\n--- A49: yan etki hedefleri alan basina ---")
+
+ya1, _ = AL.alan_ac(None)
+ya2, _ = AL.alan_ac(None)
+
+ok("yeni alanda secim YOK (None)", ya1.yan_hedefler() is None,
+   repr(ya1.yan_hedefler()))
+
+ya1.yan_hedefler_ayarla(["ache", "maob"])
+ok("secim yazildi ve geri okunuyor",
+   ya1.yan_hedefler() == ["ache", "maob"], str(ya1.yan_hedefler()))
+ok("BIR alanin secimi otekini ETKILEMIYOR",
+   ya2.yan_hedefler() is None, repr(ya2.yan_hedefler()))
+
+ya1.yan_hedefler_ayarla([])
+ok("bos liste SAKLANDI (None'a donusmedi)",
+   ya1.yan_hedefler() == [], repr(ya1.yan_hedefler()))
+ok("bos liste ile None AYIRT EDILEBILIYOR",
+   ya1.yan_hedefler() is not None)
+
+ya1.yan_hedefler_ayarla(None)
+ok("secim KALDIRILABILIYOR (varsayilana donus)",
+   ya1.yan_hedefler() is None, repr(ya1.yan_hedefler()))
+
+ya1.yan_hedefler_ayarla(["ache", "ache", " maob ", "", "  "])
+ok("tekrar eden secim bir kez, bosluklar kirpildi",
+   ya1.yan_hedefler() == ["ache", "maob"], str(ya1.yan_hedefler()))
+
+# Bozuk kunye: sessizce "secim var" sayilmamali, varsayilana donmeli.
+ya1._kunye_yaz({"yan_hedefler": "ache,maob"})       # liste DEGIL, metin
+ok("bozuk kunye varsayilana donuyor (cokmuyor)",
+   ya1.yan_hedefler() is None, repr(ya1.yan_hedefler()))
+ok("bozuk deger kunyeden TEMIZLENDI (tekrar okunmuyor)",
+   ya1.kunye().get("yan_hedefler") is None,
+   repr(ya1.kunye().get("yan_hedefler")))
+
+# alan_baglami secimi config'e KURUYOR ve cikarken GERI ALIYOR.
+ya2.yan_hedefler_ayarla(["maob"])
+_onceki = config.yan_hedef_secimi()
+with AL.alan_baglami(ya2, olustur=False):
+    _icerde = config.yan_hedef_secimi()
+    _etkin = config.yan_hedefler()
+ok("alan baglaminda secim config'e kuruldu",
+   _icerde == ["maob"], str(_icerde))
+ok("config.yan_hedefler() alanin secimini veriyor",
+   _etkin == ["maob"], str(_etkin))
+ok("baglamdan CIKINCA secim geri alindi",
+   config.yan_hedef_secimi() == _onceki,
+   f"{config.yan_hedef_secimi()} != {_onceki}")
+
+# Secim yoksa baglam da secim kurmamali (varsayilan islemeli).
+ya1.yan_hedefler_ayarla(None)
+with AL.alan_baglami(ya1, olustur=False):
+    ok("secimsiz alanda varsayilan isliyor",
+       config.yan_hedef_secimi() is None
+       and config.yan_hedefler() == [h for h in config.YAN_HEDEFLER
+                                     if h != config.HEDEF.anahtar],
+       str(config.yan_hedefler()))
+
+# Bos secim baglamda da BOS kalmali (varsayilana DUSMEMELI).
+ya1.yan_hedefler_ayarla([])
+with AL.alan_baglami(ya1, olustur=False):
+    ok("bos secim baglamda varsayilana DUSMUYOR",
+       config.yan_hedefler() == [], str(config.yan_hedefler()))
+ya1.yan_hedefler_ayarla(None)
+
+
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(0 if KALAN == 0 else 1)

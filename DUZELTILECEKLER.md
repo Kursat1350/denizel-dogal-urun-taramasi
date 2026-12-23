@@ -686,24 +686,6 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   `src/06_consensus_ranking.py`, `app/arayuz.py`, `tests/test_hedefler.py`
   (80 → 154 denetim), `tests/test_kapak.py` (64 → 83), `docs/index.html`.
 
-### A49. Kendi eklediği hedef YAN ETKİ hedefi olarak seçilemiyor — ORTA
-- **Nereden çıktı:** A27'nin 4. alt maddesi ölçülürken (23 Aralık 2026).
-- **Ölçülen durum:** Kullanıcının arayüzden eklediği hedef **çapraz
-  karşılaştırma** sekmesinde görünüyor (`capraz_hedef.kosulan_hedefler`
-  katalogda olmayan klasörü de sayıyor, `katalogda=False` işaretliyor).
-  Ama **yan etki (off-target) işaretlemesi** için seçilemiyor:
-  `config.YAN_HEDEFLER` sabit bir liste (`("ache", "maob")`) ve yalnızca
-  `GBM_YAN_HEDEF` ortam değişkeniyle değişiyor. Arayüzde bu seçim yok.
-- **Neden önemli:** Kendi reseptörünü ekleyen biri, adaylarının KENDİ
-  ilgilendiği başka bir proteine de bağlanıp bağlanmadığını göremiyor;
-  yan etki taraması yalnızca projenin seçtiği iki hedefle sınırlı kalıyor.
-- **Ne yapılacak:** Arayüzde yan hedefleri seçtir (alanda koşmuş hedefler
-  + katalog), seçimi alanın künyesine yaz (modül düzeyine DEĞİL, A27'deki
-  gibi) ve alt sürece `GBM_YAN_HEDEF` olarak geçir. Ana hedefin kendisi
-  listeden çıkarılmaya devam etmeli (`config.yan_hedefler()` bunu zaten
-  yapıyor). Yan hedefte HİÇ ölçülmeyen aday için "temiz" denmemesi kuralı
-  korunmalı.
-
 ### A28. Üç hedefin doğru akrabası katalogta yok — ORTA
 - **Nereden çıktı:** A26 araştırması (18 Aralık 2026). Katalogdaki ABL1,
   CDK2 ve CA II'nin glioblastomada gerekçesi yok; ama her birinin aynı
@@ -1809,7 +1791,8 @@ tarihle eklenir.
     adını klasör adından alıyor (geçici ağaçla ölçüldü). Ama **yan etki
     (off-target) işaretlemesinde seçilemiyor**: `config.YAN_HEDEFLER` sabit
     liste ve yalnızca `GBM_YAN_HEDEF` ortam değişkeniyle değişiyor, yani
-    arayüzden değil. Bu kalan parça **A49** olarak açıldı.
+    arayüzden değil. Bu kalan parça **A49** olarak açıldı **ve aynı gün
+    kapandı** (aşağıya bak).
   - **(5) Colab defteri — ÖLÇÜLDÜ, zaten sunuyormuş.**
     `KENDI_MOLEKULUNU_DENE.ipynb` ayarlar hücresi hem katalog anahtarlarını
     hem `CHEMBL279/4ASD` kısa biçimini hem de "kendi .json tanımın"ı
@@ -1831,6 +1814,46 @@ tarihle eklenir.
     "benim-hedefim — Benim Hedefim (ozel tanim)" çıkıyor, kart kimlikleri
     gösteriyor. Testler: `test_hedefler.py` 180 kontrol, `test_arayuz.py`
     184 kontrol (23'ü yeni), ikisi de 0 başarısız.
+
+- **A49 (23 Aralık 2026, KAPANDI): Kendi eklediği hedef yan etki hedefi
+  olarak seçilemiyordu.** A27 kapatılırken ölçülüp açılmıştı. Yan etki
+  (off-target) işaretlemesinde bakılan hedefler sabitti
+  (`config.YAN_HEDEFLER` = ache + maob) ve yalnızca `GBM_YAN_HEDEF` ortam
+  değişkeniyle değişiyordu — yani arayüzden değil. Yapılan:
+  - **Seçim arayüzde:** Çalıştır sekmesinde "⚠️ Yan etki hedefleri" kutusu.
+    Seçenekler, bu alanda **koşmuş** hedefler + projenin varsayılanları +
+    o an seçili olanlar. Kendi eklediği hedef (A27) de burada çıkıyor.
+  - **Seçim ALAN BAŞINA.** Alanın künyesine yazılıyor, modül düzeyine değil;
+    bir araştırmacının seçimi başkasınınkini değiştirmiyor (hedefin kendisi
+    için A27'de konan kuralın aynısı).
+  - **"Seçmedim" ile "istemiyorum" ayrıldı.** `None` = seçim yok, projenin
+    varsayılanı işler (davranış DEĞİŞMEDİ). `[]` = kullanıcı taramayı
+    kapattı; aşama 6'ya `--yan-hedef-yok` geçirilir. Bu ayrım
+    `config.yan_hedefler()` seviyesinde yapılamıyordu (boş ortam değişkeni
+    varsayılana düşüyor), o yüzden künyede tutuluyor.
+  - **Koşuya gerçekten geçiyor:** seçim alt sürece `GBM_YAN_HEDEF` olarak
+    gidiyor (ölçüldü: `ache` → `GBM_YAN_HEDEF=ache`;
+    `ache + benim-hedefim` → ikisi birden; boş seçim →
+    `--yan-hedef-yok` bayrağı). Seçim yoksa ortam değişkenine
+    DOKUNULMUYOR, yoksa operatörün kendi ayarı sessizce iptal olurdu.
+  - **Tek kaynak:** seçim `config.yan_hedef_sec()` ile bağlam başına
+    kuruluyor (hedefin kendisi gibi) ve `alanlar.alan_baglami()` bunu
+    alanın künyesinden kurup çıkarken geri alıyor. Bu yüzden ayarı okuyan
+    her yer — kurulum kartı, Sonuçlar sekmesindeki yan hedef paneli,
+    aşama raporları — `sonuclar.py`'ye hiç dokunmadan aynı seçimi gördü
+    (ölçüldü: kart üç durumda da doğru yazıyor).
+  - **Dürüstlük kuralı korundu (kusur 31'in tekrarı önlendi):** bir hedefin
+    yan etki taramasına girebilmesi için **kendi koşusunun** bitmiş olması
+    gerekiyor. Koşmamış bir hedef seçilebiliyor ama uyarı ÜRETMEZ; bu yüzden
+    seçenek etiketi "koşmuş" / "koşmamış: uyarı üretmez" diye yazıyor ve
+    kart bunu ayrıca uyarıyor. Tarama kapatılırsa kart "bu, yan etkisi yok
+    demek DEĞİLDİR" diyor. Varsayılandan farklı seçim koşu mesajında da
+    yazıyor (kullanıcı seçimi unutup sonucu varsayılanın sonucu sanmasın).
+  - **Testler:** `test_alanlar.py` 214 kontrol (14'ü yeni: None/boş ayrımı,
+    alanlar arası sızma, bozuk künye, bağlamın kurup geri alması),
+    `test_arayuz.py` 214 kontrol (21'i yeni: seçimin koşuya geçmesi,
+    bayrağın sonraki koşuya sızmaması, önceliğin ortam değişkeninden önce
+    olması, etiket→anahtar çevrimi).
 
 - **A10 (18 Aralık 2026, KAPANDI):** Enforce HTTPS'i Arat GitHub'da kendisi
   açtı. Açılmadan önce ölçüldü: `https://onkosilico.me` geçerli sertifikayla
@@ -2104,6 +2127,15 @@ yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_featu
 ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
 
 ## C. KAYIT
+
+- **23 Aralık (A49 KAPANDI):** Yan etki hedeflerini artık kullanıcı
+  seçiyor. Seçim kendi çalışma alanına yazılıyor ve alt sürece gerçekten
+  geçiyor (ölçüldü). "Seçmedim" ile "istemiyorum" ayrıldı: ilkinde davranış
+  değişmiyor, ikincisinde tarama kapanıyor ve bunun "yan etkisi yok"
+  anlamına GELMEDİĞİ ekranda yazıyor. Koşmamış bir hedefin uyarı
+  üretmeyeceği seçeneğin kendi etiketinde yazıyor — kusur 31'in
+  ("ölçülmedi" ile "temiz" aynı şey değil) tekrarını önlemek için.
+  A27'den kalan son parça da böylece kapandı.
 
 - **23 Aralık (A27 KAPANDI, A49 açıldı):** Kendi reseptörünü eklemek artık
   arayüzden yapılabiliyor: iki kimlik + zorunlu rol seçimi, ya da hazır

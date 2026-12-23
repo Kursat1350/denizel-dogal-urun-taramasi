@@ -890,17 +890,48 @@ YAN_HEDEFLER = ("ache", "maob")
 YAN_HEDEF_ESIK = 0.0
 
 
+# A49: ÇALIŞMA ALANININ yan hedef seçimi. `None` = seçim yok.
+# Hedefin kendisi gibi (bkz. `hedef_sec`) bağlam başına ayarlanıyor:
+# `alanlar.alan_baglami()` bunu alanın künyesinden kurar ve çıkarken geri
+# alır. Böylece ayarı okuyan HER YER (kurulum kartı, sonuç paneli, aşama
+# raporları) aynı seçimi görür; her çağrı yerine ayrı parametre eklemek
+# gerekmez ve bir yerin unutulup eski listeyi yazması mümkün olmaz.
+_YAN_HEDEF_SECIM: Optional[List[str]] = None
+
+
+def yan_hedef_sec(liste: Optional[List[str]]) -> None:
+    """Bu bağlamın yan hedeflerini ayarla. `None` = seçimi kaldır.
+
+    BOŞ LİSTE ile `None` AYNI ŞEY DEĞİL: boş liste "yan hedef taraması
+    istemiyorum" demek, `None` ise "seçmedim, proje varsayılanı işlesin".
+    """
+    global _YAN_HEDEF_SECIM
+    _YAN_HEDEF_SECIM = None if liste is None else [str(h) for h in liste]
+
+
+def yan_hedef_secimi() -> Optional[List[str]]:
+    """Bağlamda ayarlı seçim (yoksa None) — geri almak için."""
+    return None if _YAN_HEDEF_SECIM is None else list(_YAN_HEDEF_SECIM)
+
+
 def yan_hedefler() -> List[str]:
     """İşaretlenecek yan hedefler; ana hedefin KENDİSİ listeden çıkarılır.
 
     Ana hedef aynı zamanda yan hedef listesindeyse (ör. AChE taraması),
     molekülün kendi hedefine bağlanması "yan etki" olarak işaretlenirdi.
+
+    Sıra (A49): önce çalışma alanının seçimi, sonra ortam değişkeni
+    (operatör yolu), sonra projenin varsayılanı. Alanın seçimi öne geçiyor
+    çünkü o, kullanıcının arayüzde kendi eliyle yaptığı seçim.
     """
-    ortam = (ortam_oku("YAN_HEDEF") or "").strip()
-    if ortam:
-        liste = [h.strip() for h in ortam.split(",") if h.strip()]
+    if _YAN_HEDEF_SECIM is not None:
+        liste = list(_YAN_HEDEF_SECIM)
     else:
-        liste = list(YAN_HEDEFLER)
+        ortam = (ortam_oku("YAN_HEDEF") or "").strip()
+        if ortam:
+            liste = [h.strip() for h in ortam.split(",") if h.strip()]
+        else:
+            liste = list(YAN_HEDEFLER)
     return [h for h in liste if h != HEDEF.anahtar]
 
 

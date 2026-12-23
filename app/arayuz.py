@@ -1135,8 +1135,12 @@ def _baslat(asamalar, smoke=False, kip="hizli", bilimsel=None):
         asama_ek, ozet = bilimsel_bayraklar(**(bilimsel or {}))
     except ValueError as exc:
         return f"⚠️ Bilimsel ayar gecersiz: {exc}"
+    # A49: yan etki hedefleri alt surece BU alanin secimiyle gidiyor.
+    # Secim yoksa None gecirilir ve davranis degismez (proje varsayilani).
+    _alan = aktif_alan()
+    _yan = _alan.yan_hedefler() if _alan is not None else None
     oldu, mesaj = YON().baslat(asamalar, smoke=smoke, tam=tam_mi(kip),
-                               asama_ek=asama_ek)
+                               asama_ek=asama_ek, yan_hedefler=_yan)
     on = "✅ " if oldu else "⚠️ "
     ek = f"  (hedef: **{config.HEDEF.ad}**)" if oldu else ""
     # Degistirilen ayar MESAJDA yazar: kullanici kaydiriciyi oynatip
@@ -1144,6 +1148,13 @@ def _baslat(asamalar, smoke=False, kip="hizli", bilimsel=None):
     if oldu and ozet:
         ek += ("\n\n**Varsayilandan farkli bilimsel ayarlar:** "
                + "; ".join(ozet) + ".")
+    # A49: yan hedef secimi varsayilandan farkliysa MESAJDA yazar. Aksi
+    # halde kullanici secimi unutup sonucu varsayilanin sonucu sanardi --
+    # ozellikle taramayi KAPATTIYSA, cunku o zaman rapor "olculmedi" der.
+    if oldu and _yan is not None and list(_yan) != list(config.YAN_HEDEFLER):
+        ek += ("\n\n**Yan etki hedefleri:** "
+               + (", ".join(f"`{a}`" for a in _yan) if _yan
+                  else "**hicbiri secilmedi, tarama KAPALI**") + ".")
     return on + mesaj + ek
 
 
@@ -1206,6 +1217,136 @@ def hedef_karti(h=None) -> str:
         satir.append(f"<i>Not: {_html.escape(h.notlar)}</i>")
     return ("<div class='gbm-alt' style='line-height:1.7'>"
             + "<br>".join(satir) + "</div>")
+
+
+# ---------------------------------------------------------------------------
+# A49: YAN ETKI HEDEFLERINI KULLANICI SECIYOR
+#
+# Yan etki (off-target) isaretlemesi, adayin ISTENMEYEN bir proteine de
+# baglanip baglanmadigini soyluyor. Bugune kadar bakilan hedefler SABITTI
+# (`config.YAN_HEDEFLER` = ache + maob) ve yalnizca bir ortam degiskeniyle
+# degisiyordu, yani arayuzden degil. Kendi reseptorunu ekleyen biri (A27)
+# adaylarinin KENDI ilgilendigi baska bir proteine baglanip baglanmadigini
+# goremiyordu.
+#
+# ONEMLI DURUSTLUK NOKTASI: bir hedefin yan hedef olabilmesi icin o hedefin
+# KENDI kosusunun bitmis olmasi gerekiyor (kendi sonuc tablosu ve kendi
+# referans esigi lazim -- bkz. capraz_hedef.yan_hedef_isaretle). Kosmamis
+# bir hedef secilirse uyari URETILMEZ; asama 6 bunu "atlandi" diye yazar.
+# O yuzden secenekler, hangisinin kosmus oldugunu SOYLEYEREK sunuluyor:
+# kullanici "sectim demek ki bakildi" sanmasin.
+# ---------------------------------------------------------------------------
+def _yan_hedef_adi(anahtar: str) -> str:
+    h = HED.KATALOG.get(anahtar)
+    return h.ad if h else anahtar
+
+
+def yan_hedef_secenekleri() -> List[str]:
+    """Secilebilecek yan hedefler, kosmus olup olmadigi YAZILI.
+
+    Havuz: bu alanda kosmus hedefler (kendi ekledigi hedef dahil -- A27
+    tanimli hedefler de klasor adiyla burada gorunur) + projenin varsayilan
+    yan hedefleri + o an secili olanlar. Son ikisi, henuz kosmamis olsalar
+    bile listede durmali: yoksa kullanicinin kendi secimi listeden dusup
+    sessizce iptal olurdu.
+    """
+    kosmus = set(SON.capraz_hedef_secenekleri())
+    secili = set(_yan_hedef_secili_anahtarlar())
+    havuz = kosmus | set(config.YAN_HEDEFLER) | secili
+    havuz.discard(config.HEDEF.anahtar)      # ana hedef yan hedef olamaz
+    secenek = []
+    for a in sorted(havuz):
+        durum = "koşmuş" if a in kosmus else "koşmamış: uyarı üretmez"
+        secenek.append(f"{a} — {_yan_hedef_adi(a)} ({durum})")
+    return secenek
+
+
+def _etiketten_yan_anahtar(etiket: str) -> str:
+    return str(etiket).split(" — ", 1)[0].strip()
+
+
+def _yan_hedef_secili_anahtarlar() -> List[str]:
+    """Bu alanda SECILI yan hedefler (secim yoksa projenin varsayilani)."""
+    alan = aktif_alan()
+    secim = alan.yan_hedefler() if alan is not None else None
+    if secim is None:
+        secim = list(config.YAN_HEDEFLER)
+    return [a for a in secim if a != config.HEDEF.anahtar]
+
+
+def yan_hedef_secili_etiketler() -> List[str]:
+    """Secili anahtarlarin ETIKET karsiligi (Gradio deger listesi)."""
+    anahtarlar = set(_yan_hedef_secili_anahtarlar())
+    return [e for e in yan_hedef_secenekleri()
+            if _etiketten_yan_anahtar(e) in anahtarlar]
+
+
+def yan_hedef_karti() -> str:
+    """Secimin BUGUNKU anlamini yazar: neye bakilacak, neye BAKILMAYACAK."""
+    alan = aktif_alan()
+    secim = alan.yan_hedefler() if alan is not None else None
+    etkin = config.yan_hedefler()
+    kosmus = set(SON.capraz_hedef_secenekleri())
+    if secim is None:
+        bas = ("**Seçim yapılmadı**, projenin varsayılanı işliyor: "
+               + ", ".join(f"`{a}`" for a in config.YAN_HEDEFLER) + ".")
+    elif not secim:
+        return ("**Yan etki taraması KAPALI.** Bu seçimle koşarsan "
+                "adaylarının başka bir proteine bağlanıp bağlanmadığı "
+                "**hiç ölçülmez** ve raporda \"ölçülmedi\" diye yazar. "
+                "Bu, \"yan etkisi yok\" demek DEĞİLDİR.")
+    else:
+        bas = "**Seçilen:** " + ", ".join(f"`{a}`" for a in etkin) + "."
+    bekleyen = [a for a in etkin if a not in kosmus]
+    if bekleyen:
+        bas += ("\n\n⚠️ Şunlar bu çalışma alanında **henüz koşmadı**: "
+                + ", ".join(f"`{a}`" for a in bekleyen)
+                + ". Bir hedefin yan etki taramasına girebilmesi için "
+                "**kendi koşusunun** bitmiş olması gerekiyor (kendi sonuç "
+                "tablosu ve kendi referans ilacı gerekli). Bunlar için uyarı "
+                "ÜRETİLMEZ; raporda \"atlandı\" diye yazar. Önce o hedefi "
+                "`Çalıştır` sekmesinden koştur.")
+    return bas
+
+
+@alanli(olustur=True)
+def yan_hedef_uygula(secim):
+    """Secimi bu ALANIN kunyesine yaz (sunucu capinda DEGIL)."""
+    alan = aktif_alan()
+    if alan is None:
+        return "⚠️ Çalışma alanı bulunamadı; sayfayı yenile.", gr.update()
+    d = YON().durum()
+    if d["calisiyor"] or d["kuyrukta"]:
+        return ("⚠️ Koşu sürerken yan hedefler değiştirilemez: koşan aşama "
+                "eski listeyle yazardı, ekranda ise yenisi görünürdü.",
+                gr.update())
+    anahtarlar = [_etiketten_yan_anahtar(e) for e in (secim or [])]
+    alan.yan_hedefler_ayarla(anahtarlar)
+    config.yan_hedef_sec(alan.yan_hedefler())
+    return ("✅ Yan etki hedefleri kaydedildi.\n\n" + yan_hedef_karti(),
+            gr.update(choices=yan_hedef_secenekleri(),
+                      value=yan_hedef_secili_etiketler()))
+
+
+@alanli(olustur=True)
+def yan_hedef_varsayilana_don():
+    """Secimi KALDIR: projenin varsayilani tekrar islesin."""
+    alan = aktif_alan()
+    if alan is None:
+        return "⚠️ Çalışma alanı bulunamadı; sayfayı yenile.", gr.update()
+    alan.yan_hedefler_ayarla(None)
+    config.yan_hedef_sec(None)
+    return ("✅ Seçim kaldırıldı.\n\n" + yan_hedef_karti(),
+            gr.update(choices=yan_hedef_secenekleri(),
+                      value=yan_hedef_secili_etiketler()))
+
+
+@alanli(olustur=True)
+def yan_hedef_yenile():
+    """Secenekleri tazele (yeni bir hedef kosmus olabilir)."""
+    return (yan_hedef_karti(),
+            gr.update(choices=yan_hedef_secenekleri(),
+                      value=yan_hedef_secili_etiketler()))
 
 
 # ---------------------------------------------------------------------------
@@ -1999,6 +2140,33 @@ def arayuz_kur() -> "gr.Blocks":
                         oh_yukle_tus = gr.Button("Dosyadan yükle")
                         oh_mesaj = gr.Markdown("")
 
+                    # --- A49: yan etki hedefleri --------------------------
+                    with gr.Accordion("⚠️  Yan etki hedefleri — adaylar "
+                                      "başka neye bağlanıyor?", open=False):
+                        gr.Markdown(
+                            "<span class='gbm-alt'>Bir aday, istenen "
+                            "proteine bağlanırken <b>istenmeyen</b> bir "
+                            "proteine de bağlanabiliyorsa bu bir yan etki "
+                            "işaretidir. Burada hangi proteinlerde "
+                            "bakılacağını sen seçiyorsun. Seçim "
+                            "<b>yalnızca senin çalışma alanına</b> yazılır."
+                            "</span>", sanitize_html=False)
+                        yan_sec = gr.CheckboxGroup(
+                            choices=yan_hedef_secenekleri(),
+                            value=yan_hedef_secili_etiketler(),
+                            label="Yan etki olarak bakılacak hedefler",
+                            info="Koşudan ONCE sec. Hicbirini secmezsen "
+                                 "yan etki taramasi KAPANIR.")
+                        yan_hedef_kart = gr.Markdown(yan_hedef_karti(),
+                                                     sanitize_html=False)
+                        with gr.Row():
+                            yan_uygula_tus = gr.Button("Seçimi kaydet",
+                                                       variant="primary")
+                            yan_varsayilan_tus = gr.Button(
+                                "Projenin varsayılanına dön")
+                            yan_yenile_tus = gr.Button("Listeyi tazele")
+                        yan_hedef_mesaj = gr.Markdown("")
+
                 # --- ADIM 2: molekuller -------------------------------
                 gr.Markdown("## 2. Hangi molekullere bakalim?")
                 gr.Markdown(
@@ -2323,6 +2491,14 @@ def arayuz_kur() -> "gr.Blocks":
                     [alan_durum, oh_dosya],
                     [oh_mesaj, hedef_kart, hedef_sec_bilesen, alan_kart])
                 _ozel_yukle.then(ne_olacak_yenile, alan_durum, ne_olacak_md)
+                # A49: yan etki hedefi secimi.
+                yan_uygula_tus.click(yan_hedef_uygula, [alan_durum, yan_sec],
+                                     [yan_hedef_mesaj, yan_sec])
+                yan_varsayilan_tus.click(yan_hedef_varsayilana_don,
+                                         alan_durum,
+                                         [yan_hedef_mesaj, yan_sec])
+                yan_yenile_tus.click(yan_hedef_yenile, alan_durum,
+                                     [yan_hedef_kart, yan_sec])
                 # DORT basla-butonunun DORDU de bilimsel ayarlari almali;
                 # biri unutulursa o butona basan kullanicinin ayarlari
                 # sessizce yok sayilir (bkz. kusur 10).
@@ -2600,7 +2776,10 @@ def arayuz_kur() -> "gr.Blocks":
                         "Aktif hedefin adaylari, **yan hedefin kendi "
                         "referans ilaciyla** kiyaslanir. Esik 0.0 = "
                         "\"referansla ayni ya da daha iyi\". Gevsetmek "
-                        "icin esigi buyut.")
+                        "icin esigi buyut.\n\n"
+                        "Hangi hedeflere bakildigini **Calistir** "
+                        "sekmesindeki \"Yan etki hedefleri\" kutusundan "
+                        "sen seciyorsun (A49); burada o secim okunuyor.")
                     with gr.Row():
                         yan_esik = gr.Slider(-2.0, 3.0,
                                              value=config.YAN_HEDEF_ESIK,

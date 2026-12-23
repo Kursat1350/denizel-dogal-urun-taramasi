@@ -127,6 +127,46 @@ class Alan:
     def hedef_ayarla(self, istek: str) -> None:
         self._kunye_yaz({"hedef": str(istek)})
 
+    def yan_hedefler(self) -> Optional[List[str]]:
+        """Bu alanin YAN ETKI hedefleri; secim yapilmadiysa None (A49).
+
+        None ile bos liste AYNI SEY DEGIL:
+          None      -> kullanici secmedi, projenin varsayilani kullanilir
+                       (`config.YAN_HEDEFLER`, yani ache + maob).
+          []        -> kullanici "yan hedef taramasi ISTEMIYORUM" dedi;
+                       asama 6'ya `--yan-hedef-yok` gecirilir.
+        Ikisi `config.yan_hedefler()` seviyesinde ayirt EDILEMEZ: orada bos
+        ortam degiskeni varsayilana duser. O yuzden ayrim burada, kunyede
+        tutuluyor.
+
+        NEDEN ALAN BASINA (hedefin kendisiyle ayni gerekce, A27): yan hedef
+        listesi modul duzeyinde ya da ortam degiskeninde tutulsaydi bir
+        arastirmacinin secimi sunucudaki herkesin secimi olurdu.
+        """
+        y = self.kunye().get("yan_hedefler")
+        if y is None:
+            return None
+        if not isinstance(y, list):
+            # Bozuk kunye SESSIZCE "secim yok" sayilmaz: varsayilana donmek
+            # kullanicinin secimini yok saymak olurdu ama bozuk veriyle
+            # kosmak daha kotu. Varsayilana donuyoruz ve bunu kunyeden
+            # silerek bir daha okunmasini engelliyoruz.
+            self._kunye_yaz({"yan_hedefler": None})
+            return None
+        return [str(h) for h in y if str(h).strip()]
+
+    def yan_hedefler_ayarla(self, liste: Optional[List[str]]) -> None:
+        """Secimi yaz. `None` = secimi kaldir (projenin varsayilanina don)."""
+        if liste is None:
+            self._kunye_yaz({"yan_hedefler": None})
+            return
+        temiz: List[str] = []
+        for h in liste:
+            h = str(h).strip()
+            if h and h not in temiz:          # tekrar eden secim bir kez
+                temiz.append(h)
+        self._kunye_yaz({"yan_hedefler": temiz})
+
     def dokun(self, zorla: bool = False) -> None:
         """Son kullanim zamanini guncelle (eski alanlari temizleyebilmek icin).
 
@@ -320,8 +360,11 @@ def alan_baglami(alan: Alan, olustur: bool = True) -> Iterator[Alan]:
     with _KILIT:
         onceki_kok = Path(config.PROJECT_ROOT)
         onceki_hedef = config.HEDEF.kaynak_istek()
+        # A49: yan hedef secimi de hedefin kendisi gibi alan basina.
+        onceki_yan = config.yan_hedef_secimi()
         try:
             config.kok_sec(alan.kok)
+            config.yan_hedef_sec(alan.yan_hedefler())
             istek = alan.hedef_istek()
             try:
                 config.hedef_sec(istek)
@@ -339,6 +382,7 @@ def alan_baglami(alan: Alan, olustur: bool = True) -> Iterator[Alan]:
             # Geri alinmazsa, alan parametresi gecmeyen eski bir cagri
             # SESSIZCE son kullanicinin kokunu okurdu.
             config.kok_sec(onceki_kok)
+            config.yan_hedef_sec(onceki_yan)
             try:
                 config.hedef_sec(onceki_hedef)
             except Exception:                           # noqa: BLE001

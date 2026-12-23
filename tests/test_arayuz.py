@@ -916,7 +916,9 @@ def _cikti_sayisi(isleyici: str):
     return None
 
 
-for _isl in ("ozel_hedef_ekle", "ozel_hedef_json_yukle", "hedef_uygula"):
+for _isl in ("ozel_hedef_ekle", "ozel_hedef_json_yukle", "hedef_uygula",
+             "yan_hedef_uygula", "yan_hedef_varsayilana_don",
+             "yan_hedef_yenile"):
     _dondurulen = _donus_sayilari(_isl)
     _beklenen = _cikti_sayisi(_isl)
     ok(f"{_isl}: her return AYNI sayida deger donduruyor",
@@ -999,6 +1001,108 @@ if _notlar:
        "UYGULANMAYACAK" in _not_metni("", cns=False))
     ok("ilk kosu notu: CNS hedefte 'uygulanmayacak' DEMIYOR",
        "UYGULANMAYACAK" not in _m_olcum)
+
+# ---------------------------------------------------------------------------
+# A49: YAN ETKI HEDEFINI KULLANICI SECIYOR
+#
+# Sinanan sey yine Gradio degil, ARDINDAKI mantik ve iki durustluk kurali:
+#   1) Secim KOSUYA gecmeli. Gecmezse ekranda bir sey secili gorunur ama
+#      kosan asama baska bir listeyle yazar -- kullanici yan etki taramasini
+#      kendi secimiyle yaptigini sanir.
+#   2) Kosmamis bir hedef yan hedef secilebilir ama UYARI URETMEZ (kendi
+#      sonuc tablosu ve referans esigi yok). Secenek bunu SOYLEMELI; yoksa
+#      kullanici "sectim demek ki bakildi" sanar. Bu, kusur 31'in ("olculmedi"
+#      ile "temiz" ayni sey degil) tekrari olurdu.
+# ---------------------------------------------------------------------------
+print("\n--- A49: yan etki hedefi secimi ---")
+
+_A49_ISLEV = {"yan_hedef_secenekleri", "yan_hedef_secili_etiketler",
+              "yan_hedef_karti", "yan_hedef_uygula",
+              "yan_hedef_varsayilana_don", "yan_hedef_yenile",
+              "_etiketten_yan_anahtar", "_yan_hedef_secili_anahtarlar"}
+_a49_var = {d.name for d in _agac.body
+            if isinstance(d, _ast.FunctionDef)} & _A49_ISLEV
+ok("A49 islevlerinin hepsi kaynakta var", _a49_var == _A49_ISLEV,
+   f"eksik: {sorted(_A49_ISLEV - _a49_var)}")
+
+# Secim kosuya GERCEKTEN gecirilyor mu: _baslat, baslat()'a yan_hedefler
+# veriyor mu ve degeri AKTIF ALANDAN mi aliyor?
+_baslat_dugum = [d for d in _agac.body
+                 if isinstance(d, _ast.FunctionDef) and d.name == "_baslat"]
+ok("_baslat kaynakta var", len(_baslat_dugum) == 1)
+if _baslat_dugum:
+    _govde = _ast.dump(_baslat_dugum[0])
+    ok("_baslat secimi AKTIF ALANDAN okuyor",
+       "yan_hedefler" in _govde and "aktif_alan" in _govde)
+    _kw = []
+    for _n in _ast.walk(_baslat_dugum[0]):
+        if (isinstance(_n, _ast.Call)
+                and isinstance(_n.func, _ast.Attribute)
+                and _n.func.attr == "baslat"):
+            _kw = [k.arg for k in _n.keywords]
+    ok("_baslat, baslat()'a yan_hedefler GECIRIYOR",
+       "yan_hedefler" in _kw, str(_kw))
+
+# is_yoneticisi tarafi: ortam degiskeni ve --yan-hedef-yok bayragi.
+_IY_KAYNAK = (Path(sys.argv[1]) / "app" / "is_yoneticisi.py").read_text(
+    encoding="utf-8")
+ok("baslat() imzasinda yan_hedefler var",
+   "yan_hedefler: Optional[List[str]] = None" in _IY_KAYNAK)
+ok("secim ortama GBM_YAN_HEDEF olarak yaziliyor",
+   'ortam["GBM_YAN_HEDEF"] = ",".join(yan_hedefler)' in _IY_KAYNAK)
+ok("BOS secim asama 6'ya --yan-hedef-yok gecirliyor",
+   "--yan-hedef-yok" in _IY_KAYNAK
+   and "if yan_hedefler is not None and not yan_hedefler:" in _IY_KAYNAK)
+# Cagiranin sozlugune yazmak, bayragi SONRAKI kosuya sizdirirdi.
+ok("asama_ek kopyalaniyor (bayrak sonraki kosuya SIZMIYOR)",
+   "asama_ek = {no: list(b) for no, b in (asama_ek or {}).items()}"
+   in _IY_KAYNAK)
+# Secim yokken ortam ELLENMEMELI: operatorun GBM_YAN_HEDEF'i iptal olmasin.
+ok("secim yokken ortam degiskeni ELLENMIYOR",
+   "if yan_hedefler:" in _IY_KAYNAK)
+
+# config tarafi: secim > ortam > varsayilan sirasi ve bos/None ayrimi.
+_CFG_KAYNAK = (Path(sys.argv[1]) / "src" / "config.py").read_text(
+    encoding="utf-8")
+ok("config'de baglam basina secim var",
+   "def yan_hedef_sec(" in _CFG_KAYNAK
+   and "def yan_hedef_secimi(" in _CFG_KAYNAK)
+ok("secim ORTAM DEGISKENINDEN once geliyor",
+   _CFG_KAYNAK.index("if _YAN_HEDEF_SECIM is not None:")
+   < _CFG_KAYNAK.index('ortam = (ortam_oku("YAN_HEDEF")'))
+
+# Secenek etiketleri KOSMUS olup olmadigini soyluyor mu?
+ok("secenek etiketi kosmus/kosmamis durumunu YAZIYOR",
+   'durum = "koşmuş" if a in kosmus else "koşmamış: uyarı üretmez"'
+   in _kaynak_a)
+ok("ana hedef yan hedef olarak sunulmuyor",
+   "havuz.discard(config.HEDEF.anahtar)" in _kaynak_a)
+ok("kosmamis secim icin UYARI metni var",
+   "henüz koşmadı" in _kaynak_a and "ÜRETİLMEZ" in _kaynak_a)
+ok("tarama kapatilirsa 'yan etkisi yok DEGILDIR' deniyor",
+   "yan etkisi yok" in _kaynak_a and "demek DEĞİLDİR" in _kaynak_a)
+ok("kosu mesajinda varsayilandan farkli secim YAZIYOR",
+   "**Yan etki hedefleri:**" in _kaynak_a)
+ok("kosu surerken secim degistirilemiyor",
+   _kaynak_a.count("Koşu sürerken yan hedefler değiştirilemez") == 1)
+
+# Etiket -> anahtar cevrimi: etiket bicimi degisse bile anahtar dogru mu?
+_etiket_dugum = [d for d in _agac.body
+                 if isinstance(d, _ast.FunctionDef)
+                 and d.name == "_etiketten_yan_anahtar"]
+if _etiket_dugum:
+    _ort = {}
+    exec(compile(_ast.Module(body=_etiket_dugum, type_ignores=[]),
+                 "<a>", "exec"), _ort)
+    _cev = _ort["_etiketten_yan_anahtar"]
+    for _giris, _beklenen in (("ache — AChE (koşmuş)", "ache"),
+                              ("maob — MAO-B (koşmamış: uyarı üretmez)",
+                               "maob"),
+                              ("benim-hedefim — Benim Hedefim (koşmuş)",
+                               "benim-hedefim"),
+                              ("ache", "ache")):
+        ok(f"etiketten anahtar: {_giris[:26]!r} -> {_beklenen!r}",
+           _cev(_giris) == _beklenen, _cev(_giris))
 
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))

@@ -3940,3 +3940,92 @@ metni). Bu kusur bu özellik yazılırken gerçekten oluştu: açılır liste ik
 bu sayının olaydaki çıktı sayısına eşit olması, ve aynı bileşenin iki kez
 çıktı olarak verilmemesi. Denetim yeni işleyicilerle birlikte eski
 `hedef_uygula`'yı da kapsıyor.
+
+### 2.40 A49 KAPANDI: YAN ETKİ HEDEFLERİNİ KULLANICI SEÇİYOR (23 Aralık 2026)
+
+**Sorun neydi.** Yan etki (off-target) işaretlemesi, bir adayın istenen
+proteine bağlanırken **istenmeyen** bir proteine de bağlanıp bağlanmadığını
+söylüyor. Bugüne kadar bakılan hedefler sabitti — `config.YAN_HEDEFLER`,
+yani AChE ve MAO-B — ve yalnızca bir ortam değişkeniyle değişiyordu, yani
+arayüzden değil. A27 ile kendi reseptörünü ekleyebilen biri, adaylarının
+**kendi ilgilendiği** başka bir proteine bağlanıp bağlanmadığını göremiyordu.
+Bu eksik, A27 kapatılırken ölçülüp A49 olarak açılmıştı.
+
+**Ne yapıldı.** Çalıştır sekmesinde, hedef kutusunun hemen altında
+"⚠️ Yan etki hedefleri" kutusu var. Seçenekler üç kümenin birleşimi: bu
+çalışma alanında **koşmuş** hedefler (kendi eklediği hedef dahil), projenin
+varsayılanları, ve o an seçili olanlar. Son ikisi koşmamış olsalar bile
+listede duruyor — yoksa kullanıcının kendi seçimi listeden düşüp sessizce
+iptal olurdu.
+
+**"Seçmedim" ile "istemiyorum" artık ayrı şeyler.** `None` seçim yok
+demek: projenin varsayılanı işliyor, yani eski davranış hiç değişmiyor.
+Boş liste ise kullanıcının taramayı kapattığı anlamına geliyor ve aşama 6'ya
+`--yan-hedef-yok` geçiriliyor. Bu ayrım `config.yan_hedefler()` seviyesinde
+yapılamıyordu, çünkü orada boş bir ortam değişkeni varsayılana düşüyor; o
+yüzden ayrım alanın künyesinde tutuluyor.
+
+**Seçim alan başına.** Hedefin kendisi için A27'de konan kuralın aynısı:
+seçim kullanıcının kendi çalışma alanının künyesine yazılıyor. Modül
+düzeyinde tutulsaydı bir araştırmacının seçimi sunucudaki herkesin seçimi
+olurdu. Ölçüldü: bir alanda seçim yapmak ötekini etkilemiyor.
+
+**Tek kaynak, tek yerden.** Seçim `config.yan_hedef_sec()` ile **bağlam
+başına** kuruluyor — tıpkı hedefin kendisi gibi — ve `alan_baglami()` bunu
+alanın künyesinden kurup çıkarken geri alıyor. Bunun karşılığı şu: ayarı
+okuyan HER YER aynı seçimi görüyor, hiçbirine ayrıca dokunmak gerekmedi.
+Ölçüldü — "Bu kurulumun ayarları" kartındaki "Ölçülen yan hedefler" satırı
+üç durumda da doğru yazıyor (`ACHE, MAOB` / `MAOB` / `yok`), ve
+`sonuclar.py`'ye hiç dokunulmadı. Her çağrı yerine ayrı bir parametre
+eklenseydi, bir yerin unutulup eski listeyi yazması mümkün olurdu.
+
+**Koşuya gerçekten geçiyor — ölçüldü.** Alt sürecin komutu ve ortamı
+yakalanarak dört durum sınandı:
+
+| Seçim | Alt sürece giden |
+|---|---|
+| seçim yok | `GBM_YAN_HEDEF` ayarlanmıyor (varsayılan işliyor) |
+| `ache` | `GBM_YAN_HEDEF=ache` |
+| `ache` + kendi hedefi | `GBM_YAN_HEDEF=ache,benim-hedefim` |
+| hiçbiri | aşama 6'ya `--yan-hedef-yok` |
+
+Seçim yokken ortam değişkenine **dokunulmuyor**: operatör yolundan gelen
+bir `GBM_YAN_HEDEF` varsa onu silmek, operatörün ayarını sessizce iptal
+etmek olurdu.
+
+**Dürüstlük kuralı: kusur 31'in tekrarı önlendi.** Bir hedefin yan etki
+taramasına girebilmesi için **kendi koşusunun** bitmiş olması gerekiyor —
+kendi sonuç tablosu ve kendi referans ilacı lazım. Koşmamış bir hedef
+seçilebiliyor ama **uyarı üretmiyor**; aşama 6 bunu "atlandı" diye yazıyor.
+Kullanıcı "seçtim, demek ki bakıldı" sanmasın diye:
+- seçeneğin kendi etiketi durumu yazıyor: `ache — AChE (koşmuş)` ya da
+  `maob — MAO-B (koşmamış: uyarı üretmez)`;
+- kart, seçilenlerden hangilerinin bu alanda henüz koşmadığını ayrıca
+  uyarıyor ve önce o hedefi koşturmayı söylüyor;
+- tarama kapatılırsa kart açıkça "bu, **yan etkisi yok** demek DEĞİLDİR"
+  diyor;
+- varsayılandan farklı seçim koşu başlarken mesajda da yazıyor, çünkü
+  kullanıcı seçimi unutup sonucu varsayılanın sonucu sanabilirdi.
+
+Bu, kusur 31'de öğrenilen dersin aynısı: "ölçülmedi" ile "temiz" aynı şey
+değil. Orada bir molekülün yan hedefte hiç ölçülmemiş olması onu temiz
+göstermişti; burada da koşmamış bir yan hedefin seçilmiş olması "bakıldı"
+izlenimi verebilirdi.
+
+**Ana hedef yan hedef olarak sunulmuyor.** `config.yan_hedefler()` zaten ana
+hedefi listeden çıkarıyordu; seçenek listesi de onu hiç göstermiyor, yoksa
+kullanıcı molekülün kendi hedefine bağlanmasını yan etki sanırdı.
+
+**Bir tuzak önlendi.** `--yan-hedef-yok` bayrağı eklenirken `asama_ek`
+sözlüğü **kopyalanıyor**. Çağıranın sözlüğüne yazılsaydı, aynı sözlüğü
+tekrar kullanan bir sonraki koşuya bayrak sızar ve kullanıcı seçimi geri
+aldığı halde tarama kapalı kalırdı.
+
+**Dokunulmayan yer.** `config.hedef_baglami()` hâlâ sabit `YAN_HEDEFLER`
+listesine bakıyor (AChE koşumunun raporu "Yan etki kontrolü" diye
+başlasın diye). Bilerek: rapor başlığının bir kullanıcının kendi seçimine
+göre değişmesi, aynı koşumun iki kişide iki farklı başlıkla çıkması demek
+olurdu.
+
+**Ölçüm.** Arayüz kuruluyor (229 bileşen). `test_alanlar.py` 214 kontrol
+(14'ü yeni), `test_arayuz.py` 214 kontrol (21'i yeni).
