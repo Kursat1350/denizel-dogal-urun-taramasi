@@ -693,7 +693,16 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   doğrulamasından geçmiyor; `ca2` bunu 9 Aralık'tan beri taşıyormuş ama hiç
   ölçülmemiş).
 
-### A50. Karbonik anhidraz hedefleri redocking doğrulamasından GEÇMİYOR — YÜKSEK
+### A50. Karbonik anhidraz hedefleri redocking doğrulamasından GEÇMİYOR — KARAR VERİLDİ, 3. KISIM AÇIK (23 Aralık 2026) — YÜKSEK
+- **ARAT'IN KARARI (23 Aralık 2026): seçenek 1 VE 3.** Şimdi: `ca2` ve `ca9`
+  katalogta olduğu gibi kalır, aşama 4 bu iki hedefte durmaya devam eder
+  (`--continue-on-redock-fail` olmadan koşmaz); hiçbir kod değişmedi.
+  Sonra: çinkoyu bilen puanlama için GNINA yolu (Vina yalnızca poz üretir,
+  karar GNINA'da). **AÇIK KALAN:** 3. seçenek, A6'ya (GNINA hiç koşmadı,
+  GPU yok) bağlı; önce GNINA'nın gerçek bir koşumda çalıştığı görülmeli,
+  sonra bu iki hedefte redocking GNINA ile yeniden ölçülmeli. Bu ölçüm
+  YAPILMADI; GNINA'nın çinkoyu iyi puanlayacağı tahmin, ölçüm değil.
+  Seçenek 2 (Vina ayarı) ve 4 (katalogtan çıkarma) seçilmedi.
 - **Nereden çıktı:** A28'in redocking doğrulaması (23 Aralık 2026). Yeni
   eklenen `ca9` geçmeyince karşılaştırma için `ca2` de koşuldu.
 - **Ölçülen durum (WSL, AutoDock Vina 1.2.5, exhaustiveness 32):**
@@ -2203,6 +2212,10 @@ yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_featu
 ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
 
 ## C. KAYIT
+
+- **23 Aralık (A50 karar):** Arat A50 için 1 ve 3'ü seçti. `ca2` ve `ca9`
+  şimdilik olduğu gibi kalıyor (aşama 4 duruyor); çözüm GNINA ile puanlama,
+  A6'ya (GPU) bağlı. Kod değişmedi, yalnızca belge.
 
 - **23 Aralık (A28 KAPANDI, A50 açıldı):** ABL1, CDK2 ve CA II'nin doğru
   akrabaları katalağa girdi — `pdgfra`, `cdk4`, `cdk6`, `ca9`. Dördünün de
