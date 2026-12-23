@@ -1163,11 +1163,15 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
     Yani kullanıcı adı hiçbir şeyi gizlemiyor, yalnızca telif notunu
     zayıflatıyordu (ihlalde "bu Kursat1350 kim" sorusu ayrıca
     ispatlanmalı olurdu). Arat sorulunca gerçek adı seçti.
-  - Testler: yeni süit `tests/test_lisans.py` (77 denetim). Süit
-    yalnızca "metin doğru mu" demiyor, **"yayınlanan sayfada gerçekten
-    duruyor mu"** diye de bakıyor; A48'de metin kaynakta düzelip sayfada
-    eski kaldığı için. Yakaladığı DOĞRULANDI: bir sayfa bilerek
-    eskitildi, süit dördünü birden adıyla bildirdi.
+  - Testler: yeni süit `tests/test_lisans.py` (**88 denetim**; yazıldığı
+    gün 80'di). Süit yalnızca "metin doğru mu" demiyor, **"yayınlanan
+    sayfada gerçekten duruyor mu"** diye de bakıyor; A48'de metin
+    kaynakta düzelip sayfada eski kaldığı için. Yakaladığı DOĞRULANDI:
+    bir sayfa bilerek eskitildi, süit dördünü birden adıyla bildirdi.
+    **23 Aralık incelemesi:** suitin kendisinde üç sahte denetim
+    bulundu ve düzeltildi (lisansı yanlış kaynağa yazmak, elle
+    düzeltilmiş KAYNAK.json ve altbilgiye paragraf eklemek fark
+    edilmiyordu). Ayrıntı: C. KAYIT ve DEVAM.md 2.46.
 - **AÇIK (c): Zenodo DOI.** Yapılamadı, çünkü Arat'ın kendi Zenodo
   hesabıyla GitHub'ı bağlaması gerekiyor; bu benim yapabileceğim bir şey
   değil. Yolu: zenodo.org'a GitHub ile giriş → Settings → GitHub → depoyu
@@ -3030,7 +3034,8 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
   hiçbir şey söylemiyordu). A35'in iki alt sorusu da ölçüldü: **ham
   ChEMBL değerleri yayınlanmıyor** (190 kolon sayıldı) ve **"SeaMDock"
   projede gerçekten yok**, dolayısıyla yükümlülüğü de yok. Yeni süit
-  `tests/test_lisans.py` (77 denetim) yalnızca metni değil, metnin
+  `tests/test_lisans.py` (yazıldığında 80, incelemeden sonra **88**
+  denetim) yalnızca metni değil, metnin
   **yayınlanan sayfada gerçekten durduğunu** da denetliyor — A48'de kaynak
   düzelip sayfa eski kaldığı için; yakaladığı da doğrulandı (bir sayfa
   bilerek eskitildi, dördünü birden bildirdi). Yol boyunca kendi yazdığım
@@ -3700,3 +3705,4 @@ girmez (kural 7).
 - 23 Aralık 2026 — **A2'nin metabolizma (M) harfi KAPANDI.** Beş CYP450 enzimi (3A4, 2D6, 2C9, 2C19, 1A2) için ChEMBL tabanlı inhibisyon etiket modeli eklendi; test ROC-AUC 0,789–0,880. Eleme yok: beş hedefte de kapıdan geçen molekül sayısı ve yayınlanan bütün sayısal alanlar değişmedi (ölçüldü). Aşama 2, 6 ve 7 beş hedefte yeniden koştu, site yenilendi. Elle yazılan uç nokta adları tek kaynağa (`admet_modelleri.HEDEFLER`) bağlandı — eskisi yeni uç noktaları sessizce dışarıda bırakıyordu. Yeni madde: **A47** (modellerin ~390 MB tutup her alana kopyalanması, aşama 2'nin hedef başına ~16 dakikaya çıkması).
 - 23 Aralık 2026 — **A2'nin toksisite (T) harfi EKLENDİ.** DILI (karaciğer hasarı, 469 molekül, ROC-AUC 0,914) ve Ames (mutasyon riski, 6 994 molekül, ROC-AUC 0,857). Makineye ikinci bir veri yolu açıldı: bu uç noktalarda ChEMBL protein hedefi yok ve etiket deneyden ikili geldiği için HİÇBİR EŞİK uygulanmıyor (kartta `esik_um: null`). Eleme yok: beş hedefte de kapıdan geçen molekül sayısı değişmedi. Dokuz uç noktanın hepsine **ROC-AUC %95 güven aralığı** eklendi — DILI'nin aralığı 0,849–0,965 (genişlik 0,12) çıktı, yani tek başına '0,9137' yazmak sahte kesinlikmiş. Yol üstünde **A47 kapandı** (önbellek dosya listesi elle yazılıyordu, beş CYP modeli paylaşılan önbelleğe hiç girmiyordu; ölçüldü: eski girdi 8 dosya, yenisi 36) ve **A48 açıldı** (etiket metinlerinde Türkçe harf yok).
 - 23 Aralık 2026 — **A43: şifreli iş kuyruğu uçları + `hesapla.html` önizleme sayfası yazıldı** (tarayıcıda AES-GCM, anahtar sunucuya gitmez). Dağıtılmadı, Colab işçisi yazılmadı, gerçek tarayıcıda/Cloudflare'da denenmedi. Ayrıntı A43.
+- 23 Aralık 2026 — **lisans suitinin kendi incelemesi: üç sahte denetim bulundu ve düzeltildi.** `/code-review ultra` çalışmadı (5 saatlik kullanım sınırı), inceleme elle yapıldı. Dün yazılan `tests/test_lisans.py` 80/80 geçiyordu ama: (a) NOTICE'te CMNPD ile B3DB'nin lisansları **takas edilince de geçiyordu**, yani "CMNPD: CC0 1.0 (yasak yok)" yazsa bile yeşil yanıyordu — adı ve lisansı aynı satırda aramıyordu; (b) "KAYNAK.json üreteçten geliyor" denetimi **dairesel**di, diske elle "999999 molekül, uydurma-dosya.sdf" yazılınca geçiyordu; (c) asıl A48 denetimi **kendi kendini kapatabiliyordu** — altbilgiye masum bir 4. paragraf eklenince 10 denetim sessizce yok oluyordu (80 → 71) ve tek hata satırı "4 paragraf" diyerek kişiyi korumayı kalıcı kapatmaya davet ediyordu. Üçü de iddia edilerek değil, bilerek bozulup **ölçülerek** bulundu (6 deney, deponun sıyırma klasöründeki kopyası üzerinde). Yol üstünde: hiç çalışmayan bir `hasattr(OK, "KLASOR")` dalı kaldırıldı (modülde o sabit yok; biri adı değiştirse test görel yola düşüp başka dosyayı denetleyecekti) ve kapak sayfası da artık birebir denetleniyor. Yanlış alarm elendi: `docs/<hedef>/index.html`'lerde lisans yok ama onlar 13 satırlık yönlendirme sayfaları, veri taşımıyorlar. Suit 80 → **88** denetim. Ayrıca başkasının "A44: sayfalar yeniden üretildi" commit'inden sonra dünkü lisans altbilgisinin sağ çıktığı doğrulandı.

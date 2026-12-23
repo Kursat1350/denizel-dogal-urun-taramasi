@@ -4699,3 +4699,87 @@ kilitleyen denetimler (278/0). Tam pakette **30 süit geçti, 1 kaldı**:
 kalan süit `tests/test_is_kuyrugu.py` (öteki oturumun A43 işi) ve sebebi
 BBB ile ilgisiz — alt süreç Windows kod sayfasıyla yazarken test UTF-8
 bekliyor. O oturuma ölçümle birlikte bildirildi; dosyalarına dokunulmadı.
+### 2.48 LİSANS SUİTİNİN KENDİ İNCELEMESİ: ÜÇ SAHTE DENETİM (23 Aralık 2026)
+
+Arat derin incelemeyi istedi. `/code-review ultra` **çalışmadı**: 5 saatlik
+kullanım sınırına takıldı (18:40'ta sıfırlanıyor), çok ajanlı inceleme hiç
+başlamadı. Beklemek yerine inceleme elle yapıldı ve hedef olarak bir gün
+önceki A34/A35 işi alındı — özellikle o iş için yazılan `tests/test_lisans.py`.
+
+**Suit 80/80 geçiyordu ve üç denetimi sahteydi.** Üçü de iddia edilerek
+değil, YAKALAMASI GEREKEN ŞEY BİLEREK BOZULARAK ölçüldü. Depoya
+dokunmamak için deponun bir kopyası sıyırma klasöründe kuruldu ve bütün
+deneyler orada yapıldı.
+
+| Deney | Bozulan şey | Eski suit | Düzeltilmiş suit |
+|---|---|---|---|
+| 1 | NOTICE'te CMNPD ↔ B3DB lisansları takas | **80/0 geçti** | 2 hata |
+| 2 | KAYNAK.json'a elle "999999 molekül, uydurma-dosya.sdf" | **80/0 geçti** | 2 hata |
+| 3 | Altbilgiye masum bir 4. paragraf | **10 denetim sessizce kayboldu** | 88/0, hepsi koştu |
+| 4 | Paragraf lisans bloğundan ÖNCE | geçti (doğru) | geçti (doğru) |
+| 5 | Paragraf iki lisans paragrafının ARASINA | — | 5 hata |
+| 6 | Yayınlanan sayfa eskitildi (A48 kazası) | 4 hata | 2 hata |
+
+**a) NOTICE denetimi lisansı yanlış kaynağa yazılmış olsa da geçiyordu.**
+`ad in n and lisans in n` diye bakıyordu: adın dosyanın bir yerinde,
+lisansın da başka bir yerinde geçmesi yetiyordu, ikisinin AYNI SATIRDA
+olması aranmıyordu. CMNPD ile B3DB'nin lisansları takas edilince, yani
+NOTICE **"CMNPD: CC0 1.0"** — hiçbir yasak yok, kamu malı — dediğinde bile
+suit 80/0 yeşil yanıyor ve "CMNPD lisansi (CC BY-NC-SA 4.0) yazili"
+satırını basıyordu. Bu suitin var olma sebebi tam olarak bu hatayı
+engellemekti. Düzeltme: NOTICE numaralı bloklara ayrılıyor, her kaynağın
+lisansı KENDİ bloğunda aranıyor. Dördüncü satır da düzeldi: eskiden "PDB"
+aranıyordu ve "CC0 1.0" ile eşleşmesi B3DB'nin satırından geliyor
+olabilirdi; şimdi "RCSB" bloğunda "CC0 1.0 Universal" aranıyor.
+
+**b) "KAYNAK.json üreteçten geliyor" denetimi dairesel.** Test, diskteki
+değerleri (kaynak dosya adı, molekül sayısı, dosya listesi) üretece GİRDİ
+olarak verip çıktısını yine diskle karşılaştırıyordu; girdiden türetilen
+her alan tanımı gereği tutuyordu. Yanındaki açıklama ise "elle düzeltilmiş
+bir KAYNAK.json burada yakalanır" diyordu — yanlış. Düzeltme: üreteç
+BİLEREK başka girdiyle (`SAHTE-girdi.sdf`, 1 molekül) çağrılıyor; lisans
+alanları girdiden bağımsız olduğu için yine birebir aynı çıkmalı, girdiye
+bağlı alanlar ise sahte değeri göstermeli. Girdiye bağlı alanlar bu yolla
+doğrulanamadığı için yerinde denetleniyor: dosya adı ve 4 269 sayısı
+sabit olarak, dosya listesi ise klasördeki gerçek CSV'lerle karşılaştırılarak.
+Ayrıca diske ELLE EKLENMİŞ fazladan alan da artık yakalanıyor.
+
+**c) Asıl A48 denetimi kendi kendini kapatabiliyordu.** Altbilgi "tam 3
+paragraf olacak" diye bakılıyordu ve `sablon_lisans` yalnızca o koşul
+tutarsa doluyordu. Altbilgiye masum bir 4. paragraf eklenince on denetim
+birden SESSİZCE yok oldu (80 → 71): beş sayfanın "birebir taşıyor"
+denetimi ve şablonun dört içerik denetimi. Geriye kalan tek hata satırı
+"4 paragraf" diyordu — onu okuyan kişi `== 3`'ü `== 4` yapar, suit yeşile
+döner, koruma kalıcı olarak kapanmış olurdu. Düzeltme: paragraf sayısına
+bakılmıyor; lisans işareti ("CC BY") taşıyan paragrafların ilkinden
+sonuncusuna kadarki BİTİŞİK dilim alınıyor. Sonuna paragraf eklemek
+denetimi kapatmıyor (Deney 3), araya eklenen ise dilime giriyor ve sayfa
+eskimiş sayılıyor (Deney 5). Şablon çekilemezse denetim artık atlanmıyor,
+PATLIYOR.
+
+**Yol üstünde kapanan iki küçük iş.** Testte `hasattr(OK, "KLASOR")` diye
+bir dal vardı; modülde o adda sabit YOK (adı `KLASOR_ADI`), yani dal hiç
+çalışmıyordu — ölçüldü. Biri sabiti `KLASOR`'a çevirseydi yol GÖREL
+olacak, depo köküne değil o anki çalışma klasörüne göre çözülecek, yani
+test BAŞKA bir dosyayı denetleyebilecekti. Dal kaldırıldı, yol modülün
+kendi sabitlerinden kuruluyor. Bir de denetim adında `disktekí` yazıyordu
+(Türkçe olmayan harf); Windows konsolunda `disktek?` diye bozuk basılıyordu.
+
+**Kapak sayfası da artık birebir denetleniyor.** Eskiden kapak için
+yalnızca "metin geçiyor mu" diye bakılıyordu, yani kapak eskiseydi
+anlaşılmazdı; şimdi `kapak.py`'nin lisans paragrafları da aynı yoldan
+çekilip `docs/index.html` ile birebir karşılaştırılıyor.
+
+**Yanlış alarm, rapora girmeden elendi.** `docs/<hedef>/index.html`
+dosyalarının beşinde de lisans notu yok. Bakıldı: 13 satırlık "Taşındı"
+yönlendirme sayfaları, içlerinde molekül verisi, SMILES veya CMNPD
+kimliği yok — atıf yükümlülüğü doğurmuyorlar. Kusur değil.
+
+**Başkasının işi doğrulandı.** Bu oturum çalışırken başka bir oturum
+`main`'e üç commit işlemişti; biri ("A44: sayfalar yeniden üretildi")
+bütün sonuç sayfalarını yeniden üretiyordu. Dünkü lisans altbilgisinin o
+üretimden sağ çıkıp çıkmadığı ölçüldü: çıkmış, 88/88.
+
+Suit 80 denetimden **88**'e çıktı. Ders tek cümleyle: *"80/80 geçti" hiçbir
+şey ispatlamaz; bir denetimin işe yaradığı, ancak yakalaması gereken şey
+bilerek bozulup ölçülerek anlaşılır.*

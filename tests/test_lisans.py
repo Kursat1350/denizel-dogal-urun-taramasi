@@ -17,18 +17,40 @@ NE ÖLÇÜLÜYOR
 1. LICENSE gerçekten Apache 2.0 ve DEĞİŞTİRİLMEMİŞ (apache.org'daki
    metnin sha256'sı birebir tutuyor). Lisans metnine tek harf dokunmak
    onu başka bir lisans yapar.
-2. NOTICE dört veri kaynağının da lisansını adıyla yazıyor ve CMNPD'nin
-   TİCARİ YASAĞINI söylüyor.
+2. NOTICE'te her veri kaynağının lisansı KENDİ BLOĞUNDA yazıyor ve
+   CMNPD'nin TİCARİ YASAĞI söyleniyor.
 3. README'deki lisans bölümü var ve aynı sha256'yı yazıyor.
 4. Sayfaları ÜRETEN kod (07_yayinla.py şablonu + kapak.py) CMNPD'nin
    CC BY-NC-SA 4.0'ını ve ticari yasağını yazıyor.
-5. **YAYINLANAN sayfalar üreteçle AYNI metni taşıyor.** Asıl denetim bu:
-   kaynak düzelip sayfa eskidiyse burada patlar.
+5. **YAYINLANAN sayfalar üreteçle AYNI metni taşıyor** (sonuç sayfaları
+   ve kapak). Asıl denetim bu: kaynak düzelip sayfa eskidiyse patlar.
 6. Eski, hiçbir şey söylemeyen cümle ("kendi kullanım koşullarına
    bakınız") hiçbir yerde kalmadı.
-7. ornek_kutuphaneler/KAYNAK.json lisansı yazıyor ve bu alanlar
-   ÜRETEÇTEN geliyor (elle düzeltilmiş olamaz).
+7. ornek_kutuphaneler/KAYNAK.json lisansı yazıyor, bu alanlar
+   ÜRETEÇTEN geliyor, ve girdiye bağlı alanlar yerinde doğrulanıyor.
 8. KAYNAKLAR_VE_LISANSLAR.md'de "hafızadan, doğrulanmadı" kalmadı.
+
+BU SUİTİN KENDİ GEÇMİŞİ (23 Aralık 2026 incelemesi)
+---------------------------------------------------
+Suit yazıldığı gün 80/80 geçiyordu, ama üç denetimi SAHTEYDİ. Bozuk
+hâlleri deneyle ölçüldü, sonra düzeltildi; her düzeltmenin yanında
+hangi deneyin onu yakaladığı yazılı:
+
+a) NOTICE denetimi "ad dosyada var VE lisans dosyada var" diye
+   bakıyordu. CMNPD ile B3DB'nin lisansları TAKAS edilince, yani
+   NOTICE "CMNPD: CC0 1.0 (hiçbir yasak yok)" dediğinde bile suit
+   80/0 yeşil yanıyordu. Tam da engellemesi gereken hata buydu.
+b) "KAYNAK.json üreteçten geliyor" denetimi DAİRESELDİ: diskteki
+   değerleri üretece girdi verip çıktısını yine diskle karşılaştırıyordu.
+   Diske elle "999999 molekül, uydurma-dosya.sdf" yazılınca geçiyordu.
+c) Asıl A48 denetimi KENDİ KENDİNİ KAPATABİLİYORDU: altbilgi "tam 3
+   paragraf" olacak diye bakılıyordu, masum bir 4. paragraf eklenince
+   10 denetim birden sessizce yok oluyordu (80 -> 71) ve geriye kalan
+   tek hata satırı "4 paragraf" diyordu. Onu okuyan kişi 3'ü 4 yapar,
+   suit yeşile döner, koruma kalıcı olarak kapanmış olurdu.
+
+Ders: "80/80 geçti" bir şey ispatlamaz. Bir denetimin işe yaradığı,
+ancak YAKALAMASI GEREKEN ŞEY BİLEREK BOZULUP ölçülerek anlaşılır.
 """
 import hashlib
 import json
@@ -90,13 +112,26 @@ if noti.exists():
     # kalir; Arat 23 Aralik'ta gercek adi secti (A34).
     ok("NOTICE telif sahibini gercek adiyla yaziyor",
        "Copyright 2026 Arat Ersin Çil" in n)
+    # Lisansin dosyanin BIR YERINDE gecmesi yetmez: DOGRU KAYNAGIN
+    # kendi blogunda gecmeli. 23 Aralik 2026'da olculdu: eski denetim
+    # ("ad dosyada var ve lisans dosyada var") CMNPD ile B3DB'nin
+    # lisanslari TAKAS edilince de geciyordu. Yani NOTICE "CMNPD:
+    # CC0 1.0" (hicbir yasak yok) dese bile suit 80/0 yesil yaniyordu
+    # -- tam da bu suitin engellemek icin var oldugu hata.
+    bloklar = {}
+    for blok in re.split(r"\n(?=\d+\. )", n):
+        bas = re.match(r"\d+\. ([^\s(]+)", blok)
+        if bas:
+            bloklar[bas.group(1)] = blok
     for ad, lisans in [
         ("CMNPD", "CC BY-NC-SA 4.0"),
         ("ChEMBL", "CC BY-SA 3.0"),
         ("B3DB", "CC0 1.0"),
-        ("PDB", "CC0 1.0"),
+        ("RCSB", "CC0 1.0 Universal"),
     ]:
-        ok(f"{ad} lisansi ({lisans}) yazili", ad in n and lisans in n)
+        blok = bloklar.get(ad, "")
+        ok(f"{ad} KENDI blogunda {lisans} yaziyor", lisans in blok,
+           "blok bulunamadi" if not blok else "blok var, lisans yanlis")
     ok("CMNPD icin TICARI KULLANIM YASAK yaziyor",
        "TICARI KULLANIM YASAKTIR" in n.upper() or
        "TICARI KULLANIM YASAK" in n.upper())
@@ -128,28 +163,51 @@ print("\n== 4) URETEC kod lisansi yaziyor mu ==")
 yayinla = oku(KOK / "src" / "07_yayinla.py")
 kapak = oku(KOK / "src" / "kapak.py")
 
-# Sonuc sayfasinin altbilgisi: sablondan CEKILIYOR, elle yazilmiyor.
-m = re.search(r"  <footer>\n(.*?)\n  </footer>", yayinla, re.S)
-ok("07_yayinla.py sablonunda <footer> bulundu", m is not None)
-sablon_lisans = ""
-if m:
-    paragraflar = re.findall(r"    <p>.*?</p>", m.group(1), re.S)
-    ok("altbilgide 3 paragraf var (uretim + ChEMBL + CMNPD)",
-       len(paragraflar) == 3, f"{len(paragraflar)} paragraf")
-    if len(paragraflar) == 3:
-        sablon_lisans = "\n".join(paragraflar[1:])
-        ok("sablon CC BY-NC-SA 4.0'i yaziyor",
-           "CC BY-NC-SA 4.0" in sablon_lisans)
-        ok("sablon ticari yasagi yaziyor",
-           "ticari kullanım yasaktır" in sablon_lisans)
-        ok("sablon ChEMBL CC BY-SA 3.0'i yaziyor",
-           "CC BY-SA 3.0" in sablon_lisans)
-        ok("sablon CMNPD atfini (DOI) yaziyor",
-           "10.1093/nar/gkaa763" in sablon_lisans)
+def lisans_blogu(sablon: str, nereden: str) -> str:
+    """Altbilgideki LISANS paragraflarini ureteç şablonundan çek.
 
-ok("kapak.py CC BY-NC-SA 4.0'i yaziyor", "CC BY-NC-SA 4.0" in kapak)
-ok("kapak.py ticari yasagi yaziyor", "ticari kullanım yasaktır" in kapak)
-ok("kapak.py ChEMBL CC BY-SA 3.0'i yaziyor", "CC BY-SA 3.0" in kapak)
+    Paragraf SAYISINA gore calismaz. 23 Aralik 2026'da olculdu: eski
+    surum "altbilgide tam 3 paragraf olacak" diye bakiyordu ve altbilgiye
+    masum bir 4. paragraf eklenince 10 denetim birden SESSIZCE kapaniyordu
+    -- asil A48 denetimi ("yayinlanan sayfa ureticin metnini birebir
+    tasiyor") dahil. Geriye tek bir hata satiri kaliyordu: "4 paragraf".
+    Onu okuyan kisi 3'u 4 yapar, suit yesile doner, koruma kalici olarak
+    kapanmis olur. Yani denetim kendi kendini kapatabiliyordu.
+
+    Simdi lisans isareti ("CC BY") tasiyan paragraflarin ilkinden
+    sonuncusuna kadarki BITISIK dilim alinir: altbilginin sonuna paragraf
+    eklemek denetimi kapatmaz, aralarina eklenen ise dilime dahil olur,
+    yani yine birebir karsilastirilir. Cekim basarisizsa "" doner ve
+    bunu kullanan denetimler GECMEK yerine PATLAR.
+    """
+    m = re.search(r"<footer>(.*?)</footer>", sablon, re.S)
+    ok(f"{nereden} sablonunda <footer> bulundu", m is not None)
+    if not m:
+        return ""
+    paragraflar = re.findall(r"[ \t]*<p>.*?</p>", m.group(1), re.S)
+    isaretli = [i for i, par in enumerate(paragraflar) if "CC BY" in par]
+    ok(f"{nereden} altbilgisinde en az 2 lisans paragrafi var",
+       len(isaretli) >= 2, f"{len(isaretli)} lisans paragrafi bulundu")
+    if len(isaretli) < 2:
+        return ""
+    return "\n".join(paragraflar[isaretli[0]:isaretli[-1] + 1])
+
+
+# Sonuc sayfasinin altbilgisi: sablondan CEKILIYOR, elle yazilmiyor.
+sablon_lisans = lisans_blogu(yayinla, "07_yayinla.py")
+ok("sablon CC BY-NC-SA 4.0'i yaziyor", "CC BY-NC-SA 4.0" in sablon_lisans)
+ok("sablon ticari yasagi yaziyor", "ticari kullanım yasaktır" in sablon_lisans)
+ok("sablon ChEMBL CC BY-SA 3.0'i yaziyor", "CC BY-SA 3.0" in sablon_lisans)
+ok("sablon CMNPD atfini (DOI) yaziyor",
+   "10.1093/nar/gkaa763" in sablon_lisans)
+
+# Kapak sayfasinin altbilgisi de ayni yoldan cekilir: boylece kapak da
+# BIREBIR karsilastirilabilir (eskiden yalnizca "metin gecıyor mu" diye
+# bakiliyordu, sayfanin eskidigi anlasilmazdi).
+kapak_lisans = lisans_blogu(kapak, "kapak.py")
+ok("kapak.py CC BY-NC-SA 4.0'i yaziyor", "CC BY-NC-SA 4.0" in kapak_lisans)
+ok("kapak.py ticari yasagi yaziyor", "ticari kullanım yasaktır" in kapak_lisans)
+ok("kapak.py ChEMBL CC BY-SA 3.0'i yaziyor", "CC BY-SA 3.0" in kapak_lisans)
 
 print("\n== 5) YAYINLANAN sayfa ureticle AYNI mi (A48 kazasi) ==")
 docs = KOK / "docs"
@@ -158,10 +216,11 @@ ok("yayinlanmis sonuc sayfasi bulundu", len(sonuclar) > 0, f"{len(sonuclar)} say
 for yol in sonuclar:
     s = oku(yol)
     ad = yol.parent.name
-    if sablon_lisans:
-        # ASIL DENETIM: uretecin metni sayfada BIREBIR duruyor mu.
-        ok(f"{ad}/sonuc.html uretecin lisans metnini birebir tasiyor",
-           sablon_lisans in s)
+    # ASIL DENETIM: uretecin metni sayfada BIREBIR duruyor mu. Sablon
+    # cekilemediyse bu denetim ATLANMAZ, basarisiz olur.
+    ok(f"{ad}/sonuc.html uretecin lisans metnini birebir tasiyor",
+       bool(sablon_lisans) and sablon_lisans in s,
+       "sablon cekilemedi" if not sablon_lisans else "sayfa eskimis")
     ok(f"{ad}/sonuc.html CC BY-NC-SA 4.0 yaziyor", "CC BY-NC-SA 4.0" in s)
     ok(f"{ad}/sonuc.html ticari yasagi yaziyor",
        "ticari kullanım yasaktır" in s)
@@ -174,6 +233,9 @@ if kapak_html.exists():
     ok("kapak sayfasi ticari yasagi yaziyor", "ticari kullanım yasaktır" in k)
     ok("kapak sayfasi CMNPD atfini (DOI) yaziyor",
        "10.1093/nar/gkaa763" in k)
+    ok("kapak sayfasi kapak.py'nin lisans metnini birebir tasiyor",
+       bool(kapak_lisans) and kapak_lisans in k,
+       "sablon cekilemedi" if not kapak_lisans else "sayfa eskimis")
 
 print("\n== 6) eski bulanik cumle hicbir yerde kalmadi ==")
 # KAYNAKLAR_VE_LISANSLAR.md bu listede YOK ve olmamali: o belge eski
@@ -197,10 +259,13 @@ ok("uretec 'lisans' alanini yaziyor", '"lisans"' in uretec_kaynak)
 ok("uretec CC BY-NC-SA 4.0'i yaziyor", "CC BY-NC-SA 4.0" in uretec_kaynak)
 ok("uretec ticari yasagi yaziyor", "YASAK" in uretec_kaynak)
 
-kunye_yolu = Path(OK.KLASOR) / OK.KUNYE_ADI if hasattr(OK, "KLASOR") \
-    else KOK / "ornek_kutuphaneler" / OK.KUNYE_ADI
-if not kunye_yolu.exists():
-    kunye_yolu = KOK / "ornek_kutuphaneler" / "KAYNAK.json"
+# Yol, modulun KENDI sabitlerinden kurulur. Eskiden burada
+# `hasattr(OK, "KLASOR")` diye bir dal vardi; modulde KLASOR diye bir sabit
+# YOK (adi KLASOR_ADI), yani o dal hic calismiyordu. Birisi sabiti
+# KLASOR'a cevirseydi `Path("ornek_kutuphaneler")` GOREL bir yol olacak,
+# depo kokune degil o anki calisma klasorune gore cozulecek, yani test
+# BASKA bir dosyayi denetleyebilecekti.
+kunye_yolu = KOK / OK.KLASOR_ADI / OK.KUNYE_ADI
 ok("KAYNAK.json var", kunye_yolu.exists())
 if kunye_yolu.exists():
     kj = json.loads(oku(kunye_yolu))
@@ -214,17 +279,43 @@ if kunye_yolu.exists():
        "CC BY-NC-SA 4.0" in kj.get("ayni_lisans", ""))
     ok("KAYNAK.json atfi hala duruyor",
        "10.1093/nar/gkaa763" in kj.get("atif", ""))
-    # Disktekinin URETECIN yazdigiyla ayni oldugunu dogrula: elle
-    # duzeltilmis bir KAYNAK.json burada yakalanir.
+    # Disktekinin URETECTEN geldigini dogrula. Eski surum bunu DAIRESEL
+    # yapiyordu: diskteki degerleri (kaynak_dosya, molekul sayisi, dosya
+    # listesi) URETECE GIRDI olarak verip ciktisini yine diskle
+    # karsilastiriyordu, yani girdiden turetilen her alan tanimi geregi
+    # tutuyordu. 23 Aralik 2026'da olculdu: diske elle "999999 molekul,
+    # uydurma-dosya.sdf" yazilinca denetim yine geciyordu -- oysa
+    # yanindaki aciklama "elle duzeltilmis bir KAYNAK.json burada
+    # yakalanir" diyordu. Simdi uretec BILEREK BASKA girdilerle cagriliyor.
     import tempfile
+    SAHTE_AD, SAHTE_SAYI, SAHTE_LISTE = "SAHTE-girdi.sdf", 1, {7: "sahte.csv"}
     with tempfile.TemporaryDirectory() as gec:
-        taze_yol = OK.kunye_yaz(Path(gec), Path(kj["kaynak_dosya"]),
-                                kj["kaynak_molekul_sayisi"],
-                                {int(n): a for n, a in kj["dosyalar"].items()})
+        taze_yol = OK.kunye_yaz(Path(gec), Path(SAHTE_AD), SAHTE_SAYI,
+                                dict(SAHTE_LISTE))
         taze = json.loads(taze_yol.read_text(encoding="utf-8"))
-    farkli = [a for a in taze if taze[a] != kj.get(a)]
-    ok("disktekí KAYNAK.json uretecin urettigiyle AYNI", not farkli,
-       f"farkli alanlar: {farkli}")
+    GIRDIYE_BAGLI = {"kaynak_dosya", "kaynak_molekul_sayisi", "dosyalar"}
+    ok("uretecin girdiye bagli alanlari gercekten girdiden geliyor",
+       taze["kaynak_dosya"] == SAHTE_AD
+       and taze["kaynak_molekul_sayisi"] == SAHTE_SAYI,
+       f"{taze['kaynak_dosya']} / {taze['kaynak_molekul_sayisi']}")
+    farkli = [a for a in taze
+              if a not in GIRDIYE_BAGLI and taze[a] != kj.get(a)]
+    ok("diskteki KAYNAK.json'un lisans alanlari URETECTEN geliyor",
+       not farkli, f"farkli alanlar: {farkli}")
+    fazla = [a for a in kj if a not in taze]
+    ok("diskteki KAYNAK.json'da uretecin yazmadigi alan yok",
+       not fazla, f"elle eklenmis gorunuyor: {fazla}")
+    # Girdiye bagli alanlar yukaridaki yolla dogrulanamaz (daireselligi
+    # kiramaz), onlari YERINDE denetle. Kaynak SDF depoya girmiyor, bu
+    # yuzden molekul sayisi 23 Aralik 2026'da olculup buraya yazildi.
+    ok("KAYNAK.json kaynak dosyayi dogru yaziyor",
+       kj["kaynak_dosya"] == "CMNPD-birlesik-4269.sdf", kj["kaynak_dosya"])
+    ok("KAYNAK.json kaynak molekul sayisi dogru",
+       kj["kaynak_molekul_sayisi"] == 4269, str(kj["kaynak_molekul_sayisi"]))
+    diskte = sorted(y.name for y in kunye_yolu.parent.glob("deneme_*.csv"))
+    ok("KAYNAK.json'daki dosya listesi klasordekiyle ayni",
+       sorted(kj["dosyalar"].values()) == diskte,
+       f"json={sorted(kj['dosyalar'].values())} klasor={diskte}")
 
 print("\n== 8) KAYNAKLAR_VE_LISANSLAR.md dogrulanmis mi ==")
 kl = oku(KOK / "KAYNAKLAR_VE_LISANSLAR.md")
