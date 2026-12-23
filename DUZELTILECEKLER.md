@@ -2408,6 +2408,52 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
+### A56. ANA YOL COLAB + SİTE OLSUN; gradio.live artık varsayılan değil — AÇIK, kod oturumu bekliyor (23 Aralık 2026, Arat'ın kararı) — YÜKSEK
+
+**Arat'ın kararı (23 Aralık akşamı, düz oturumda):**
+1. **Ana yol** (dış kullanıcının siteye ilk girip kullanacağı ve kullanmasını
+   istediğimiz yol): **onkosilico.me sayfası + kullanıcının KENDİ Colab'ı**
+   (A43). Kullanıcı her şeyi sitede yapar; Colab arkada yalnızca işçidir.
+2. **gradio.live artık varsayılan olmayacak.** `notebooks/BASLA.ipynb` bugün
+   hâlâ eski yolu açıyor (gradio.live); işçi defterinin (`A43_ISCI.ipynb`)
+   yerini alacak.
+3. **İkinci seçenek: Arat'ın kendi bilgisayarında çalıştırma (A32).** Başka
+   makine olmadığı için şimdilik **kapalı**; ama tasarımda ikinci sırada yeri
+   olacak. (Anlayış: sitede ikinci seçenek olarak "şimdilik kapalı" görünür;
+   Arat farklıysa söylesin.)
+
+**Henüz karar verilmeyenler (kod oturumu Arat'a SORSUN, kendi seçmesin):**
+* Gradio arayüzü (`app/arayuz.py`) tamamen kalksın mı, "gelişmiş" yedek mi
+  olsun? (Kod silinmesin; kendi bilgisayar yolu da onu kullanıyor.)
+* `hesapla.html`'e ana sayfadan bağlantı, Colab'da uçtan uca deneme
+  yapılmadan konsun mu? (Önerim: önce deneme.)
+
+**Kod oturumu için yapılacaklar (sırayla):**
+1. **Önce sıra uyarısı:** Worker + şema 002 DAĞITILMADI (Arat'ın
+   `wrangler login`'i). Dağıtılmadan canlı bağlantıları değiştirme: ana yol
+   çalışmaz, kullanıcı çıkmaza girer. Dağıtım sonrası yapılacak adımları
+   hazırla, bağlantıları o zaman çevir.
+2. `notebooks/BASLA.ipynb`: gradio.live açan akışı kaldır, işçi akışını koy
+   (ya da `A43_ISCI.ipynb` içeriğiyle değiştir). Aynı yönlendirme
+   `DEFTERDEN_KOSTUR.ipynb`, `COLAB_BASLAT.py`, `KENDI_MOLEKULUNU_DENE.ipynb`,
+   `README.md` (65. satır dolayı) ve `DEVAM.md` içinde de geçiyor; hepsini tara.
+3. Siteyi üreten betik (`src/07_yayinla.py` vb.): "Colab'da aç" düğmeleri artık
+   `hesapla.html` sayfasına gitsin. Üretilmiş `docs/*.html` dosyalarını elle
+   düzenleme, üreticiyi düzelt.
+4. `hesapla.html`: "önizleme / işçi yok" uyarısını gerçeğe göre güncelle;
+   "kendi bilgisayarımda" seçeneğini ikinci sırada ve "şimdilik kapalı" olarak
+   göster.
+5. `tests/test_is_kuyrugu.py` bir denetimle "hesapla.html ana sayfadan
+   bağlanmıyor" diyor; bağlantı konunca o denetimi BİLEREK değiştir.
+6. `GIZLILIK.md` ve `DEVAM.md` (A32/A36/A38 ilişkileri) yeni ana yola göre
+   güncellensin. A36 ("eskiden olduğu gibi gradio.live") bu kararla yerini
+   A43'e bırakıyor; notu işle.
+7. Bitince bu maddeyi B bölümüne taşı, C. KAYIT'a satır ekle.
+
+**Arat'ın yapacakları (kod oturumu yapamaz):** Worker dağıtımı (`wrangler`),
+`A43_ISCI.ipynb`'nin gerçek Colab'da denenmesi, `hesapla.html`'in gerçek
+tarayıcıda denenmesi.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -3458,6 +3504,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
   koşum temiz geçti ve hangi süit olduğu belirlenemedi (günlükler üzerine
   yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.
 ---
+- 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
