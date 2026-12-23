@@ -2110,6 +2110,92 @@ olacak.
 - **Bağlantılı:** A34 (kod lisansı — Apache 2.0, bu sorudan bağımsız),
   A35 (lisansların doğrulanması).
 
+### A53. BBB eğitim verisinde aynı girdiye ZIT etiket var — KARAR GEREKİYOR (23 Aralık 2026, A44'ten çıktı) — ORTA
+
+- **Durum: AÇIK, Arat'ın kararını bekliyor.** A44 kapatılırken bilerek
+  yapılmadı: A44'ün içindeki "ÖNERİ (karar verilmedi)" satırı buydu ve
+  veriyi değiştirmek bir karardır, bir temizlik işi değil.
+
+**Ne bulundu (ölçüldü, iki ayrı yoldan).** BBB modelinin eğitim verisinde
+(B3DB, 7 742 molekül) **aynı girdi satırına düşüp zıt etiket taşıyan**
+moleküller var:
+
+| | Sayı | Oran |
+|---|---|---|
+| Benzersiz girdi satırı | 3 975 | — |
+| Bir başkasıyla aynı satıra düşen molekül | 5 250 | %67,81 |
+| **Çelişkili grup** | **131** | — |
+| **Çelişkili moleküller** | **429** | **%5,54** |
+| Test setindeki çelişkili molekül | 123 / 1 549 | %7,94 |
+| **Test setinde kaçınılmaz yanlış** | **45** | — |
+| **Ulaşılabilir en iyi doğruluk (TAVAN)** | **%97,09** | — |
+
+Bu sayılar 23 Aralık'ta önce tek seferlik bir betikle, sonra A44'te boru
+hattının içine konan `_celiski_olc()` ile **ayrı ayrı** ölçüldü ve dokuzu
+da birebir aynı çıktı. Artık her koşumda yeniden hesaplanıyor ve **sitede
+yazıyor** — yani sorun görünür, ama çözülmüş değil.
+
+**Sebebi (bir ölçüm hatası DEĞİL).** B3DB stereoizomerleri ve E/Z
+izomerlerini ayrı satır sayıp farklı BBB etiketi veriyor; modelin girdisi
+(Morgan sayım parmak izi) ise **kiraliteyi görmüyor**
+(`C.morgan_features` → `GetMorganGenerator(radius, fpSize)`;
+`includeChirality` verilmiyor, yani kapalı). Örnek:
+
+```
+O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 0
+O=C1CN(N=Cc2ccc([N+](=O)[O-])o2)C(=O)N1     etiket 0
+O=C1CN(/N=C\c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 1
+```
+
+Yani bu bir **temsil eksikliği**: modelin girdisi, veri kaynağının anlamlı
+saydığı bir bilgiyi görmüyor. Etkisi de ters yönde — çelişkili satırlar
+başarıyı şişirmez, **düşürür**: aynı girdiye zıt iki doğru cevap varsa
+model ikisini birden bilemez.
+
+**Neden yalnızca BBB'de bu kadar yüksek.** `admet_modelleri.py` bir
+molekülün birden çok ölçümünde **ortanca** alıp tek satıra indiriyor;
+`load_bbb_dataset()` böyle bir adım yapmıyor:
+
+| | Çakışan molekül | Çelişkili etiket |
+|---|---|---|
+| P-gp | %10 | %0,7 |
+| hERG | %8 | %1,3 |
+| **BBB** | **%67,8** | **%5,54** |
+
+**KARAR GEREKEN ŞEY — dört yol var, dördü de başka bir şeye mal oluyor:**
+
+1. **Çelişkili grupları AT.** 429 molekül (%5,54) eğitim verisinden düşer.
+   En basit yol. Atılan sayı model kartına **yazılmak zorunda** (kural 7:
+   hiçbir filtre bir molekülü sessizce kaybettirmez). Tavan yükselir,
+   gürültü azalır. ROC-AUC'nin yükselmesi **beklenmiyor** — tavan bir
+   sınırdır, bir puan değil.
+2. **Grupları BİRLEŞTİR** (çoğunluk etiketiyle tek satıra indir).
+   Molekül sayısı korunur ama azınlık bilgisi silinir. `admet_modelleri`'nin
+   ortanca adımının BBB'deki karşılığı; tutarlılık açısından en uyumlu yol.
+3. **Girdiye kiraliteyi GÖSTER** (`includeChirality=True`). Sebebi
+   düzeltir, belirtiyi değil — çelişki kendiliğinden kalkar. **Ama bedeli
+   büyük:** bu parmak izini **üç ayrı yer** kullanıyor
+   (`02_bbb_admet.py`, `admet_modelleri.py`, `03_dl_screening.py`), yani
+   BBB + dokuz ADMET etiket modeli + yedek tarama modeli **hep birden**
+   yeniden eğitilir, bütün ROC-AUC sayıları değişir ve eski koşumlarla
+   karşılaştırma kırılır. Paylaşılan önbellek de tamamen geçersizleşir
+   (ölçülen bedel: dokuz etiket modeli ~15 dakika + BBB).
+4. **Hiçbir şey yapma.** A44'ten sonra durum zaten **sitede yazıyor**:
+   okuyan %91'lik skoru %97,09'luk tavanın altında okuyabiliyor. Dürüstlük
+   kuralı bu haliyle karşılanmış sayılabilir; eksik olan şey başarı değil,
+   verinin kendisi.
+
+**Benim görüşüm (karar Arat'ın):** 2. yol, sonra 3. yolu ayrı bir iş olarak
+ölçmek. 2. yol `admet_modelleri`'nin zaten yaptığı şeyin aynısı, tek bir
+fonksiyona sığıyor ve hiçbir sayıyı kırmıyor. 3. yol doğru olan ama tek
+başına bir proje: on bir modelin hepsini yeniden eğitip bütün sayıları
+yeniden yayınlamak gerekir.
+
+**Nerede:** `src/02_bbb_admet.py` → `load_bbb_dataset()` (veri yükleme),
+`_celiski_olc()` (ölçüm zaten hazır, hangi yolu seçersek seçelim
+öncesi/sonrası karşılaştırılabilir). Kiralite yolu için
+`src/common.py` → `morgan_features()`.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -2729,7 +2815,8 @@ eklenen tek şey `bbb_yakinlik`.
 **ÖNERİ hâlâ AÇIK ve bilerek yapılmadı:** `load_bbb_dataset()`'te çelişkili
 grupları birleştirme/atma adımı. Karar verilmemişti; bu iş yalnızca durumu
 **görünür** kıldı, veriyi değiştirmedi. Tavanı kaldırmak isteyen için ölçüm
-artık hazır.
+artık hazır. **Bu öneri artık kendi maddesi: A53** (dört yol ve her birinin
+bedeli orada yazılı; karar Arat'ın).
 
 **Testler:** `test_asama7.py` 273 kontrol (23'ü yeni: künyenin dört
 paragrafı, fikstürden gelen sayılar, kart yoksa dürüstlük cümlesi, kontrol
@@ -2738,6 +2825,17 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 **2 846 kontrol, 0 başarısız.**
 
 ## C. KAYIT
+
+- **23 Aralık (A53 AÇILDI):** A44'ün içindeki karara bağlanmamış öneri
+  kendi maddesi oldu. BBB eğitim verisinde aynı girdiye zıt etiket taşıyan
+  429 molekül (%5,54) var ve bu, test setinde %97,09'luk bir tavan
+  getiriyor; sebebi B3DB'nin stereoizomerleri ayrı sayması ama Morgan
+  parmak izinin kiraliteyi görmemesi. A44 bunu görünür kıldı (her koşumda
+  ölçülüyor, sitede yazıyor) ama veriye dokunmadı, çünkü dokunmak bir
+  karardır. Maddede dört yol ve her birinin bedeli yazılı; 3. yol
+  (kiraliteyi göstermek) sebebi düzeltir ama aynı parmak izini kullanan on
+  bir modelin hepsini yeniden eğitmeyi ve bütün ROC-AUC sayılarını
+  yenilemeyi gerektirir. Karar Arat'ın.
 
 - **23 Aralık (A44 KAPANDI):** BBB modelinin kaynağı, bölmesi ve ölçülen
   başarısı artık SİTEDE yazıyor; çelişkili satırların getirdiği %97,09
