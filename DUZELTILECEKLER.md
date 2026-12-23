@@ -1836,8 +1836,117 @@ doğru yere yazmak yerine, yanlış çağrıyı yüzüne söylemek.
 - **Kaynak:** `src/07_yayinla.py` → `koken_bilgisi()`;
   `src/02_bbb_admet.py` → özetteki `bbb_model_card`.
 
+**ÖLÇÜLDÜ — 23 Aralık 2026 (Arat'ın isteğiyle).** A44 açılırken iki şüphe
+vardı. İkisi de ölçüldü; biri doğrulandı, biri ÇÜRÜTÜLDÜ.
+
+**(1) Uygulanabilirlik — DOĞRULANDI.** Kütüphaneden BBB eğitim setine
+(B3DB, 7 742 molekül) en yakın komşu Tanimoto benzerliği:
+
+| | P-gp | hERG | **BBB** |
+|---|---|---|---|
+| Kütüphaneden eğitim setine (ortanca) | 0,197 | 0,197 | **0,224** |
+| 0,30'un altında kalan | %90 | %93 | **%83 (166/200)** |
+| Kütüphanenin en benzer molekülü | 0,46 | 0,42 | **0,80** |
+
+BBB de aynı sorunu taşıyor, birazcık daha hafif. Önemli fark: BBB'de tavan
+0,80'e çıkıyor (ötekilerde 0,46'ydı), yani kütüphanenin KÜÇÜK bir kısmı
+gerçekten BBB eğitim verisine yakın. Demek ki BBB modeli bu kütüphanenin bir
+bölümünde meşru konuşuyor, çoğunda konuşmuyor — ve bu ayrım şu an sitede hiç
+görünmüyor, her adaya aynı güvenle bir sayı veriliyor. **Sonuç: eklenecek
+şey tek bir cümle değil, molekül başına bir yakınlık kolonu olmalı** (P-gp ve
+hERG'de yapıldığı gibi; hazır kod `src/admet_modelleri.py` →
+`uygulanabilirlik()`).
+
+**(2) "0,9125 şişmiş olabilir" şüphesi — ÇÜRÜTÜLDÜ, sızıntı YOK.**
+Eğitim verisinde bulunan çelişki (aşağıda) ROC-AUC'yi şişirmiş olabilir diye
+düşünüldü. Bölme birebir yeniden üretildi
+(`C.scaffold_split(sizes=(0.8, 0.0, 0.2))`, `tr = tr + va`) ve model yeniden
+eğitildi:
+
+| Ölçüm | Sonuç |
+|---|---|
+| Eğitim / test | 6 193 / 1 549 |
+| **Girdi satırı eğitimde de bulunan test molekülü** | **0 (%0,00)** |
+| ROC-AUC, tam test seti | 0,9125 |
+| ROC-AUC, sızıntısız test seti | **0,9125 (aynı)** |
+| Çelişkili grupların bölmeyi aşanı | **0** (92'si tamamen eğitimde, 39'u tamamen testte) |
+
+İki sayının birebir aynı olmasının sebebi: çıkarılacak bir şey yok. Kart
+değerinin (0,9125) birebir yeniden üretilebilmesi, bölmenin doğru
+kopyalandığının kanıtı. **Sebep de anlaşıldı:** iskelet bölmesi koruyor —
+stereoizomerler aynı Bemis-Murcko iskeletini paylaştığı için hep aynı kovaya
+düşüyorlar. **A44'ten bu şüphe düşürülmüştür.**
+
+**(3) Eğitim verisinde çelişki — GERÇEK, ama suçu sızıntı değil.** Modelin
+KENDİ girdisi üzerinden ölçüldü (sayım parmak izi + 8 tanımlayıcı; ilk
+ölçümdeki bit parmak izi değil, çünkü model neyi görüyorsa çakışma da onun
+üzerinden tanımlanmalı):
+
+- 7 742 molekül → yalnızca **3 975 benzersiz girdi satırı**
+- **5 250 molekül (%67,8)** bir başkasıyla aynı satıra düşüyor
+- **131 çelişkili grup, 429 molekül (%5,54):** aynı girdi, zıt etiket
+- Geçersiz SMILES: **0** — yani çakışmalar gerçek, sıfır satırından doğan
+  sahte çakışma değil (bu yanlış alarm özellikle elendi)
+- Tekrar eden SMILES: **0** — veri o anlamda temiz
+
+Sebebi örneklerde apaçık, stereoizomerler ve E/Z izomerleri:
+
+```
+O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 0
+O=C1CN(N=Cc2ccc([N+](=O)[O-])o2)C(=O)N1     etiket 0
+O=C1CN(/N=C\c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 1
+```
+
+B3DB bunları ayrı satır sayıp farklı BBB etiketi veriyor; Morgan parmak izi
+(kiralite kapalı) ayırt edemiyor. **Bu bir ölçüm hatası değil, bir TEMSİL
+eksikliği:** modelin girdisi, veri kaynağının anlamlı saydığı bir bilgiyi
+görmüyor.
+
+**Etkisi TERS YÖNDE, ve ölçüldü.** Çelişkili satırlar skoru şişirmez,
+DÜŞÜRÜR: test setinde aynı girdiye zıt iki cevap varsa model ikisini birden
+doğru bilemez.
+
+- Test setindeki çelişkili molekül: **123 / 1 549 (%7,94)**
+- Eğitim setindeki: 306 / 6 193 (%4,94)
+- Test setinde **kaçınılmaz yanlış: 45 molekül**
+- **Ulaşılabilir en iyi doğruluk: %97,09** — model ne kadar iyi olursa olsun
+  bu tavanı aşamaz
+
+**Karşılaştırma, kendi modellerim de denetlendi** (ROC-AUC sayılarını bu
+oturum yayınladı, sorumluluğu burada):
+
+| | Çakışan molekül | Çelişkili etiket |
+|---|---|---|
+| P-gp | %10 | **%0,7** |
+| hERG | %8 | **%1,3** |
+| **BBB** | **%67,8** | **%5,54** |
+
+P-gp/hERG normal gürültü seviyesinde. Sebebi de belli: `admet_modelleri.py`
+bir molekülün birden çok ölçümünde **ortanca** alıp tek satıra indiriyor, o
+yüzden aynı molekül iki kez girmiyor. `load_bbb_dataset()` böyle bir adım
+yapmıyor.
+
+**ÖNERİ (karar verilmedi):** `load_bbb_dataset()`'e, aynı girdi satırına
+düşüp çelişkili etiket taşıyan grupları birleştiren ya da atan bir adım; ve
+atılan sayının model kartına **yazılması** (sessizce atmak yasak, kural 7).
+Bunun ROC-AUC'yi yükseltmesi beklenmez — tavanı kaldırır, gürültüyü azaltır.
+
+**Ölçüm betikleri:** bu ölçüm tek seferlik koşuldu ve depoya alınmadı; sayılar
+yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_features`
+ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
+
 ## C. KAYIT
 
+- **23 Aralık (A44 ölçüldü):** Arat "BBB'nin 0,9125'i şişmiş mi" diye
+  sordu, ölçüldü. **Sızıntı YOK** (0 test molekülü), sızıntısız ROC-AUC de
+  0,9125; çelişkili grupların hiçbiri bölmeyi aşmıyor, çünkü iskelet bölmesi
+  stereoizomerleri aynı kovada tutuyor. Bu şüphe A44'ten düşürüldü.
+  Buna karşılık iki şey doğrulandı: kütüphanenin %83'ü BBB eğitim kimyasının
+  dışında (ortanca yakınlık 0,224), ve eğitim verisinin %5,54'ü çelişkili
+  etiketli — etkisi skoru şişirmek değil, **%97,09'luk bir tavan koymak**.
+  Ayrıntı A44'te. Kendi P-gp/hERG modellerim de denetlendi: %0,7 ve %1,3,
+  yani normal. Kayıt bu oturumda yazılamamıştı çünkü dosya ikinci oturumun
+  commit edilmemiş değişikliklerini taşıyordu; `e7ee181` inince yazıldı.
 - 23 Aralık (gece, ikinci oturum): **A45 ve A46 açıldı, A45 KAPANDI.**
   `notebooks/BASLA.ipynb`'nin kaybolmasının sebebi bulundu: silen bir insan
   ya da oturum değil, `tests/test_asama7.py`'nin kendisiydi — depodaki gerçek
