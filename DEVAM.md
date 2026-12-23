@@ -3678,3 +3678,67 @@ etiket tarafı öteki oturumda; `src/07`, `docs/` ve koşum tarafı burada.
 Paylaşılan dosyaya (`src/config.py`, `src/07_yayinla.py`) dokunmadan önce
 haber verme kuralı kondu. Aynı klasörde iki oturum çalıştırmak çalışıyor
 ama ucuz değil: bu gece iki kez yanlış atıf yapıldı ve bir dosya kayboldu.
+
+### 2.37 A2'NİN "M" HARFİ: BEŞ CYP450 ENZİMİ EKLENDİ (23 Aralık 2026)
+
+A2'nin açık kalan kısmı ADMET'in A/M/E/T harfleriydi. Bu oturumda **M
+(metabolizma)** kapandı: CYP3A4, CYP2D6, CYP2C9, CYP2C19 ve CYP1A2.
+
+**Neden bu harf seçildi (ve ötekiler neden seçilmedi).** Mevcut makine
+(`src/admet_modelleri.py`) şunu yapabiliyor: bir ChEMBL protein hedefi ver,
+IC50 kayıtlarını indirsin, 10 µM sözleşmesiyle etiketlesin, RandomForest
+eğitsin, model kartı yazsın, her molekül için uygulanabilirlik ölçsün. Beş
+CYP **tam olarak bu kalıba uyuyor**: hepsi ChEMBL'de tek protein hedefi ve
+hepsinin bol IC50 verisi var (ölçüldü: 3A4 13 887, 2D6 8 684, 2C9 7 520,
+2C19 5 102, 1A2 5 924 kayıt). Emilim, dağılım ve atılım **uymuyor**: onlar
+protein hedefi değil, molekül özelliği; ChEMBL'in hedef sorgusuyla gelmez,
+ayrı veri kümesi ister ve çoğu sayı tahmini (regresyon) ister, evet/hayır
+değil. O yüzden bu oturumda yalnızca M yapıldı.
+
+**Ölçülen başarı (test ROC-AUC, iskelet bölmesi):** CYP2D6 0,880 · CYP1A2
+0,874 · CYP3A4 0,837 · CYP2C9 0,806 · CYP2C19 0,789. Hepsi P-gp (0,885) ve
+hERG (0,830) ile aynı aralıkta.
+
+**EN ÖNEMLİ KAPSAM SINIRI — ve kodda nasıl korunduğu.** ChEMBL'den gelen
+IC50 kaydı, molekülün enzimi **baskılayıp** baskılamadığını söyler. Bu bir
+**ilaç-ilaç etkileşimi** sorusudur. A2 maddesi metabolizma başlığında iki
+ayrı şey istiyordu: (1) molekülün o enzimde **yıkılması** (substrat olması)
+ve (2) **etkileşim** (inhibisyon). Burada yalnızca ikincisi ölçüldü.
+Birincisi başka bir deney türüdür ve bu veride yoktur.
+
+Bu ayrımı korumanın yolu şu oldu: her uç noktanın kısa adına "inhibisyonu"
+kelimesi konuldu. Sayfada "CYP3A4 inhibisyonu: UYARI" yazıyor, "CYP3A4
+yıkımı" değil. Ad doğru olunca, metnin yanlış okunma ihtimali kalmıyor.
+Ayrıca rapora ve siteye "molekülün o enzimde yıkılıp yıkılmadığı
+ÖLÇÜLMEDİ" cümlesi açıkça eklendi.
+
+**HİÇBİR ŞEY ELENMEDİ — ölçüldü.** Beş hedefin aşama 2'si yeniden koştu ve
+kapıdan geçen molekül sayısı hiçbirinde değişmedi (EGFR 105, VEGFR2 155,
+c-MET 105, AChE 105, MAO-B 105). Yayınlanan `veri.json` dosyalarının
+sayısal alanları öncesiyle karşılaştırıldı: **tek bir sayı bile
+değişmedi.** Yeni modeller yalnızca kolon ekledi.
+
+**Çıkan etiketler (201 molekül, beş hedefte benzer):** UYARI eşiğini geçen
+çok az — CYP1A2'de 6, CYP2C19'da 1, ötekilerde 0. Ama CYP2C19'da 159
+molekül "sınırda" çıktı, yani model bu kütüphanede büyük ölçüde kararsız.
+Uygulanabilirlik her uç noktada aynı tabloyu veriyor: 201 molekülün
+182-190'ı (%91 civarı) modelin eğitim kimyasının dışında, yakınlık
+ortancası 0,19-0,22. Yani bu etiketler çoğunlukla ekstrapolasyon ve sayfa
+bunu molekül başına söylüyor.
+
+**BİR KALIP DÜZELTİLDİ: elle yazılan uç nokta adları.** P-gp ve hERG
+eklenirken kolon adları ("pgp_prob", "herg_etiket", ...) aşama 2, 6 ve
+7'de ELLE yazılmıştı — toplam altı yerde. Beş CYP eklenince her biri yeni
+uç noktaları SESSİZCE dışarıda bıraktı: ölçülmüş bir şey sayfada hiç
+görünmedi. Hepsi tek kaynağa (`admet_modelleri.HEDEFLER`) bağlandı. Artık
+yeni bir uç nokta eklemek için yapılacak iş yalnızca o sözlüğe bir girdi
+yazmak. Testler de aynı şekilde sertleştirildi: artık "iki uç nokta var
+mı" diye değil, "HEPSİ var mı" diye soruyorlar ve kaynakta metin aramak
+yerine üreteni çalıştırıp sonucuna bakıyorlar.
+
+**ÖLÇÜLEN MALİYET (küçümsenmemeli).** Beş RF modeli ~390 MB tutuyor ve
+paylaşılan önbellek bunları her hedef alanına kopyalıyor. Aşama 2 hedef
+başına ~16 dakikaya çıktı (beş hedef ≈ 80 dakika); önceden çok daha
+kısaydı. Model dosyaları `.gitignore`'da, depoya girmiyor. Bu maliyet
+A47 olarak ayrı açıldı: ağaç sayısı/derinliği kısılabilir ya da modeller
+alan başına kopyalanmak yerine tek yerden okunabilir.

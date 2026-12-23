@@ -68,6 +68,64 @@ import config
 STAGE = "07_yayinla"
 
 # (kolon, başlık, ondalık) — yalnızca tabloda VAR OLANLAR gösterilir
+# --------------------------------------------------------------------------
+# ADMET ETIKET UC NOKTALARI — TEK KAYNAK (A2, 23 Aralik 2026)
+#
+# Kolon adlari ve uzun adlar eskiden bu dosyada UC ayri yerde elle
+# yaziliydi. A2'nin "M" harfi icin bes CYP eklenince, elle yazilan her
+# yer yeni uc noktalari SESSIZCE disarida birakti: olculmus bir sey
+# sayfada hic gorunmedi. Artik hepsi admet_modelleri.HEDEFLER'den.
+#
+# ICE AKTARIM BASARISIZ OLURSA sayfa COKMEZ: bilinen iki uc noktaya
+# duseriz (tahmin degil, en kucuk dogru kume) ve uyari basariz.
+def _admet_uc_noktalar() -> List[str]:
+    try:
+        import admet_modelleri as _AM
+        return sorted(_AM.HEDEFLER)
+    except Exception as exc:                                 # noqa: BLE001
+        print(f"  [UYARI] admet_modelleri okunamadi ({exc}); etiket "
+              "kolonlari eski iki uc noktaya dusuruldu", file=sys.stderr)
+        return ["herg", "pgp"]
+
+
+def _admet_uzun_adlar() -> Dict[str, str]:
+    """Yontem metninde gecen insan okunur adlar."""
+    sabit = {"pgp": "P-gp (ABCB1, dışarı atma pompası)",
+             "herg": "hERG (KCNH2, kalp potasyum kanalı)"}
+    try:
+        import admet_modelleri as _AM
+        for _a, _h in _AM.HEDEFLER.items():
+            sabit.setdefault(_a, f"{_h['kisa']} ({_h.get('gen', '?')})")
+    except Exception:                                        # noqa: BLE001
+        pass
+    return sabit
+
+
+def _admet_etiket_kolonlari() -> List[Tuple[str, str, Optional[int]]]:
+    """(kolon, baslik, ondalik) uclusu: her uc nokta icin etiket + yakinlik.
+
+    `*_etiket` kolonu ZORUNLU ve `*_yakinlik`tan ayri duruyor: icinde hem
+    kademe ("uyari yok" / "sinirda" / "UYARI") hem de -- molekul modelin
+    egitim kimyasinin disindaysa -- ekstrapolasyon uyarisi var. Olasiligi
+    tek basina gostermek, tasiyamayacagi bir guvence vermek olurdu.
+    """
+    try:
+        import admet_modelleri as _AM
+        kisa = {a: _AM.HEDEFLER[a]["kisa"] for a in _AM.HEDEFLER}
+    except Exception:                                        # noqa: BLE001
+        kisa = {"pgp": "P-gp (pompa)", "herg": "hERG (kalp)"}
+    satirlar: List[Tuple[str, str, Optional[int]]] = []
+    for a in _admet_uc_noktalar():
+        satirlar.append((f"{a}_etiket", f"{kisa.get(a, a)} etiketi", None))
+    for a in _admet_uc_noktalar():
+        satirlar.append((f"{a}_yakinlik",
+                         f"{kisa.get(a, a)} modeline yakınlık", 2))
+    return satirlar
+
+
+_ADMET_ETIKET_KOLONLARI = _admet_etiket_kolonlari()
+
+
 KOLONLAR = [
     ("consensus_rank", "#", 0),
     ("ligand_id", "Ligand", None),
@@ -86,16 +144,12 @@ KOLONLAR = [
     ("gnina_CNNscore", "CNNscore", 3),
     ("gnina_CNNaffinity", "CNNaffinity", 2),
     ("bbb_prob", "BBB olasılık", 2),
-    # P-gp (A22) ve hERG (A23) ETIKETLERI. Satir SILINMEZ: bu iki sayi
-    # hicbir molekulu elemedi, adaylar bunlara bakilmadan siralandi.
-    # `*_etiket` kolonu ZORUNLU ve ayri duruyor: icinde hem kademe
-    # ("uyari yok" / "sinirda" / "UYARI") hem de -- molekul modelin egitim
-    # kimyasinin disindaysa -- ekstrapolasyon uyarisi var. Olasiligi tek
-    # basina gostermek, tasiyamayacagi bir guvence vermek olurdu.
-    ("pgp_etiket", "P-gp (pompa) etiketi", None),
-    ("herg_etiket", "hERG (kalp) etiketi", None),
-    ("pgp_yakinlik", "P-gp modeline yakınlık", 2),
-    ("herg_yakinlik", "hERG modeline yakınlık", 2),
+    # ADMET ETIKETLERI (A22 P-gp, A23 hERG, A2 bes CYP). Satirlar
+    # SILINMEZ: bu sayilarin hicbiri molekul elemedi, adaylar bunlara
+    # bakilmadan siralandi. Liste yukarida tek kaynaktan uretiliyor;
+    # eskiden burada ELLE yaziliydi ve yeni uc noktalar sessizce
+    # sayfaya cikmiyordu.
+    *_ADMET_ETIKET_KOLONLARI,
     # Yan hedef (off-target) isareti. Satir SILINMEZ: uyari bir hukum degil.
     # `yan_hedef_durum` BOS BIRAKILAMAZ: isaretsiz bir satir "olculdu ve
     # temiz" de olabilir "hic olculmedi" de, ve ikisi bambaska seyler
@@ -603,16 +657,15 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         # "Bakilmadi" ile "uyari yok" AYRI. Sessiz gecmek, sorulmayan
         # soruyu cevaplanmis gibi gostermek olurdu (kusur 31'in dersi).
         satirlar.append(
-            "KAPSAM — P-gp (dışarı atma pompası) ve hERG (kalp ritmi) "
-            "etiketleri bu koşumda HESAPLANMADI. Tablodaki ilgili kolonlar "
-            "bu yüzden boş; bu \"uyarı çıkmadı\" DEĞİL, \"bakılmadı\" "
-            "demektir. Bu iki soru sorulmadığı için adayların P-gp veya "
-            "hERG durumu hakkında bu sayfadan hiçbir sonuç çıkarılamaz.")
+            "KAPSAM — ADMET etiketleri (P-gp, hERG ve CYP enzimleri) bu "
+            "koşumda HESAPLANMADI. Tablodaki ilgili kolonlar bu yüzden boş; "
+            "bu \"uyarı çıkmadı\" DEĞİL, \"bakılmadı\" demektir. Bu "
+            "sorular sorulmadığı için adayların bu özellikleri hakkında bu "
+            "sayfadan hiçbir sonuç çıkarılamaz.")
     elif _et_kart:
-        _adlar = {"pgp": "P-gp (ABCB1, dışarı atma pompası)",
-                  "herg": "hERG (KCNH2, kalp potasyum kanalı)"}
+        _adlar = _admet_uzun_adlar()
         _kaynaklar = []
-        for _a in ("pgp", "herg"):
+        for _a in sorted(_et_kart):
             _kk = _et_kart.get(_a) or {}
             if not _kk:
                 continue
@@ -625,13 +678,18 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
                 f"iskelet (Bemis-Murcko) bölmesinde test ROC-AUC "
                 f"{_kk.get('test_roc_auc', '?')}")
         satirlar.append(
-            "P-gp ve hERG ETİKETLERİ — bu iki sayı HİÇBİR MOLEKÜLÜ ELEMEDİ. "
+            "ADMET ETİKETLERİ — bu sayılar HİÇBİR MOLEKÜLÜ ELEMEDİ. "
             "Adaylar bu sayılara bakılmadan sıralandı; etiket bir uyarıdır, "
             "bir hüküm değil. P-gp beyin damarı hücrelerindeki dışarı atma "
             "pompasıdır: bir molekül kan-beyin bariyerini geçse bile bu "
             "pompa onu kana geri atabilir, yani BBB geçişi tek başına "
             "\"beyinde kalıyor\" demek değildir. hERG kalp ritmini düzenleyen "
             "potasyum kanalıdır ve tıkanması ciddi bir güvenlik sorunudur. "
+            "CYP enzimleri ise karaciğerde ilaçları parçalar; buradaki sayı "
+            "molekülün o enzimi BASKILAYIP baskılamadığının tahminidir, "
+            "yani bir ilaç-ilaç etkileşimi sorusudur. Molekülün o enzimde "
+            "YIKILIP yıkılmadığı ÖLÇÜLMEDİ: o ayrı bir deney türüdür ve bu "
+            "koşumun verisinde yoktur. "
             + " | ".join(_kaynaklar) + ".")
         # ESIK BIR SOZLESME, OLCUM DEGIL -- ve kaynagi gosterilemeyen esik
         # esik sayilmaz (DUZELTILECEKLER.md kural 7).
@@ -654,7 +712,7 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             "da değişir.")
         # EN ONEMLI CUMLE: bu kutuphane modellerin kimyasi degil.
         _uyari = []
-        for _a in ("pgp", "herg"):
+        for _a in sorted(_et_say):
             _s = _et_say.get(_a) or {}
             if not _s:
                 continue
@@ -671,7 +729,7 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         if _uyari:
             satirlar.append(
                 "SINIR — BU KÜTÜPHANE MODELLERİN TANIDIĞI KİMYA DEĞİL. "
-                "İki model de ChEMBL'deki ağırlıklı olarak SENTETİK ilaç "
+                "Modellerin hepsi ChEMBL'deki ağırlıklı olarak SENTETİK ilaç "
                 "kimyasıyla eğitildi; deniz doğal ürünleri bu kimyadan "
                 "yapısal olarak uzaktır. Bu koşumda ölçüldü — "
                 + ". ".join(_uyari) + ". "

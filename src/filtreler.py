@@ -377,8 +377,17 @@ EKLENMEYENLER = {
                      "geçiyor: kural başlangıç molekülleri için.",
     "rule_of_3": "Fragman taraması kuralı; bu proje fragman taraması değil "
                  "(kütüphanenin %3.1'i geçiyor).",
-    "admet_kalan": "Emilim (HIA, Caco-2, logS), dağılım, metabolizma "
-                   "(CYP450), atılım ve toksisite (DILI, Ames) tahminleri "
-                   "YOK; her biri ayrı bir eğitilmiş model gerektiriyor. "
+    "admet_kalan": "Emilim (HIA, Caco-2, logS), dağılım (plazma proteinine "
+                   "bağlanma, dağılım hacmi), atılım (klerens, yarı ömür) ve "
+                   "toksisite (DILI, Ames) tahminleri YOK; her biri ayrı bir "
+                   "eğitilmiş model ve ayrı bir veri kümesi gerektiriyor. "
+                   "Bunlar ChEMBL'in hedef-IC50 sorgusuyla GELMEZ: protein "
+                   "hedefi değil, molekül özelliğidirler ve çoğu sayı "
+                   "tahmini (regresyon) ister, evet/hayır değil. "
+                   "METABOLİZMA (CYP450) 23 Aralık 2026'da EKLENDİ: beş "
+                   "enzim (CYP3A4, 2D6, 2C9, 2C19, 1A2) için inhibisyon "
+                   "etiketi var — ama YALNIZCA inhibisyon (ilaç-ilaç "
+                   "etkileşimi); molekülün o enzimde YIKILIP yıkılmadığı "
+                   "(substrat olması) hâlâ ölçülmüyor. "
                    "Harici CSV ile verilebilir: --external-admet.",
 }

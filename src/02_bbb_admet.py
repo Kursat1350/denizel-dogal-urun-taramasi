@@ -536,7 +536,7 @@ def main() -> None:
     etiket_sayim: Dict[str, Any] = {}
     etiket_ac = config.USE_ADMET_ETIKET and not args.no_admet_etiket
     if etiket_ac:
-        C.step("2b) P-gp ve hERG etiket modelleri (ChEMBL + RF) — ELEME DEGIL")
+        C.step("2b) ADMET etiket modelleri (ChEMBL + RF) — ELEME DEGIL")
         try:
             import admet_modelleri as AM
             if not args.retrain_admet_etiket:
@@ -579,22 +579,30 @@ def main() -> None:
                 C.check(f"{_kisa} sinirda etiketi alan molekul",
                         int(((_p >= config.ADMET_ETIKET_SINIRDA)
                              & (_p < config.ADMET_ETIKET_UYARI)).sum()))
+            # NOT GENEL: uc nokta adlari ELLE YAZILMIYOR. A2'nin "M"
+            # harfi icin bes CYP eklendiginde (23 Aralik 2026) burasi
+            # "pgp_roc_auc"/"herg_roc_auc" diye sabit yaziliydi ve yeni
+            # modeller onbellek notuna hic girmiyordu -- sessizce.
             OB.yayinla_bildir("admet_etiket", notlar={
-                "pgp_roc_auc": etiket_kartlari.get("pgp", {}).get(
-                    "test_roc_auc"),
-                "herg_roc_auc": etiket_kartlari.get("herg", {}).get(
-                    "test_roc_auc")})
+                f"{_a}_roc_auc": _k.get("test_roc_auc")
+                for _a, _k in etiket_kartlari.items()})
             print("    NOT: bu etiketler hicbir molekulu ELEMEDI; "
                   "yalnizca isaretlendi.")
         except Exception as exc:  # noqa: BLE001
             # Sessizce gecmek YASAK: etiket yoksa kullanici bunu bilmeli,
             # yoksa "uyari yok" ile "bakilmadi" ayni gorunur.
-            C.warn(f"P-gp/hERG etiket modelleri kullanilamadi: {exc}")
-            print("    -> bu kosumda P-gp ve hERG SORULMADI "
+            C.warn(f"ADMET etiket modelleri kullanilamadi: {exc}")
+            print("    -> bu kosumda ADMET etiketleri SORULMADI "
                   "('uyari yok' DEGIL, 'bakilmadi')")
             etiket_ac = False
     if not etiket_ac:
-        for _ad in ("pgp", "herg"):
+        # Uc nokta adlari yine ELLE YAZILMIYOR: liste tek yerde
+        # (admet_modelleri.HEDEFLER) duruyor. Burasi sabit kalsaydi yeni
+        # bir uc nokta eklendiginde "bakilmadi" kolonu hic olusmaz ve
+        # asagisi KeyError verirdi -- ya da daha kotusu, kolon eksik
+        # oldugu icin rapor o uc noktayi hic yazmazdi.
+        import admet_modelleri as _AM
+        for _ad in sorted(_AM.HEDEFLER):
             df[f"{_ad}_prob"] = np.nan
             df[f"{_ad}_yakinlik"] = np.nan
             df[f"{_ad}_etiket"] = "bakilmadi"

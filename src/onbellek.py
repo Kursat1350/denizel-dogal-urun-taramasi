@@ -336,7 +336,7 @@ GRUPLAR: Dict[str, Dict[str, Any]] = {
     # kutuya duserdi. Boyle bir durumda onbellek hic kullanilmaz.
     "admet_etiket": {"yollar": _yollar_admet_etiket,
                      "parmak": _parmak_admet_etiket, "asama": 2,
-                     "aciklama": "P-gp ve hERG etiket modelleri (A22/A23)",
+                     "aciklama": "ADMET etiket modelleri (A22 P-gp, A23 hERG, A2 CYP450)",
                      "hedeften_bagimsiz": True},
     "model": {"yollar": _yollar_model, "parmak": _parmak_model,
               "asama": 3, "aciklama": "chemprop bolmesi + egitilmis model",

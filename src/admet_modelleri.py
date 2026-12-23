@@ -137,6 +137,115 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
             "esikle calisan yayinlar var ve hicbir duzenleyici kilavuz "
             "esigi sabitlemiyor."),
     },
+    # ------------------------------------------------------------------
+    # A2'nin "M" harfi: METABOLIZMA. Bes CYP450 enzimi (23 Aralik 2026).
+    #
+    # NE OLCULUYOR, NE OLCULMUYOR -- BU AYRIM ONEMLI:
+    # ChEMBL'den cekilen IC50 kayitlari molekulun enzimi BASKILAYIP
+    # baskilamadigini soyler (INHIBISYON). Bu bir ILAC-ILAC ETKILESIMI
+    # sorusudur: "bu molekul, hastanin aldigi baska bir ilacin yikimini
+    # yavaslatir mi?"
+    #
+    # A2 maddesi metabolizma basliginda iki ayri sey istiyordu: (1) bu
+    # enzimlerde YIKILMA (molekul enzimin SUBSTRATI mi?) ve (2) ILAC
+    # ETKILESIMI (molekul enzimi BASKILIYOR mu?). Burada yalnizca
+    # IKINCISI olculuyor. Birincisi BASKA bir veri turudur -- IC50 degil,
+    # metabolik kararlilik/substrat deneyleri -- ve bu sorguda YOKTUR.
+    # O yuzden `kisa` adlarin hepsinde "inhibisyonu" kelimesi var:
+    # etiket sayfada "CYP3A4 inhibisyonu: UYARI" diye cikar, "CYP3A4
+    # yikimi" diye DEGIL. Olculmeyen seyi olculmus gibi adlandirmak,
+    # bu projenin reddettigi tek sey.
+    #
+    # NEDEN BU BES ENZIM: insanda ilaclarin buyuk cogunlugunun birinci
+    # faz metabolizmasini bu bes izoform yurutur; A2 maddesi de bu besini
+    # adiyla sayiyor (CYP3A4, 2D6, 2C9, 2C19, 1A2).
+    #
+    # ELEME YOK: P-gp ve hERG'de oldugu gibi bu kolonlar da yalnizca
+    # ETIKET. Hicbir molekul bu sayilara bakilarak listeden dusurulmuyor.
+    #
+    # VERI HACMI (23 Aralik 2026'da ChEMBL'e sorularak olculdu, IC50
+    # kaydi): 3A4 13887, 2D6 8684, 2C9 7520, 2C19 5102, 1A2 5924.
+    # Hepsi EN_AZ_SATIR (500) esiginin cok ustunde.
+    # ------------------------------------------------------------------
+    "cyp3a4": {
+        "chembl": "CHEMBL340",
+        "hedef_adi": "Cytochrome P450 3A4",
+        "uniprot": "P08684",
+        "gen": "CYP3A4",
+        "kisa": "CYP3A4 inhibisyonu",
+        "soru": ("Molekul CYP3A4'u baskilayarak baska ilaclarin yikimini "
+                 "yavaslatabilir mi? Bu enzim insan ilaclarinin en buyuk "
+                 "bolumunu metabolize eder, yani etkilesim riski en genis "
+                 "olan izoform budur."),
+        "madde": "A2",
+        "esik_notu": (
+            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
+            "molekulun bu enzimde YIKILIP yikilmadigi DEGIL; substrat "
+            "olma baska bir deney turudur ve bu sorguda yoktur. ESIK: "
+            "10 uM, CYP inhibisyonu ikili siniflandirmasinda yerlesik "
+            "varsayilan. Yetkili ya da duzenleyici bir esik DEGIL: bir "
+            "sozlesme, olcum degil."),
+    },
+    "cyp2d6": {
+        "chembl": "CHEMBL289",
+        "hedef_adi": "Cytochrome P450 2D6",
+        "uniprot": "P10635",
+        "gen": "CYP2D6",
+        "kisa": "CYP2D6 inhibisyonu",
+        "soru": ("Molekul CYP2D6'yi baskilayabilir mi? Bu enzimin "
+                 "etkinligi kisiden kisiye genetik olarak cok degisir, "
+                 "yani ayni doz farkli hastalarda farkli sonuc verebilir."),
+        "madde": "A2",
+        "esik_notu": (
+            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
+            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
+            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
+            "degil, bir sozlesme."),
+    },
+    "cyp2c9": {
+        "chembl": "CHEMBL3397",
+        "hedef_adi": "Cytochrome P450 2C9",
+        "uniprot": "P11712",
+        "gen": "CYP2C9",
+        "kisa": "CYP2C9 inhibisyonu",
+        "soru": ("Molekul CYP2C9'u baskilayabilir mi? Bu enzim dar "
+                 "guvenlik araligi olan ilaclari metabolize eder, yani "
+                 "kucuk bir etkilesim bile sonucu degistirebilir."),
+        "madde": "A2",
+        "esik_notu": (
+            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
+            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
+            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
+            "degil, bir sozlesme."),
+    },
+    "cyp2c19": {
+        "chembl": "CHEMBL3622",
+        "hedef_adi": "Cytochrome P450 2C19",
+        "uniprot": "P33261",
+        "gen": "CYP2C19",
+        "kisa": "CYP2C19 inhibisyonu",
+        "soru": "Molekul CYP2C19'u baskilayabilir mi?",
+        "madde": "A2",
+        "esik_notu": (
+            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
+            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
+            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
+            "degil, bir sozlesme."),
+    },
+    "cyp1a2": {
+        "chembl": "CHEMBL3356",
+        "hedef_adi": "Cytochrome P450 1A2",
+        "uniprot": "P05177",
+        "gen": "CYP1A2",
+        "kisa": "CYP1A2 inhibisyonu",
+        "soru": "Molekul CYP1A2'yi baskilayabilir mi?",
+        "madde": "A2",
+        "esik_notu": (
+            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
+            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
+            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
+            "degil, bir sozlesme."),
+    },
 }
 
 

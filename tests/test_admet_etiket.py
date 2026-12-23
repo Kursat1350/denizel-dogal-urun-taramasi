@@ -149,7 +149,7 @@ print("\n== F) BAKILMADI ile UYARI YOK AYRI ==")
 ok("model yoksa 'bakilmadi' yaziliyor", '"bakilmadi"' in ASAMA2)
 ok("hata halinde SORULMADI diye uyariliyor", "SORULMADI" in ASAMA2)
 ok("hata sessizce yutulmuyor (C.warn var)",
-   "C.warn(f\"P-gp/hERG etiket modelleri kullanilamadi" in ASAMA2)
+   "C.warn(f\"ADMET etiket modelleri kullanilamadi" in ASAMA2)
 
 # ===========================================================================
 print("\n== G) AYARLAR VE ONBELLEK ==")
@@ -169,8 +169,17 @@ ok("grup hedeften bagimsiz (hedefler arasi paylasiliyor)",
 _parmak = OB._parmak_admet_etiket()
 ok("parmak izinde esik var (esik degisince onbellek duser)",
    "esik_um" in _parmak and _parmak["esik_um"] == AM.ESIK_UM)
-ok("parmak izinde iki hedef de var",
-   set(_parmak["hedefler"]) == {"pgp", "herg"})
+# A2 (23 Aralik 2026): eskiden burada {"pgp", "herg"} sabit yaziliydi.
+# Bes CYP eklenince bu denetim dustu -- ve DOGRU dustu, cunku parmak izi
+# gercekten degismisti. Ama sabit kume yanlis soruyu soruyordu: dogru
+# soru "iki hedef var mi" degil, "HEPSI var mi". Parmak izi eksik
+# kalirsa onbellek yeni bir uc nokta eklendiginde DUSMEZ ve eski
+# modeller sessizce yeniden kullanilir.
+ok("parmak izinde uc noktalarin HEPSI var",
+   set(_parmak["hedefler"]) == set(AM.HEDEFLER),
+   f"parmak={sorted(_parmak['hedefler'])} hedefler={sorted(AM.HEDEFLER)}")
+ok("parmak izi en az yedi uc nokta tasiyor (P-gp, hERG, bes CYP)",
+   len(_parmak["hedefler"]) >= 7, str(len(_parmak["hedefler"])))
 
 # ===========================================================================
 print("\n== H) KAYIT DEFTERI GUNCEL ==")
@@ -255,12 +264,41 @@ print("\n== K) RAPORA VE SITEYE CIKIYOR (A22'nin kendi istegi) ==")
 ASAMA6 = (KOK / "src" / "06_consensus_ranking.py").read_text(encoding="utf-8")
 ASAMA7 = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
 
-for _k in ("pgp_prob", "pgp_yakinlik", "pgp_etiket",
-           "herg_prob", "herg_yakinlik", "herg_etiket"):
-    ok(f"asama 6 raporuna '{_k}' tasiniyor", _k in ASAMA6)
+# A2 (23 Aralik 2026): bu blok eskiden alti kolon adini ELLE sayiyordu.
+# Kolonlar artik tek kaynaktan (AM.HEDEFLER) uretildigi icin testin de
+# oradan saymasi gerekiyor -- yoksa yeni bir uc nokta eklendiginde test
+# "gecti" der ama kolon sayfada olmaz.
+#
+# KAYNAKTA KOLON ADI ARAMIYORUZ cunku artik yazili degil, uretiliyor.
+# Onun yerine URETEN MEKANIZMANIN yerinde oldugunu denetliyoruz, sonra
+# da uretilen listeyi gercekten calistirip iceriyor mu diye bakiyoruz.
+ok("asama 6 etiket kolonlarini TEK KAYNAKTAN uretiyor",
+   "_ETIKET_KOLONLARI" in ASAMA6 and "admet_modelleri" in ASAMA6)
+ok("asama 6 uretilen listeyi REPORT_COLS'a koyuyor",
+   "*_ETIKET_KOLONLARI," in ASAMA6)
 ok("asama 6 etiketleri yan tablodan ALIYOR (merge listesinde)",
-   ASAMA6.count("pgp_etiket") >= 2)
-ok("asama 6 tablosunda P-gp kolonu var", "| P-gp | hERG |" in ASAMA6)
+   ASAMA6.count("*_ETIKET_KOLONLARI,") >= 2)
+ok("asama 6 tablo basligini uc noktalardan kuruyor",
+   '" | ".join(_ETIKET_BASLIK)' in ASAMA6)
+
+# Uretilen listeyi GERCEKTEN calistirip her uc noktanin uc kolonunu
+# bekliyoruz: kaynakta metin aramak yeterli degil, liste yanlis
+# uretilebilir.
+import importlib.util as _iu6                               # noqa: E402
+_sp6 = _iu6.spec_from_file_location("a6", KOK / "src" / "06_consensus_ranking.py")
+_m6 = _iu6.module_from_spec(_sp6)
+try:
+    _sp6.loader.exec_module(_m6)
+    _uretilen = set(_m6._ETIKET_KOLONLARI)
+    _beklenen = {f"{a}_{k}" for a in AM.HEDEFLER
+                 for k in ("prob", "yakinlik", "etiket")}
+    ok("asama 6 her uc nokta icin uc kolon uretiyor",
+       _beklenen <= _uretilen, str(sorted(_beklenen - _uretilen))[:200])
+    ok("uretilen kolonlar REPORT_COLS icinde",
+       _beklenen <= set(_m6.REPORT_COLS),
+       str(sorted(_beklenen - set(_m6.REPORT_COLS)))[:200])
+except Exception as _e6:                                     # noqa: BLE001
+    ok("asama 6 ice aktarilabiliyor", False, f"{type(_e6).__name__}: {_e6}")
 ok("yildiz isareti TANIMLANMIS (tanimsiz isaret isaret degil)",
    "`*` **işareti önemlidir" in ASAMA6)
 ok("rapor 'hicbir molekulu elemez' diyor",
@@ -269,10 +307,28 @@ ok("rapor '?' isaretini 'bakilmadi' diye tanimliyor",
    "bakılmadı" in ASAMA6)
 ok("rapor ekstrapolasyonu aciklıyor", "ekstrapolasyon" in ASAMA6.lower())
 
-ok("site kolon listesinde P-gp etiketi var", '"P-gp (pompa) etiketi"' in ASAMA7)
-ok("site kolon listesinde hERG etiketi var", '"hERG (kalp) etiketi"' in ASAMA7)
-ok("site yakinlik kolonlarini da gosteriyor",
-   "pgp_yakinlik" in ASAMA7 and "herg_yakinlik" in ASAMA7)
+# A2 (23 Aralik 2026): burasi da kolon BASLIKLARINI elle ariyordu.
+# Basliklar artik uretiliyor, o yuzden ureteni CALISTIRIP sonucuna
+# bakiyoruz -- metin aramak yanlis uretilen bir listeyi yakalamaz.
+import importlib.util as _iu7                               # noqa: E402
+_sp7 = _iu7.spec_from_file_location("a7", KOK / "src" / "07_yayinla.py")
+_m7 = _iu7.module_from_spec(_sp7)
+try:
+    _sp7.loader.exec_module(_m7)
+    _kol = {k for k, _b, _o in _m7.KOLONLAR}
+    _eks_e = {f"{a}_etiket" for a in AM.HEDEFLER} - _kol
+    _eks_y = {f"{a}_yakinlik" for a in AM.HEDEFLER} - _kol
+    ok("site HER uc nokta icin etiket kolonu gosteriyor",
+       not _eks_e, str(sorted(_eks_e)))
+    ok("site HER uc nokta icin yakinlik kolonu gosteriyor",
+       not _eks_y, str(sorted(_eks_y)))
+    _bas = {b for _k, b, _o in _m7.KOLONLAR}
+    ok("kolon basliklarinda CYP'lerin 'inhibisyonu' dedigi yaziyor",
+       all(any(f"CYP{_c} inhibisyonu" in b for b in _bas)
+           for _c in ("3A4", "2D6", "2C9", "2C19", "1A2")),
+       str(sorted(b for b in _bas if "CYP" in b)))
+except Exception as _e7:                                     # noqa: BLE001
+    ok("asama 7 ice aktarilabiliyor", False, f"{type(_e7).__name__}: {_e7}")
 ok("site kunyesi asama 2'nin olcumunu okuyor",
    "admet_etiket_sayilari" in ASAMA7 and "admet_etiket_kartlari" in ASAMA7)
 ok("asama 2 bu olcumleri ozete YAZIYOR",

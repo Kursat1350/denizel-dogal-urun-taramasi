@@ -50,6 +50,33 @@ import config
 
 STAGE = "06_consensus_ranking"
 
+
+# --------------------------------------------------------------------------
+# ADMET ETIKET UC NOKTALARI — TEK KAYNAK (A2, 23 Aralik 2026)
+#
+# NEDEN BOYLE: bu kolon adlari eskiden uc ayri yerde ELLE yaziliydi
+# ("pgp_prob", "herg_prob", ...). A2'nin "M" harfi icin bes CYP eklenince
+# uc yerin ucunu de ayri ayri guncellemek gerekti; biri unutulsa yeni
+# olcum SESSIZCE rapora girmezdi -- yani olculmus bir sey olculmemis gibi
+# gorunurdu. Artik liste admet_modelleri.HEDEFLER'den geliyor.
+#
+# ICE AKTARIM BASARISIZ OLURSA: eski iki uc noktaya duseriz ve bu bir
+# TAHMIN degil, bilinen en kucuk dogru kume. Cokmek yerine az bilgi
+# gostermek dogru; ama sessiz kalmamak icin uyari basiyoruz.
+try:
+    import admet_modelleri as _AM
+    _ETIKET_ADLARI = sorted(_AM.HEDEFLER)
+    _ETIKET_BASLIK = [_AM.HEDEFLER[_a]["kisa"] for _a in _ETIKET_ADLARI]
+except Exception as _exc:                                    # noqa: BLE001
+    print(f"  [UYARI] admet_modelleri okunamadi ({_exc}); etiket kolonlari "
+          "eski iki uc noktaya dusuruldu", file=sys.stderr)
+    _ETIKET_ADLARI = ["herg", "pgp"]
+    _ETIKET_BASLIK = ["hERG", "P-gp"]
+
+_ETIKET_KOLONLARI = [f"{_a}_{_k}" for _a in _ETIKET_ADLARI
+                     for _k in ("prob", "yakinlik", "etiket")]
+
+
 REPORT_COLS = [
     "consensus_rank", "ligand_id", "source_name", "smiles",
     "chemprop_pred", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
@@ -59,8 +86,7 @@ REPORT_COLS = [
     # gordugu. Olculdu ki deniz dogal urunleri ChEMBL'in sentetik
     # kimyasindan uzak; yakinlik olmadan "uyari yok" tasiyamayacagi bir
     # guvence verir.
-    "pgp_prob", "pgp_yakinlik", "pgp_etiket",
-    "herg_prob", "herg_yakinlik", "herg_etiket",
+    *_ETIKET_KOLONLARI,
     "HBD", "HBA", "RotB", "QED", "lipinski_violations", "pains",
     # Etiket filtreleri: HICBIRI ELEMEZ, hepsi rapora cikar (src/filtreler.py)
     "brenk", "nih", "ghose_ok", "muegge_ok", "sa_skoru", "np_skoru",
@@ -165,10 +191,9 @@ def load_tables() -> pd.DataFrame:
                             # karari kendisi vermeli (A2 karar tablosu).
                             "brenk", "nih", "ghose_ok", "muegge_ok",
                             "sa_skoru", "np_skoru", "filtre_etiketleri",
-                            # P-gp / hERG etiketleri (A22, A23): ELEMEZ,
-                            # yalnizca gorunur olur.
-                            "pgp_prob", "pgp_yakinlik", "pgp_etiket",
-                            "herg_prob", "herg_yakinlik", "herg_etiket",
+                            # ADMET etiketleri (A22 P-gp, A23 hERG,
+                            # A2 bes CYP): ELEMEZ, yalnizca gorunur olur.
+                            *_ETIKET_KOLONLARI,
                             "scaffold", "pass_mode") if c in a.columns]
         a = a[keep].rename(columns={"cmnpd_id": "ligand_id"})
         a["ligand_id"] = a["ligand_id"].astype(str)
@@ -467,12 +492,13 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         "| # | CMNPD ID | Chemprop pAct | Vina (kcal/mol) | CNNscore | CNNaffinity "
         "| MW | TPSA | "
         + ("BBB olasılık" if config.BBB_GEREKLI else "BBB olasılık (yok)")
-        + " | P-gp | hERG | kilit rezidü | "
+        + " | " + " | ".join(_ETIKET_BASLIK) + " | kilit rezidü | "
         + ("Konsensüs Z — HESAPLANAMAZ"
            if extra.get("consensus_durumu") else "Konsensüs Z")
         + " |",
         "|---|----------|---------------|-----------------|----------|-------------"
-        "|----|------|------|------|--------------|-------------|",
+        "|----|------|------|" + "---|" * len(_ETIKET_BASLIK)
+        + "--------------|-------------|",
     ]
 
     def fmt(v, nd=2):
@@ -512,16 +538,18 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
             f"| {fmt(getattr(row, 'MW', None), 1)} "
             f"| {fmt(getattr(row, 'TPSA', None), 1)} "
             f"| {fmt(getattr(row, 'bbb_prob', None), 2)} "
-            f"| {_etiket_hucresi(getattr(row, 'pgp_prob', None), getattr(row, 'pgp_yakinlik', None))} "
-            f"| {_etiket_hucresi(getattr(row, 'herg_prob', None), getattr(row, 'herg_yakinlik', None))} "
+            + "".join(
+                f"| {_etiket_hucresi(getattr(row, _a + '_prob', None), getattr(row, _a + '_yakinlik', None))} "
+                for _a in _ETIKET_ADLARI)
+            + (
             f"| {getattr(row, 'key_residue_hits', '-')} "
-            f"| {fmt(getattr(row, 'consensus_z', None), 3)} |")
+            f"| {fmt(getattr(row, 'consensus_z', None), 3)} |"))
 
     # ISARET ACIKLANMAZSA ISARET DEGIL. Tablodaki "*" ve "?" burada
     # tanimlaniyor; tanimsiz bir yildiz okuyucuyu yanlis yone goturur.
     lines += [
         "",
-        "**P-gp ve hERG kolonları hakkında.** Bu iki sayı bir OLASILIK "
+        "**ADMET etiket kolonları hakkında.** Bu sayılar OLASILIK "
         "tahminidir ve **hiçbir molekülü elemez** — adaylar listede bu "
         "sayılara bakılmadan sıralandı. P-gp (ABCB1) beyin damarı "
         "hücrelerindeki dışarı atma pompasıdır: bir molekül kan-beyin "
@@ -532,14 +560,25 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         "`?` = model bu koşumda HİÇ ÇALIŞMADI (\"uyarı yok\" DEĞİL, "
         "\"bakılmadı\").",
         "",
+        "**CYP kolonları ne ölçüyor, ne ölçmüyor.** CYP3A4, CYP2D6, "
+        "CYP2C9, CYP2C19 ve CYP1A2 karaciğerde ilaçları parçalayan "
+        "enzimlerdir. Buradaki sayı, molekülün o enzimi **baskılayıp** "
+        "baskılamadığının tahminidir — yani bir **ilaç-ilaç etkileşimi** "
+        "sorusu: \"bu molekül, hastanın aldığı başka bir ilacın yıkımını "
+        "yavaşlatır mı?\" **Molekülün o enzimde yıkılıp yıkılmadığı "
+        "ÖLÇÜLMEDİ.** O ayrı bir deney türüdür (metabolik kararlılık / "
+        "substrat ölçümü) ve bu koşumun verisinde yoktur. Kolon adında "
+        "bunun için \"inhibisyonu\" yazıyor.",
+        "",
         "`*` **işareti önemlidir:** o molekül modelin eğitim kimyasının "
         "DIŞINDA kalıyor (eğitim setindeki en benzer moleküle Tanimoto "
         "benzerliği 0,30'un altında). Yanındaki sayı bir ölçüm değil, bir "
         "**ekstrapolasyondur** ve düşük olması güvence anlamına gelmez. "
         "Modeller ChEMBL'deki sentetik ilaç kimyasıyla eğitildi; deniz "
         "doğal ürünleri bu kimyadan yapısal olarak uzaktır. Ayrıntı ve "
-        "ölçülen başarı: `models/pgp_model_card.json` ve "
-        "`models/herg_model_card.json`.",
+        "ölçülen başarı: her uç nokta için `models/<ad>_model_card.json` "
+        "(bu koşumda: "
+        + ", ".join(f"`{_a}`" for _a in _ETIKET_ADLARI) + ").",
         "",
         "## Önerilen sonraki adımlar",
         "",

@@ -68,11 +68,30 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **BİLEREK EKLENMEYENLER (sebebiyle, kodda ve sitede yazılı):** Egan
   (sayısal sınırı doğrulanamadı, özgün yöntem kutu değil elips),
   lead-likeness (LogD gerektiriyor), üçler kuralı (fragman kuralı).
-- **AÇIK KALAN KISIM:** ADMET'in A/M/E/T harfleri — emilim (HIA, Caco-2,
-  logS), dağılım, metabolizma (CYP450), atılım, toksisite. Hepsi ayrı
-  eğitilmiş model istiyor. En öncelikli ikisi ayrı madde oldu: **A22 (P-gp)**
-  ve **A23 (hERG)**. Ayrıca BBB Score ve tam CNS-MPO hâlâ yok (ikisi de pKa
-  / LogD gerektiriyor).
+- **METABOLİZMA ("M") KAPANDI (23 Aralık 2026):** beş CYP450 enzimi
+  eklendi — CYP3A4 (CHEMBL340), CYP2D6 (CHEMBL289), CYP2C9 (CHEMBL3397),
+  CYP2C19 (CHEMBL3622), CYP1A2 (CHEMBL3356). P-gp/hERG ile **aynı yoldan**:
+  ChEMBL IC50 → 10 µM sözleşmesi → Morgan + 8 tanımlayıcı → iskelet bölmesi
+  80/20 → RandomForest. **ELEME YOK**, yalnızca etiket; ölçüldü ve kapıdan
+  geçen molekül sayısı EGFR'de 105 → 105, yani değişmedi.
+  Ölçülen başarı (test ROC-AUC): CYP2D6 0,880 (6 593 molekül) · CYP1A2
+  0,874 (4 298) · CYP3A4 0,837 (9 633) · CYP2C9 0,806 (5 743) · CYP2C19
+  0,789 (3 638). Hepsi P-gp (0,885) ve hERG (0,830) ile aynı aralıkta.
+  **KAPSAM SINIRI, ÖNEMLİ:** ölçülen şey **inhibisyon** (ilaç-ilaç
+  etkileşimi), molekülün o enzimde **YIKILIP yıkılmadığı değil**. Substrat
+  olma ayrı bir deney türüdür (metabolik kararlılık) ve ChEMBL'in bu
+  sorgusunda yoktur. Kolon adlarında bu yüzden "inhibisyonu" yazıyor.
+  Yani A2'nin metabolizma başlığındaki iki sorudan **biri** cevaplandı.
+- **AÇIK KALAN KISIM:** ADMET'in A/D/E harfleri ve T'nin kalanı — emilim
+  (HIA, Caco-2, logS), dağılım (plazma proteinine bağlanma, dağılım hacmi),
+  atılım (klerens, yarı ömür), toksisite (DILI, Ames). Bunlar CYP'ler gibi
+  **kolay değil**: protein hedefi değiller, yani ChEMBL'in hedef-IC50
+  sorgusuyla GELMİYORLAR. Her biri ayrı bir veri kümesi (B3DB gibi) ve
+  çoğu **regresyon** istiyor (sayı tahmini), evet/hayır sınıflandırma
+  değil. Mevcut makine (`admet_modelleri.py`) yalnızca ChEMBL hedef +
+  ikili sınıflandırma yapıyor; bu harfler için yeni bir yükleyici ve
+  regresyon kolu gerekir. Ayrıca BBB Score ve tam CNS-MPO hâlâ yok (ikisi
+  de pKa / LogD gerektiriyor).
 
 ### A2-eski. Maddenin ilk hâli (kayıt için duruyor) — YÜKSEK
 - **Arat'ın talebi (18 Aralık 2026):** "Projedeki en önemli kısımlardan biri."
@@ -1803,6 +1822,31 @@ geçici dizin olmalı; kökte oluştuysa paket bir kez argv[2]=depo kökü ile
 koşmuş demektir. Artığın kendisi zararsız, ama paketin kökü kirletebilmesi
 ayrı bir kusur; **A46** olarak açıldı.
 
+### A47 — ADMET etiket modelleri alan başına kopyalanıyor, aşama 2 yavaşladı
+
+**Ne ölçüldü.** Beş CYP450 modeli eklenince aşama 2, hedef başına ~16
+dakikaya çıktı (beş hedef için toplam ~80 dakika). Sebep ölçüldü: yedi
+model dosyası birlikte ~390 MB tutuyor ve paylaşılan önbellek bunları her
+hedefin kendi `models/` klasörüne kopyalıyor; sonra hepsi belleğe
+yükleniyor. Yani iş iki kere pahalı: diske yazma ve belleğe okuma.
+
+**Neden önemli.** Dışarıdan gelen biri boru hattını baştan koşturmak
+isterse yalnızca bu aşama için bir buçuk saatini veriyor ve diskte ~2 GB
+yer açması gerekiyor. Model dosyaları `.gitignore`'da, depoya girmiyor —
+yani kimse hazır indiremiyor, herkes kendi bilgisayarında üretiyor.
+
+**Nasıl düzeltilebilir (biri seçilecek).**
+1. Ormanları küçültmek: ağaç sayısı ve derinlik kısılır. Dosya küçülür,
+   ama model değişir; ROC-AUC yeniden ölçülmeli ve kartlara yazılmalı.
+2. Tek yerden okumak: modeller alan başına kopyalanmak yerine paylaşılan
+   önbellekten doğrudan açılır. Dosya boyutu aynı kalır, kopyalama
+   kalkar.
+3. Modeli hiç saklamamak: yalnızca 201 molekülün tahmini ve yakınlığı
+   saklanır. En ucuzu, ama yeni bir molekül denemek isteyen baştan
+   eğitmek zorunda kalır — `KENDI_MOLEKULUNU_DENE` defterini bozar.
+
+**Durum:** AÇIK. Ölçüm yapıldı, karar verilmedi.
+
 ### A46. TEST PAKETİ DEPO KÖKÜNÜ KİRLETEBİLİYOR
 
 `tests/test_asama7.py` geçici dizinini `KOK / "nb_satir_sonu"` olarak
@@ -2531,3 +2575,4 @@ girmez (kural 7).
   dosyaların gerçeği (aşama 3 sonradan daha geniş aday kümesiyle koşmuş,
   aşama 4 tablosu 10 Aralık'tan kalma). Gerçekten yerleştirilmeleri için
   EGFR aşama 4'ünün yeniden koşması gerekir; **yapılmadı**, saatler sürer.
+- 23 Aralık 2026 — **A2'nin metabolizma (M) harfi KAPANDI.** Beş CYP450 enzimi (3A4, 2D6, 2C9, 2C19, 1A2) için ChEMBL tabanlı inhibisyon etiket modeli eklendi; test ROC-AUC 0,789–0,880. Eleme yok: beş hedefte de kapıdan geçen molekül sayısı ve yayınlanan bütün sayısal alanlar değişmedi (ölçüldü). Aşama 2, 6 ve 7 beş hedefte yeniden koştu, site yenilendi. Elle yazılan uç nokta adları tek kaynağa (`admet_modelleri.HEDEFLER`) bağlandı — eskisi yeni uç noktaları sessizce dışarıda bırakıyordu. Yeni madde: **A47** (modellerin ~390 MB tutup her alana kopyalanması, aşama 2'nin hedef başına ~16 dakikaya çıkması).
