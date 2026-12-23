@@ -666,6 +666,34 @@ def main() -> int:
         bildir(f"{a}: A50 maddesine yonlendiriyor",
                "A50" in H.KATALOG[a].notlar)
 
+    # A50 OLCUMU (23 Aralik 2026): GNINA iki hedefte de kosuldu; `ca9`
+    # kurtuldu, `ca2` kurtulmadi. NEDEN DENETLENIYOR: "GNINA kurtarir"
+    # cumlesi 23 Aralik oglene kadar TAHMINDI. Olculdu; simdi sayilari
+    # notlardan silmek, tahminle olcumu yeniden birbirine karistirirdi.
+    _ca9 = H.KATALOG["ca9"].notlar
+    bildir("ca9: GNINA'nin KURTARDIGI yaziyor", "GNINA BU HEDEFİ KURTARDI" in _ca9)
+    bildir("ca9: puanlama yolunun sayisi var (1.813)", "1.813" in _ca9)
+    bildir("ca9: arama yolunun sayisi var (0.989)", "0.989" in _ca9)
+    # EN ONEMLI SATIR: iki GNINA olcusu ayni seyi SOYLEMIYOR. CNNaffinity
+    # yanlis pozu uste koydu ve asama 6 onu konsensus bileseni kullaniyor.
+    # Bu uyari notta kalmazsa, siralama sessizce yanlis pozu odullendirir.
+    bildir("ca9: CNNscore ile CNNaffinity'nin AYRILDIGI yaziyor",
+           "CNNaffinity" in _ca9 and "CNNscore" in _ca9
+           and "3.967" in _ca9)
+    bildir("ca9: olcumun SINIRI yaziyor (tek tohum, tek ligand)",
+           "TEK tohumla" in _ca9)
+    bildir("ca9: asama 4'un HALA durdugu yaziyor", "HÂLÂ duruyor" in _ca9)
+
+    _ca2 = H.KATALOG["ca2"].notlar
+    bildir("ca2: GNINA'nin da KURTARMADIGI yaziyor", "KURTULMADI" in _ca2)
+    bildir("ca2: aramanin dogru pozu bulup siralayamadigi yaziyor",
+           "1.175" in _ca2 and "5.104" in _ca2)
+    # ca2'de Vina dokuz poza da 0.00 kcal/mol verdi: bu bir skor degil,
+    # skorun hesaplanamadiginin isareti. Ayri bir kusur olabilir ve
+    # OLCULMEDI -- notun bunu "olculmedi" diye soylemesi sart.
+    bildir("ca2: 0.00 kcal/mol bulgusu notta, 'olculmedi' diyerek",
+           "0.00 kcal/mol" in _ca2 and "ÖLÇÜLMEDİ" in _ca2)
+
     # PDGFRA yapisinin makalesi YOK; bu, notta yazili olmak zorunda.
     bildir("pdgfra: yapinin makalesizligi notta yaziyor",
            "To be published" in H.KATALOG["pdgfra"].notlar)

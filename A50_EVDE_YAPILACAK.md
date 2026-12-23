@@ -1,8 +1,47 @@
-# A50 ÖLÇÜMÜ — evde yapılacak (Arat, 23 Aralık 2026)
+# A50 ÖLÇÜMÜ — YAPILDI, EVDE YAPACAĞIN BİR ŞEY KALMADI (23 Aralık 2026, 14:08-14:16)
 
-**Soru:** Karbonik anhidraz hedefleri (`ca2`, `ca9`) redocking testini Vina ile
-geçemedi (5,944 Å ve 7,919 Å; eşik 2,0 Å). Çinkoyu daha iyi bilen GNINA bunu
-kurtarır mı? **Bugüne kadar ölçülmedi; "kurtarır" bir tahmin.**
+**Bu belge artık bir görev listesi değil, bir kayıt.** Ölçüm Arat'ın "yap"
+demesi üzerine bu bilgisayarda, **işlemcide** (ekran kartsız) koştu.
+
+## SONUÇ, iki cümleyle
+* **`ca9` (CA IX) KURTULDU.** GNINA iki yoldan da geçti.
+* **`ca2` (CA II) KURTULMADI.** GNINA doğru pozu buluyor ama sıralayamıyor.
+
+| | `ca9` | `ca2` |
+|---|---|---|
+| Vina'nın pozlarını GNINA puanlar (CNNscore) | **1,813 Å → GEÇTİ** | 7,919 Å → geçmedi |
+| aynısı, CNNaffinity ile | 3,967 Å → geçmedi | 6,433 Å → geçmedi |
+| GNINA kendi pozunu arar (ilk poz) | **0,989 Å → GEÇTİ** | 5,104 Å → geçmedi (ama poz #4 = 1,175 Å) |
+
+Eşik 2,0 Å. Ayrıntı, yorum ve açık kalan kararlar: `DUZELTILECEKLER.md` → A50.
+
+## Yerel yol hakkında yazdığım teşhis YARIM YANLIŞTI, düzeltiyorum
+Bu belgenin önceki sürümü "GNINA bu makinede koşmaz, Colab'a git" diyordu.
+Eksik CUDA kütüphaneleri gerçekten eksikti (1,4 GB kuruldu), ama **asıl engel
+o değilmiş:** kütüphaneler tamamlandıktan sonra bile `./bin/gnina` yine
+"Exec format error" verdi. Gerçek sebep, WSL1'in **Windows dosya sistemindeki
+(`/mnt/c`) bir programı doğrudan çalıştırmaması.** Dinamik yükleyiciyle
+çağırınca sorun kalmıyor:
+
+```bash
+/lib64/ld-linux-x86-64.so.2 ./bin/gnina --version   # gnina v1.3.3
+```
+
+"WSL1'de ekran kartı yok, o yüzden olmaz" korkusu da boş çıktı: `--no_gpu`
+işlemcide gerçekten çalışıyor, iki hedefin ölçümü toplam ~8 dakika sürdü.
+Sarmal betik `~/gnina_sarmal.sh` olarak WSL ev dizininde duruyor (depoda
+değil — `/mnt/c`'den çalıştırılamadığı için orada duramaz). Yeniden koşturmak
+istersen:
+
+```bash
+source ~/venv/bin/activate
+cd /mnt/c/Users/Arat/Documents/denizel-tarama
+python olcumler/a50_gnina_redock.py ca9 --gnina ~/gnina_sarmal.sh --no-gpu
+python olcumler/a50_gnina_redock.py ca2 --gnina ~/gnina_sarmal.sh --no-gpu
+```
+
+Colab'a gitmene gerek kalmadı; yine de GPU'da koşturmak istersen 2. yol
+aşağıda duruyor.
 
 ## Neyi ölçüyoruz (iki ayrı soru, ikisi farklı şey)
 * **A) Puanlama:** Vina'nın bulduğu 9 pozu GNINA puanlarsa doğru poz en üste

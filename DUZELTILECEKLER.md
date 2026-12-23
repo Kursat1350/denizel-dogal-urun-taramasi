@@ -693,7 +693,7 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   doğrulamasından geçmiyor; `ca2` bunu 9 Aralık'tan beri taşıyormuş ama hiç
   ölçülmemiş).
 
-### A50. Karbonik anhidraz hedefleri redocking doğrulamasından GEÇMİYOR — KARAR VERİLDİ, 3. KISIM AÇIK (23 Aralık 2026) — YÜKSEK
+### A50. Karbonik anhidraz hedefleri redocking doğrulamasından GEÇMİYOR — ÖLÇÜLDÜ; `ca9` KURTULDU, `ca2` KURTULMADI (23 Aralık 2026) — YÜKSEK
 - **ARAT'IN KARARI (23 Aralık 2026): seçenek 1 VE 3.** Şimdi: `ca2` ve `ca9`
   katalogta olduğu gibi kalır, aşama 4 bu iki hedefte durmaya devam eder
   (`--continue-on-redock-fail` olmadan koşmaz); hiçbir kod değişmedi.
@@ -749,6 +749,78 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   pozunun en iyisi 6,169 Å; puanlayıcı var OLMAYAN bir pozu üste çıkaramaz.
   `ca2`'de yalnızca B kısmı (GNINA'nın kendi araması) bir şey söyleyebilir.
   Asıl soru `ca9`'da: orada dokuz poz içinde 1,813 Å'lık doğru poz VAR.
+- **ÖLÇÜM YAPILDI (23 Aralık 2026, 14:08-14:16, bu bilgisayarda, işlemcide).**
+  Arat "yap" dedi, 1,4 GB CUDA 12 kütüphanesi kuruldu ve GNINA koştu
+  (`gnina v1.3.3`, `--no_gpu`). **Yerel yolun kapalı olduğu teşhisim
+  YARIM YANLIŞTI ve düzeltildi:** asıl engel eksik kütüphaneler DEĞİLMİŞ.
+  Kütüphaneler tamamlandıktan sonra bile `./bin/gnina` yine
+  "Exec format error" verdi; sebep WSL1'in **Windows dosya sistemindeki
+  (`/mnt/c`) bir ELF dosyasını doğrudan çalıştırmaması.** Dinamik
+  yükleyiciyle çağırınca (`/lib64/ld-linux-x86-64.so.2 ./bin/gnina`)
+  sorunsuz çalışıyor. Yani GPU'suz WSL1'de GNINA **KOŞUYOR**; "WSL1'de
+  ekran kartı yok, o yüzden olmaz" korkusu da boş çıktı — `--no_gpu`
+  işlemcide gerçekten çalışıyor ve iki hedefin ölçümü toplam ~8 dakika
+  sürdü. Sarmal betik: `~/gnina_sarmal.sh` (WSL ev dizininde, depoda
+  değil — `/mnt/c`'den çalıştırılamadığı için orada duramaz).
+
+  **A) PUANLAMA — Vina'nın 9 pozunu GNINA puanlarsa doğru poz üste çıkıyor mu?**
+
+  | hedef | CNNscore'un üste koyduğu poz | CNNaffinity'nin üste koyduğu poz | havuzdaki en iyi poz |
+  |---|---|---|---|
+  | `ca9` | #4 — **1,813 Å → GEÇTİ** | #7 — 3,967 Å → geçmedi | 1,813 Å |
+  | `ca2` | #1 — 7,919 Å → geçmedi | #7 — 6,433 Å → geçmedi | 6,169 Å |
+
+  `ca9`'da CNNscore doğru pozu buldu: Vina o pozu 4. sıraya koymuştu
+  (−5,89 kcal/mol), CNNscore ise 0,880 ile en üste aldı — yanlış pozların
+  CNNscore'u 0,10-0,18 aralığında kaldı. Yani **ayrım nettir, kıl payı
+  değil.** `ca2`'de kurtarma zaten imkânsızdı (havuzda doğru poz yok) ve
+  ölçüm bunu doğruladı.
+
+  **ÖNEMLİ VE BEKLENMEDİK: iki GNINA ölçüsü AYNI ŞEYİ SÖYLEMİYOR.**
+  CNNscore (poz kalitesi) `ca9`'u kurtardı; **CNNaffinity (bağlanma gücü
+  tahmini) İKİ HEDEFTE DE yanlış pozu üste koydu.** Bu, aşama 6'yı
+  doğrudan ilgilendiriyor: konsensüs sıralama şu an **ikisini de**
+  bileşen olarak kullanıyor (`src/06_consensus_ranking.py` satır 11-12).
+  Bu iki hedefte CNNaffinity'ye güvenmek yanlış pozu ödüllendirir.
+
+  **B) ARAMA — GNINA kendi pozunu arasa doğru yeri bulur mu?**
+
+  | hedef | ilk pozun sapması | sonuç | ayrıntı |
+  |---|---|---|---|
+  | `ca9` | **0,989 Å** | **GEÇTİ** | 9 pozun 8'i 2,4 Å altında; Vina'nın en iyisi 1,813 Å'dı |
+  | `ca2` | 5,104 Å | geçmedi | ama poz #4 **1,175 Å** — doğru pozu buluyor, 4. sıraya koyuyor |
+
+  `ca9`'da GNINA'nın kendi araması Vina'dan **açık ara iyi**: ilk poz
+  0,989 Å, yani kristal yapının neredeyse üstüne oturuyor.
+  `ca2`'de arama doğru pozu üretiyor (1,175 Å) ama sıralayamıyor; ayrıca
+  dokuz pozun CNNscore'u 0,90-0,96 arasında sıkışık, yani ağ orada
+  pozları birbirinden **ayırt edemiyor**.
+- **`ca2`'DE BAŞKA BİR ŞEY DAHA VAR, AYRI BAKILMALI.** Vina o hedefte dokuz
+  pozun dokuzuna da **0,00 kcal/mol** verdi. Bu bir skor değil, skorun
+  hesaplanamadığının işareti. Yani `ca2`'nin sorunu yalnızca "metal
+  koordinasyonu puanlanamıyor" olmayabilir; ligand (`SUA`) ya da reseptör
+  hazırlığında ayrıca bir kusur olabilir. **Bu ölçülmedi.**
+- **ÖLÇÜMÜN SÖYLEDİĞİ (yorum, karar değil):** Arat'ın seçtiği 3. seçenek
+  `ca9` için **işe yarıyor** — hem "Vina poz üretir, GNINA (CNNscore)
+  karar verir" yolu, hem de GNINA'nın kendi araması geçiyor; ikincisi
+  daha iyi. `ca2` için **yaramıyor**; orada ya arama sıralamasının
+  düzeltilmesi ya da yukarıdaki 0,00 kcal/mol kusurunun araştırılması
+  gerekiyor.
+- **HENÜZ KOD DEĞİŞMEDİ.** Bu ölçüm bir karar değil, kararın dayanağı.
+  Aşama 4 hâlâ iki hedefte de duruyor. Değişmesi gereken yerler ve
+  Arat'ın vermesi gereken kararlar:
+  1. `ca9`'da aşama 4'ün redocking kapısı GNINA ile mi koşsun (geçer), yoksa
+     Vina ile kalıp "doğrulanmadı" mı desin?
+  2. Bu iki hedefte CNNaffinity konsensüsten çıkarılsın mı? (Ölçüm
+     "çıkarılsın" diyor ama bu ölçüm TEK hedefte, TEK tohumla yapıldı.)
+  3. `ca2`'nin 0,00 kcal/mol kusuru araştırılsın mı?
+- **ÖLÇÜMÜN SINIRLARI, dürüstçe:** tek tohum (42), tek ko-kristal ligand,
+  her hedefte bir kez. Kutu kristal ligandın kendisinden alındığı için
+  B kısmı hafif iyimser bir testtir. "GNINA karbonik anhidrazı çözdü"
+  demek için bu yetmez; söylenebilecek olan "bu iki yapıda, bu ligandlarla,
+  bir kez ölçüldü ve `ca9` geçti".
+- **Ham çıktı:** `ca9/results/gnina_redock_olcum.json` ve
+  `ca2/results/gnina_redock_olcum.json` (sonuç klasörleri git'e girmiyor).
 - **Nereden çıktı:** A28'in redocking doğrulaması (23 Aralık 2026). Yeni
   eklenen `ca9` geçmeyince karşılaştırma için `ca2` de koşuldu.
 - **Ölçülen durum (WSL, AutoDock Vina 1.2.5, exhaustiveness 32):**
@@ -2353,6 +2425,24 @@ ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır
 
 ## C. KAYIT
 
+- **23 Aralık (A50 ÖLÇÜLDÜ: `ca9` kurtuldu, `ca2` kurtulmadı):** Arat "yap"
+  dedi, 1,4 GB CUDA 12 kütüphanesi kuruldu ve GNINA bu bilgisayarda,
+  **işlemcide** koştu (iki hedef ~8 dakika). **Teşhisim yarım yanlıştı,
+  düzelttim:** asıl engel eksik kütüphaneler değil, WSL1'in `/mnt/c`
+  üzerindeki bir programı doğrudan çalıştırmamasıymış; dinamik yükleyiciyle
+  çağırınca çalışıyor. "WSL1'de GPU yok, olmaz" korkusu da boş çıktı.
+  **Sonuç:** `ca9`'da CNNscore, Vina'nın 4. sıraya attığı doğru pozu
+  (1,813 Å) en üste aldı (0,880'e karşı yanlış pozlarda 0,10-0,18) ve
+  GNINA'nın kendi araması 0,989 Å verdi — Arat'ın seçtiği 3. seçenek bu
+  hedefte **işe yarıyor**. `ca2`'de yaramadı: arama doğru pozu buluyor
+  (1,175 Å) ama 4. sıraya koyuyor. **Beklenmedik bulgu:** GNINA'nın iki
+  ölçüsü ayrışıyor — CNNscore doğru pozu buldu, **CNNaffinity iki hedefte
+  de yanlış pozu üste koydu**, oysa aşama 6 ikisini de konsensüs bileşeni
+  kullanıyor. Ayrıca `ca2`'de Vina dokuz poza da 0,00 kcal/mol verdi; bu
+  bir skor değil, hesaplanamadığının işareti — ayrı bir kusur olabilir,
+  ölçülmedi. **Kod DEĞİŞMEDİ**, aşama 4 iki hedefte de hâlâ duruyor; üç
+  karar Arat'ı bekliyor. Ölçüm tek tohum (42), tek ligand, bir kez:
+  "GNINA bu aileyi çözdü" demeye yetmez.
 - **23 Aralık (A50'nin 3. kısmı denendi, yerel yol kapalı çıktı):** Arat
   "A50'yi yap" dedi. Kararı (seçenek 1 ve 3) başka oturumda verilmiş ve 1.
   kısım zaten bitmişti; açık olan GNINA ölçümü koşturulmaya çalışıldı.

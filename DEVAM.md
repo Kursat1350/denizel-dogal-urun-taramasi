@@ -28,7 +28,13 @@ boru hattı
 `cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
 Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
 (5,944 Å) ve karşılaştırma için koşulan `ca2` daha kötü çıktı (7,919 Å) —
-karbonik anhidraz ailesinin Vina ile doğrulanamaması **A50** olarak açık.
+karbonik anhidraz ailesinin Vina ile doğrulanamaması **A50**.
+**A50 ölçüldü (23 Aralık, işlemcide GNINA):** `ca9` KURTULDU — GNINA'nın
+CNNscore'u Vina'nın 4. sıraya attığı doğru pozu (1,813 Å) en üste aldı, ve
+GNINA'nın kendi araması 0,989 Å verdi. `ca2` kurtulmadı. Uyarı: GNINA'nın
+CNNaffinity ölçüsü iki hedefte de YANLIŞ pozu üste koydu, oysa aşama 6 onu
+konsensüs bileşeni kullanıyor. Kod değişmedi, aşama 4 hâlâ duruyor; üç karar
+Arat'ı bekliyor (A50 sonu).
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
