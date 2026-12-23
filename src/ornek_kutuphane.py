@@ -185,12 +185,19 @@ def csv_yaz(yol: Path, molekuller: List[Tuple[str, str]]) -> None:
 
 def kunye_yaz(klasor: Path, kaynak: Path, toplam: int,
               uretilen: Dict[int, str]) -> Path:
-    """Hangi dosyanın neyden üretildiğini dosyanın yanına yaz.
+    """Hangi dosyanın neyden üretildiğini ve HANGİ LİSANSLA geldiğini yaz.
 
-    Kaynağı yazmak zorunluluk: bu moleküller CMNPD'den geliyor ve
-    KAYNAKLAR_VE_LISANSLAR.md'de CMNPD'nin yeniden dağıtım koşulunun
-    DOĞRULANMADIĞI yazılı. Nereden geldiği dosyanın yanında durmazsa,
-    üç ay sonra kimse bilemez.
+    Kaynağı yazmak zorunluluk: bu moleküller CMNPD'den geliyor.
+    23 Aralık 2026'da (A35) CMNPD'nin lisansı DOĞRULANDI ve
+    **CC BY-NC-SA 4.0** çıktı, yani ticari kullanım yasak. Lisansın üç
+    koşulundan biri (BY) tam olarak budur: veriyi taşıyan dosyanın
+    yanında kaynağı ve koşulu yazmak. Nereden geldiği ve ne koşulla
+    geldiği dosyanın yanında durmazsa, üç ay sonra kimse bilemez ve
+    birisi bu dosyaları ticari bir işte kullanır.
+
+    `lisans` ve `ticari_kullanim` alanları BURADAN gelir; diskteki
+    KAYNAK.json elle düzeltilirse bir sonraki üretimde geri silinir
+    (A48'de model kartlarında tam olarak bu olmuştu).
     """
     yol = klasor / KUNYE_ADI
     yol.write_text(json.dumps({
@@ -198,6 +205,17 @@ def kunye_yaz(klasor: Path, kaynak: Path, toplam: int,
         "kaynak_molekul_sayisi": toplam,
         "veritabani": "CMNPD (Comprehensive Marine Natural Products Database)",
         "adres": "https://www.cmnpd.org/",
+        "lisans": "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International)",
+        "lisans_kaynagi": "https://docs.cmnpd.org/terms-and-conditions",
+        "lisans_dogrulandi": "23 Aralik 2026",
+        "ticari_kullanim": ("YASAK. CMNPD verisi ticari olarak "
+                            "kullanilamaz. OnkoSilico'nun KODU Apache 2.0 "
+                            "ile serbesttir, ama bu dosyalar kodun "
+                            "lisansina degil CMNPD'nin lisansina tabidir. "
+                            "Ticari bir kullanim icin bu klasor silinmeli "
+                            "ve kendi molekul kutuphaneniz konmalidir."),
+        "ayni_lisans": ("Bu dosyalardan turetilen veri de CC BY-NC-SA 4.0 "
+                        "ile verilmelidir (ShareAlike kosulu)."),
         "atif": ("Lyu ve ark., CMNPD: a comprehensive marine natural "
                  "products database towards facilitating drug discovery "
                  "from the ocean, Nucleic Acids Res. 49(D1):D509-D515 "

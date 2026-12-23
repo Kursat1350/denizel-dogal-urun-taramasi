@@ -11,8 +11,11 @@ NE ÖLÇÜLÜYOR
 3. Kütüphane sırasından bağımsız: dosyanın ilk N molekülü alınmıyor.
 4. SMILES'i olmayan kayıt alınmıyor (yoksa aşama 1'de sahte hata).
 5. Teslim edilen dosyalar gerçekten var, okunabiliyor ve künyeleri
-   kaynağı söylüyor (CMNPD'nin yeniden dağıtım koşulu doğrulanmadı;
-   nereden geldiği dosyanın yanında durmak zorunda).
+   kaynağı söylüyor. 23 Aralık 2026'da (A35) CMNPD'nin lisansı
+   DOĞRULANDI: CC BY-NC-SA 4.0, yani atıf zorunlu ve ticari kullanım
+   yasak. Künyenin lisansı da yazması gerektiği için bu suit artık
+   `lisans` alanlarını da arıyor; metinlerin doğruluğu ayrıca
+   `test_lisans.py`'de sınanıyor.
 6. Açılır listedeki metin ile dosya eşleşmesi doğru.
 """
 import json
@@ -113,6 +116,16 @@ ok("kunye kaynagi soyluyor", kunye.get("kaynak_dosya") == "kaynak.sdf")
 ok("kunye CMNPD atfini tasiyor", "gkaa763" in kunye.get("atif", ""))
 ok("kunye 'sonuc degildir' diyor",
    "sonuc degildir" in kunye.get("ne_degil", "").lower())
+# A35: lisans kunyenin ZORUNLU parcasi. CC BY-NC-SA 4.0'in "BY" kosulu
+# tam olarak budur; veriyi tasiyan dosyanin yaninda durmak zorunda.
+ok("kunye CMNPD'nin lisansini yaziyor",
+   "CC BY-NC-SA 4.0" in kunye.get("lisans", ""), kunye.get("lisans", ""))
+ok("kunye lisansin nereden dogrulandigini yaziyor",
+   "docs.cmnpd.org" in kunye.get("lisans_kaynagi", ""))
+ok("kunye TICARI KULLANIM YASAK diyor",
+   "YASAK" in kunye.get("ticari_kullanim", "").upper())
+ok("kunye ayni lisans (ShareAlike) kosulunu yaziyor",
+   "CC BY-NC-SA 4.0" in kunye.get("ayni_lisans", ""))
 
 print("\n== 4) teslim edilen dosyalar (depoda duranlar) ==")
 # Bunlar depoyla birlikte geliyor: Colab kullanicisi indirme yapmadan

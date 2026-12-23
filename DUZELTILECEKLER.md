@@ -1136,7 +1136,52 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   isteğe bağlı), A27 (kendi reseptörünü ekle), A29 (indirme boyutu), A30
   (eksik kütüphane), A32 (hesaplamayı Arat'ın bilgisayarında sunma).
 
-### A34. KODUN KORUNMASI (çalınma riski) — YÜKSEK (Arat'ın sorusu, 18 Aralık akşam)
+### A34. KODUN KORUNMASI (çalınma riski) — KISMEN KAPANDI (23 Aralık 2026) — YÜKSEK (Arat'ın sorusu, 18 Aralık akşam)
+
+- **KAPANAN KISIM (a + b): lisans seçildi ve yazıldı.**
+  **Arat'ın seçimi (23 Aralık 2026): Apache License 2.0.** (Öteki iki
+  seçenek — GPL-3.0 ve PolyForm Noncommercial — seçilmedi; yani Arat
+  ticari kullanımı engellememeyi tercih etti.)
+  - `LICENSE` dosyası eklendi. Metin **ezberden yazılmadı**:
+    apache.org/licenses/LICENSE-2.0.txt indirildi, satır sonları LF'ye
+    çevrildi ve başka hiçbir şeye dokunulmadı. Doğrulanabilir olsun diye
+    özeti üç yere yazıldı (dosya, README, test): sha256
+    `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`.
+    Lisans metnine tek harf dokunmak onu başka bir lisans yapar; test
+    bunu yakalar.
+  - `NOTICE` dosyası eklendi (Apache 2.0'ın 4(d) maddesi: yeniden dağıtan
+    kişi bunu da taşımak zorunda). İçinde beş veri kaynağının lisansı ve
+    dört atıf DOI'si var; **dört DOI'nin de cilt/sayı/sayfa bilgisi
+    Crossref'ten doğrulandı**, hafızadan yazılmadı.
+  - `README.md` §8 "Lisans ve atıf" eklendi: kod Apache 2.0, ama bir
+    tablo hangi verinin hangi lisansta olduğunu ve **ticari kullanıma
+    açık olup olmadığını** tek bakışta gösteriyor. Özeti: *kodu
+    satabilirsin, CMNPD verisiyle birlikte satamazsın.*
+  - **Telif satırı: `Copyright 2026 Arat Ersin Çil (GitHub: Kursat1350)`.**
+    Önce kullanıcı adı yazdım ve gerekçesini "depo herkese açık, gerçek
+    adı yazmak Arat adına kalıcı bir gizlilik kararı olur" diye kaydettim.
+    **O gerekçe yanlıştı ve aynı gün düzeltildi:** gerçek ad `DEVAM.md`
+    satır 3240'ta zaten yazılı ve o dosya 9 Aralık'tan beri herkese açık.
+    Yani kullanıcı adı hiçbir şeyi gizlemiyor, yalnızca telif notunu
+    zayıflatıyordu (ihlalde "bu Kursat1350 kim" sorusu ayrıca
+    ispatlanmalı olurdu). Arat sorulunca gerçek adı seçti.
+  - Testler: yeni süit `tests/test_lisans.py` (77 denetim). Süit
+    yalnızca "metin doğru mu" demiyor, **"yayınlanan sayfada gerçekten
+    duruyor mu"** diye de bakıyor; A48'de metin kaynakta düzelip sayfada
+    eski kaldığı için. Yakaladığı DOĞRULANDI: bir sayfa bilerek
+    eskitildi, süit dördünü birden adıyla bildirdi.
+- **AÇIK (c): Zenodo DOI.** Yapılamadı, çünkü Arat'ın kendi Zenodo
+  hesabıyla GitHub'ı bağlaması gerekiyor; bu benim yapabileceğim bir şey
+  değil. Yolu: zenodo.org'a GitHub ile giriş → Settings → GitHub → depoyu
+  "On" yap → GitHub'da bir **release** oluştur (ör. `v1.0`) → Zenodo
+  kendiliğinden DOI verir. O zamana kadar README §8 geçici atıf cümlesi
+  taşıyor ve DOI'nin alınmadığını açıkça yazıyor.
+- **AÇIK (d): üniversite danışması.** Tez/akademik çalışma olduğu için
+  Üsküdar Üniversitesi'nin fikri mülkiyet kuralları da geçerli olabilir;
+  teknoloji transfer ofisine/hukuk birimine sorulması gerekiyor. Bu
+  görüşmede **A51'deki soru da sorulmalı** (iki ShareAlike koşulunun
+  çakışması). Lisans seçildiği için bu artık bir engel değil, bir teyit.
+
 - **Soru (Arat):** Colab'da çalıştıran biri ya da GitHub'dan biri bütün
   projeyi çalabilir mi? Nasıl korunur?
 - **Gerçek durum (18 Aralık 2026, ölçüldü):** Depo **public**; herkes kodu
@@ -1145,6 +1190,11 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   "tüm hakları saklıdır" sayılır, ama kimse neyin serbest olduğunu bilmez
   ve ihlali ispatlamak zorlaşır. Git geçmişi (37 commit) kodu 9 Aralık'tan
   beri senin yazdığının değiştirilemez kanıtı.
+  **(23 Aralık 2026 — bu paragrafın ilk yarısı ARTIK DOĞRU DEĞİL:**
+  `LICENSE` ve `NOTICE` dosyaları var, README §8 lisansı yazıyor. Depo
+  hâlâ public ve kod hâlâ kopyalanabilir; değişen şey, artık neyin
+  serbest neyin olmadığının **yazılı** olması. Paragraf silinmedi çünkü
+  o günkü durumun kaydı.)
 - **Zaten korunan:** molekül kütüphanesi (`input/`), tüm sonuç/model
   klasörleri ve Vina/GNINA ikilileri git'e GİRMİYOR. Sentry anahtarı koda
   gömülü değil.
@@ -1172,10 +1222,83 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   olduğu için **üniversitenin fikri mülkiyet kuralları** da geçerli
   olabilir; lisans seçmeden önce üniversitenin teknoloji transfer
   ofisine/hukuk birimine sorulması önerilir.
-- **Yapılacak:** (a) Arat lisans türünü seçer; (b) LICENSE dosyası +
-  README atıf bölümü; (c) Zenodo DOI; (d) üniversite danışması.
+- **Yapılacak:** ~~(a) Arat lisans türünü seçer; (b) LICENSE dosyası +
+  README atıf bölümü;~~ **(a) ve (b) 23 Aralık 2026'da yapıldı (yukarı
+  bak).** Kalan: (c) Zenodo DOI; (d) üniversite danışması — ikisi de
+  Arat'ın kendi hesabını/görüşmesini gerektiriyor.
 
-### A35. DIŞ ARAÇ VE VERİ LİSANSLARI — YÜKSEK (Arat'ın sorusu, 18 Aralık akşam)
+### A35. DIŞ ARAÇ VE VERİ LİSANSLARI — KISMEN KAPANDI (23 Aralık 2026) — YÜKSEK (Arat'ın sorusu, 18 Aralık akşam)
+
+- **KAPANAN KISIM: "doğrulanmayan" satırların hepsi doğrulandı, ikisi
+  yanlış çıktı.** 18 Aralık'ta tabloda yedi satır "hafızadan,
+  doğrulanmadı" diyordu. 23 Aralık'ta hepsi **aracın kendi deposundaki
+  LICENSE dosyasından** okundu:
+  RDKit **BSD-3-Clause** · Chemprop **MIT** · Gradio **Apache 2.0** ·
+  Open Babel **GPL-2.0** · PLIP **GPL-2.0** · Meeko **LGPL-2.1**.
+  Altısı da hafızadaki değerle uyuştu (RDKit'in "BSD"si BSD-3-Clause
+  diye, Meeko'nun "LGPL"si LGPL-2.1 diye kesinleşti).
+- **DÜZELTİLEN 1 — RCSB PDB:** tabloda "herkese açık veri, atıf yeterli"
+  yazıyordu. Doğrusu: resmen **CC0 1.0 Universal** (wwPDB politikası,
+  rcsb.org/pages/usage-policy'nin kendi cümlesi). Yani atıf hukuken
+  **zorunlu bile değil** — RCSB istiyor, biz de veriyoruz. İyi yönde bir
+  düzeltme.
+- **DÜZELTİLEN 2, ÖNEMLİ — CMNPD'nin lisansı "BULUNAMADI" değilmiş.**
+  18 Aralık'ta `cmnpd.org` taranmış, hiçbir şart bulunamamıştı. Sebebi
+  **ölçüldü**: site JavaScript ile çiziliyor, düz indirmeyle sayfanın
+  metni olarak yalnızca "CMNPD" kelimesi dönüyor. 23 Aralık'ta sayfa
+  **gerçek bir tarayıcıda** açıldı ve çerez şeridinin içindeki bağlantı
+  doğruca şartlara götürdü: `https://docs.cmnpd.org/terms-and-conditions`.
+  **Ders:** "bulunamadı" ile "yok" aynı şey değil; arama yöntemi
+  yetersizdi ve bu, beş gün boyunca "lisansı yok" diye kayıtlı kaldı.
+- **CMNPD'nin şartı: CC BY-NC-SA 4.0.** Üç koşul: atıf zorunlu (BY),
+  türetilen veri aynı lisansla verilmeli (SA) ve **TİCARİ KULLANIM
+  YASAK** (NC). Kodun Apache 2.0 olması bunu değiştirmez.
+  **Arat'ın kararı (23 Aralık 2026):** üç seçenekten **"dosyalar kalsın +
+  açık not"** seçildi (öteki ikisi — `ornek_kutuphaneler/`'i silmek,
+  CMNPD'den yanıt gelene kadar beklemek — seçilmedi). Yapıldı:
+  - `ornek_kutuphaneler/KAYNAK.json` artık `lisans`, `lisans_kaynagi`,
+    `lisans_dogrulandi`, `ticari_kullanim` ve `ayni_lisans` alanlarını
+    taşıyor. Bu alanlar **üreteçten** (`src/ornek_kutuphane.py`) geliyor;
+    diskteki dosyayı elle düzeltmek işe yaramaz, bir sonraki üretimde
+    geri silinir — A48'de model kartlarında yaşanan tuzağın aynısı, bu
+    yüzden bilerek üretece kondu ve test ikisinin aynı olduğunu
+    karşılaştırıyor.
+  - **Yayınlanan altı sayfanın hepsinin** altbilgisi değişti. Eskiden
+    "Ligand kütüphanesi CMNPD'dendir; kendi kullanım koşullarına
+    bakınız" diyordu — yani okuyucuya hiçbir şey söylemiyordu. Artık
+    lisansı adıyla, bağlantısıyla, ticari yasağıyla ve atıf DOI'siyle
+    yazıyor. Kapak sayfası `python src/kapak.py` ile yeniden üretildi
+    (diff **tam olarak 13 satır**, yalnızca altbilgi). Beş hedefin
+    `sonuc.html`'i aşama 7 yeniden koşturularak üretilemedi, çünkü
+    `results/` ve `interim/` git dışı ve bu kopyada yok; bu yüzden yeni
+    metin **üretecin şablonundan birebir çekilip** uygulandı ve her beş
+    dosyanın da tam **565 bayt** büyüdüğü doğrulandı (yani hepsine aynı
+    blok girdi). Test, sayfadaki metnin üreteçtekiyle birebir aynı
+    olduğunu her koşumda denetliyor.
+- **KAPANAN — "ham ChEMBL değerleri yeniden yayınlanıyor mu?"** Cevap:
+  **hayır**, ölçüldü. Beş hedefin yayınlanan **190 kolonunda** (5 × 38)
+  tek bir ham IC50/Ki/pChEMBL yok; molekül satırlarında hiçbir ChEMBL
+  alanı yok. ChEMBL'den yayına çıkan iki şey var, ikisi de ham veri
+  değil: künyedeki `egitim_verisi` (kaç molekülle eğitildiği — tek bir
+  sayı, 4 215 ile 9 676 arası) ve referans ilacın ChEMBL **kimliği**
+  (ör. `CHEMBL553` = erlotinib), yani bir ad, bir ölçüm değil.
+- **KAPANAN — "SeaMDock":** bu ad projede **yok** ve kodda hiçbir izi
+  **yok** (23 Aralık'ta bütün `.py`/`.md`/`.json`/`.html` dosyalarında
+  arandı; yalnızca bu not defterinin kendi iki satırında geçiyor).
+  Projede yalnızca Vina ve GNINA var, ikisinin de lisansı doğrulanmış
+  durumda. Kullanılmayan bir aracın lisans yükümlülüğü olmaz, bu yüzden
+  madde **yükümlülük açısından kapandı**. Arat başka bir aracı
+  kastettiyse adını söylemesi yeter, o zaman incelenir.
+- **AÇIK — CMNPD mektubu.** Lisans artık biliniyor ve koşulları yerine
+  getiriliyor, ama CMNPD ekibine yine de yazılması iyi olur (özellikle
+  `ornek_kutuphaneler/`'deki yeniden dağıtım için teyit). İletişim
+  **doğrulandı** (docs.cmnpd.org/contact): Dr. Zhenming Liu
+  (zmliu@bjmu.edu.cn), Mr. Chuanyu Lyu (cy.lyu@pku.edu.cn), Peking
+  University Health Science Center. Mektubu Arat'ın kendi adresinden
+  göndermesi gerekir.
+- **AÇIK — iki ShareAlike koşulunun çakışması:** yeni madde **A51**'e
+  taşındı, çünkü kod yazarak çözülecek bir şey değil.
+
 - **Soru (Arat):** Pipeline Vina, GNINA, ChEMBL gibi dış araç ve verileri
   kullanıyor; telif sorunu yaşar mıyım?
 - **Yapıldı (18 Aralık 2026):** `KAYNAKLAR_VE_LISANSLAR.md` yazıldı. Resmi
@@ -1186,18 +1309,19 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
 - **Temel güvence:** araç ikilileri depoda değil, kurulumda indiriliyor;
   GPL araçlar ayrı program olarak çağrılıyor, koda gömülmüyor. Bu düzen
   bozulmamalı (zip'e/depoya ikili koymak yasak).
-- **AÇIK — CMNPD:** resmi sayfada lisans/kullanım şartı BULUNAMADI.
-  Yayınlanan sayfalarda CMNPD kimlikleri ve molekül bilgileri var; uygun
-  olup olmadığı belirsiz. Yapılacak: sahiplerine (iletişim: Dr. Zhenming
-  Liu, veri katalogunda) yazılı izin/şart sorusu; o zamana kadar sayfalara
-  kaynak atfı notu.
-- **AÇIK — ChEMBL (CC BY-SA 3.0):** ham aktivite değerleri yeniden
-  yayınlanıyor mu kontrol edilmeli; yayınlanıyorsa "aynı lisans" koşulu o
-  veriye uygulanır.
-- **AÇIK — doğrulanmayan lisanslar** ilgili projelerin kendi sayfalarından
-  teyit edilecek.
-- **AÇIK — "SeaMDock":** Arat'ın mesajında geçen bu ad projede YOK;
-  kastedilen araç netleşmedi (kodda yalnızca Vina ve GNINA var).
+- ~~**AÇIK — CMNPD:** resmi sayfada lisans/kullanım şartı BULUNAMADI.~~
+  **ÇÖZÜLDÜ 23 Aralık 2026:** şart vardı ve bulundu — CC BY-NC-SA 4.0
+  (yukarı bak). "Bulunamadı" demek "yok" demek değilmiş.
+- ~~**AÇIK — ChEMBL (CC BY-SA 3.0):** ham aktivite değerleri yeniden
+  yayınlanıyor mu kontrol edilmeli;~~ **ÖLÇÜLDÜ 23 Aralık 2026:**
+  yayınlanmıyor (190 kolon sayıldı, yukarı bak). Ama modelin
+  **tahminlerinin** türetilmiş iş sayılıp sayılmayacağı ayrı bir soru →
+  **A51**.
+- ~~**AÇIK — doğrulanmayan lisanslar**~~ **KAPANDI 23 Aralık 2026:**
+  yedisinin de lisansı kendi deposundan okundu; PDB yanlış çıktı ve
+  düzeltildi (yukarı bak).
+- ~~**AÇIK — "SeaMDock"**~~ **KAPANDI 23 Aralık 2026:** projede yok,
+  kodda izi yok, dolayısıyla lisans yükümlülüğü de yok (yukarı bak).
 
 ### A36. Colab seçeneği: web sitesindeki gibi arayüz, ayrı bir sitede — YÜKSEK (Arat'ın isteği, 18 Aralık akşam)
 - **İstek (Arat):** Google Colab seçeneği kullanılınca kullanıcı, web
@@ -1905,6 +2029,41 @@ olacak.
 
 **HÂLÂ ÖLÇÜLMEDİ — iki deneyin de kendisi.** Araçlar hazır; sayılar yok.
 
+### A51. İki "aynı lisans" koşulu aynı sayfada — ORTA (A35'ten çıktı, 23 Aralık 2026)
+
+- **Sorun:** Yayınlanan `veri.json` dosyalarının her satırı iki kaynağı
+  yan yana koyuyor. `ligand_id` ve `smiles` **CMNPD'den** geliyor
+  (CC BY-NC-SA 4.0: ticari kullanım yasak, türetilen veri aynı lisansla).
+  `chemprop_pred` ise **ChEMBL'le eğitilmiş** bir modelin çıktısı
+  (CC BY-SA 3.0: ticari kullanım serbest, türetilen veri aynı lisansla).
+  İkisinin de "aynı lisans" (ShareAlike) koşulu var ve bu iki koşul
+  **birbirini istemiyor**: CC BY-SA 3.0, türetilmiş işin daha
+  kısıtlayıcı bir lisansa (NC) konmasına izin vermez. Yani sayfanın
+  tamamını tek bir lisansla etiketlemek ikisinden birini çiğnemek
+  anlamına gelebilir.
+- **Neden ORTA, YÜKSEK değil:** bu bir kod kusuru değil ve kimseye
+  yanlış bir bilimsel sonuç göstermiyor. Sayfalar şu an **iki lisansı da
+  ayrı ayrı, doğru biçimde** yazıyor; gizlenen bir şey yok.
+- **Neden kod yazarak çözülemez:** bir makine öğrenmesi modelinin
+  çıktısının, eğitim verisinin "türetilmiş işi" sayılıp sayılmayacağı
+  **lisans metinlerinden okunamaz**. Bu, telif hakkı ile makine
+  öğrenmesinin kesiştiği ve henüz oturmamış bir konu. Bu projenin
+  ilkesi gereği buraya **uydurma bir cevap yazılmayacak**.
+- **Yapılacak:** A34/d'deki üniversite görüşmesinde bu soru da sorulsun.
+  Olası çıkışlar (hiçbiri seçilmedi, hepsi hukukçuya sorulacak):
+  1. Sayfadaki iki veriyi **ayrı dosyalara** bölmek (CMNPD kimlikleri
+     bir dosyada, model tahminleri başka bir dosyada) — ama satır satır
+     eşleşme zaten sayfanın kendisinde kuruluyor, bu yüzden ayırmak
+     sorunu çözmeyebilir.
+  2. Molekül kimliği ve SMILES'ın **telife konu olup olmadığını**
+     sormak: kimyasal yapı bir olgudur ve çoğu yerde olgular telifli
+     değildir; ama veritabanlarının ayrı bir "veritabanı hakkı" olabilir
+     (özellikle AB'de). Cevap "telife konu değil" çıkarsa çakışma
+     kendiliğinden ortadan kalkar.
+  3. CMNPD'den **yazılı muafiyet** istemek (A35'teki mektupla birlikte).
+- **Bağlantılı:** A34 (kod lisansı — Apache 2.0, bu sorudan bağımsız),
+  A35 (lisansların doğrulanması).
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -2467,6 +2626,36 @@ ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır
   söylüyor; geçici dizin alan 11 süitin hepsi oradan geçiyor. Yeni süit
   `test_gecici_dizin.py` (26 kontrol) süit listesini kaynaktan AST ile
   buluyor, böylece yarın eklenen bir süit korumayı unutursa yakalanıyor.
+
+- **23 Aralık (A34 ve A35 — lisans):** Arat **Apache 2.0**'ı seçti;
+  `LICENSE` apache.org'dan birebir indirildi (sha256 üç yere yazıldı,
+  test bozulmasını yakalıyor), `NOTICE` ve README §8 eklendi. A35'in
+  "hafızadan, doğrulanmadı" diyen yedi satırının hepsi aracın **kendi
+  deposundaki LICENSE dosyasından** okundu; **ikisi yanlış çıktı.**
+  PDB "atıf yeterli" değil, resmen **CC0 1.0**'mış (iyi yönde).
+  Asıl bulgu CMNPD'de: 18 Aralık'ta "lisans BULUNAMADI" diye kaydedilmiş,
+  oysa **varmış** — site JavaScript ile çizildiği için düz indirmeyle
+  sayfa boş geliyormuş (ölçüldü: metin olarak yalnızca "CMNPD" dönüyor).
+  Gerçek bir tarayıcıda açılınca şartlar çıktı: **CC BY-NC-SA 4.0**,
+  yani **ticari kullanım yasak**. Beş gün boyunca yanlış bir şey kayıtlı
+  kalmış; ders şu: "bulunamadı" ile "yok" aynı şey değil. Arat "dosyalar
+  kalsın + açık not" dedi; `KAYNAK.json` ve **yayınlanan altı sayfanın**
+  altbilgisi artık lisansı adıyla, bağlantısıyla ve ticari yasağıyla
+  yazıyor (eskiden "kendi kullanım koşullarına bakınız" diyordu, yani
+  hiçbir şey söylemiyordu). A35'in iki alt sorusu da ölçüldü: **ham
+  ChEMBL değerleri yayınlanmıyor** (190 kolon sayıldı) ve **"SeaMDock"
+  projede gerçekten yok**, dolayısıyla yükümlülüğü de yok. Yeni süit
+  `tests/test_lisans.py` (77 denetim) yalnızca metni değil, metnin
+  **yayınlanan sayfada gerçekten durduğunu** da denetliyor — A48'de kaynak
+  düzelip sayfa eski kaldığı için; yakaladığı da doğrulandı (bir sayfa
+  bilerek eskitildi, dördünü birden bildirdi). Yol boyunca kendi yazdığım
+  iki şey yanlıştı ve düzeltildi: ChEMBL atfının cilt/sayfa numarasını
+  hafızadan yazmıştım (Crossref'ten doğrulandı, dört DOI'nin hepsi) ve
+  yeni testin bir denetimi `kl` değişkeni henüz tanımlanmadan koştuğu
+  için **sahte geçiyordu**. Kapanmayan parçalar: Zenodo DOI ve üniversite
+  görüşmesi (Arat'ın kendi hesabı/randevusu), CMNPD'ye mektup, ve yeni
+  açılan **A51** — CMNPD ile ChEMBL'in iki "aynı lisans" koşulu aynı
+  sayfada çakışıyor, bu kod yazarak çözülmez.
 
 - **23 Aralık (A48 KAPANDI):** ADMET etiketleri artık Türkçe harflerle
   yazılıyor. İş maddenin yazdığından genişti: sayfada görünen 31 alan

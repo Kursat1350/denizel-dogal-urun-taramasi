@@ -4203,3 +4203,132 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Bu süit
 testlerin kendisini denetliyor; sebebi, yarın eklenecek bir süitin
 korumayı unutması halinde deliğin sessizce geri gelmesi.
 Tam paket: **29 süit, 2 808 kontrol, 0 başarısız.**
+
+### 2.43 A34 VE A35: LİSANS SEÇİLDİ, CMNPD'NİN ŞARTI BULUNDU (23 Aralık 2026)
+
+**İki soru da Arat'ındı, 18 Aralık akşamı sorulmuştu:** "biri kodumu
+çalabilir mi?" (A34) ve "dış araç/verilerde telif sorunu yaşar mıyım?"
+(A35). İkisi de beş gündür açıktı.
+
+#### Kodun lisansı: Apache 2.0 (Arat'ın seçimi)
+
+Üç seçenek sunuldu, Arat **Apache 2.0**'ı seçti. Öteki ikisi — GPL-3.0
+(değiştireni kendi değişikliklerini yayımlamaya zorlar) ve PolyForm
+Noncommercial (ticari kullanımı izne bağlar) — seçilmedi; yani Arat
+ticari kullanımı engellememeyi tercih etti. Apache 2.0 alanın standardı:
+Vina da GNINA da aynı lisansta.
+
+**`LICENSE` metni ezberden yazılmadı.** apache.org'dan indirildi, yalnızca
+satır sonları LF'ye çevrildi, başka hiçbir şeye dokunulmadı. Lisans
+metnine tek harf dokunmak onu *başka bir lisans* yapar, bu yüzden
+özeti üç yere kondu (dosyanın kendisi, README §8, test):
+`cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`.
+
+`NOTICE` eklendi (Apache 2.0'ın 4(d) maddesi: yeniden dağıtan bunu da
+taşımak zorunda). İçinde beş veri kaynağının lisansı ve dört atıf DOI'si
+var. **Dört DOI'nin de cilt/sayı/sayfası Crossref'ten doğrulandı** — ilk
+yazışta ChEMBL atfının cilt ve sayfa numarasını hafızadan yazmıştım, bu
+projede tam olarak yasak olan şey; yakalandı ve ölçümle değiştirildi.
+
+`README.md` §8 eklendi. İçindeki tablo tek bakışta şunu söylüyor: *kodu
+satabilirsin, CMNPD verisiyle birlikte satamazsın.*
+
+**Telif satırı** önce `Kursat1350` yazıldı, gerekçesi de "gerçek adı
+yazmak Arat adına kalıcı bir gizlilik kararı olur" diye kaydedildi.
+**O gerekçe yanlıştı.** `DEVAM.md` satır 3240 gerçek adı zaten yazıyor ve
+o dosya 9 Aralık'tan beri herkese açık; yani kullanıcı adı hiçbir şeyi
+gizlemiyor, yalnızca telif notunu zayıflatıyordu. Arat'a soruldu, gerçek
+adı seçti: `Copyright 2026 Arat Ersin Çil (GitHub: Kursat1350)`.
+
+#### CMNPD: "lisansı yok" diye kaydedilmiş, oysa vardı
+
+18 Aralık'ta `cmnpd.org` tarandığında hiçbir şart bulunamamış ve
+`KAYNAKLAR_VE_LISANSLAR.md`'ye "**BULUNAMADI**" diye yazılmıştı. 23
+Aralık'ta sebebi **ölçüldü**: site JavaScript ile çiziliyor, düz
+indirmeyle sayfanın metni olarak yalnızca "CMNPD" kelimesi dönüyor.
+Sayfa **gerçek bir tarayıcıda** açılınca çerez şeridinin içindeki
+bağlantı doğruca şartlara götürdü:
+`https://docs.cmnpd.org/terms-and-conditions`.
+
+**Ders:** "bulunamadı" ile "yok" aynı şey değil. Beş gün boyunca
+belgede yanlış bir şey yazılı kaldı ve o süre boyunca `ornek_kutuphaneler/`
+içine CMNPD molekülleri eklendi (20 Aralık, bilerek). Şartlar o gün de
+yürürlükteymiş: CMNPD'nin kendi sayfası "son güncelleme 5 yıl önce"
+diyor.
+
+**Şart: CC BY-NC-SA 4.0.** Üç koşul: atıf zorunlu, türetilen veri aynı
+lisansla verilmeli ve **ticari kullanım yasak**. Kodun Apache 2.0 olması
+bunu değiştirmez — kod serbest, veri değil.
+
+Arat'a üç seçenek sunuldu; **"dosyalar kalsın + açık not"** seçildi
+(`ornek_kutuphaneler/`'i silmek ve CMNPD'den yanıt gelene kadar beklemek
+seçilmedi). Yapılan:
+
+* `ornek_kutuphaneler/KAYNAK.json` beş yeni alan taşıyor: `lisans`,
+  `lisans_kaynagi`, `lisans_dogrulandi`, `ticari_kullanim`, `ayni_lisans`.
+  Bu alanlar **üreteçten** (`src/ornek_kutuphane.py`) geliyor. Diskteki
+  dosyayı elle düzeltmek işe yaramaz: bir sonraki üretimde geri silinir.
+  **A48'de model kartlarında yaşanan tuzağın aynısı**, bu yüzden bilerek
+  üretece kondu ve test diskteki ile üretecin ürettiğini alan alan
+  karşılaştırıyor.
+* **Yayınlanan altı sayfanın hepsinin** altbilgisi değişti. Eskiden
+  "Ligand kütüphanesi CMNPD'dendir; kendi kullanım koşullarına bakınız"
+  diyordu — okuyucuya hiçbir şey söylemeyen bir cümle. Artık lisansı
+  adıyla, bağlantısıyla, ticari yasağıyla ve atıf DOI'siyle yazıyor.
+  Kapak `python src/kapak.py --cikti docs --kok docs` ile yeniden
+  üretildi; diff **tam olarak 13 satır**, yalnızca altbilgi.
+* Beş hedefin `sonuc.html`'i aşama 7 yeniden koşturularak **üretilemedi**:
+  `results/` ve `interim/` git dışı ve bu kopyada yok. Bu yüzden yeni
+  metin **elle yazılmadı**, üretecin şablonundan birebir çekilip
+  uygulandı; beş dosyanın da tam **565 bayt** büyüdüğü doğrulandı, yani
+  hepsine aynı blok girdi. Test her koşumda sayfadaki metnin
+  üreteçtekiyle **birebir aynı** olduğunu denetliyor.
+
+#### A35'in öteki alt soruları: ikisi ölçüldü, biri açık kaldı
+
+**"Doğrulanmayan" yedi lisans** aracın kendi deposundaki LICENSE
+dosyasından okundu: RDKit **BSD-3-Clause**, Chemprop **MIT**, Gradio
+**Apache 2.0**, Open Babel **GPL-2.0**, PLIP **GPL-2.0**, Meeko
+**LGPL-2.1**. Altısı hafızadaki değerle uyuştu. **PDB yanlış çıktı:**
+"herkese açık veri, atıf yeterli" yazıyordu, oysa resmen **CC0 1.0
+Universal** — yani atıf hukuken zorunlu bile değil. İyi yönde bir
+düzeltme.
+
+**"Ham ChEMBL değerleri yayınlanıyor mu?"** Ölçüldü: **hayır.** Beş
+hedefin yayınlanan **190 kolonunda** (5 × 38) tek bir ham IC50/Ki/pChEMBL
+yok; molekül satırlarında hiçbir ChEMBL alanı yok. ChEMBL'den yayına
+çıkan iki şey var, ikisi de ham veri değil: künyedeki `egitim_verisi`
+(kaç molekülle eğitildiği, tek bir sayı: 4 215–9 676) ve referans ilacın
+ChEMBL **kimliği** (`CHEMBL553` = erlotinib), yani bir ad.
+
+**"SeaMDock"** projede gerçekten yok: bütün `.py`/`.md`/`.json`/`.html`
+dosyalarında arandı, yalnızca not defterinin kendi iki satırında geçiyor.
+Kullanılmayan aracın lisans yükümlülüğü olmaz; madde kapandı.
+
+**Açık kalan ve kod yazarak çözülemeyen parça → A51.** Yayınlanan her
+satır iki ShareAlike koşulunu yan yana koyuyor: `smiles` CMNPD'den
+(NC + SA), `chemprop_pred` ChEMBL'le eğitilmiş modelden (SA, ticari
+serbest). CC BY-SA 3.0 türetilmiş işin daha kısıtlayıcı bir lisansa
+konmasına izin vermez. Bir modelin çıktısının eğitim verisinin
+"türetilmiş işi" sayılıp sayılmayacağı **lisans metinlerinden okunamaz**;
+bu, telif ile makine öğrenmesinin kesiştiği, henüz oturmamış bir konu.
+Buraya uydurma bir cevap yazılmadı — A34/d'deki üniversite görüşmesine
+eklendi.
+
+#### Testler
+
+Yeni süit **`tests/test_lisans.py` — 80 denetim.** Yalnızca "metin doğru
+mu" demiyor; asıl işi **"metin yayınlanan sayfada gerçekten duruyor mu"**
+sorusu, çünkü A48'de metin kaynakta düzelmiş, sayfada eski kalmış ve
+kimse fark etmemişti. Yakaladığı **doğrulandı**: `docs/met/sonuc.html`
+bilerek eskitildi, süit dört denetimi birden, dosyanın adını vererek
+bildirdi.
+
+Süit yazarken kendi kusurum çıktı: bir denetim `kl` değişkeni henüz
+tanımlanmadan koşuyordu, yani **hep geçiyordu** — sahte bir denetim.
+Doğru bölüme taşındı. (Kusur 39'un akrabası: koşmayan bir denetim,
+geçen bir denetim gibi görünür.)
+
+`tests/test_ornek_kutuphane.py` de 4 denetim büyüdü (künyedeki lisans
+alanları) ve eskimiş docstring'i düzeltildi: "CMNPD'nin yeniden dağıtım
+koşulu doğrulanmadı" diyordu, artık doğrulanmış durumda.

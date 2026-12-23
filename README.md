@@ -360,3 +360,46 @@ koşuda artifact olarak duruyor.
 ## 7. Atıf gerektiren araçlar
 
 RDKit · ChEMBL web resource client · CMNPD · B3DB / MoleculeNet BBBP · Chemprop (Heid et al., D-MPNN) · AutoDock Vina 1.2 (Eberhardt et al.) · Meeko · OpenBabel · pdb2pqr + PROPKA · GNINA 1.3 (McNutt et al.) · PLIP (Adasme et al.) · ProLIF (Bouysset & Fiorucci) · CNS MPO (Wager et al. 2010) · PDB 1M17 (Stamos et al. 2002).
+
+## 8. Lisans ve atıf
+
+**Telif: Copyright 2026 Arat Ersin Çil** (GitHub: Kursat1350).
+
+**Kodun lisansı: Apache License 2.0** — tam metin [`LICENSE`](LICENSE)
+dosyasında (apache.org'dan birebir alındı, sha256
+`cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`).
+Yani: herkes bu kodu kullanabilir, değiştirebilir, ticari olarak da
+kullanabilir; karşılığında telif notunu, `LICENSE` ve
+[`NOTICE`](NOTICE) dosyalarını birlikte taşımak ve neyi değiştirdiğini
+belirtmek zorundadır. Lisans ayrıca patent hakkı da verir.
+
+**Kodun lisansı verinin lisansı değildir.** Bu ayrımı atlamak, bu
+projede yapılabilecek en pahalı hatadır:
+
+| Kaynak | Lisans | Ticari kullanım | Nerede görünüyor |
+|---|---|---|---|
+| Bu depodaki kod | Apache 2.0 | **serbest** | `src/`, `app/`, `tests/`, `sunucu/` |
+| **CMNPD** molekülleri | **CC BY-NC-SA 4.0** | **YASAK** | `ornek_kutuphaneler/`, yayınlanan sayfalardaki CMNPD kimlikleri ve SMILES |
+| **ChEMBL** biyoaktivite | CC BY-SA 3.0 | serbest (atıf + aynı lisans) | modellerin eğitim verisi, türetilmiş tahminler |
+| B3DB | CC0 1.0 | serbest | BBB modelinin eğitim verisi |
+| RCSB PDB | CC0 1.0 | serbest | reseptör yapıları |
+
+Kısacası: **kodu satabilirsin, CMNPD verisiyle birlikte satamazsın.**
+Ticari bir kullanım düşünen kişi `ornek_kutuphaneler/` klasörünü
+çıkarmalı ve kendi molekül kütüphanesini kullanmalıdır.
+
+Her satırın nereden doğrulandığı, atıf cümleleri ve dış araçların
+lisansları: [`KAYNAKLAR_VE_LISANSLAR.md`](KAYNAKLAR_VE_LISANSLAR.md).
+
+**Bu bölüm hukuki danışmanlık değildir.** Çalışma akademik olduğu için
+üniversitenin fikri mülkiyet kuralları da geçerli olabilir
+(`DUZELTILECEKLER.md` A34/d).
+
+### Bu projeye atıf
+
+Kalıcı bir DOI (Zenodo) henüz alınmadı — `DUZELTILECEKLER.md` A34/c.
+O zamana kadar:
+
+> Çil, A. E. OnkoSilico: denizel doğal ürünlerde glioblastoma
+> hedeflerine yönelik hesaplamalı tarama. 2026.
+> https://github.com/Kursat1350/denizel-dogal-urun-taramasi

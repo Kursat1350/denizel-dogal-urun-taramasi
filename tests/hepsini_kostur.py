@@ -107,6 +107,12 @@ def plan(gecici: Path):
          "sonuclari indirme ve kaldigi yerden devam (paket guvenligi)"),
         ("test_ornek_kutuphane.py", [str(KOK / "src"), str(gecici / "ok")],
          "hazir deneme kutuphaneleri (ic ice, belirlenmis secim)"),
+        # A34/A35: lisans metinleri DOGRU mu ve YAYINLANAN sayfada
+        # gercekten duruyor mu. Ikincisi asil sebep: A48'de metin
+        # kaynakta duzelmis, sayfada eski kalmisti ve kimse gormemisti.
+        ("test_lisans.py", [str(KOK)],
+         "lisanslar: Apache 2.0 bozulmamis, CMNPD'nin ticari yasagi "
+         "yayinlanan sayfada duruyor"),
     ]
     # ESKIDEN bu suite proje kokunde bir .zip bulunmasina BAGLIYDI; zip yoksa
     # atlaniyordu, yani denetimlerin bir kismi cogu makinede hic kosmuyordu.

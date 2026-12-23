@@ -1,0 +1,71 @@
+OnkoSilico
+Copyright 2026 Arat Ersin Çil (GitHub: Kursat1350)
+
+Bu urunun KODU Apache License 2.0 ile lisanslanmistir; tam metin ayni
+klasordeki LICENSE dosyasindadir.
+
+Apache 2.0'in 4(d) maddesi geregi: bu projeyi yeniden dagitan kisi bu
+NOTICE dosyasini da birlikte vermek zorundadir.
+
+--------------------------------------------------------------------
+KODUN LISANSI, VERININ LISANSI DEGILDIR
+--------------------------------------------------------------------
+
+Apache 2.0 yalnizca bu depodaki kodu kapsar. Projenin kullandigi ve
+yayinladigi VERILERIN kendi lisanslari ayrica gecerlidir ve kodun
+lisansi onlari degistirmez. Ozetle:
+
+1. CMNPD (denizel dogal urun molekulleri)
+   Lisans: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+           International (CC BY-NC-SA 4.0)
+   Kaynak: https://docs.cmnpd.org/terms-and-conditions
+   TICARI KULLANIM YASAKTIR. Bu kosul, `ornek_kutuphaneler/` icindeki
+   deneme dosyalarini ve yayinlanan sonuc sayfalarindaki CMNPD
+   kimliklerini/SMILES'larini kapsar. Kodu ticari olarak kullanmak
+   serbesttir (Apache 2.0), ama CMNPD verisiyle birlikte degil.
+   Atif: Lyu C, Chen T, Qiang B, Liu N, Wang H, Zhang L, Liu Z.
+   CMNPD: a comprehensive marine natural products database towards
+   facilitating drug discovery from the ocean. Nucleic Acids Research
+   2021;49(D1):D509-D515. doi:10.1093/nar/gkaa763
+
+2. ChEMBL (biyoaktivite verisi, model egitimi)
+   Lisans: Creative Commons Attribution-ShareAlike 3.0 Unported
+           (CC BY-SA 3.0)
+   Kaynak: https://chembl.gitbook.io/chembl-interface-documentation/about
+   Atif: Zdrazil B, Felix E, Hunter F, ve ark. The ChEMBL Database in
+   2023: a drug discovery platform spanning multiple bioactivity data
+   types and time periods. Nucleic Acids Research 2024;52(D1):D1180-D1192.
+   doi:10.1093/nar/gkad1004
+
+3. B3DB (kan-beyin bariyeri modeli egitimi)
+   Lisans: CC0 1.0 (kamuya birakilmis)
+   Atif (lisans sart kosmaz, veri sahibi ister): Meng F, ve ark.
+   A curated diverse molecular database of blood-brain barrier
+   permeability with chemical descriptors. Scientific Data 2021;8:289.
+   doi:10.1038/s41597-021-01069-5
+
+4. RCSB PDB (protein yapilari)
+   Lisans: CC0 1.0 Universal (wwPDB politikasi)
+   Kaynak: https://www.rcsb.org/pages/usage-policy
+   Atif (zorunlu degil, isteniyor): Berman HM, ve ark. The Protein Data
+   Bank. Nucleic Acids Research 2000;28:235-242. doi:10.1093/nar/28.1.235
+
+5. TDC derlemeleri (DILI, Ames)
+   Kaynak kurum: DILI icin ABD FDA Ulusal Toksikolojik Arastirma Merkezi.
+   Ayrinti ve aynalar: KAYNAKLAR_VE_LISANSLAR.md
+
+--------------------------------------------------------------------
+CAGRILAN DIS PROGRAMLAR
+--------------------------------------------------------------------
+
+Bu depo hicbir dis programin IKILISINI (derlenmis dosyasini)
+tasimaz; hepsi kurulum sirasinda kendi resmi adresinden indirilir.
+GPL/LGPL lisansli araclar (Open Babel, PLIP, Meeko) ayri program
+olarak CAGRILIR, kodlari OnkoSilico dosyalarina kopyalanmaz. Bu duzen
+bozulmamalidir.
+
+Araclarin lisanslari ve atif cumleleri: KAYNAKLAR_VE_LISANSLAR.md
+
+--------------------------------------------------------------------
+Bu dosya hukuki danismanlik degildir. Her satirin nereden
+dogrulandigi KAYNAKLAR_VE_LISANSLAR.md tablosunda yazilidir.

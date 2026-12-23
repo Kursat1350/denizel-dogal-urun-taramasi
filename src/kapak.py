@@ -910,8 +910,19 @@ doğrulama yerine geçmez.
 </div>
 
 <footer>
-Üretim: <code>python src/kapak.py</code> — {bugun}.
-{sayfa_sonu}
+<p>Üretim: <code>python src/kapak.py</code> — {bugun}.
+{sayfa_sonu}</p>
+<p>Biyoaktivite verisi ChEMBL'den alınmıştır (CC BY-SA 3.0; türetilmiş
+veriyi yeniden yayınlarken atıf ve aynı lisans koşulu geçerlidir).</p>
+<p><strong>Ligand kütüphanesi CMNPD'dendir ve CMNPD verisi
+<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+ile verilmektedir: atıf zorunlu, türetilen veri aynı lisansla verilmeli ve
+<u>ticari kullanım yasaktır</u>.</strong> Bu sayfadaki ve alt sayfalardaki
+CMNPD kimlikleri ve SMILES'lar bu koşula tabidir. Atıf: Lyu ve ark.,
+<em>Nucleic Acids Research</em> 49(D1):D509–D515 (2021),
+<a href="https://doi.org/10.1093/nar/gkaa763">doi:10.1093/nar/gkaa763</a>.
+Bu aracın <em>kodu</em> Apache 2.0 ile serbesttir; kodun lisansı verinin
+lisansını değiştirmez.</p>
 </footer>
 </div>
 {veri_script}
