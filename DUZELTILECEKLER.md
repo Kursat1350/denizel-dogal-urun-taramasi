@@ -2555,7 +2555,35 @@ bağlı). Kod oturumu işe başlamadan **her satır için Arat'a sorsun**
 seçici + 3B poz + çapraz hedef + grafikler, (5) devam paketi/kodu (A40),
 (6) kendi hedefini ekleme.
 
-### A58. SİTE NEDEN ÇALIŞMIYOR: SUNUCU DAĞITILMADI + İŞÇİ KİMLİKSİZ İSTEK ATIYOR — KOD TARAFI YAPILDI (24 Aralık 2026), DAĞITIM ARAT'TA — YÜKSEK
+### A58. SİTE NEDEN ÇALIŞMIYOR: SUNUCU DAĞITILMADI + İŞÇİ KİMLİKSİZ İSTEK ATIYOR — KAPANDI (24 Aralık 2026) — YÜKSEK
+
+**İKİ ENGEL DE KALKTI.**
+
+**Engel 1 — Arat dağıttı (24 Aralık).** Şema 002 gerçek D1'e kuruldu
+(2 sorgu, 4 satır), Worker dağıtıldı (sürüm `54abe2e6`). Doğrulandı:
+`/v1/durum` artık `is_kuyrugu` alanını döndürüyor — `sifreli: true`,
+`aktif_is_tavani: 1000`, `aktif_is_sayisi: 0`. Sunucu boş: 0 oturum,
+0 bayt, 8 GiB tavanın %0'ı.
+
+**Engel 2 — kimlik kondu, ve VARSAYIM DEĞİLMİŞ: ölçüldü.** Aynı uca iki
+istek atıldı: kimliksiz (`Python-urllib/3.x`) → **HTTP 403 Forbidden**,
+`OnkoSilico/1` ile → **HTTP 200**. Sonra işçinin **kendi kodu**
+(`is_isci.Sunucu.yoklama()`) gerçek sunucuya karşı koştu — olmayan bir iş
+koduyla, yani sunucuda hiçbir şey oluşturmadan ve R2'ye tek bayt
+yazmadan: **HTTP 404 "Bu iş kodu bulunamadı."** İstek Cloudflare'ı geçti.
+Aynı uca kimliksiz atılan istek yine 403 verdi. Düzeltme olmasaydı işçi
+Colab'da ilk istekte 403 alıp işi hiç bulamayacaktı.
+
+**Engel 3 (küçük eksikler) — yapıldı:** `sema002` / `sema002-canli`
+betikleri eklendi.
+
+**HÂLÂ AÇIK OLAN, BU MADDENİN KONUSU DEĞİL:** uçtan uca deneme (gerçek
+tarayıcıdan iş bırak → gerçek Colab'da koş → sonuç sayfaya dönsün). Bu
+madde yalnızca **işin alınma tarafının** çalıştığını gösteriyor,
+taramanın koştuğunu değil. Sayfalardaki ÖNİZLEME uyarıları KALIYOR.
+Sıra: `A43_KALAN_ISLER.md` ve aşağıdaki 4. madde.
+
+---
 
 **24 Aralık, kod oturumu: 2. ve 3. maddeler YAPILDI.**
 * **İşçiye kimlik başlığı kondu.** `src/is_isci.py` → `Sunucu._cagir()`
@@ -2575,14 +2603,14 @@ seçici + 3B poz + çapraz hedef + grafikler, (5) devam paketi/kodu (A40),
   `sema002-canli` (gerçek D1). Eskiden yalnızca 001 kuruluyordu ve 002
   elle yazılmak zorundaydı.
 
-**ÖLÇÜLMEYEN, saklanmıyor:** 403'ün gerçekten gidip gitmediği hâlâ
-**ölçülemedi** — Worker yayında olmadığı için ölçülemiyor. Yerel
-`wrangler dev` taklidinde Cloudflare'ın bot denetimi **yok**, yani kusur
-41'i yalnızca gerçek dağıtım gösterebilir (21 Aralık'ta da öyle olmuştu).
-Kimlik şimdi doğru yerde duruyor, ama "düzeldi" demek için dağıtımdan
-sonra gerçek sunucuya karşı bir istek gerekiyor.
+O sırada ölçülemeyen şey — 403'ün gerçekten gidip gitmediği — **aynı gün
+dağıtımdan sonra ölçüldü**, sonucu yukarıda. (Yerel `wrangler dev`
+taklidinde Cloudflare'ın bot denetimi yok; kusur 41'i de yalnızca gerçek
+dağıtım göstermişti.)
 
-**1. madde hâlâ Arat'ta** (aşağıdaki komutlar). Kod oturumu yapamaz.
+---
+
+**Maddenin açılış hâli (kayıt için duruyor; o an sunucu dağıtılmamıştı):**
 
 **Canlıda ölçüldü (24 Aralık, 00:30):**
 * `https://onkosilico.me/hesapla.html` AÇILIYOR (sayfa yayında, üstünde
@@ -3736,6 +3764,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A58 KAPANDI:** Arat dağıtımı yaptı (şema 002 + `wrangler deploy`, sürüm `54abe2e6`); `/v1/durum` artık `is_kuyrugu` döndürüyor (`sifreli: true`). Kusur 41 **varsayım değilmiş, ölçüldü:** aynı uca kimliksiz istek **403**, `OnkoSilico/1` ile **200**. İşçinin kendi kodu gerçek sunucuya karşı koştu (olmayan iş kodu; sunucuda hiçbir şey oluşmadı, R2'ye tek bayt yazılmadı) ve **404 "Bu iş kodu bulunamadı"** aldı — yani istek Cloudflare'ı geçti. Düzeltme olmasaydı işçi Colab'da ilk istekte 403 alıp işi hiç bulamayacaktı. **Uçtan uca deneme hâlâ YAPILMADI** (tarayıcıdan iş bırak → Colab'da koş → sonuç dönsün); ÖNİZLEME uyarıları kalıyor.
 - 24 Aralık 2026 — **A58'in KOD TARAFI YAPILDI:** işçinin (`src/is_isci.py`) her isteğine kimlik başlığı kondu; değer eski istemciden (`sunucu_istemci.ISTEMCI_KIMLIGI`) okunuyor, ikinci bir kopya yazılmadı. `tests/test_is_kuyrugu.py`'ye 5 denetim: `urlopen` değiştirilip isteğin kendisi yakalanıyor (metin araması değil), süit 142 → 147. `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklendi. **403'ün gerçekten gittiği ÖLÇÜLMEDİ:** yerel taklitte Cloudflare'ın bot denetimi yok, bunu yalnızca gerçek dağıtım gösterir. **1. madde (şema 002 + deploy) hâlâ Arat'ta.**
 - 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
 

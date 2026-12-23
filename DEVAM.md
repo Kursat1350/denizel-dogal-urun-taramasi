@@ -79,7 +79,11 @@ defterdeki kutuydu ve varsayılanı "hızlı"ydı, yani herkes haberi olmadan
 bir prova koşturuyordu. A57'nin kalan maddeleri (sonuç ekranı, 3B poz,
 çapraz hedef, grafikler, devam paketi, kendi hedefini ekleme) **açık**.
 
-**Şifreli iş kuyruğu (A43) 23 Aralık'ta tamamlandı — ama DAĞITILMADI.**
+**Şifreli iş kuyruğu (A43) 23 Aralık'ta tamamlandı, 24 Aralık'ta
+DAĞITILDI** (Arat; şema 002 + `wrangler deploy`). `/v1/durum` artık
+`is_kuyrugu` alanını ve `sifreli: true` döndürüyor. **Uçtan uca deneme
+yine de YAPILMADI** — gerçek tarayıcıdan iş bırakıp gerçek Colab'da
+koşturmak kaldı, sayfalardaki ÖNİZLEME uyarıları bu yüzden duruyor.
 Sayfa (`docs/hesapla.html`) molekülleri tarayıcıda şifreliyor, Worker
 yalnızca şifreli baytı taşıyor, **Colab işçisi** (`src/is_isci.py` +
 `notebooks/BASLA.ipynb`) işi alıp kullanıcının kendi Colab hesabında
@@ -89,10 +93,11 @@ geçmeyen **sessizce düşmüyor**, nedeniyle özete yazılıyor. Gözden geçir
 Sonnet'in yazdığında **sekiz kusur** bulundu ve düzeltildi; en ağırı,
 90 MB'lık sonucun belleğe okunmasıydı (Worker'ın sınırı 128 MB: tavan kâğıt
 üzerinde vardı, kullanılamazdı) — gövde artık R2'ye akıtılıyor. İkincisi,
-A43'ün Node süitinin Windows'ta **hiç koşmamış** olmasıydı. **Hâlâ gerçek
-Cloudflare'a, gerçek tarayıcıya ve gerçek Colab'a karşı denenmedi**; sayfa
-bu yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek tek yazıyor. Dağıtım
-ve uçtan uca deneme Arat'ta: `A43_KALAN_ISLER.md`.
+A43'ün Node süitinin Windows'ta **hiç koşmamış** olmasıydı. Sunucu 24
+Aralık'ta gerçek Cloudflare'a dağıtıldı ve işçinin isteği gerçek sunucuyu
+geçti (§2.50); **gerçek tarayıcıya ve gerçek Colab'a karşı hâlâ
+denenmedi**, sayfa bu yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek
+tek yazıyor. Uçtan uca deneme Arat'ta: `A43_KALAN_ISLER.md`.
 **Düzeltilen gerçek kusur:** 42 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
@@ -4904,9 +4909,35 @@ yazılmak zorundaydı.
 Gerçek yerel Worker'a karşı koşan F bölümü (gerçek TCP, gerçek `is.js`) de
 yeni başlıkla sorunsuz geçti, yani başlık eklemek var olan yolu bozmadı.
 
-**ÖLÇÜLMEYEN — saklanmıyor.** 403'ün gerçekten gidip gitmediği hâlâ
-ölçülemedi. Yerel `wrangler dev` taklidinde Cloudflare'ın bot denetimi
-**yok**; kusur 41'i de yalnızca gerçek dağıtım göstermişti. Kimlik şimdi
-doğru yerde duruyor, ama "düzeldi" demek için dağıtımdan sonra gerçek
-sunucuya karşı bir istek gerekiyor. `hesapla.html`'deki ÖNİZLEME uyarısı
-ve belgelerdeki "dağıtılmadı" ifadeleri bu yüzden **kaldırılmadı**.
+#### Dağıtım yapıldı ve 403 GERÇEK ÇIKTI (aynı gün, Arat dağıttı)
+
+Yukarıda "403'ün gerçekten gidip gitmediği ölçülemedi" yazmıştım. Arat
+şema 002'yi kurup `wrangler deploy` yaptı (2 sorgu, 4 satır yazıldı;
+sürüm `54abe2e6`), ve ölçüm yapıldı.
+
+**Dağıtım doğrulandı.** `/v1/durum` artık `is_kuyrugu` alanını döndürüyor:
+`sifreli: true`, `aktif_is_tavani: 1000`, `aktif_is_sayisi: 0`. Sunucu boş
+(0 oturum, 0 bayt, 8 GiB tavanın %0'ı).
+
+**KUSUR 41 VARSAYIM DEĞİLDİ — aynı uca iki istek atıldı:**
+
+| istek | kimlik | sonuç |
+|---|---|---|
+| eski işçi (kimliksiz) | `Python-urllib/3.x` | **HTTP 403 Forbidden** |
+| yeni işçi | `OnkoSilico/1` | **HTTP 200** |
+
+Sonra işçinin **kendi kodu** (`is_isci.Sunucu.yoklama()`) gerçek sunucuya
+karşı koşturuldu — olmayan bir iş koduyla, yani sunucuda hiçbir şey
+oluşturmadan ve R2'ye tek bayt yazmadan. Sonuç **HTTP 404 "Bu iş kodu
+bulunamadı"**: istek Cloudflare'ı geçti, sunucu işi arayıp bulamadı. Aynı
+uca kimliksiz atılan istek ise yine **403** verdi. Yani düzeltme
+olmasaydı işçi Colab'da ilk istekte 403 alacak ve işi **hiç
+bulamayacaktı**; kullanıcı yalnızca "sunucuya ulaşılamadı" görecekti.
+
+**A58'in iki engeli de kalktı.** Madde kapandı.
+
+**HÂLÂ DENENMEYEN.** Uçtan uca yol: gerçek tarayıcıdan molekül yükleyip iş
+bırakmak, eşleştirme dizesini gerçek Colab'a yapıştırmak, taramanın koşup
+sonucun sayfaya dönmesi. Bu ölçüm yalnızca **işin alınma tarafının**
+Cloudflare'ı geçtiğini gösteriyor, taramanın koştuğunu değil. Sayfalardaki
+ÖNİZLEME uyarıları bu yüzden **kaldırılmadı**.
