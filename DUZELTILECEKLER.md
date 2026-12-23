@@ -2109,7 +2109,7 @@ deneyleri koşulmadı; tam test paketi koşulmadı.
 - **Bağlantılı:** A34 (kod lisansı — Apache 2.0, bu sorudan bağımsız),
   A35 (lisansların doğrulanması).
 
-### A53. BBB eğitim verisinde aynı girdiye ZIT etiket var — KARAR GEREKİYOR (23 Aralık 2026, A44'ten çıktı) — ORTA
+### A53. BBB eğitim verisinde aynı girdiye ZIT etiket var — KAPANDI (23 Aralık 2026, A44'ten çıktı) — ORTA
 
 - **Durum: AÇIK, Arat'ın kararını bekliyor.** A44 kapatılırken bilerek
   yapılmadı: A44'ün içindeki "ÖNERİ (karar verilmedi)" satırı buydu ve
@@ -2189,6 +2189,64 @@ molekülün birden çok ölçümünde **ortanca** alıp tek satıra indiriyor;
 fonksiyona sığıyor ve hiçbir sayıyı kırmıyor. 3. yol doğru olan ama tek
 başına bir proje: on bir modelin hepsini yeniden eğitip bütün sayıları
 yeniden yayınlamak gerekir.
+
+**Arat 23 Aralık'ta "önerdiğini yap" dedi. UYGULAMADAN ÖNCE SAYILDI ve bu
+görüşün iki yeri YANLIŞ çıktı:**
+
+1. **"Çoğunluk etiketiyle birleştir" tek başına uygulanamıyor.** 131
+   çelişkili grubun **66'sında çoğunluk YOK** (berabere; 60'ı tam 1-1, yani
+   bir molekül 0, bir molekül 1). Berabere bir grupta "çoğunluk etiketi"
+   diye bir şey yoktur; etiket seçmek **etiket uydurmak** olur.
+2. **"Hiçbir sayıyı kırmıyor" yanlıştı.** Berabere gruplar düşmek zorunda
+   olduğu için satır sayısı değişiyor, satır sayısı değişince iskelet
+   bölmesi değişiyor, bölme değişince ROC-AUC de değişiyor.
+
+Grup biçimleri (çoğunluk-azınlık: kaç grup): 1-1: 60, 2-1: 32, 3-1: 13,
+3-2: 5, 2-2: 3, 3-3: 3, 7-1: 3, 6-1: 3, 5-2: 2, 5-1: 2.
+
+**UYGULANAN (melez politika, `_celiski_coz()`):**
+
+- çoğunluğu **olan** 65 grup → azınlıktaki **76 molekül** çoğunluk
+  etiketine çekildi (satır düşmedi, etiket değişti)
+- çoğunluğu **olmayan** 66 grup → **150 molekül** eğitimden çıkarıldı
+  (doğru etiketleri bilinmiyor)
+- çelişkisiz ama çakışan gruplara **dokunulmadı**: veride 5 250 molekül
+  bir başkasıyla aynı girdi satırını paylaşıyor, çoğu çelişkili değil.
+  Onları tek satıra indirmek, parmak izinin ayırt edemediği **ayrı**
+  molekülleri silmek olurdu (veri 7 742 → 3 975'e düşerdi); bu başka bir
+  karar, burada yapılmadı.
+- eğitim verisi 7 742 → **7 592**; kalan çelişkili grup **0**.
+
+**ÖLÇÜLEN SONUÇ (önce → sonra, aynı iskelet bölmesi mantığı):**
+
+| Sayı | A53 öncesi | A53 sonrası |
+|---|---|---|
+| eğitim molekülü | 7 742 | 7 592 |
+| eğitim / test | 6 193 / 1 549 | 6 073 / 1 519 |
+| test ROC-AUC | 0,9125 | **0,9191** |
+| test doğruluk | 0,8199 | 0,8387 |
+| dengeli doğruluk | 0,8221 | 0,8331 |
+| MCC | 0,6428 | 0,6594 |
+| kalan çelişkili grup | 131 | **0** |
+| ulaşılabilir tavan | %97,09 | %100 |
+
+**Bu yükseliş modelin iyileşmesi DEĞİL;** etiketler uyumlulaştırıldığı ve
+kararsız satırlar çıkarıldığı için oldu. Sayfa bunu bu cümleyle yazıyor
+("modelin iyileşmesi DEĞİLDİR" + "düzeltmeden önceki koşumların sayılarıyla
+doğrudan kıyaslanamaz"), yoksa veriyi düzelterek kazanılmış bir şey modelin
+başarısı gibi okunurdu.
+
+**YAN ETKİ (ölçüldü, saklanmıyor):** BBB modeli değişince her molekülün
+`bbb_prob` değeri de değişti (en büyük fark 0,096; ortalama 0,02). O da
+konsensüs z-skorunu ve **sıralamayı** oynattı: yeri değişen molekül EGFR 6,
+MET 5, MAO-B 11, AChE 13 (21 molekülde). Dört hedefte de **1. sıra aynı**
+kaldı; ilk beşin kümesi yalnızca **AChE**'de değişti (CMNPD6631 çıktı,
+CMNPD804 girdi). VEGFR2'de BBB kapısı uygulanmadığı için hiçbir sayı
+değişmedi.
+
+**3. yol (kiralite) hâlâ açık değil, kapanmış da değil:** sebebi düzelten
+yol odur, ama on bir modeli birden yeniden eğitmek gerekir. Arat isterse
+ayrı bir madde olarak açılır.
 
 **Nerede:** `src/02_bbb_admet.py` → `load_bbb_dataset()` (veri yükleme),
 `_celiski_olc()` (ölçüm zaten hazır, hangi yolu seçersek seçelim
@@ -2856,6 +2914,17 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 
 ## C. KAYIT
 
+- **23 Aralık (A53 KAPANDI):** BBB eğitim verisindeki çelişkili etiketler
+  çözüldü. Arat "önerdiğini yap" dedi; önerilen 2. yol (çoğunluk etiketi)
+  uygulamadan önce sayıldığında tek başına yetmedi — 131 çelişkili grubun
+  66'sı berabere çıktı, orada çoğunluk yok. Melez politika uygulandı:
+  çoğunluğu olan 65 grupta azınlıktaki 76 molekül yeniden etiketlendi,
+  berabere kalan 66 grup (150 molekül) eğitimden çıkarıldı; veri 7 742 →
+  7 592, kalan çelişki 0. ROC-AUC 0,9125 → 0,9191, tavan %97,09 → %100 ve
+  sayfa bu yükselişin modelin iyileşmesi OLMADIĞINI yazıyor. Kart sürümü
+  3 (`BBB_KART_SURUMU`), yani eski model ve eski kart kendiliğinden
+  yenilendi. Beş hedef yeniden koşuldu; sıralama oynadı ama dört hedefte
+  de 1. sıra aynı kaldı (ayrıntı A53 maddesinde).
 - **23 Aralık (A53 AÇILDI):** A44'ün içindeki karara bağlanmamış öneri
   kendi maddesi oldu. BBB eğitim verisinde aynı girdiye zıt etiket taşıyan
   429 molekül (%5,54) var ve bu, test setinde %97,09'luk bir tavan

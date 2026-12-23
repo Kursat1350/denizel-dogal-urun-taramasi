@@ -602,7 +602,10 @@ BBB_MIN_TRAIN_ROWS = 500
 # kart eski" hali geri gelirdi.
 #   1 = ilk surum (ortulu; bu alani TASIMAYAN her kart 1 sayilir)
 #   2 = uygulanabilirlik + celiskili satir / tavan olcumu eklendi (A44)
-BBB_KART_SURUMU = 2
+#   3 = celiskili gruplar COZULDU (A53): cogunlugu olanda azinlik yeniden
+#       etiketlendi, berabere kalanlar dusuruldu. MODELIN KENDISI degisti,
+#       yani yalnizca kart degil egitim de yenilenmek zorunda.
+BBB_KART_SURUMU = 3
 
 # ---------------------------------------------------------------------------
 # ADMET ETİKET MODELLERİ — P-gp (A22) ve hERG (A23)

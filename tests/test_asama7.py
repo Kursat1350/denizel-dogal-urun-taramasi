@@ -1002,10 +1002,26 @@ _fikstur = {
         "features": "Morgan count FP (r=2, 2048) + 8 tanimlayici",
         "test_roc_auc": 0.8811, "test_balanced_accuracy": 0.8012,
         "test_mcc": 0.6033, "threshold": 0.5,
-        "celiski": {
+        # A53: UC alan birden. "once ne vardi / ne yapildi / sonra ne kaldi"
+        # ucu birden yazilmazsa, cozumden sonraki %100'luk tavan modelin
+        # basarisi gibi okunur.
+        "celiski_once": {
             "n_celiskili_grup": 131, "n_celiskili_molekul": 429,
             "yuzde_celiskili": 5.54, "test_kacinilmaz_yanlis": 45,
             "tavan_dogruluk": 0.9709,
+            "sebep": "stereoizomerler ayni girdiye dusuyor",
+        },
+        "celiski_cozumu": {
+            "politika": "cogunlukta azinlik yeniden etiketlendi, "
+                        "berabere dusuruldu",
+            "n_grup_cogunluk": 65, "n_yeniden_etiketlenen": 76,
+            "n_grup_berabere": 66, "n_dusen_molekul": 150,
+            "n_once": 7742, "n_sonra": 7592,
+        },
+        "celiski": {
+            "n_celiskili_grup": 0, "n_celiskili_molekul": 0,
+            "yuzde_celiskili": 0.0, "test_celiskili": 0,
+            "test_kacinilmaz_yanlis": 0, "tavan_dogruluk": 1.0,
             "sebep": "stereoizomerler ayni girdiye dusuyor",
         },
     },
@@ -1036,11 +1052,22 @@ try:
     ko("sayfa BBB esiginin SOZLESME oldugunu soyluyor",
        "SÖZLEŞMEDİR" in _hb)
     # 2) Tavan: %91'lik bir skoru dogru okumak icin sart
-    ko("sayfa celiskili satir sayisini yaziyor", "429" in _hb)
+    ko("sayfa HAM veride kac celiskili molekul oldugunu yaziyor",
+       "429" in _hb)
+    # A53: veri DEGISTIRILDI; ne yapildigi sayiyla yazilmak zorunda.
+    ko("sayfa KAC molekulun yeniden etiketlendigini yaziyor", "76" in _hb)
+    ko("sayfa KAC molekulun egitimden CIKARILDIGINI yaziyor", "150" in _hb)
+    ko("sayfa cikarmanin SEBEBINI yaziyor (etiket uydurmamak)",
+       "etiket uydurmak olurdu" in _hb)
+    ko("sayfa egitim verisinin kactan kaca indigini yaziyor",
+       "7742" in _hb and "7592" in _hb)
     ko("sayfa ULASILABILIR EN IYI dogrulugu (tavan) yaziyor",
-       "97.09" in _hb or "%97,09" in _hb, "tavan yazmiyor")
-    ko("sayfa celiskinin skoru DUSURDUGUNU soyluyor (sismedigini)",
-       "DÜŞÜRÜR" in _hb)
+       "%100.0" in _hb or "%100" in _hb, "tavan yazmiyor")
+    # EN ONEMLI CUMLE: tavanin yukselmesi modelin iyilesmesi DEGIL.
+    ko("sayfa tavan yukselisinin MODELIN iyilesmesi OLMADIGINI soyluyor",
+       "modelin iyileşmesi DEĞİLDİR" in _hb)
+    ko("sayfa eski kosumlarla kiyaslanamayacagini soyluyor",
+       "doğrudan kıyaslanamaz" in _hb)
     # 3) Uygulanabilirlik: molekul basina kolon + ozet
     ko("sayfa kac molekulun egitim kimyasi DISINDA oldugunu yaziyor",
        "150 / 200" in _hb)

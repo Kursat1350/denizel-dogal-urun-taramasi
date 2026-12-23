@@ -699,24 +699,55 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         # TAVAN: %91'lik bir skoru dogru okuyabilmek icin sart. Celiskili
         # satirlar skoru SISIRMEZ, dusururler; bu yuzden "tavan" bir
         # mazeret degil, olcunun kendisinin siniri.
-        if _bc.get("tavan_dogruluk") is not None:
+        _bo = _bk.get("celiski_once") or {}
+        _bz = _bk.get("celiski_cozumu") or {}
+        if _bo.get("n_celiskili_molekul") and _bz:
+            # A53. Veri DEGISTIRILDI; ne yapildigi sayiyla yazilmak zorunda
+            # (kural 7: hicbir filtre bir molekulu sessizce kaybettirmez).
             satirlar.append(
-                "BBB VERİSİNİN SINIRI — eğitim verisinde aynı girdi satırına "
-                f"düşüp ZIT etiket taşıyan {_bc.get('n_celiskili_molekul', '?')}"
-                f" / {_bk.get('n_total', '?')} molekül var "
-                f"(%{_bc.get('yuzde_celiskili', '?')}; "
-                f"{_bc.get('n_celiskili_grup', '?')} grup). Sebebi: "
-                f"{_bc.get('sebep', '?')}. Bu bir ölçüm hatası değil, bir "
+                "BBB VERİSİNDE DÜZELTİLEN ÇELİŞKİ — ham veride aynı girdi "
+                "satırına düşüp ZIT etiket taşıyan "
+                f"{_bo.get('n_celiskili_molekul', '?')} / "
+                f"{_bz.get('n_once', '?')} molekül vardı "
+                f"(%{_bo.get('yuzde_celiskili', '?')}; "
+                f"{_bo.get('n_celiskili_grup', '?')} grup). Sebebi: "
+                f"{_bo.get('sebep', '?')}. Bu bir ölçüm hatası değil, bir "
                 "TEMSİL eksikliğidir: modelin girdisi, veri kaynağının "
-                "anlamlı saydığı bir bilgiyi görmüyor. Etkisi ters yöndedir "
-                "— bu satırlar başarıyı şişirmez, DÜŞÜRÜR: aynı girdiye zıt "
-                "iki doğru cevap varsa model ikisini birden bilemez. "
-                f"Test setinde kaçınılmaz yanlış: "
-                f"{_bc.get('test_kacinilmaz_yanlis', '?')} molekül, yani "
-                "model ne kadar iyi olursa olsun bu test setinde "
-                f"ulaşabileceği en yüksek doğruluk "
-                f"%{round(100.0 * float(_bc['tavan_dogruluk']), 2)}. "
-                "Yukarıdaki ROC-AUC bu tavanın altında okunmalıdır.")
+                "anlamlı saydığı bir bilgiyi görmüyor. Yapılan: "
+                f"çoğunluğu olan {_bz.get('n_grup_cogunluk', '?')} grupta "
+                f"azınlıktaki {_bz.get('n_yeniden_etiketlenen', '?')} molekül "
+                "çoğunluk etiketine çekildi; çoğunluğu OLMAYAN "
+                f"{_bz.get('n_grup_berabere', '?')} grup "
+                f"({_bz.get('n_dusen_molekul', '?')} molekül) eğitimden "
+                "ÇIKARILDI, çünkü doğru etiketleri bilinmiyor — bir etiket "
+                "seçmek etiket uydurmak olurdu. Eğitim verisi böylece "
+                f"{_bz.get('n_once', '?')} molekülden "
+                f"{_bz.get('n_sonra', '?')} moleküle indi.")
+        if _bc.get("tavan_dogruluk") is not None:
+            _tavan = round(100.0 * float(_bc["tavan_dogruluk"]), 2)
+            if _bz and float(_bc["tavan_dogruluk"]) >= 0.9999:
+                # EN ONEMLI CUMLE: tavanin yukselmesi MODELIN iyilesmesi
+                # degil. Bu soylenmezse sayfa, veriyi duzelterek kazanilmis
+                # bir seyi modelin basarisi gibi gosterir.
+                satirlar.append(
+                    "TAVAN — Yukarıdaki düzeltmeden sonra test setinde "
+                    "çelişkili satır KALMADI, yani ulaşılabilir en yüksek "
+                    f"doğruluk %{_tavan}. DİKKAT: bu yükseliş modelin "
+                    "iyileşmesi DEĞİLDİR; etiketler uyumlulaştırıldığı ve "
+                    "kararsız satırlar çıkarıldığı için oldu. Düzeltmeden "
+                    "önce bu test setinde tavan daha düşüktü ve modelin "
+                    "kaçınılmaz olarak yanıldığı satırlar vardı. Aşağıdaki "
+                    "başarı sayıları düzeltilmiş veri üzerinde ölçülmüştür; "
+                    "düzeltmeden önceki koşumların sayılarıyla doğrudan "
+                    "kıyaslanamaz.")
+            else:
+                satirlar.append(
+                    "TAVAN — Test setinde aynı girdiye zıt etiket taşıyan "
+                    f"{_bc.get('test_celiskili', '?')} molekül kaldı; "
+                    f"kaçınılmaz yanlış {_bc.get('test_kacinilmaz_yanlis', '?')} "
+                    "molekül, yani model ne kadar iyi olursa olsun bu test "
+                    f"setinde ulaşabileceği en yüksek doğruluk %{_tavan}. "
+                    "Yukarıdaki ROC-AUC bu tavanın altında okunmalıdır.")
         # UYGULANABILIRLIK: molekul basina kolon tabloda; burada ozeti.
         if _bu.get("n_molekul"):
             _bn = _bu["n_molekul"]

@@ -252,6 +252,77 @@ def _celiski_olc(X, y, test_idx) -> Dict[str, Any]:
     }
 
 
+def _celiski_coz(X, y) -> Tuple[Any, Any, Dict[str, Any]]:
+    """Ayni girdiye ZIT etiket tasiyan gruplari coz (A53).
+
+    POLITIKA (olculerek secildi, 23 Aralik 2026). A53'te onerilen yol
+    "cogunluk etiketiyle birlestir"di. Uygulamadan once sayildi ve o yol
+    TEK BASINA calismiyor: 131 celiskili grubun **66'si BERABERE**
+    (60'i tam 1-1, yani bir molekul 0, bir molekul 1). Berabere bir grupta
+    cogunluk yoktur; etiket secmek etiket UYDURMAK olur. O yuzden politika
+    melez ve iki parcasi da acikca kartta yaziyor:
+
+      * cogunlugu OLAN grup (65 grup)  -> azinliktaki molekuller cogunluk
+        etiketine cekiliyor (76 molekul yeniden etiketlendi)
+      * BERABERE grup (66 grup)        -> grup butunuyle DUSURULUYOR
+        (150 molekul), cunku dogru etiket bilinmiyor
+
+    NEDEN DUSURMEK, "oldugu gibi birakmak" DEGIL: ayni girdiye zit iki
+    cevap, modelin ogrenmesi gereken seyi ogrenilemez kiliyor. Birakilsa
+    model o satirlarda zorunlu olarak yaniliyor ve bu yanlis, modelin
+    kendi basarisizligi gibi okunuyordu.
+
+    NEDEN HEPSINI TEK SATIRA INDIRMEK DEGIL: veride 5 250 molekul bir
+    baskasiyla ayni girdi satirini paylasiyor ama coGu CELISKILI DEGIL
+    (ayni girdi, ayni etiket). Onlari tek satira indirmek, parmak izinin
+    ayirt edemedigi AYRI molekulleri silmek olurdu -- bu baska bir karar
+    ve veriyi 7 742'den 3 975'e dusururdu. Burada yalnizca CELISKI
+    kaldiriliyor.
+
+    Donen: (tutulacak maske, duzeltilmis etiketler, rapor).
+    """
+    import hashlib
+    from collections import Counter, defaultdict
+
+    import numpy as _np
+
+    gruplar: Dict[bytes, list] = defaultdict(list)
+    for i in range(X.shape[0]):
+        anahtar = hashlib.blake2b(X[i].tobytes(), digest_size=16).digest()
+        gruplar[anahtar].append(i)
+
+    yeni_y = _np.array(y, copy=True)
+    tut = _np.ones(X.shape[0], dtype=bool)
+    n_cog = n_etiket = n_ber = n_dusen = 0
+    for uyeler in gruplar.values():
+        sayim = Counter(int(y[i]) for i in uyeler)
+        if len(sayim) < 2:
+            continue
+        if sayim[0] == sayim[1]:
+            n_ber += 1
+            n_dusen += len(uyeler)
+            for i in uyeler:
+                tut[i] = False
+            continue
+        n_cog += 1
+        kazanan = 0 if sayim[0] > sayim[1] else 1
+        for i in uyeler:
+            if int(y[i]) != kazanan:
+                yeni_y[i] = kazanan
+                n_etiket += 1
+    rapor = {
+        "politika": ("cogunlugu olan grupta azinlik YENIDEN ETIKETLENDI; "
+                     "berabere grup DUSURULDU"),
+        "n_grup_cogunluk": n_cog,
+        "n_yeniden_etiketlenen": n_etiket,
+        "n_grup_berabere": n_ber,
+        "n_dusen_molekul": n_dusen,
+        "n_once": int(X.shape[0]),
+        "n_sonra": int(tut.sum()),
+    }
+    return tut, yeni_y, rapor
+
+
 def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     import joblib
     from sklearn.ensemble import RandomForestClassifier
@@ -277,6 +348,33 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     C.check("BBB+ / BBB- dagilimi",
             f"{int(data['label'].sum())} / {int((1 - data['label']).sum())}")
 
+    # SIRA DEGISTI (A53): ozellikler BOLMEDEN ONCE hesaplaniyor, cunku
+    # celiski ancak girdi satirlari uzerinden gorulebiliyor ve cozum satir
+    # DUSUREBILIYOR. Bolme, veri temizlendikten sonra yapilmali; yoksa
+    # bolme dusen satirlari da sayar.
+    X, bad = C.morgan_features(data["smiles"].tolist())
+    y = data["label"].to_numpy()
+
+    # CELISKI COZUMU (A53). Arat 23 Aralik'ta "onerdigini yap" dedi; onerilen
+    # yol "cogunluk etiketiyle birlestir"di ve olculdu ki tek basina
+    # calismiyor (131 grubun 66'si berabere). Melez politika uygulaniyor ve
+    # her iki parcasi da kartta sayiyla yaziyor -- sessiz temizlik YASAK.
+    celiski_once = _celiski_olc(X, y, range(len(y)))
+    _tut, y, _coz = _celiski_coz(X, y)
+    if _coz["n_dusen_molekul"] or _coz["n_yeniden_etiketlenen"]:
+        C.check("BBB celiskili grup: cogunluk / berabere",
+                f"{_coz['n_grup_cogunluk']} / {_coz['n_grup_berabere']}")
+        C.check("BBB yeniden etiketlenen molekul",
+                _coz["n_yeniden_etiketlenen"])
+        C.warn(f"BBB: berabere kalan {_coz['n_grup_berabere']} grup "
+               f"({_coz['n_dusen_molekul']} molekul) egitimden DUSURULDU; "
+               "dogru etiketleri bilinmiyor. Sayilar model kartinda.")
+    if not _tut.all():
+        data = data.loc[_tut].reset_index(drop=True)
+        X = X[_tut]
+        y = y[_tut]
+    C.check("BBB egitim molekulu (celiski cozumunden sonra)", len(data))
+
     # NOT: C.scaffold_split'teki esik hatasi duzeltildi; sizes=(0.8, 0.0, 0.2)
     # ile artik esik max(0.0, 0.2)*n/2 = 0.1n oluyor, yani "balanced" davranis
     # gercekten calisiyor (eskiden esik 0 ciktigi icin dengeleme yoktu).
@@ -286,8 +384,6 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         raise RuntimeError(
             f"BBB bolmesi kullanilamaz (train={len(tr)}, test={len(te)}). "
             "Egitim veri seti cok kucuk veya iskelet cesitliligi yetersiz.")
-    X, bad = C.morgan_features(data["smiles"].tolist())
-    y = data["label"].to_numpy()
     if len(set(y[te].tolist())) < 2:
         raise RuntimeError(
             "BBB test seti tek sinifli; ROC-AUC tanimsiz. Iskelet bolmesi "
@@ -313,8 +409,13 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "test_mcc": round(float(matthews_corrcoef(y[te], pred)), 4),
         "n_invalid_smiles": len(bad),
         "threshold": config.BBB_PROB_THRESHOLD,
-        # CELISKI ve TAVAN: sayfanin %91'lik skoru dogru okuyabilmesi icin
-        # gereken baglam. HER KOSUMDA yeniden olculuyor, sabit yazilmiyor.
+        # CELISKI ve TAVAN: sayfanin skoru dogru okuyabilmesi icin gereken
+        # baglam. HER KOSUMDA yeniden olculuyor, sabit yazilmiyor.
+        # UC alan birden duruyor, cunku "once ne vardi / ne yapildi / sonra
+        # ne kaldi" ucu birden bilinmeden sayilar yanlis okunur: cozumden
+        # sonra tavan %100 cikiyor ve bu, MODELIN iyilesmesi DEGIL.
+        "celiski_once": celiski_once,
+        "celiski_cozumu": _coz,
         "celiski": celiski,
         "warning": (None if len(data) >= config.BBB_MIN_TRAIN_ROWS else
                     f"egitim seti kucuk ({len(data)} molekul) - model zayif"),

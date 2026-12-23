@@ -4656,3 +4656,46 @@ anılması, havuzun küçüldüğünün yazılması, kaynakta DOI, hiçbir kapı
 bekleyen uyarı kalmaması, ve **10/4 dağılımı**. Son denetim bilerek sayıya
 bakıyor: biri işareti sessizce geri alırsa ya da yeni hedef eklerse test
 düşer ve belgelerin bayatladığı anlaşılır (A48'in dersi).
+
+### 2.47 A53 KAPANDI: BBB EĞİTİM VERİSİNDEKİ ÇELİŞKİ ÇÖZÜLDÜ (23 Aralık 2026)
+
+A44, BBB eğitim verisinde **aynı girdi satırına düşüp zıt etiket taşıyan**
+429 molekül olduğunu ölçmüş ve bunu A53 olarak karara bırakmıştı. Arat
+"önerdiğini yap" dedi (önerilen yol: çoğunluk etiketiyle birleştirmek).
+
+**Uygulamadan önce sayıldı ve öneri olduğu gibi uygulanamadı:** 131
+çelişkili grubun **66'sında çoğunluk yok** (berabere; 60'ı tam 1-1). Berabere
+grupta "çoğunluk etiketi" diye bir şey olmadığı için orada etiket seçmek
+etiket uydurmak olurdu. Bu yüzden melez politika uygulandı
+(`src/02_bbb_admet.py` → `_celiski_coz()`): çoğunluğu olan 65 grupta
+azınlıktaki **76 molekül** çoğunluk etiketine çekildi, çoğunluğu olmayan 66
+grup (**150 molekül**) eğitimden çıkarıldı. Çelişkisiz ama çakışan gruplara
+dokunulmadı — onları tek satıra indirmek, parmak izinin ayırt edemediği ayrı
+molekülleri silmek olurdu (veri 3 975'e düşerdi) ve bu başka bir karar.
+
+Eğitim verisi 7 742 → 7 592 molekül, kalan çelişkili grup 131 → **0**. Test
+ROC-AUC 0,9125 → 0,9191; doğruluk 0,8199 → 0,8387; MCC 0,6428 → 0,6594;
+ulaşılabilir tavan %97,09 → %100. **Bu yükseliş modelin iyileşmesi değil:**
+etiketler uyumlulaştırıldı ve kararsız satırlar çıkarıldı. Sayfa bunu açıkça
+yazıyor ("modelin iyileşmesi DEĞİLDİR", "düzeltmeden önceki koşumların
+sayılarıyla doğrudan kıyaslanamaz") ve ne yapıldığını sayıyla söylüyor —
+hiçbir molekül sessizce kaybolmadı.
+
+Akışta **sıra değişti**: öznitelikler artık iskelet bölmesinden ÖNCE
+hesaplanıyor, çünkü çelişki ancak girdi satırları üzerinden görülüyor ve
+çözüm satır düşürebiliyor; bölme temizlenmiş veri üzerinde yapılmalı.
+`config.BBB_KART_SURUMU` 2 → **3**, yani A48'in tuzağı (eski model + eski
+kartın kendiliğinden kullanılması) burada da kapalı: eski kart görülünce
+model yeniden eğitiliyor.
+
+**Yan etki saklanmadı:** BBB olasılıkları değişince konsensüs sıralaması da
+oynadı (yeri değişen molekül: EGFR 6, MET 5, MAO-B 11, AChE 13). Dört
+hedefte de 1. sıra aynı kaldı; ilk beşin kümesi yalnızca AChE'de değişti.
+VEGFR2'de BBB kapısı uygulanmadığı için hiçbir sayısı değişmedi.
+
+Testler: `test_secim_gorunurlugu.py`'ye politikanın iki parçasını da
+kilitleyen 12 yeni denetim (98/0), `test_asama7.py`'ye sayfa metnini
+kilitleyen denetimler (278/0). Tam pakette **30 süit geçti, 1 kaldı**:
+kalan süit `tests/test_is_kuyrugu.py` (öteki oturumun A43 işi) ve sebebi
+BBB ile ilgisiz — alt süreç Windows kod sayfasıyla yazarken test UTF-8
+bekliyor. O oturuma ölçümle birlikte bildirildi; dosyalarına dokunulmadı.

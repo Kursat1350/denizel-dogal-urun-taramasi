@@ -349,6 +349,68 @@ for _ad in ("COLAB_BASLAT.py", "KUR_VE_CALISTIR.py", "ARAYUZ_BASLAT.py"):
        "HANGI HUCREYI" not in _m.upper())
 
 print("\n" + "=" * 70)
+# ------------------------------------------------- A53) CELISKI COZUMU
+baslik("A53) BBB celiskili etiketleri: cogunluk kazaniyor, berabere dusuyor")
+# Politika OLCULEREK secildi: A53'te onerilen "cogunluk etiketiyle
+# birlestir" tek basina calismiyordu, cunku 131 celiskili grubun 66'si
+# BERABERE (60'i tam 1-1). Berabere grupta etiket secmek etiket UYDURMAK
+# olur; o yuzden o gruplar dusuruluyor. Bu test politikanin iki parcasini
+# da kilitliyor, sayilari degil -- sayilar veriye bagli.
+import numpy as _np  # noqa: E402
+
+B2 = _modul("bbb2", KOK / "src" / "02_bbb_admet.py")
+
+# Elle kurulmus girdi: dort grup.
+#   A (satir 0,1,2): ayni girdi, etiket 1,1,0 -> COGUNLUK 1, bir molekul
+#                    yeniden etiketlenir
+#   B (satir 3,4)  : ayni girdi, etiket 0,1   -> BERABERE, ikisi de duser
+#   C (satir 5,6)  : ayni girdi, ayni etiket  -> CELISKI YOK, DOKUNULMAZ
+#   D (satir 7)    : tek basina               -> dokunulmaz
+_X = _np.array([
+    [1.0, 0.0], [1.0, 0.0], [1.0, 0.0],
+    [2.0, 0.0], [2.0, 0.0],
+    [3.0, 0.0], [3.0, 0.0],
+    [4.0, 0.0],
+])
+_y = _np.array([1, 1, 0, 0, 1, 1, 1, 0])
+_tut, _yeni, _rapor = B2._celiski_coz(_X, _y)
+
+ok("cogunlugu olan grup sayisi dogru", _rapor["n_grup_cogunluk"] == 1,
+   str(_rapor))
+ok("berabere grup sayisi dogru", _rapor["n_grup_berabere"] == 1, str(_rapor))
+ok("azinliktaki molekul YENIDEN ETIKETLENDI",
+   _rapor["n_yeniden_etiketlenen"] == 1 and int(_yeni[2]) == 1,
+   f"{_rapor['n_yeniden_etiketlenen']} / {_yeni.tolist()}")
+ok("berabere grubun IKI uyesi de dusuruldu",
+   _rapor["n_dusen_molekul"] == 2 and not _tut[3] and not _tut[4],
+   str(_tut.tolist()))
+ok("cogunluk grubunun uyeleri DUSURULMEDI",
+   all(_tut[i] for i in (0, 1, 2)), str(_tut.tolist()))
+ok("CELISKISIZ tekrar eden satirlara DOKUNULMADI (silinmedi)",
+   _tut[5] and _tut[6] and int(_yeni[5]) == 1 and int(_yeni[6]) == 1,
+   "celiskisiz tekrarlar ayri bir karar; burada yalnizca CELISKI kalkar")
+ok("tek basina duran satira dokunulmadi",
+   _tut[7] and int(_yeni[7]) == 0)
+ok("rapor once/sonra sayilarini veriyor",
+   _rapor["n_once"] == 8 and _rapor["n_sonra"] == 6, str(_rapor))
+ok("politika metni kartta okunabilir duruyor",
+   "DUSURULDU" in _rapor["politika"] and
+   "YENIDEN ETIKETLENDI" in _rapor["politika"], _rapor["politika"])
+
+# Cozumden SONRA celiski kalmamali: olcum bunu dogruluyor.
+_X2 = _X[_tut]
+_y2 = _yeni[_tut]
+_olcum = B2._celiski_olc(_X2, _y2, range(len(_y2)))
+ok("cozumden SONRA celiskili grup KALMADI",
+   _olcum["n_celiskili_grup"] == 0, str(_olcum))
+ok("cozumden SONRA tavan %100", _olcum["tavan_dogruluk"] == 1.0,
+   str(_olcum["tavan_dogruluk"]))
+
+# Kart surumu: model DEGISTI, yani surum artmak ZORUNDA (yoksa eski model
+# ve eski kart oldugu gibi kullanilirdi -- A48'in tuzagi).
+ok("BBB kart surumu A53 icin artirildi", config.BBB_KART_SURUMU >= 3,
+   str(config.BBB_KART_SURUMU))
+
 print(f"  GECEN: {GECEN}   KALAN: {KALAN}")
 print("  SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 print("=" * 70)
