@@ -698,10 +698,13 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   katalogta olduğu gibi kalır, aşama 4 bu iki hedefte durmaya devam eder
   (`--continue-on-redock-fail` olmadan koşmaz); hiçbir kod değişmedi.
   Sonra: çinkoyu bilen puanlama için GNINA yolu (Vina yalnızca poz üretir,
-  karar GNINA'da). **AÇIK KALAN:** 3. seçenek, A6'ya (GNINA hiç koşmadı,
-  GPU yok) bağlı; önce GNINA'nın gerçek bir koşumda çalıştığı görülmeli,
-  sonra bu iki hedefte redocking GNINA ile yeniden ölçülmeli. Bu ölçüm
-  YAPILMADI; GNINA'nın çinkoyu iyi puanlayacağı tahmin, ölçüm değil.
+  karar GNINA'da). **DÜZELTME (23 Aralık, öğlen):** önceki yazım "GNINA hiç
+  koşmadı, GPU yok" diyordu; bu A6'nın bayat metnine dayanıyordu. Gerçek:
+  20 Aralık'ta Arat'ın Colab koşusunda GNINA T4 GPU'da uçtan uca çalıştı
+  (7 poz, 0,79 s/poz; bkz. C. KAYIT, 20 Aralık gece). Yani GPU engeli Colab'da
+  YOK. **AÇIK KALAN:** `ca2` ve `ca9`'u Colab'da GNINA ile redocking'e sokup
+  sapmayı ölçmek. Bu ölçüm YAPILMADI; GNINA'nın çinkoyu iyi puanlayacağı
+  tahmin, ölçüm değil. GNINA'nın bu iki hedefte bir kez de geçmemesi mümkün.
   Seçenek 2 (Vina ayarı) ve 4 (katalogtan çıkarma) seçilmedi.
 - **Nereden çıktı:** A28'in redocking doğrulaması (23 Aralık 2026). Yeni
   eklenen `ca9` geçmeyince karşılaştırma için `ca2` de koşuldu.
@@ -768,7 +771,9 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   koştur; sonuçları karşılaştır. Ya da yedek modelin kalıcı olduğunu
   belgelere dürüstçe yaz.
 
-### A6. GNINA (aşama 5) hiç koşmadı — ORTA
+### A6. GNINA (aşama 5) yerelde koşmadı; Colab T4'te 20 Aralık'ta koştu — KISMEN GÜNCEL DEĞİL (23 Aralık) — ORTA
+- **23 Aralık notu:** aşağıdaki "hiç koşmadı" yalnızca yerel makine içindi. Colab T4'te GNINA
+  7 pozla uçtan uca çalıştı (C. KAYIT, 20 Aralık gece). Beş yayın koşumu GNINA'sız kaldı; bu hâlâ doğru.
 - **Sorun:** GPU yok, bu yüzden ikinci puanlama yapılamadı; birleşik sıralama
   GNINA bileşensiz kuruldu. Öğrenci paketinde GPU veren teklif doğrulanamadı.
 - **Ne yapılacak:** İsteğe bağlı: kısa süreli GPU makinesi (ör. Azure kredisi).
