@@ -2408,6 +2408,91 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
+### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — AÇIK, kod oturumu bekliyor (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
+
+**Şikâyet (Arat):** A56 ile Gradio kullanıcı yolundan kalktı, ama aylardır
+arayüze ve gradio.live deneyimine yapılan geliştirmeler yeni sayfaya
+taşınmadı. Yeni sayfada dosyayla molekül bile yüklenemiyor. **Kullanıcının
+gördüğü deneyim geriye gitti.** A18/A33'ün "herkes aynı, sade ama ayrıntılı
+deneyimi yaşar" ilkesi yeni yolda sağlanmıyor.
+
+**Nasıl çıkarıldı:** `app/arayuz.py` içindeki bileşenler (sekme, kutu, düğme)
+tek tek sayıldı ve `docs/hesapla.html` ile karşılaştırıldı. Bu bir
+ENVANTERDİR: her satırın yeni yolda ne kadar karşılığı olacağını kod
+oturumu belirleyecek. **Önemli kısıt:** işçiye giden girdinin biçimi bugün
+yalnızca `{hedef, ligandlar:[{ad,smiles}], yan_hedefler}` (bkz.
+`sunucu/IS_BICIMI.md`); aşağıdaki "ayar" türü özelliklerin çoğu önce bu
+biçimin ve `src/is_isci.py`'nin genişletilmesini ister, yani yalnızca sayfa
+işi değil. Genişletirken A43'ün güvenlik ilkesi korunacak: işçiye KOD değil
+VERİ gider ve işçi her alanı izin listesine karşı doğrular.
+
+Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
+
+**1. Molekül girişi (A33 madde 2: "dosya yükle / yapıştır / hazır kütüphane")**
+| Özellik (Gradio'da vardı) | Yeni sayfada |
+|---|---|
+| Molekül DOSYASI yükleme: SDF, CSV, TSV, SMI, TXT, sıkıştırılmış (.gz, .zip) | **YOK** (yalnızca metin kutusu) |
+| Hazır denizel örnek kütüphane ("Hazır deneme kütüphanesi", örnek seç, "Bunu kullan") | **YOK** |
+| Kaç molekül geldiği ve hangi kipe düştüğünün sade cümleyle yazılması; dosya sınırı metni | Kısmen (yalnızca sayaç) |
+| Geçersiz satırların nedeninin gösterilmesi | Kısmen (biçim; asıl doğrulama işçide ve ancak iş bittikten sonra görünür) |
+
+**2. Hedef (A33 madde 1, A27, A49)**
+| Özellik | Yeni sayfada |
+|---|---|
+| Hedef seç + "Glioblastomadaki rolü" (kaynaklı) | VAR |
+| "Daha fazla bilgi — hedef ne demek" açıklaması | YOK |
+| "Listede olmayan bir protein ekle" (ad, gen, ChEMBL, PDB, rol, tam ad) ve "Doğrula ve ekle" (A27) | **YOK** |
+| Referans ilaç (ad, SMILES, ChEMBL) girişi | **YOK** |
+| Glioblastomadaki rol metni + kaynak girişi (kendi hedefin için) | **YOK** |
+| Hedef tanımını .json dosyasından yükleme | **YOK** |
+| Yan etki hedefi seçimi (kaydet / varsayılana dön / tazele, A49) | VAR (seçim); kaydetme ve varsayılana dönüş farklı çalışıyor |
+| Aynı anda birden çok hedefi seçip tek tabloda görmek (A33 madde 2) | YOK (Gradio'da da yoktu, açık madde) |
+
+**3. Başlamadan önce ve ayarlar**
+| Özellik | Yeni sayfada |
+|---|---|
+| **"Ne olacak?" kutusu** (A33 madde 3): tahmini süre, ilk kurulumda inecek veri (A29), hangi kapı çalışacak ve neden, kaç molekül elenebilir/etiketlenir | **YOK** |
+| Bilimsel ayarlar: eşik, en iyi N, süre sınırı, kural/eğitim/konformer onay kutuları | **YOK** (işçiye gidecek alan da yok) |
+| "Koşu hangi adımlardan geçecek?" ve "Tek tek adım seç" (ileri düzey) | **YOK** |
+| Hızlı / Tam kip | Colab'da anlamsız olabilir (sunucu bütçesi yok); **Arat karar versin** |
+| Kısa prova ("duman testi") | **YOK** |
+| "Kaldığı yerden devam et" | **YOK** (A40'ın özü) |
+| Çalışma alanı (çok kullanıcı) | Gerekmeyebilir: her iş kendi Colab'ında. **Arat karar versin** |
+
+**4. İzleme**
+| Özellik | Yeni sayfada |
+|---|---|
+| Sade adlı adım listesi ("Beyne geçebilir mi?", "Hedefe yerleştirme"…) ve her adımın altında 1-2 cümle açıklama (A33 madde 5) | **YOK** (yalnızca tek çubuk ve tek mesaj) |
+| Hatırlatma kartı (`hatirlatma_karti`) | **YOK** |
+| Teknik günlük ve doğrulama satırları (kapalı bölümde) | **YOK** |
+| Durdur | VAR (İptal) |
+| GPU yok uyarısı arayüzün en üstünde | Yalnızca defterde, sayfada **YOK** |
+
+**5. Sonuçlar**
+| Özellik | Yeni sayfada |
+|---|---|
+| Aşama durum tablosu | **YOK** |
+| Tablo seçici (ilk 10 öncü aday, öteki tablolar) | **YOK** (tek tablo, `adaylar` ilk 50 satır) |
+| Tablo sütunları: `bbb_prob`, `bbb_yakinlik` (A44), `key_residue_hits`, `smiles`… | Belirsiz: gösterilen sütunlar `ozet.adaylar`'ın anahtarlarından gelir; hangi sütunlar işçiden çıkıyor DENETLENMEDİ |
+| Sonuç paketi (tablolar, pozlar, rapor) indirme | Kısmen (tek zip, içeriği denetlenmedi) |
+| **Devam paketi** (sonuç + ara dosyalar) indirme/yükleme; **devam kodu** ile sunucuya bırakıp getirme/silme (A40) | **YOK**. Colab oturumu kapanırsa yarım iş KAYBOLUR |
+| Kısmi sonuç indirme; kendiliğinden indirme | **YOK** |
+| İlk 10 adayın rapor metni | **YOK** |
+| "Sonuç sayfam" (kendi `index.html`'ini görme/indirme) | **YOK** |
+| **3B poz görüntüleyici** (en iyi poz + kilit cep rezidüleri) | **YOK** |
+| **Çapraz hedef:** polifarmakoloji kesişimi, yan hedef (off-target) işaretli adaylar | **YOK** (yan hedef TARANIR ama sonucu gösteren ekran yok) |
+| **Grafikler** sekmesi | **YOK** |
+| "Nasıl çalışıyor" sekmesi ve model durumu (BBB künyesi: kaynak, eğitim seti, başarı, A44) | **YOK** |
+
+**Kapsam notu:** bu liste Gradio'daki HER bileşeni kapsıyor; hepsinin geri
+gelmesi gerekmeyebilir (örn. çalışma alanı, hızlı/tam kip sunucu bütçesine
+bağlı). Kod oturumu işe başlamadan **her satır için Arat'a sorsun**
+("geri gelsin / gerekmiyor"), bu tabloyu kararlarla güncellesin. Öncelik
+önerisi (Arat onaylasın): önce (1) dosya yükleme + hazır kütüphane,
+(2) "Ne olacak?" kutusu, (3) adım adım sade izleme, (4) sonuçlarda tablo
+seçici + 3B poz + çapraz hedef + grafikler, (5) devam paketi/kodu (A40),
+(6) kendi hedefini ekleme.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -3503,6 +3588,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
   yazılmıştı). Kararsız denetim kapatılmadı, açık iş olarak duruyor.
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
+- 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
