@@ -3626,3 +3626,55 @@ yerleştirilmeleri için EGFR'nin aşama 4'ünün yeniden koşması gerekir
 `yonlendirme_yaz` var olan `sonuc.html`in üzerine yazmıyor (bilerek,
 tekrarlanabilirlik için); silinmeseydi tek sayfaya **eski** gövdeler
 gömülürdü ve hiçbir hata görünmezdi.
+
+### 2.36 İKİ OTURUM, BİR KLASÖR: A45 VE EGFR'NİN YERLEŞTİRİLMESİ (23 Aralık 2026)
+
+Arat yanlışlıkla aynı görevi iki Claude oturumuna birden verdi ve ikisi de
+aynı klasörde çalıştı. Çıkan iki ders burada.
+
+**1) Test, depodaki gerçek dosyayı taşıyordu (A45).**
+`notebooks/BASLA.ipynb` çalışma ağacından kayboldu ve iki oturum da silmeyi
+ötekine atfetti. Sebep ikisi de değildi: `tests/test_asama7.py`, "defter
+yoksa ne oluyor" dalını sınamak için DEPODAKİ GERÇEK dosyayı `shutil.move`
+ile kenara taşıyıp `finally` ile geri koyuyordu. Üstelik aynı dosyadaki
+koruma `_defterleri_geri_al()` "dosya yoksa geri koyma" istisnası taşıyordu.
+İki paket aynı ağaçta koşunca dosya geri gelmedi.
+
+Düzeltme: test artık gerçek ağaca dokunmuyor (`ONKO_COLAB_NOTEBOOK` ile
+depoda var olmayan göreli bir yol veriliyor), koruma sıkılaştırıldı, iki
+yeni denetim eklendi. İkincisi AST ile ölçüyor: düz metin araması kendi
+satırına çarpıyordu — kusur 16'nın üçüncü tekrarı. **Bu kalıbı artık
+refleks sayalım: kaynakta "şu çağrı kalmamalı" diyen her denetim AST ile
+yazılır.**
+
+**Kural olarak yazılacak:** bir test, ölçtüğü şeyi bozmaz. Geçici dizin
+dışına yazan, hele depodaki bir dosyayı taşıyan test yanlıştır — kaybolan
+veri değil güvendir.
+
+**2) EGFR'nin 16 adayı ilk kez yerleştirildi.**
+Aşama 4 yeniden koştu: 18,8 dakika, zaman aşımına uğrayan ligand 0 (büyük
+esnek moleküllerde 600 saniyelik sınıra takılma beklentisi bu koşumda
+gerçekleşmedi). Ayarlara dokunulmadı; süre sınırını yükseltmek düşünüldü ama
+aynı tablonun içinde iki farklı protokol olmasın diye vazgeçildi.
+
+Sonuç: sıralama 8 satırdan **21 satıra**, erlotinibden iyi bağlanan aday
+**2'den 5'e** çıktı. Yeni en iyi Vina skoru **CMNPD31530, -9,13 kcal/mol**;
+eski en iyiyi (-8,56) geçiyor. Yani A31 olmasaydı en iyi aday sessizce
+kaybolmuş olacaktı.
+
+**Dikkat (konsensüs sıralaması ile Vina sıralaması ayrı şeylerdir):**
+CMNPD31530 Vina'da en iyi ama konsensüs sıralamasında 5. sırada, çünkü
+tahmini paktivitesi düşük (5,91'e karşı CMNPD8065'in 7,46'sı). Tablo bunu
+gizlemiyor, iki kolon da görünüyor.
+
+**3) P-gp/hERG etiketleri sayfada "HESAPLANMADI" diyor.** Öteki oturum
+A22/A23'ü siteye taşıdı (96c0b09) ve kolonlar yerinde, ama bu koşumların
+aşama 2'si eski kodla koşmuştu. Etiketlerin dolması için aşama 2'nin
+yeniden koşması gerekiyor. Sayfanın "hesaplanmadı" demesi doğru davranış:
+boş bir hücre "temiz çıktı" ile "hiç bakılmadı"yı karıştırırdı.
+
+**4) İki oturum nasıl anlaştı.** İş bölümü: `src/02`, `src/06` ve ADMET
+etiket tarafı öteki oturumda; `src/07`, `docs/` ve koşum tarafı burada.
+Paylaşılan dosyaya (`src/config.py`, `src/07_yayinla.py`) dokunmadan önce
+haber verme kuralı kondu. Aynı klasörde iki oturum çalıştırmak çalışıyor
+ama ucuz değil: bu gece iki kez yanlış atıf yapıldı ve bir dosya kayboldu.

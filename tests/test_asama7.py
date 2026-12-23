@@ -2,6 +2,7 @@
 
 argv[1] = src dizini, argv[2] = gecici proje koku
 """
+import ast
 import json
 import os
 import re
@@ -330,9 +331,16 @@ _DEFTERLER = {y: y.read_bytes()
 
 def _defterleri_geri_al():
     for y, ham in _DEFTERLER.items():
-        # Bir bolum defteri bilerek gecici olarak kaldiriyor ("notebook yok"
-        # halini olcmek icin) ve kendisi geri koyuyor; o anda dosya yoktur.
-        if y.exists() and y.read_bytes() != ham:
+        # A45 (23 Aralik 2026) BU SATIRI SIKILASTIRDI. Eskiden burada
+        # `if y.exists() and ...` vardi: dosya YOKSA geri konmuyordu,
+        # cunku asagidaki bir bolum defteri bilerek kenara tasiyordu. O
+        # istisna, defteri gercekten kaybettigimiz gece kapimizi acik
+        # birakan seydi. Artik hicbir test gercek defteri kaldirmiyor,
+        # yani "dosya yok" demek "bir sey ters gitti" demek: geri koy.
+        if not y.exists():
+            y.parent.mkdir(parents=True, exist_ok=True)
+            y.write_bytes(ham)
+        elif y.read_bytes() != ham:
             y.write_bytes(ham)
 
 
@@ -429,23 +437,52 @@ ko("notebook guncellemesi konsolda bildirildi",
 rk6 = _yayinla("--colab-depo", "kullanici/depo")
 ko("ayni depoyla ikinci kosum notebook'u tekrar yazmiyor",
    "notebook deposu guncellendi" not in (rk6.stdout + rk6.stderr))
-# Notebook yoksa serit yine yayinlanir ama UYARI verir
+# Notebook yoksa serit yine yayinlanir ama UYARI verir.
+#
+# KUSUR 43 (A45, 23 Aralik 2026) BURADAYDI: bu denetim eskiden DEPODAKI
+# GERCEK notebooks/BASLA.ipynb dosyasini shutil.move ile kenara tasiyip
+# `finally` ile geri koyuyordu. O pencere acikken kosum yarida kalirsa --
+# ya da ayni calisma agacinda IKI test paketi birden kosarsa -- dosya geri
+# gelmiyordu. 23 Aralik gecesi tam bu oldu: iki Claude oturumu ayni anda
+# tam paketi kosturdu, BASLA.ipynb depodan kayboldu, iki suit dustu ve
+# iki oturum da silmeyi otekine atfetti. Icerik git'te durdugu icin veri
+# kaybi olmadi; kaybolan guvendi.
+#
+# DOGRU YOL: hicbir test gercek calisma agacina dokunmaz. Artik asama 7'ye
+# ONKO_COLAB_NOTEBOOK ile VAR OLMAYAN gecici bir yol veriyoruz; "dosya
+# yok" dali boylece depoya hic dokunmadan sinanmis oluyor.
 nb.unlink()
-import shutil as _sh  # noqa: E402
-_yedek_nb = SRC.parent / config.COLAB_NOTEBOOK
-_gercek_var = _yedek_nb.exists()
-if _gercek_var:
-    _gecici_ad = _yedek_nb.with_suffix(".ipynb.testyedek")
-    _sh.move(str(_yedek_nb), str(_gecici_ad))
-try:
-    rk7 = _yayinla("--colab-depo", "kullanici/depo")
-    ko("notebook yoksa UYARI veriliyor",
-       "BULUNAMADI" in (rk7.stdout + rk7.stderr), (rk7.stdout[-300:]))
-    ko("notebook yoksa serit yine yayinlaniyor (404'u gormek icin)",
-       'class="kolab"' in idx.read_text(encoding="utf-8"))
-finally:
-    if _gercek_var:
-        _sh.move(str(_gecici_ad), str(_yedek_nb))
+# GORELI yol olmak ZORUNDA: bu deger GitHub adresine giriyor ve
+# colab_baglantisi() mutlak yolu hakli olarak reddediyor (denendi).
+# Depoda BOYLE bir dosya yok; "defter yok" dali boylece gercek
+# dosyaya hic dokunmadan kosuyor.
+_yok_yol = "notebooks/BU_DEFTER_YOK_TEST.ipynb"
+rk7 = _yayinla("--colab-depo", "kullanici/depo",
+               ortam={"ONKO_COLAB_NOTEBOOK": _yok_yol})
+ko("notebook yoksa UYARI veriliyor",
+   "BULUNAMADI" in (rk7.stdout + rk7.stderr), (rk7.stdout[-300:]))
+ko("notebook yoksa serit yine yayinlaniyor (404'u gormek icin)",
+   'class="kolab"' in idx.read_text(encoding="utf-8"))
+ko("A45: bu denetim depodaki gercek defteri YERINDE birakti",
+   (SRC.parent / "notebooks" / "BASLA.ipynb").exists())
+# Kusur geri gelmesin: kaynakta gercek agaci tasiyan cagri KALMAMALI.
+#
+# NEDEN DUZ METIN ARAMASI DEGIL: bu projede ayni tuzaga iki kez dusuldu
+# (kusur 16, 11 Aralik). "shutil.move gecmiyor" diye metin arayan bir
+# denetim, ARAMA SATIRININ KENDISINDEKI kelimeye carpip hep kaliyor.
+# AST yalniz GERCEK cagrilara bakar; yorumlar ve dizgeler sayilmaz.
+_agac = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+_tasima_cagrilari = []
+for _d in ast.walk(_agac):
+    if not isinstance(_d, ast.Call):
+        continue
+    _f = _d.func
+    _ad = (f"{getattr(_f.value, 'id', '')}.{_f.attr}"
+           if isinstance(_f, ast.Attribute) else getattr(_f, "id", ""))
+    if _ad.endswith(("shutil.move", "_sh.move", "os.replace", "os.rename")):
+        _tasima_cagrilari.append(_ad)
+ko("A45: testler gercek defteri tasimiyor (AST ile olculdu)",
+   not _tasima_cagrilari, str(_tasima_cagrilari))
 
 # --- teslimdeki gercek notebook saglam mi
 print("\n== ziyaretci notebook'u ==")

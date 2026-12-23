@@ -1758,6 +1758,60 @@ tarihle eklenir.
   `BASLAT.py`'de birleşti. Ayrıntı A9 maddesinde; iki site klasörü açık
   kalıyor.
 
+### A45. TEST DEPODAKİ GERÇEK DEFTERİ TAŞIYORDU (KAPANDI, 23 Aralık 2026)
+
+**Belirti:** 23 Aralık gecesi `notebooks/BASLA.ipynb` çalışma ağacından
+kayboldu. İki Claude oturumu aynı klasörde çalışıyordu ve ikisi de silmeyi
+ötekine atfetti; ortada iz de kalmamıştı. Depo kırmızıya döndü: iki süit
+düşüyordu (`test_asama7`'de "config'teki defter teslimde var" denetimi,
+`test_hiz_kaydi` ise dosyayı okumaya çalışıp FileNotFoundError ile tamamen
+çöküyordu).
+
+**Gerçek sebep (ölçüldü):** `tests/test_asama7.py` içinde "defter yoksa ne
+oluyor" denetimi, DEPODAKİ GERÇEK dosyayı `shutil.move` ile kenara taşıyıp
+(`.ipynb.testyedek`) `finally` ile geri koyuyordu. Yani her koşuda gerçek
+çalışma ağacı birkaç saniye eksik kalıyordu. Aynı dosyadaki koruma
+`_defterleri_geri_al()` bu durumu BİLEREK atlıyordu: `if y.exists() and ...`
+— dosya yoksa geri koymuyordu. O pencere açıkken ikinci bir test paketi aynı
+ağaçta koşarsa dosya geri gelmiyor. O gece tam bu oldu.
+
+**Neden önemli:** bir test, ölçtüğü şeyi bozmamalı. Burada test yalnızca
+kendi geçici dizinini değil, kullanıcının deposunu değiştiriyordu — ve
+kaybolan şey veri değil (içerik git'te duruyordu) GÜVENdi: iki oturum
+birbirini suçladı, kimse sebebi bulamadı.
+
+**Yapılanlar:**
+- `notebooks/BASLA.ipynb` geri yüklendi (5825 bayt, saf LF, 2 hücre).
+- `src/config.py`: `COLAB_NOTEBOOK` artık `ONKO_COLAB_NOTEBOOK` ile
+  ezilebiliyor. YALNIZCA testler için; değer verilmezse davranış aynı.
+- `tests/test_asama7.py`: o denetim artık gerçek dosyaya DOKUNMUYOR. Aşama
+  7'ye depoda var olmayan GÖRELİ bir yol veriyor
+  (`notebooks/BU_DEFTER_YOK_TEST.ipynb`). Mutlak yol denendi,
+  `colab_baglantisi()` haklı olarak reddetti (adres GitHub URL'sine giriyor).
+- `_defterleri_geri_al()` sıkılaştırıldı: dosya yoksa artık geri koyuyor.
+- İki yeni denetim: (a) bölüm bittiğinde depodaki gerçek defter yerinde mi;
+  (b) testlerde gerçek ağacı taşıyan çağrı kalmamış mı — **AST ile**, düz
+  metin aramasıyla değil. İlk yazdığımda denetim kendi satırındaki kelimeye
+  çarpıp kaldı; bu kusur 16'nın (11 Aralık) üçüncü tekrarıydı.
+
+**Ölçüm:** `test_asama7` 248/0 (önceki 1 kalan gitti), `test_hiz_kaydi` 64/0
+(çöküyordu), `satir_sonu_denetimi` 10/0.
+
+**Açık kalan küçük artık:** `nb_satir_sonu/` klasörü depo kökünde duruyor.
+`test_asama7` onu `KOK / "nb_satir_sonu"` olarak yaratıyor, yani argv[2]
+geçici dizin olmalı; kökte oluştuysa paket bir kez argv[2]=depo kökü ile
+koşmuş demektir. Artığın kendisi zararsız, ama paketin kökü kirletebilmesi
+ayrı bir kusur; **A46** olarak açıldı.
+
+### A46. TEST PAKETİ DEPO KÖKÜNÜ KİRLETEBİLİYOR
+
+`tests/test_asama7.py` geçici dizinini `KOK / "nb_satir_sonu"` olarak
+yaratıyor. `KOK` argv[2], yani normalde geçici bir dizin — ama paket yanlış
+argümanla çağrılırsa depo kökünde klasör açıyor ve orada bırakıyor. Gereken:
+test kendi geçici dizinini `tempfile` ile açsın ve bitince silsin; ya da
+argv[2] depo kökü ise paket koşmayı reddetsin. İkincisi daha iyi: sessizce
+doğru yere yazmak yerine, yanlış çağrıyı yüzüne söylemek.
+
 ### A44. BBB modelinin kaynağı ve başarısı SİTEDE YAZMIYOR
 
 - **Durum:** AÇIK. 23 Aralık 2026'da A22/A23'ü siteye taşırken bulundu.
@@ -1784,6 +1838,22 @@ tarihle eklenir.
 
 ## C. KAYIT
 
+- 23 Aralık (gece, ikinci oturum): **A45 ve A46 açıldı, A45 KAPANDI.**
+  `notebooks/BASLA.ipynb`'nin kaybolmasının sebebi bulundu: silen bir insan
+  ya da oturum değil, `tests/test_asama7.py`'nin kendisiydi — depodaki gerçek
+  dosyayı `shutil.move` ile kenara taşıyıp geri koyuyordu, ve dosya yokken
+  geri koymayan bir "koruma" vardı. İki oturum aynı anda tam paketi
+  koşturunca dosya geri gelmedi. Dosya geri yüklendi, test artık gerçek ağaca
+  dokunmuyor, koruma sıkılaştırıldı, iki yeni denetim (biri AST ile) eklendi.
+  Kökü kirleten geçici dizin A46 olarak ayrı açıldı.
+- 23 Aralık (gece): **EGFR'nin aşama 4'ü yeniden koştu.** 16 aday molekül
+  ilk kez yerleştirildi (18,8 dakika, zaman aşımı 0). Sıralama 8 satırdan 21
+  satıra çıktı; erlotinibden iyi bağlanan aday 2'den 5'e. Yeni en iyi Vina
+  skoru CMNPD31530 (-9,13 kcal/mol), eski en iyiyi (-8,56) geçiyor. Beş
+  hedefin sayfası da 96c0b09 sonrası oturmuş kodla yeniden üretilip
+  yayınlandı. P-gp/hERG etiket kolonları sayfada var ama "HESAPLANMADI"
+  diyor: aşama 2 bu koşumlarda eski kodla koşmuştu, etiketlerin dolması için
+  aşama 2'nin yeniden koşması gerekiyor (Arat'a soruldu).
 - **18 Aralık 2026:** Dosya kuruldu. A1 (Arat'ın sorusu: site neden Alzheimer
   ve Parkinson'a da bakıyor), A2 ve A3 (Arat'ın ADMET/Lipinski sorusu),
   A4 ve kural 5 aynı oturumda eklendi. A5–A17 DEVAM.md §2.5, §2.9, §3.1,

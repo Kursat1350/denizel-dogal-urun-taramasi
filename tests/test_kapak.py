@@ -218,12 +218,23 @@ if (docs / "egfr" / "veri.json").exists():
        all(x["referans"] for x in gercek),
        str([(x["anahtar"], x["referans"]) for x in gercek]))
     eg = [x for x in gercek if x["anahtar"] == "egfr"]
-    # YAYINLANMIS SAYI: EGFR 8 aday, esigi gecen 2/7. Bu satir yayindaki
+    # YAYINLANMIS SAYI: EGFR 21 aday, esigi gecen 5/20. Bu satir yayindaki
     # kapakta birebir boyle duruyor; degisirse yeniden uretim yayindan
     # SAPMIS demektir.
+    #
+    # 23 Aralik 2026'da GUNCELLENDI (eski deger: 8 aday, 2/7). Sebep bir
+    # sapma DEGIL: EGFR'nin ASAMA 4'u yeniden kostu ve ML'in aday sectigi
+    # ama hic yerlestirilmemis 16 molekul ilk kez yerlestirildi. Yani
+    # yayindaki sayi gercekten degisti, test de onu takip etti.
+    #
+    # BU SAYI NEDEN ELLE YAZILI: amaci tam olarak ELLE guncellenmek.
+    # veri.json'dan okusaydik test kendi kendini dogrulardi (kosum_bilgisi
+    # zaten oradan okuyor) ve hicbir sey olcmezdi. Donmus sayi, yayindaki
+    # rakamlarin BILMEDEN degismesini yakalar; bilerek degistiginde de
+    # insanin buraya gelip gerekceyi yazmasini zorunlu kilar.
     ko("EGFR satiri yayindakiyle ayni",
-       eg and eg[0]["aday"] == 8 and eg[0]["esik_gecen"] == 2
-       and eg[0]["ref_aday"] == 7, str(eg))
+       eg and eg[0]["aday"] == 21 and eg[0]["esik_gecen"] == 5
+       and eg[0]["ref_aday"] == 20, str(eg))
 else:
     print("  [ATLANDI] docs/egfr/veri.json yok -- yayinlanmis kopya "
           "bu agacta bulunmadigi icin gercek veri denetimi kosmadi")

@@ -940,7 +940,18 @@ def hedef_baglami() -> str:
 # konsolda nasıl verileceği yazar.
 COLAB_DEPO = (ortam_oku("COLAB_DEPO") or "").strip() or None
 COLAB_DAL = (ortam_oku("COLAB_DAL") or "main").strip() or "main"
-COLAB_NOTEBOOK = "notebooks/BASLA.ipynb"
+COLAB_NOTEBOOK = (ortam_oku("COLAB_NOTEBOOK") or "").strip() \
+    or "notebooks/BASLA.ipynb"
+# NEDEN ORTAMDAN OKUNABILIYOR (A45, 23 Aralik 2026): bunu TESTLER icin
+# ekledik, kullanici icin degil. Eskiden "defter yoksa ne oluyor" durumunu
+# sinayan tek yol, DEPODAKI GERCEK dosyayi kenara tasiyip (shutil.move)
+# sonra `finally` ile geri koymakti. O pencere acikken kosum yarida
+# kalirsa -- ya da ayni depoda IKI test paketi birden koşarsa -- dosya
+# geri gelmiyordu. 23 Aralik gecesi tam bu oldu: iki oturum ayni anda tam
+# paketi kosturdu ve notebooks/BASLA.ipynb depodan kayboldu (icerigi
+# git'te durdugu icin veri kaybi olmadi, ama depo kirmizi kaldi ve iki
+# suit dustu). Artik test kendi gecici yolunu veriyor; HICBIR test gercek
+# agaca dokunmuyor. Degeri verilmezse davranis aynen eskisi gibi.
 # Ziyaretçi notebook'u içinde deponun yazılı olduğu satırın anahtarı. AŞAMA 7
 # depo adını çözdüğünde bu satırı notebook'a da yazar; iki yerde elle
 # güncellemek gerekmesin (biri güncellenip diğeri unutulursa buton açılıyor
