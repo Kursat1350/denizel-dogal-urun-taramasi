@@ -4035,3 +4035,91 @@ olurdu.
 
 **Ölçüm.** Arayüz kuruluyor (229 bileşen). `test_alanlar.py` 214 kontrol
 (14'ü yeni), `test_arayuz.py` 214 kontrol (21'i yeni).
+
+### 2.41 A48 KAPANDI: ADMET METİNLERİ TÜRKÇE, VE KARTIN ESKİMESİ (23 Aralık 2026)
+
+**Sorun neydi.** Sitedeki molekül başına etiketler şöyle çıkıyordu:
+`Karaciger hasari (DILI): uyari yok (olasilik 0.20) -- MODELIN EGITIM
+KIMYASININ DISINDA ...`. Türkçe harf yoktu. Sayfanın geri kalanı ("Konsensüs
+Z", "kilit rezidü", bütün yöntem metni) düzgün Türkçe yazıldığı için fark
+göze batıyordu. Bu madde 23 Aralık'ta bir kez denenip **geri alınmıştı**:
+yalnızca DILI'nin adı Türkçe yazılınca ortaya yarı Türkçe bir cümle çıkmıştı.
+
+**Kapsam maddenin yazdığından genişti.** Madde `etiket_metni()` ve dokuz
+`kisa` adı sayıyordu. Ölçünce görüldü ki sayfada görünen `soru`,
+`esik_notu`, `veri_kaynagi` ve `etiket_anlami` alanları da ASCII'ydi —
+`docs/egfr/sonuc.html` içinde `KAPSAM: olculen sey` 5 kez, `ESIK YOK` 2 kez,
+`ETIKET (eleme DEGIL)` 9 kez geçiyordu. Yalnızca etiketi düzeltmek sayfayı
+yine yarı Türkçe bırakırdı, yani maddenin bir kez geri alınmasına yol açan
+durumun aynısı. Toplam **31 alan** birlikte Türkçeleştirildi; model kartının
+kendi cümleleri de (`kullanim`, `esik_uyarisi`, `uygulanabilirlik_notu`,
+`warning`, `features`) dahil. `10 uM` yazımı da `10 µM` oldu.
+
+**ASIL KUSUR: metni düzeltmek sayfayı değiştirmiyordu.** Model kartı
+`soru` / `esik_notu` / `kullanim` metinlerini **eğitim anında** yazıyor ve
+kart diskte kalıyor. `egit()` ise diskte model ve kart görünce erken
+dönüyordu — kartın güncel olup olmadığını hiç sormadan. Yani kaynaktaki
+düzeltme hiçbir şeye dokunmuyordu. Önbellekteki parmak izini artırmak da
+yetmedi: o yalnızca PAYLAŞILAN önbelleği ilgilendiriyor, yerel dosyalar hep
+kazanıyor. Daha kötüsü, o koşum **eski kartları yeni parmak izi altında**
+paylaşılan önbelleğe yayınladı; yanlış kart kalıcı oldu.
+
+Bu tuzak aynı gün **ikinci kez** ısırdı — A2'nin toksisite işinde de
+"09:07'deki bozuk koşum yeni parmak izi altında eski kartlarla önbellek
+girdisi yayınlamıştı" diye kayda geçmişti. İki kez elle dosya silerek
+çözmek, üçüncüsünün de geleceği anlamına gelirdi.
+
+**Düzeltme: sürüm artık kartın İÇİNDE.** `admet_modelleri.KART_SURUMU` tek
+kaynak; her kart bu sayıyı taşıyor; `egit()` erken dönmeden önce
+`kart_guncel()` soruyor. Tutmuyorsa kartı sessizce kullanmak yerine uyarı
+veriyor ("model kartı ESKİ, model YENİDEN eğitiliyor") ve eğitiyor.
+`onbellek.py` de sayıyı elle yazmak yerine aynı sabiti okuyor — iki yerde
+ayrı dursaydı biri artırılıp öteki unutulurdu. Sürüm alanı **olmayan** kart
+1 sayılıyor: "yok" ile "güncel" aynı sayılsaydı eski kartlar sonsuza kadar
+güncel görünürdü, yani düzeltmenin önlemek için konduğu şeyin ta kendisi.
+
+**Ölçüm: tek sayı değişmedi.** Dokuz model baştan eğitildi (12:11–12:26).
+- 45 model kartının (5 hedef × 9 uç nokta) **tamamında** ROC-AUC, %95 güven
+  aralığı, MCC ve satır sayıları birebir aynı. DILI yine 0,9137
+  [0,849–0,965].
+- Beş hedefin `veri.json` dosyalarında **3 672 sayısal alanın tamamı** aynı;
+  kaybolan alan yok. Değişiklik tamamen metinsel.
+- Yayınlanan altı dosyada (tek sayfa + beş hedef gövdesi) eski ASCII
+  biçimden **hiçbir iz kalmadı**: 14 ayrı kalıp arandı, toplam 0. Yeni
+  metin yerinde — `docs/egfr/sonuc.html` içinde `uyarı yok` 153,
+  `MODELİN EĞİTİM KİMYASININ DIŞINDA` 174, `EŞİK YOK` 2, `BAKTERİDE` 1.
+- Tek sayfa 483 533 karakter; eskisinden 854 karakter kısa, çünkü ayırıcı
+  ` -- ` yerine ` — ` oldu ve o da tam 854 yerde geçiyor. Yani kısalmanın
+  tamamı açıklanıyor, düşen içerik yok.
+
+**Yol boyunca iki hata yaptım; ikisi de ölçümle yakalandı.**
+1. Kapağı `--kok docs` ile koşturdum. O argüman **koşumların** kökünü
+   istiyor (`<kok>/<hedef>/site/index.html`); `docs` verilince yayınlanmış
+   düzende yalnızca yönlendirme bulundu ve beş hedefin de gövdesi düştü
+   (`docs/index.html` 505 kB'den 8 kB'ye indi). `git checkout -- docs/` ile
+   geri alındı. Hiçbir şey yüklenmemişti, **canlı site etkilenmedi**.
+2. `docs/<hedef>/sonuc.html` dosyalarını kapaktan önce silmek gerekiyor
+   (yoksa `yonlendirme_yaz` var olanın üzerine yazmıyor), ama onları geri
+   ürettirmek için gerçek sayfanın önce `docs/<hedef>/index.html`e konması
+   lazım. İlk seferde bu adımı atlayınca yedek gövde kaynağı kayboldu.
+   Yayınlanmış düzen birebir geri kuruldu: hedef başına 370 baytlık
+   yönlendirme + ~134 kB `sonuc.html`.
+
+`sonuc.html`in ne işe yaradığı da böylece anlaşıldı: `kapak.py` gövdeyi önce
+`<kok>/<hedef>/site/index.html`den okuyor ("koşum" biçimi); `sonuc.html` ise
+**yalnızca depodan** yeniden üretim için duran yedek kaynak ("yayın" biçimi).
+Birinci hatam tam olarak o yedeğe düşmüştü ve orada yönlendirmeden gövde
+çıkarılamıyordu.
+
+**Dokunulmayanlar.** Kaynak dosyalardaki **yorumlar** ASCII kaldı (projenin
+baştan beri süren düzeni). BBB modeli ve kartı elle silinmedi, yeniden
+eğitilmedi — o ayrı bir model ve A44'ün konusu. `DEVAM.md` ile
+`DUZELTILECEKLER.md` içindeki eski ASCII alıntılar da yerinde: onlar kusurun
+kaydı.
+
+**Testler.** `tests/test_admet_etiket.py` 198 kontrol (19'u yeni): görünen
+alanların hepsinde Türkçe harf, etiket cümlesinde eski biçimin kalmaması,
+`kart_guncel()`'in altı kararı (bugünkü sürüm, eski sürüm, alan yok, metin
+olarak sayı, None, bozuk metin), `egit()`in erken dönüşünün gerçekten sürüm
+denetimine bağlı olması (AST ile), ve önbelleğin aynı sabiti okuması.
+Tam paket: 28 süit, **2 782 kontrol, 0 başarısız**.

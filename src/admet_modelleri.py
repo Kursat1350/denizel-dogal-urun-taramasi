@@ -128,6 +128,32 @@ SINIR_UST_UM = ESIK_UM * 2
 # (BBB ile ayni esik: config.BBB_MIN_TRAIN_ROWS).
 EN_AZ_SATIR = 500
 
+# ---------------------------------------------------------------------------
+# KART SURUMU — "diskteki kart ESKIDI mi?" sorusunun tek cevabi.
+#
+# NEDEN VAR (A48, 23 Aralik 2026 — iki kez isirdi). Model karti "soru",
+# "esik_notu", "kullanim" gibi METINLERI EGITIM ANINDA yaziyor ve kart
+# diskte kaliyor. Metni burada duzeltmek tek basina hicbir seyi
+# degistirmiyordu: `egit()` diskte model+kart gorunce erken donuyor, eski
+# kart oldugu gibi kullaniliyor ve SAYFA eski metni yazmaya devam
+# ediyordu. Daha kotusu, o kosum eski kartlari YENI parmak izi altinda
+# paylasilan onbellege yayinliyordu; yani yanlis kart kaliciydi.
+#
+# Onbellekteki parmak izini artirmak da yetmiyordu, cunku o yalnizca
+# PAYLASILAN onbellegi ilgilendiriyor; yerel dosyalar hep kazaniyordu.
+# Artik surum KARTIN ICINE yaziliyor ve `egit()` once ona bakiyor: surum
+# tutmuyorsa kart eskidir, model yeniden egitilir. Boylece kart metnini
+# degistiren biri (ya da bir sonraki oturum) elle dosya silmek zorunda
+# kalmaz; yanlis metin sessizce yayinda kalamaz.
+#
+# NE ZAMAN ARTIRILIR: kartin ICERIGI degistiginde (yeni alan, degisen
+# metin, degisen anlam). Modelin kendisi degismiyorsa bile artirilir,
+# cunku sorun kartin okunan yuzunde.
+#   1 = ilk surum (ortulu; kartinda bu alan OLMAYAN her kart 1 sayilir)
+#   2 = ROC-AUC %95 guven araligi eklendi (23 Aralik 2026)
+#   3 = kart metinleri Turkcelestirildi (A48, 23 Aralik 2026)
+KART_SURUMU = 3
+
 # Uc noktanin verisi NEREDEN geliyor. Iki tur var:
 #
 #   "chembl"       -> ChEMBL'de bir PROTEIN HEDEFI var; IC50 kayitlari
@@ -159,13 +185,13 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "P08183",
         "gen": "ABCB1",
         "kisa": "P-gp",
-        "soru": "Molekul beyinden geri atiliyor olabilir mi?",
+        "soru": "Molekül beyinden geri atılıyor olabilir mi?",
         "madde": "A22",
         "esik_notu": (
-            "Ozgun Broccatelli (2011) derlemesi ikili esik degil BOSLUK "
-            "kullanir (inhibitor <= 15 uM, inhibitor olmayan >= 100 uM). "
-            "Buradaki 10 uM ikili esigi 2021 tarihli cok hedefli "
-            "ABCB1/ABCC1/ABCG2 derlemesinin olcutudur."),
+            ("Özgün Broccatelli (2011) derlemesi ikili eşik değil BOŞLUK "
+             "kullanır (inhibitör <= 15 µM, inhibitör olmayan >= 100 µM). "
+             "Buradaki 10 µM ikili eşiği 2021 tarihli çok hedefli "
+             "ABCB1/ABCC1/ABCG2 derlemesinin ölçütüdür.")),
     },
     "herg": {
         "chembl": "CHEMBL240",
@@ -173,13 +199,13 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "Q12809",
         "gen": "KCNH2",
         "kisa": "hERG",
-        "soru": "Molekul kalp ritmi icin risk tasiyor olabilir mi?",
+        "soru": "Molekül kalp ritmi için risk taşıyor olabilir mi?",
         "madde": "A23",
         "esik_notu": (
-            "10 uM ikili siniflandirmada en yaygin varsayilan, ama tek bir "
-            "yetkili esik YOK: bazi gruplar 1 uM'yi savunuyor, birden cok "
-            "esikle calisan yayinlar var ve hicbir duzenleyici kilavuz "
-            "esigi sabitlemiyor."),
+            ("10 µM ikili sınıflandırmada en yaygın varsayılan, ama tek bir "
+             "yetkili eşik YOK: bazı gruplar 1 µM'yi savunuyor, birden çok "
+             "eşikle çalışan yayınlar var ve hiçbir düzenleyici kılavuz eşiği "
+             "sabitlemiyor.")),
     },
     # ------------------------------------------------------------------
     # A2'nin "M" harfi: METABOLIZMA. Bes CYP450 enzimi (23 Aralik 2026).
@@ -217,18 +243,17 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "P08684",
         "gen": "CYP3A4",
         "kisa": "CYP3A4 inhibisyonu",
-        "soru": ("Molekul CYP3A4'u baskilayarak baska ilaclarin yikimini "
-                 "yavaslatabilir mi? Bu enzim insan ilaclarinin en buyuk "
-                 "bolumunu metabolize eder, yani etkilesim riski en genis "
-                 "olan izoform budur."),
+        "soru": (("Molekül CYP3A4'ü baskılayarak başka ilaçların yıkımını "
+                  "yavaşlatabilir mi? Bu enzim insan ilaçlarının en büyük "
+                  "bölümünü metabolize eder, yani etkileşim riski en geniş "
+                  "olan izoform budur.")),
         "madde": "A2",
         "esik_notu": (
-            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
-            "molekulun bu enzimde YIKILIP yikilmadigi DEGIL; substrat "
-            "olma baska bir deney turudur ve bu sorguda yoktur. ESIK: "
-            "10 uM, CYP inhibisyonu ikili siniflandirmasinda yerlesik "
-            "varsayilan. Yetkili ya da duzenleyici bir esik DEGIL: bir "
-            "sozlesme, olcum degil."),
+            ("KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), molekülün "
+             "bu enzimde YIKILIP yıkılmadığı DEĞİL; substrat olma başka bir "
+             "deney türüdür ve bu sorguda yoktur. EŞİK: 10 µM, CYP inhibisyonu "
+             "ikili sınıflandırmasında yerleşik varsayılan. Yetkili ya da "
+             "düzenleyici bir eşik DEĞİL: bir sözleşme, ölçüm değil.")),
     },
     "cyp2d6": {
         "chembl": "CHEMBL289",
@@ -236,15 +261,14 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "P10635",
         "gen": "CYP2D6",
         "kisa": "CYP2D6 inhibisyonu",
-        "soru": ("Molekul CYP2D6'yi baskilayabilir mi? Bu enzimin "
-                 "etkinligi kisiden kisiye genetik olarak cok degisir, "
-                 "yani ayni doz farkli hastalarda farkli sonuc verebilir."),
+        "soru": (("Molekül CYP2D6'yı baskılayabilir mi? Bu enzimin etkinliği "
+                  "kişiden kişiye genetik olarak çok değişir, yani aynı doz "
+                  "farklı hastalarda farklı sonuç verebilir.")),
         "madde": "A2",
         "esik_notu": (
-            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
-            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
-            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
-            "degil, bir sozlesme."),
+            ("KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma "
+             "DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında "
+             "yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.")),
     },
     "cyp2c9": {
         "chembl": "CHEMBL3397",
@@ -252,15 +276,14 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "P11712",
         "gen": "CYP2C9",
         "kisa": "CYP2C9 inhibisyonu",
-        "soru": ("Molekul CYP2C9'u baskilayabilir mi? Bu enzim dar "
-                 "guvenlik araligi olan ilaclari metabolize eder, yani "
-                 "kucuk bir etkilesim bile sonucu degistirebilir."),
+        "soru": (("Molekül CYP2C9'u baskılayabilir mi? Bu enzim dar güvenlik "
+                  "aralığı olan ilaçları metabolize eder, yani küçük bir "
+                  "etkileşim bile sonucu değiştirebilir.")),
         "madde": "A2",
         "esik_notu": (
-            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
-            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
-            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
-            "degil, bir sozlesme."),
+            ("KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma "
+             "DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında "
+             "yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.")),
     },
     "cyp2c19": {
         "chembl": "CHEMBL3622",
@@ -268,13 +291,12 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "P33261",
         "gen": "CYP2C19",
         "kisa": "CYP2C19 inhibisyonu",
-        "soru": "Molekul CYP2C19'u baskilayabilir mi?",
+        "soru": "Molekül CYP2C19'u baskılayabilir mi?",
         "madde": "A2",
         "esik_notu": (
-            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
-            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
-            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
-            "degil, bir sozlesme."),
+            ("KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma "
+             "DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında "
+             "yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.")),
     },
     "cyp1a2": {
         "chembl": "CHEMBL3356",
@@ -282,13 +304,12 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         "uniprot": "P05177",
         "gen": "CYP1A2",
         "kisa": "CYP1A2 inhibisyonu",
-        "soru": "Molekul CYP1A2'yi baskilayabilir mi?",
+        "soru": "Molekül CYP1A2'yi baskılayabilir mi?",
         "madde": "A2",
         "esik_notu": (
-            "KAPSAM: olculen sey INHIBISYON (ilac-ilac etkilesimi), "
-            "yikilma DEGIL. ESIK: 10 uM, CYP inhibisyonu ikili "
-            "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
-            "degil, bir sozlesme."),
+            ("KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma "
+             "DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında "
+             "yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.")),
     },
     # ------------------------------------------------------------------
     # A2'nin "T" harfi: TOKSISITE. Iki uc nokta (23 Aralik 2026).
@@ -322,15 +343,15 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
     "dili": {
         "kaynak_turu": KAYNAK_VERI_KUMESI,
         "hedef_adi": "Drug-Induced Liver Injury (DILI)",
-        "kisa": "Karaciger hasari (DILI)",
+        "kisa": "Karaciğer hasarı (DILI)",
         # TURKCE HARF YOK, bilerek: bu ad molekul basina uretilen
         # etiket cumlesinin ICINDE geciyor ("... : uyari yok
         # (olasilik 0.20)") ve o cumlenin tamami Turkce harfsiz.
         # Yalnizca adi duzeltmek yari Turkce bir cumle birakirdi.
         # Butun etiket metninin Turkcelestirilmesi A48 maddesi.
-        "soru": ("Molekul karacigeri hirpalayabilir mi? Ilac gelistirmede "
-                 "projelerin en sik durma sebeplerinden biri budur ve "
-                 "beyne ulasmak icin verilen yuksek dozlarda onem kazanir."),
+        "soru": (("Molekül karaciğeri hırpalayabilir mi? İlaç geliştirmede "
+                  "projelerin en sık durma sebeplerinden biri budur ve beyne "
+                  "ulaşmak için verilen yüksek dozlarda önem kazanır.")),
         "madde": "A2",
         "veri_url": [
             "https://huggingface.co/datasets/scikit-fingerprints/TDC_dili/"
@@ -338,26 +359,26 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         ],
         "smiles_kolonu": "SMILES",
         "etiket_kolonu": "Y",
-        "veri_kaynagi": ("TDC 'DILI' derlemesi (Xu ve ark. 2015; ABD FDA "
-                         "Ulusal Toksikolojik Arastirma Merkezi verisi), "
-                         "scikit-fingerprints'in Hugging Face aynasindan"),
-        "etiket_anlami": "1 = karaciger hasari bildirilmis, 0 = bildirilmemis",
+        "veri_kaynagi": (("TDC 'DILI' derlemesi (Xu ve ark. 2015; ABD FDA "
+                          "Ulusal Toksikolojik Araştırma Merkezi verisi), "
+                          "scikit-fingerprints'in Hugging Face aynasından")),
+        "etiket_anlami": "1 = karaciğer hasarı bildirilmiş, 0 = bildirilmemiş",
         "esik_notu": (
-            "ESIK YOK: etiket deneyin kendisinden IKILI olarak geliyor, bir "
-            "derisim esigiyle uretilmiyor. ASIL SINIR BASKA: bu derlemede "
-            "yalnizca 475 molekul var -- projenin kendi 'en az 500 satir' "
-            "olcutunun ALTINDA. Model kartinda bu yuzden ZAYIF uyarisi "
-            "duruyor. Ayrica etiket INSANDAKI bildirimlerden geliyor, yani "
-            "yalnizca piyasaya cikmis ilaclar icin bilinebilir; hic "
-            "denenmemis bir molekulde 'hasar bildirilmemis' demek, 'guvenli' "
-            "demek DEGILDIR."),
+            ("EŞİK YOK: etiket deneyin kendisinden İKİLİ olarak geliyor, bir "
+             "derişim eşiğiyle üretilmiyor. ASIL SINIR BAŞKA: bu derlemede "
+             "yalnızca 475 molekül var — projenin kendi 'en az 500 satır' "
+             "ölçütünün ALTINDA. Model kartında bu yüzden ZAYIF uyarısı "
+             "duruyor. Ayrıca etiket İNSANDAKİ bildirimlerden geliyor, yani "
+             "yalnızca piyasaya çıkmış ilaçlar için bilinebilir; hiç "
+             "denenmemiş bir molekülde 'hasar bildirilmemiş' demek, 'güvenli' "
+             "demek DEĞİLDİR.")),
     },
     "ames": {
         "kaynak_turu": KAYNAK_VERI_KUMESI,
         "hedef_adi": "Ames mutagenicity (Salmonella reverse mutation assay)",
         "kisa": "Mutasyon riski (Ames)",
-        "soru": ("Molekul DNA'da mutasyon yapabilir mi? Ames testi bu sorunun "
-                 "standart ilk elemesidir ve duzenleyici dosyalarda istenir."),
+        "soru": (("Molekül DNA'da mutasyon yapabilir mi? Ames testi bu sorunun "
+                  "standart ilk elemesidir ve düzenleyici dosyalarda istenir.")),
         "madde": "A2",
         "veri_url": [
             "https://huggingface.co/datasets/scikit-fingerprints/TDC_ames/"
@@ -365,16 +386,16 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
         ],
         "smiles_kolonu": "SMILES",
         "etiket_kolonu": "Y",
-        "veri_kaynagi": ("TDC 'AMES' derlemesi (Xu ve ark. 2012 Ames "
-                         "mutajenisite derlemesi), scikit-fingerprints'in "
-                         "Hugging Face aynasindan"),
-        "etiket_anlami": "1 = Ames testinde mutajen, 0 = mutajen degil",
+        "veri_kaynagi": (("TDC 'AMES' derlemesi (Xu ve ark. 2012 Ames "
+                          "mutajenisite derlemesi), scikit-fingerprints'in "
+                          "Hugging Face aynasından")),
+        "etiket_anlami": "1 = Ames testinde mutajen, 0 = mutajen değil",
         "esik_notu": (
-            "ESIK YOK: etiket deneyin kendisinden IKILI olarak geliyor. "
-            "KAPSAM: Ames testi BAKTERIDE mutasyon olcer; insanda kanser "
-            "yapip yapmadigini SOYLEMEZ. Mutajen cikmayan bir molekul "
-            "kanserojen olabilir, tersi de olabilir. Test bir ilk elemedir, "
-            "son soz degil."),
+            ("EŞİK YOK: etiket deneyin kendisinden İKİLİ olarak geliyor. "
+             "KAPSAM: Ames testi BAKTERİDE mutasyon ölçer; insanda kanser "
+             "yapıp yapmadığını SÖYLEMEZ. Mutajen çıkmayan bir molekül "
+             "kanserojen olabilir, tersi de olabilir. Test bir ilk elemedir, "
+             "son söz değil.")),
     },
 }
 
@@ -708,6 +729,23 @@ def _roc_auc_guven_araligi(y_test, olasilik, yineleme: int = 2000
     return [round(float(alt), 3), round(float(ust), 3)]
 
 
+def kart_guncel(kart: Dict[str, Any]) -> bool:
+    """Diskteki kart BUGUNKU surumle yazilmis mi?
+
+    Ayri bir fonksiyon, cunku karari egitim kosturmadan sinayabilmek
+    gerekiyor: `egit()` cagirmak dokuz modeli yeniden egitmek demek.
+
+    Alani OLMAYAN kart 1 sayiliyor: surum alani 23 Aralik 2026'da eklendi,
+    ondan onceki kartlarda yok. "Yok" ile "guncel" ayni sayilsaydi eski
+    kartlar sonsuza kadar guncel gorunurdu -- duzeltmenin onlemek icin
+    kondugu seyin ta kendisi.
+    """
+    try:
+        return int(kart.get("kart_surumu", 1)) == KART_SURUMU
+    except (TypeError, ValueError):
+        return False
+
+
 def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     import joblib
     from sklearn.ensemble import RandomForestClassifier
@@ -718,9 +756,14 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     m_yol, k_yol = model_yolu(ad), kart_yolu(ad)
     if m_yol.exists() and k_yol.exists() and not force:
         kart = json.loads(k_yol.read_text(encoding="utf-8"))
-        print(f"    (onbellek) egitilmis {h['kisa']} modeli yuklendi")
-        C.check(f"{h['kisa']} test ROC-AUC", kart.get("test_roc_auc"))
-        return joblib.load(m_yol), kart
+        if kart_guncel(kart):
+            print(f"    (onbellek) egitilmis {h['kisa']} modeli yuklendi")
+            C.check(f"{h['kisa']} test ROC-AUC", kart.get("test_roc_auc"))
+            return joblib.load(m_yol), kart
+        # SESSIZCE kullanmak yasak: eski kart, sayfaya eski metni yazar.
+        C.warn(f"{h['kisa']} model karti ESKI "
+               f"(surum {kart.get('kart_surumu', 1)}, beklenen "
+               f"{KART_SURUMU}); model YENIDEN egitiliyor.")
 
     df, bilgi = veri_seti(ad, force=force)
     C.check(f"{h['kisa']} egitim molekul sayisi", len(df))
@@ -754,9 +797,11 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     tahmin_sinif = (p >= 0.5).astype(int)
 
     kart = {
+        "kart_surumu": KART_SURUMU,
         "madde": h["madde"],
         "soru": h["soru"],
-        "kullanim": "ETIKET (eleme DEGIL): hicbir molekulu listeden atmaz",
+        "kullanim": ("ETİKET (eleme DEĞİL): hiçbir molekülü listeden "
+                     "atmaz"),
         "source": bilgi["source"],
         "hedef_adi": bilgi["hedef_adi"],
         "uniprot": bilgi["uniprot"],
@@ -766,14 +811,14 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         # esigi YOK; "esik_um: 10" yazmak olmayan bir sozlesmeyi varmis gibi
         # gostermek olurdu. Onun yerine etiketin ne anlama geldigi yaziliyor.
         **({"esik_um": ESIK_UM,
-            "esik_uyarisi": ("Bu esik bir SOZLESME, olcum degil; tek bir "
-                             "yetkili esik yoktur. Sinira yakin molekuller "
-                             "ayrica isaretlenir."),
+            "esik_uyarisi": ("Bu eşik bir SÖZLEŞME, ölçüm değil; tek bir "
+                             "yetkili eşik yoktur. Sınıra yakın moleküller "
+                             "ayrıca işaretlenir."),
             "sinir_bandi_um": [SINIR_ALT_UM, SINIR_UST_UM]}
            if kaynak_turu(ad) == KAYNAK_CHEMBL else
            {"esik_um": None,
-            "esik_uyarisi": ("Bu uc noktada derisim esigi UYGULANMADI: etiket "
-                             "deneyin kendisinden ikili geliyor."),
+            "esik_uyarisi": ("Bu uç noktada derişim eşiği UYGULANMADI: "
+                             "etiket deneyin kendisinden ikili geliyor."),
             "etiket_anlami": bilgi.get("etiket_anlami"),
             "celiskili_etiketli_atilan_grup": bilgi.get(
                 "celiskili_etiketli_atilan_grup"),
@@ -786,7 +831,7 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "n_aktif": bilgi["aktif"], "n_inaktif": bilgi["inaktif"],
         "split": "scaffold (Bemis-Murcko), 80/20",
         "features": ("Morgan count FP (r=2, 2048) + 8 fizikokimyasal "
-                     "tanimlayici"),
+                     "tanımlayıcı"),
         "model": ("RandomForestClassifier(n_estimators=500, "
                   "class_weight=balanced)"),
         "test_roc_auc": round(float(roc_auc_score(y[te], p)), 4),
@@ -811,17 +856,17 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "egitim_ici_en_yakin_komsu_ortanca": _egitim_ici_benzerlik(
             df["smiles"].astype(str).tolist()),
         "uygulanabilirlik_notu": (
-            "Tahmin edilen her molekul icin egitim setindeki en yakin "
-            "komsunun Tanimoto benzerligi hesaplanir. Yukaridaki "
-            "'egitim_ici_en_yakin_komsu_ortanca' karsilastirma noktasidir: "
-            "bir molekulun yakinligi bundan cok dusukse model o molekule "
-            "benzer bir sey gormemis demektir ve tahmin EKSTRAPOLASYONDUR. "
-            "Olculdu: deniz dogal urun kutuphanesinin %90'indan fazlasi "
-            f"{UZAK_TANIMOTO}'un altinda kaliyor, yani bu modeller bu "
-            "kutuphane icin neredeyse her molekulde ekstrapolasyon yapiyor. "
-            "'uyari yok' ciktisi bu yuzden GUVENCE DEGILDIR."),
+            "Tahmin edilen her molekül için eğitim setindeki en yakın "
+            "komşunun Tanimoto benzerliği hesaplanır. Yukarıdaki "
+            "'egitim_ici_en_yakin_komsu_ortanca' karşılaştırma noktasıdır: "
+            "bir molekülün yakınlığı bundan çok düşükse model o moleküle "
+            "benzer bir şey görmemiş demektir ve tahmin EKSTRAPOLASYONDUR. "
+            "Ölçüldü: deniz doğal ürün kütüphanesinin %90'ından fazlası "
+            f"{UZAK_TANIMOTO}'un altında kalıyor, yani bu modeller bu "
+            "kütüphane için neredeyse her molekülde ekstrapolasyon yapıyor. "
+            "'uyarı yok' çıktısı bu yüzden GÜVENCE DEĞİLDİR."),
         "warning": (None if len(df) >= EN_AZ_SATIR else
-                    f"egitim seti kucuk ({len(df)} molekul) - model zayif"),
+                    f"eğitim seti küçük ({len(df)} molekül) — model zayıf"),
     }
 
     config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -955,16 +1000,16 @@ def etiket_metni(ad: str, olasilik: float,
     """
     h = HEDEFLER[ad]
     if olasilik >= 0.70:
-        govde = f"{h['kisa']}: UYARI (olasilik {olasilik:.2f})"
+        govde = f"{h['kisa']}: UYARI (olasılık {olasilik:.2f})"
     elif olasilik >= 0.40:
-        govde = f"{h['kisa']}: sinirda (olasilik {olasilik:.2f})"
+        govde = f"{h['kisa']}: sınırda (olasılık {olasilik:.2f})"
     else:
-        govde = f"{h['kisa']}: uyari yok (olasilik {olasilik:.2f})"
+        govde = f"{h['kisa']}: uyarı yok (olasılık {olasilik:.2f})"
     if yakinlik is not None and yakinlik == yakinlik:   # NaN degilse
         if yakinlik < UZAK_TANIMOTO:
-            govde += (f" -- MODELIN EGITIM KIMYASININ DISINDA "
-                      f"(en yakin komsu {yakinlik:.2f}); bu tahmin "
-                      f"ekstrapolasyondur, guvence degildir")
+            govde += (f" — MODELİN EĞİTİM KİMYASININ DIŞINDA "
+                      f"(en yakın komşu {yakinlik:.2f}); bu tahmin "
+                      f"ekstrapolasyondur, güvence değildir")
     return govde
 
 

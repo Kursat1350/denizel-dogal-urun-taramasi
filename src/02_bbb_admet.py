@@ -593,7 +593,7 @@ def main() -> None:
             # yoksa "uyari yok" ile "bakilmadi" ayni gorunur.
             C.warn(f"ADMET etiket modelleri kullanilamadi: {exc}")
             print("    -> bu kosumda ADMET etiketleri SORULMADI "
-                  "('uyari yok' DEGIL, 'bakilmadi')")
+                  "('uyarı yok' DEĞİL, 'bakılmadı')")
             etiket_ac = False
     if not etiket_ac:
         # Uc nokta adlari yine ELLE YAZILMIYOR: liste tek yerde

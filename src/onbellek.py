@@ -243,7 +243,19 @@ def _parmak_admet_etiket() -> Dict[str, Any]:
             #       araligi olan 0,914 ile araligi olmayan 0,885'i ayni
             #       guvenilirlikte sanirdi -- tam da araligin onlemek icin
             #       eklendigi sey.
-            "kart_surumu": 2,
+            #   3 = kart METINLERI Turkcelestirildi (A48, 23 Aralik 2026).
+            #       Kart, "soru" / "esik_notu" / "etiket_anlami" alanlarini
+            #       EGITIM ANINDA yaziyor ve kart onbellekte duruyor. Metni
+            #       kaynakta duzeltmek tek basina yetmedi: onbellekteki
+            #       kartlar eski ASCII metni tasidigi icin sayfa yine
+            #       "uyari yok" / "KAPSAM: olculen sey" diye yazardi.
+            #       Artirmanin bedeli dokuz modelin yeniden egitilmesi
+            #       (olculdu: ~8 dakika); karsiligi, sayfadaki metnin
+            #       gercekten degismesi.
+            # Sabit SAYI yazilmiyor: tek kaynak admet_modelleri.KART_SURUMU.
+            # Iki yerde ayri ayri durursa biri artirilip oteki unutulur ve
+            # "onbellek yenilendi ama kart eski" hali geri gelir (A48).
+            "kart_surumu": AM.KART_SURUMU,
             "esik_um": AM.ESIK_UM,
             "sklearn": _surum("scikit-learn"),
             "rdkit": _surum("rdkit")}

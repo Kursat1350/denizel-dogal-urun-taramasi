@@ -72,7 +72,7 @@ _kapi = "\n".join(s.split("#")[0] for s in
 ok("kapi/skor bolumu pgp_prob kullanmiyor", "pgp_prob" not in _kapi)
 ok("kapi/skor bolumu herg_prob kullanmiyor", "herg_prob" not in _kapi)
 ok("model karti 'ETIKET (eleme DEGIL)' diyor",
-   "ETIKET (eleme DEGIL)" in AM_KAYNAK)
+   "ETİKET (eleme DEĞİL)" in AM_KAYNAK)
 
 # ===========================================================================
 print("\n== B) HEDEF KIMLIKLERI ChEMBL'DEN DOGRULANMIS ==")
@@ -94,22 +94,23 @@ print("\n== C) ESIK BIR SOZLESME: KAYNAGI VE SINIRI YAZILI ==")
 ok("esik 10 uM", AM.ESIK_UM == 10.0, str(AM.ESIK_UM))
 ok("P-gp esik notu Broccatelli'yi ve boslugu soyluyor",
    "Broccatelli" in AM.HEDEFLER["pgp"]["esik_notu"]
-   and "BOSLUK" in AM.HEDEFLER["pgp"]["esik_notu"])
+   and "BOŞLUK" in AM.HEDEFLER["pgp"]["esik_notu"])
 ok("P-gp esik notu 10 uM'nin nereden geldigini soyluyor",
    "2021" in AM.HEDEFLER["pgp"]["esik_notu"])
 ok("hERG esik notu 'tek bir yetkili esik YOK' diyor",
-   "yetkili esik YOK" in AM.HEDEFLER["herg"]["esik_notu"])
+   "yetkili eşik YOK" in AM.HEDEFLER["herg"]["esik_notu"])
 ok("hERG esik notu 1 uM savunusunu da aniyor",
-   "1 uM" in AM.HEDEFLER["herg"]["esik_notu"])
+   "1 µM" in AM.HEDEFLER["herg"]["esik_notu"])
 ok("modul esigin olcum degil sozlesme oldugunu yaziyor",
-   "SOZLESME" in AM_KAYNAK)
+   "SÖZLEŞME" in AM_KAYNAK)
 
 # ===========================================================================
 print("\n== D) ETIKET KADEMELERI ==")
 # ===========================================================================
 ok("yuksek olasilik UYARI", "UYARI" in AM.etiket_metni("herg", 0.95))
-ok("orta olasilik 'sinirda'", "sinirda" in AM.etiket_metni("herg", 0.55))
-ok("dusuk olasilik 'uyari yok'", "uyari yok" in AM.etiket_metni("herg", 0.10))
+ok("orta olasilik 'sinirda'", "sınırda" in AM.etiket_metni("herg", 0.55))
+ok("dusuk olasilik 'uyari yok'",
+   "uyarı yok" in AM.etiket_metni("herg", 0.10))
 ok("olasilik etikette gorunuyor", "0.95" in AM.etiket_metni("herg", 0.95))
 ok("uc kademe birbirinden farkli",
    len({AM.etiket_metni("pgp", v).split("(")[0]
@@ -124,15 +125,16 @@ ok("uzaklik esigi 0.30", AM.UZAK_TANIMOTO == 0.30, str(AM.UZAK_TANIMOTO))
 _uzak = AM.etiket_metni("herg", 0.10, 0.15)
 _yakin = AM.etiket_metni("herg", 0.10, 0.85)
 ok("uzak molekulde ekstrapolasyon uyarisi var",
-   "EGITIM KIMYASININ DISINDA" in _uzak, _uzak)
-ok("uzak molekulde 'guvence degildir' yazili", "guvence degildir" in _uzak)
+   "EĞİTİM KİMYASININ DIŞINDA" in _uzak, _uzak)
+ok("uzak molekulde 'guvence degildir' yazili",
+   "güvence değildir" in _uzak)
 ok("en yakin komsu degeri etikette", "0.15" in _uzak)
 ok("yakin molekulde bu uyari YOK",
    "EGITIM KIMYASININ DISINDA" not in _yakin, _yakin)
 ok("yakinlik verilmezse etiket yine calisiyor",
-   "uyari yok" in AM.etiket_metni("herg", 0.10))
+   "uyarı yok" in AM.etiket_metni("herg", 0.10))
 ok("NaN yakinlik cokmuyor",
-   "uyari yok" in AM.etiket_metni("herg", 0.10, float("nan")))
+   "uyarı yok" in AM.etiket_metni("herg", 0.10, float("nan")))
 ok("uygulanabilirlik olcusu modulde var",
    "def uygulanabilirlik" in AM_KAYNAK)
 ok("asama 2 yakinlik kolonu yaziyor", "_yakinlik" in ASAMA2)
@@ -462,7 +464,7 @@ for _ad in ("dili", "ames"):
     ok(f"{_ad}: ChEMBL alanlari YOK (olmayan hedef uydurulmuyor)",
        "chembl" not in _h and "uniprot" not in _h)
     ok(f"{_ad}: esik notu 'ESIK YOK' diyor",
-       "ESIK YOK" in _h["esik_notu"], _h["esik_notu"][:60])
+       "EŞİK YOK" in _h["esik_notu"], _h["esik_notu"][:60])
 
 # DILI'nin kendi sinirini SOYLEMESI: 475 molekul, projenin kendi 500
 # olcutunun altinda. Bunu gizlemek, zayif bir modeli saglammis gibi gostermek
@@ -471,9 +473,9 @@ ok("DILI kucuk veri uyarisi esik notunda",
    "475" in _AMT.HEDEFLER["dili"]["esik_notu"]
    and "ALTINDA" in _AMT.HEDEFLER["dili"]["esik_notu"])
 ok("DILI 'hasar bildirilmemis' = 'guvenli' DEGIL diyor",
-   "guvenli" in _AMT.HEDEFLER["dili"]["esik_notu"])
+   "güvenli" in _AMT.HEDEFLER["dili"]["esik_notu"])
 ok("Ames bakteri/insan ayrimini soyluyor",
-   "BAKTERIDE" in _AMT.HEDEFLER["ames"]["esik_notu"]
+   "BAKTERİDE" in _AMT.HEDEFLER["ames"]["esik_notu"]
    and "kanser" in _AMT.HEDEFLER["ames"]["esik_notu"])
 
 # Veri inmezse SESSIZCE bos donmemeli: bos egitim seti "model egitildi ama
@@ -528,6 +530,88 @@ ok("derleme uc noktasinin parmak izi VERI ADRESINI tasiyor",
    any("huggingface" in str(v) for v in _parmak["hedefler"].values()))
 ok("ChEMBL uc noktasinin parmak izi hedef kimligini tasiyor",
    _parmak["hedefler"]["pgp"] == "CHEMBL4302")
+
+
+# ===========================================================================
+print("\n== I) A48: METIN TURKCE VE KART ESKIDIGINDE YENILENIYOR ==")
+# A48 iki ayri sey sinaniyor:
+#   1) Kullaniciya gorunen METINLERDE Turkce harf var mi. Sayfanin geri
+#      kalani duzgun Turkce yazildigi icin ASCII etiketler goze batiyordu.
+#   2) Daha onemlisi: kart metnini degistirmek SAYFAYI gercekten degistiriyor
+#      mu. Degistirmiyordu -- kart, metinleri EGITIM ANINDA yaziyor ve diskte
+#      kaliyor; `egit()` model+kart gorunce erken donuyordu. Metin kaynakta
+#      duzeltilse bile sayfa eskisini yazmaya devam ediyordu, ustelik o kosum
+#      eski kartlari YENI parmak izi altinda onbellege yayinliyordu. Bu kusur
+#      ayni gun IKI kez isirdi; artik surum kartin icinde.
+_TR_HARF = set("ğĞıİüÜöÖşŞçÇ")
+
+# 1) Kullaniciya gorunen alanlarin hepsinde Turkce harf var mi?
+_GORUNEN = ("kisa", "soru", "veri_kaynagi", "etiket_anlami", "esik_notu")
+_ascii_kalan = []
+for _ad in sorted(AM.HEDEFLER):
+    for _alan in _GORUNEN:
+        _v = AM.HEDEFLER[_ad].get(_alan)
+        # Kisa adlarin bir kismi (hERG, P-gp, CYP1A2 inhibisyonu) Turkce
+        # harf GEREKTIRMIYOR; yalnizca uzun metinler denetleniyor.
+        if isinstance(_v, str) and len(_v) > 25 and not (_TR_HARF & set(_v)):
+            _ascii_kalan.append(f"{_ad}.{_alan}")
+ok("gorunen ADMET metinlerinin hepsinde Turkce harf var",
+   not _ascii_kalan, ", ".join(_ascii_kalan[:5]))
+
+# 2) Etiket cumlesinin KENDISI Turkce mi (molekul basina sayfada gorunen).
+_e = AM.etiket_metni("dili", 0.10, 0.15)
+ok("etiket cumlesi Turkce yazilmis",
+   all(x in _e for x in ("uyarı yok", "olasılık",
+                         "MODELİN EĞİTİM KİMYASININ DIŞINDA",
+                         "güvence değildir")), _e[:70])
+ok("etiket cumlesinde ESKI ASCII bicim KALMADI",
+   not any(x in _e for x in ("uyari yok", "olasilik",
+                             "MODELIN EGITIM", "guvence degildir")), _e[:70])
+for _o, _beklenen in ((0.95, "UYARI"), (0.55, "sınırda"), (0.10, "uyarı yok")):
+    ok(f"kademe {_o} -> {_beklenen!r}",
+       _beklenen in AM.etiket_metni("herg", _o))
+
+# 3) KART SURUMU: tek kaynak, kartin icinde, ve eskiyi fark ediyor.
+ok("KART_SURUMU sabiti var ve tam sayi",
+   isinstance(getattr(AM, "KART_SURUMU", None), int)
+   and AM.KART_SURUMU >= 3, repr(getattr(AM, "KART_SURUMU", None)))
+ok("kart_surumu KARTIN ICINE yaziliyor",
+   '"kart_surumu": KART_SURUMU,' in AM_KAYNAK)
+for _kart, _beklenen, _not in (
+        ({"kart_surumu": AM.KART_SURUMU}, True, "bugunku surum"),
+        ({"kart_surumu": AM.KART_SURUMU - 1}, False, "eski surum"),
+        ({}, False, "surum alani YOK (eski kart)"),
+        ({"kart_surumu": str(AM.KART_SURUMU)}, True, "metin olarak surum"),
+        ({"kart_surumu": None}, False, "bozuk: None"),
+        ({"kart_surumu": "abc"}, False, "bozuk: metin")):
+    ok(f"kart_guncel -> {_beklenen} ({_not})",
+       AM.kart_guncel(_kart) is _beklenen, repr(_kart))
+
+# Erken donus SURUM DENETIMINE bagli mi? (Kusurun ta kendisi buydu:
+# model+kart varsa surum sorulmadan donuluyordu.)
+import ast as _ast2
+_agac2 = _ast2.parse(AM_KAYNAK)
+_egit = [d for d in _agac2.body
+         if isinstance(d, _ast2.FunctionDef) and d.name == "egit"]
+ok("egit() kaynakta bulundu", len(_egit) == 1)
+if _egit:
+    _korumali = False
+    for _n in _ast2.walk(_egit[0]):
+        if isinstance(_n, _ast2.If) and "kart_guncel" in _ast2.dump(_n.test):
+            if any(isinstance(_x, _ast2.Return) for _x in _ast2.walk(_n)):
+                _korumali = True
+    ok("egit()'in erken donusu kart_guncel() ile KORUNUYOR", _korumali)
+    ok("kart eskiyse SESSIZ kalmiyor (uyari veriliyor)",
+       "model karti ESKI" in AM_KAYNAK)
+
+# Onbellek parmak izi ayni sabiti okuyor mu? Iki yerde ayri sayi durursa
+# biri artirilip oteki unutulur ve kusur geri gelir.
+_OB_KAYNAK = (KOK / "src" / "onbellek.py").read_text(encoding="utf-8")
+ok("onbellek parmak izi AM.KART_SURUMU'nu okuyor (sabit sayi DEGIL)",
+   '"kart_surumu": AM.KART_SURUMU' in _OB_KAYNAK)
+ok("onbellekte elle yazilmis kart surumu sayisi KALMADI",
+   '"kart_surumu": 3' not in _OB_KAYNAK
+   and '"kart_surumu": 2' not in _OB_KAYNAK)
 
 
 print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")

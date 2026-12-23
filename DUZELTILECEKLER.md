@@ -2045,7 +2045,55 @@ harflerle yazmak, bu metinleri arayan testleri güncellemek, beş hedefin
 aşama 2 + 6 + 7'sini yeniden koşturmak (modeller önbellekte, yaklaşık 10
 dakika).
 
-**Durum:** AÇIK.
+**Durum: KAPANDI (23 Aralık 2026).** Ölçülerek görüldü ki iş maddenin
+yazdığından genişmiş ve bir de gizli kusuru varmış:
+
+1. **Kapsam `etiket_metni()` + dokuz `kisa` addan ibaret değildi.** Sayfada
+   görünen `soru`, `esik_notu`, `veri_kaynagi`, `etiket_anlami` alanları da
+   ASCII'ydi (`docs/egfr/sonuc.html` içinde ölçüldü: `KAPSAM: olculen sey`
+   5 kez, `ESIK YOK` 2 kez, `ETIKET (eleme DEGIL)` 9 kez). Yalnızca etiketi
+   düzeltmek sayfayı yine yarı Türkçe bırakırdı — maddenin bir kez geri
+   alınmasına yol açan durumun aynısı. **31 alan** birlikte Türkçeleştirildi,
+   model kartının kendi cümleleri (`kullanim`, `esik_uyarisi`,
+   `uygulanabilirlik_notu`, `warning`, `features`) dahil. `10 uM` da `10 µM`
+   oldu.
+2. **ASIL KUSUR: metni düzeltmek sayfayı DEĞİŞTİRMİYORDU.** Model kartı
+   `soru` / `esik_notu` / `kullanim` metinlerini **eğitim anında** yazıyor
+   ve kart diskte kalıyor. `egit()` model+kart görünce erken dönüyordu, yani
+   kaynaktaki düzeltme hiçbir şeye dokunmuyordu. Önbellekteki parmak izini
+   artırmak da yetmedi (o yalnızca paylaşılan önbelleği ilgilendiriyor;
+   yerel dosyalar hep kazanıyor). Daha kötüsü: o koşum **eski kartları yeni
+   parmak izi altında** paylaşılan önbelleğe yayınladı, yani yanlış kart
+   kalıcı oldu. Bu tuzak aynı gün **iki kez** ısırdı (A2'nin toksisite
+   işinde de olmuştu).
+   **Düzeltme:** sürüm artık **kartın içinde** (`KART_SURUMU`, tek kaynak) ve
+   `egit()` önce `kart_guncel()` sorusunu soruyor; tutmuyorsa kartı sessizce
+   kullanmak yerine uyarı verip modeli yeniden eğitiyor. `onbellek.py` de
+   sayıyı elle yazmak yerine aynı sabiti okuyor. Bundan sonra kart metnini
+   değiştiren kimse elle dosya silmek zorunda kalmayacak.
+3. **Ölçüm.** Dokuz model baştan eğitildi (12:11–12:26 arası; eğitim verileri
+   de silindiği için indirmeler tekrarlandı). **Hiçbir sayı değişmedi:**
+   45 model kartının tamamında ROC-AUC, güven aralığı, MCC ve satır sayıları
+   birebir aynı (DILI yine 0,9137 [0,849–0,965]). Beş hedefin `veri.json`
+   dosyalarında **3 672 sayısal alanın tamamı** aynı — değişiklik tamamen
+   metinsel. Yayınlanan altı dosyada (tek sayfa + beş hedef gövdesi) eski
+   ASCII biçimden **hiçbir iz kalmadı** (14 ayrı kalıp arandı, toplam 0).
+4. **Yol boyunca iki hata yaptım ve ikisi de ölçümle yakalandı.** (a) Kapağı
+   `--kok docs` ile koşturdum; o argüman *koşumların* kökünü istiyor
+   (`<kok>/<hedef>/site/index.html`), `docs` verilince yayınlanmış düzende
+   yalnızca yönlendirme bulundu ve beş hedefin de gövdesi düştü. `git
+   checkout -- docs/` ile geri alındı (hiçbir şey yüklenmemişti, canlı site
+   etkilenmedi), doğru kökle tekrar koşuldu. (b) `docs/<hedef>/sonuc.html`
+   dosyalarını kapaktan önce silmek gerekiyordu ama onları geri üretmek için
+   gerçek sayfanın önce `docs/<hedef>/index.html`e konması gerekiyor; bu
+   adım atlanınca yedek gövde kaynağı kaybolmuştu. Yayınlanmış düzen
+   birebir geri kuruldu (yönlendirme 370 bayt + `sonuc.html` ~134 kB).
+
+**Testler:** `tests/test_admet_etiket.py` 198 kontrol (19'u yeni: görünen
+alanların hepsinde Türkçe harf, etiket cümlesinde eski biçimin kalmaması,
+`kart_guncel()`'in altı kararı, erken dönüşün sürüm denetimine bağlı olması,
+önbelleğin aynı sabiti okuması). Tam paket: 28 süit, 2 782 kontrol, 0
+başarısız.
 
 ### A47 — ADMET etiket modelleri alan başına kopyalanıyor, aşama 2 yavaşladı
 
@@ -2219,6 +2267,20 @@ yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_featu
 ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
 
 ## C. KAYIT
+
+- **23 Aralık (A48 KAPANDI):** ADMET etiketleri artık Türkçe harflerle
+  yazılıyor. İş maddenin yazdığından genişti: sayfada görünen 31 alan
+  (soru, eşik notu, veri kaynağı, etiket anlamı ve kartın kendi cümleleri)
+  da ASCII'ydi. Asıl kusur başkaydı: kart metinleri **eğitim anında**
+  yazıldığı ve `egit()` diskteki kartı sorgusuz kullandığı için kaynaktaki
+  düzeltme sayfaya hiç yansımıyordu; üstelik o koşum eski kartları yeni
+  parmak izi altında önbelleğe yayınlıyordu. Sürüm artık kartın içinde ve
+  `egit()` eskiyi fark edip yeniden eğitiyor. Dokuz model baştan eğitildi:
+  **hiçbir sayı değişmedi** (45 kartta ROC-AUC/aralık/MCC birebir aynı,
+  beş hedefin veri.json'unda 3 672 sayısal alanın tamamı aynı). Yayınlanan
+  altı dosyada eski ASCII biçimden iz kalmadı. Yol boyunca iki hatam oldu
+  (kapağa yanlış kök verdim, gövde yedeğini atladım); ikisi de ölçümle
+  yakalandı ve geri alındı, canlı siteye hiçbir şey yüklenmemişti.
 
 - **23 Aralık (A50 karar):** Arat A50 için 1 ve 3'ü seçti. `ca2` ve `ca9`
   şimdilik olduğu gibi kalıyor (aşama 4 duruyor); çözüm GNINA ile puanlama,
