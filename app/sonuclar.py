@@ -326,6 +326,8 @@ def genel_durum() -> str:
         f"(ChEMBL `{config.HEDEF.chembl_id}`, PDB `{config.HEDEF.pdb_id}`) "
         f"— on eleme kapisi: {config.kapi_adi()}"
         + ("" if config.BBB_GEREKLI else " (BBB elemesi UYGULANMAZ)"))
+    # A3: kapinin gerekcesi ozet metninde de yaziyor.
+    parcalar.append(f"**Bu kapi neden:** {config.kapi_gerekcesi()}")
     parcalar.append(f"**Bu hedefin klasoru:** `{config.HEDEF_KOK}`")
 
     girdi = []

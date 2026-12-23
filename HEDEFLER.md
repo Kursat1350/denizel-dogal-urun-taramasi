@@ -15,6 +15,24 @@ export ONKO_HEDEF=vegfr2                     # bayrak geçilmeyen her yerde
 Her aşama (`00`–`07`), `run_all.py` ve web arayüzü aynı bayrağı tanır.
 Arayüzde hedef, **Çalıştır** sekmesinin en üstündeki seçiciden değişir.
 
+> ### Bu katalog ne için var (A4)
+> OnkoSilico **glioblastoma için çalışan bir araçtır** (README'nin AMAÇ
+> bölümü). Buradaki **bütün** hedefler, beyin tümörü çalışmak isteyen bir
+> araştırmacı için eklendi. `braf`, `abl1`, `cdk2`, `parp1`, `ca2` gibi
+> satırların "bilinen ilaç alanı" sütununda başka hastalıklar yazması, o
+> hastalıklara ilaç arandığı anlamına **gelmez**; `ache` ve `maob` ise
+> yalnızca **nörolojik yan etki kontrolü** için var.
+>
+> Hedefin rolü (**ana hedef** / **eşlik eden (telafi) hedef** / **yan etki
+> hedefi**) katalogta YAZILI DEĞİLDİR: koşumdan önce **kullanıcı seçer**.
+> Hesap üç rolde de aynıdır, fark niyettedir — bu yüzden rolü kod değil
+> kullanıcı söyler.
+>
+> Her hedefin glioblastomadaki rolü **kaynağıyla** katalogta duruyor;
+> kaynaklı bir gerekçe bulunamadıysa bu da açıkça yazıyor ("yöntem örneği
+> olarak duruyor"), boş hücre bırakılmaz:
+> `python src/hedefler.py --ayrintili`.
+
 ---
 
 ## 1. Gömülü katalog
@@ -40,7 +58,31 @@ On dört hedef. Bu satırlardaki her alan **9 Aralık 2026'da** (c-MET ve refera
 | `cdk6` | CDK6 | CHEMBL2508 | 5L2S | `6ZV` (abemasiklib) | **Abemaciclib** (CHEMBL3301610) | BBB | **A28.** CDK2'nin yerine doğru akraba. Katalogtaki en az eğitim verisi (1384 kayıt) |
 | `ca9` | Karbonik anhidraz IX | CHEMBL3594 | 3IAI | `AZM` (asetazolamid) | **Acetazolamide** (CHEMBL20) | BBB | **A28.** CA II'nin yerine doğru akraba. **Zn²⁺** kalır; aynı metal uyarısı geçerli |
 
-`python src/hedefler.py --ayrintili` tam ad, hastalık ve notları da yazar.
+`python src/hedefler.py --ayrintili` tam ad, hastalık, notları, her hedefin
+glioblastomadaki rolünü **ve kapı gerekçesini** de yazar.
+
+### "Kapı" sütunu ne demek, ve neden hepsi aynı değil (A3)
+
+AŞAMA 2 molekülleri **tek bir kapıdan** eler. Hedef beyin hedefi diye
+işaretliyse (`cns=true`) bu kapı **kan-beyin bariyeri** kuralıdır; değilse
+**ilaç-benzerliği** (Lipinski + Veber) kuralıdır. İkisi aynı şey değildir:
+ilaç-benzerliği kapısından geçen bir adayın beyne geçip geçemeyeceği
+**hiç ölçülmemiştir**. Bu yüzden farklı kapılardan geçmiş hedeflerin aday
+sayıları yan yana konup **doğrudan kıyaslanamaz** — kapak da, her hedefin
+kendi sayfası da bunu yazar.
+
+Önemli olan: bu bir ayar unutulması değil, hedefe göre verilmiş bir
+karardır. **O kararın gerekçesi artık her hedefin yanında yazılı**
+(`kapi_gerekce` alanı; gerekçe bir yayına atıf yapıyorsa `kapi_kaynak`
+ZORUNLUDUR — kaynağı gösterilmeyen bir gerekçe raporda literatür gibi
+görünür). Gerekçe metni **tek yerde**, katalogta durur; rapor, site, kapak
+ve arayüz onu oradan okur, kendi kopyasını taşımaz.
+
+Gerekçeyi okumak için: `python src/hedefler.py --ayrintili`. Örneğin
+VEGFR2'nin bariyer kapısından geçmemesinin sebebi oradadır (hedef, damarın
+**kan tarafındaki** endotel yüzeyindedir) ve kaynağıyla birlikte yazılıdır.
+Gerekçesi yazılmamış bir hedefte boş hücre bırakılmaz: "gerekçesi
+yazılmadı" denir.
 
 ### Referans ilaç (pozitif kontrol) nedir, ne değildir
 

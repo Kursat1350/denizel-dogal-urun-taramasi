@@ -977,10 +977,16 @@ _notlar = [d for d in _agac.body
            if isinstance(d, _ast.FunctionDef) and d.name == "ilk_kosu_notu"]
 if _notlar:
     def _not_metni(ozet: str, cns: bool = True):
+        # A3: not artik kapinin GEREKCESINI de yaziyor; sahte config de
+        # onu vermek zorunda, yoksa test gercekte olmayan bir hata uretir.
         sahte_cfg = _types.SimpleNamespace(
             HEDEF=_types.SimpleNamespace(cns=cns),
             kapi_adi=lambda: ("kan-beyin bariyeri" if cns
-                              else "ilac benzerligi"))
+                              else "ilac benzerligi"),
+            kapi_gerekcesi=lambda: ("SAHTE GEREKCE: hedef beyinde"
+                                    if cns else
+                                    "SAHTE GEREKCE: hedef kan tarafinda"),
+            kapi_kaynagi=lambda: "")
         ortam = {"config": sahte_cfg,
                  "HK": _types.SimpleNamespace(ozet_cumlesi=lambda: ozet)}
         exec(compile(_ast.Module(body=_notlar, type_ignores=[]),
@@ -1001,6 +1007,11 @@ if _notlar:
        "UYGULANMAYACAK" in _not_metni("", cns=False))
     ok("ilk kosu notu: CNS hedefte 'uygulanmayacak' DEMIYOR",
        "UYGULANMAYACAK" not in _m_olcum)
+    # A3: kapinin ADI yetmiyor -- NEDEN o kapi oldugu da notta yaziyor.
+    ok("ilk kosu notu: kapinin GEREKCESI yaziliyor (CNS)",
+       "SAHTE GEREKCE: hedef beyinde" in _m_olcum, _m_olcum[-120:])
+    ok("ilk kosu notu: kapinin GEREKCESI yaziliyor (CNS disi)",
+       "SAHTE GEREKCE: hedef kan tarafinda" in _not_metni("", cns=False))
 
 # ---------------------------------------------------------------------------
 # A49: YAN ETKI HEDEFINI KULLANICI SECIYOR

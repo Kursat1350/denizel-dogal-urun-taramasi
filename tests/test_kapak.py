@@ -320,7 +320,19 @@ ko("kapilar farkliysa UYARI cikiyor",
 ko("uyarida hangi hedefin olculmedigi yaziyor", "VEGFR2" in h6)
 ko("uyari 'hiç ölçülmedi' diyor", "ölçülmedi" in h6)
 ko("uyari kiyaslamayin diyor", "kıyaslamayın" in h6)
-ko("uyari acik ise isaret ediyor", "A3" in h6)
+# A3 KAPANDI: uyari artik "acik is A3" demiyor -- kapinin NEDEN oyle
+# secildigini yaziyor. Eski hali okuyana "duzeltilmeyi bekleyen bir hata"
+# gibi gorunuyordu; oysa VEGFR2'de kapi bilerek boyle (hedef damarin KAN
+# tarafinda). Metin katalogtan geliyor, kapakta ikinci kopyasi yok.
+ko("uyari kapinin GEREKCESINI yaziyor",
+   "Bu kapı neden böyle seçildi" in h6)
+ko("gerekce VEGFR2'nin kendi cumlesi (katalogtan)",
+   "ENDOTEL" in h6)
+ko("gerekce kapak kaynagina KOPYALANMADI",
+   "ENDOTEL" not in (KOK / "src" / "kapak.py").read_text(encoding="utf-8"))
+ko("gerekce bilinmeyen hedefte UYDURULMUYOR",
+   kapak._kapi_gerekceleri([{"ad": "X", "anahtar": "yok", "cns": False}])
+   == "")
 # Hepsi AYNI kapidaysa uyari CIKMAMALI: her kosumda cikarsa okuyan
 # onu arka plan gurultusu sayar.
 b2 = sahte("met"); b2["cns"] = True

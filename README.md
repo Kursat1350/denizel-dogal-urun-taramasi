@@ -2,6 +2,37 @@
 
 **Denizel doğal ürün sanal tarama pipeline'ı** — <https://onkosilico.me>
 
+> ### AMAÇ: önce glioblastoma
+> OnkoSilico, **glioblastoma (bir beyin tümörü) için çalışan bir araç** olsun
+> diye yazıldı. Katalogdaki **bütün** reseptörler, beyin tümörü çalışmak
+> isteyen bir araştırmacının seçeceği reseptörlerdir; başka bir hastalığa
+> ilaç aramak **şimdilik niyet değildir.** Bu paragraf buraya, kataloğa
+> bakan birinin "demek Alzheimer de hedefmiş" diye yanlış anlamaması için
+> yazıldı (açık iş A4; aynı yanlış anlama bir kez gerçekten oldu — A1).
+>
+> **Hedefin üç rolü olabilir.** Rol kataloğa YAZILI DEĞİLDİR, koşumdan önce
+> **kullanıcı seçer** (kendi eklediği reseptör dahil):
+> * **ana hedef** — ilaç aranan reseptör. Katalogta kaynaklı bir
+>   glioblastoma gerekçesi olanlar: `egfr`, `vegfr2`, `met`, `pdgfra`,
+>   `cdk4`, `cdk6`, `ca9`, `braf`, `parp1`.
+> * **eşlik eden (telafi) hedef** — bir reseptör kapanınca devreye giren
+>   öbür yol. Burada bir molekülün iki hedefe birden bağlanması **istenen**
+>   sinyaldir.
+> * **yan etki hedefi** — burada bağlanma **istenmeyen** sinyaldir. `ache`
+>   (asetilkolinesteraz) ve `maob` kataloğa **yalnızca bunun için** girdi:
+>   nörolojik yan etki kontrolü. Satırlarında "Alzheimer" / "Parkinson"
+>   yazması, o hastalıklara ilaç arandığı anlamına **gelmez.**
+>
+> Hesap üç rolde de aynıdır; **fark niyettedir**, bu yüzden rolü kod değil
+> kullanıcı söyler. Çok hedefli ölçüm pahalıdır ve **varsayılan olarak
+> kapalıdır.**
+>
+> Kaynaklı bir glioblastoma gerekçesi bulunamayan hedefte bu **açıkça
+> yazar** ("yöntem örneği olarak duruyor"); boş hücre bırakılmaz, hiçbir
+> hedef sessizce ilgiliymiş gibi gösterilmez. Her hedefin rolü, **ön eleme
+> kapısı** ve o kapının **neden** öyle seçildiği:
+> `python src/hedefler.py --ayrintili` ve **[HEDEFLER.md](HEDEFLER.md)**.
+
 > ### Ad değişikliği — 17 Aralık 2026
 > Proje **OnkoSilico** adını aldı. Ortam değişkenleri `GBM_*` yerine
 > `ONKO_*` (`ONKO_ROOT`, `ONKO_HEDEF`, …). **Eski adlar çalışmaya devam
@@ -16,9 +47,10 @@
 [![testler](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml/badge.svg)](https://github.com/Kursat1350/denizel-dogal-urun-taramasi/actions/workflows/testler.yml)
 
 > ### Hedef protein seçilebilir
-> Pipeline artık yalnızca EGFR'ye karşı koşmuyor. Gömülü katalogda 10
-> doğrulanmış hedef var (9'unda klinik referans
-> ilaç eşiği de var), kendi hedefini de tanımlayabilirsin:
+> Pipeline artık yalnızca EGFR'ye karşı koşmuyor. Gömülü katalogda 14
+> doğrulanmış hedef var (13'ünde klinik referans
+> ilaç eşiği de var; `cdk2` bilerek eşiksiz), kendi hedefini de
+> tanımlayabilirsin:
 > ```bash
 > python src/hedefler.py                      # katalog
 > python src/run_all.py --hedef vegfr2        # baska bir reseptor
@@ -54,7 +86,7 @@
 | Hedef | **Seçilebilir** — `--hedef <anahtar\|CHEMBL../PDB\|*.json>` ya da `ONKO_HEDEF` (bkz. [HEDEFLER.md](HEDEFLER.md)) |
 | Varsayılan hedef | Glioblastoma (GBM) / insan EGFR kinaz alanı — ChEMBL `CHEMBL203`, PDB `1M17` (2.6 Å, tek zincir) |
 | Varsayılan referans ligand | `AQ4` = Erlotinib (ko-kristal; redocking ve etkileşim referansı) |
-| Gömülü katalog | `egfr`, `vegfr2`, `braf`, `abl1`, `ache`, `maob`, `cdk2`, `parp1`, `ca2` |
+| Gömülü katalog | `egfr`, `vegfr2`, `braf`, `abl1`, `ache`, `maob`, `cdk2`, `parp1`, `met`, `ca2`, `pdgfra`, `cdk6`, `cdk4`, `ca9` (14 hedef) |
 | Bileşik kaynağı | CMNPD — denizel doğal ürünler |
 | Ortam | Google Colab (T4 GPU) + Drive **veya** kendi makinen (WSL2/Linux, GPU'suz) |
 

@@ -429,6 +429,13 @@ def koken_bilgisi() -> Dict[str, Any]:
         "kapi_modu": config.KAPI_MODU,
         "kapi_adi": config.kapi_adi(),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        # A3: kapinin gerekcesi. ONCE o kosumun ASAMA 2 ozetinden okunuyor;
+        # yoksa (eski kosum) bugunku katalogtan. Boylece eski bir sayfa
+        # yeniden uretilince o kosumda gecerli olan cumle cikiyor.
+        "kapi_gerekce": (s2.get("kapi_gerekce")
+                         or config.kapi_gerekcesi()),
+        "kapi_kaynak": (s2.get("kapi_kaynak")
+                        or config.kapi_kaynagi() or None),
         # BBB MODEL KUNYESI (A44). Asama 2 bunu ozetine yaziyordu ama
         # asama 7 HIC OKUMUYORDU: sitede yalnizca "BBB olasilik" sayisi
         # goruluyor, o sayinin hangi veriyle egitilmis bir modelden
@@ -930,11 +937,27 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
 
     # Hedefe bağlı sınır: BBB elemesi yalnızca CNS hedeflerinde uygulanır.
     if k.get("bbb_uygulandi") is False:
+        # A3: eski hali yalnizca "bu hedef CNS hedefi olmadigi icin" diyordu.
+        # Amac beyin tumoru olunca bu cumle, unutulmus bir ayar gibi
+        # okunuyordu. Artik GEREKCE de burada ve sayilarin oteki hedeflerle
+        # kiyaslanamayacagi ayrica yaziyor.
         satirlar.append(
             "Ön eleme kapısı ilaç-benzerliği (Lipinski + Veber) olarak "
-            "uygulandı; bu hedef CNS hedefi olmadığı için KAN-BEYİN BARİYERİ "
-            "elemesi YAPILMADI. Hedef dokuya maruziyet bu taramada "
-            "değerlendirilmemiştir.")
+            "uygulandı; bu hedef CNS hedefi olarak İŞARETLENMEDİĞİ için "
+            "KAN-BEYİN BARİYERİ elemesi YAPILMADI. Hedef dokuya maruziyet "
+            "bu taramada değerlendirilmemiştir. BU KAPI NEDEN SEÇİLDİ: "
+            + (k.get("kapi_gerekce") or "gerekçesi yazılmadı.")
+            + (f" Kaynak: {k['kapi_kaynak']}" if k.get("kapi_kaynak") else "")
+            + " Bu sayfadaki sayılar, bariyer kapısından geçmiş hedeflerin "
+              "sayılarıyla AYNI elemeden geçmiş sayılar değildir; yan yana "
+              "koyup doğrudan kıyaslamayın.")
+    elif k.get("bbb_uygulandi") is True and k.get("kapi_gerekce"):
+        # CNS hedefinde de gerekce yaziyor: "neden bariyer kapisi acik"
+        # sorusu da cevapsiz kalmasin.
+        satirlar.append(
+            "Ön eleme kapısı kan-beyin bariyeri kuralıyla uygulandı. BU "
+            "KAPI NEDEN SEÇİLDİ: " + k["kapi_gerekce"]
+            + (f" Kaynak: {k['kapi_kaynak']}" if k.get("kapi_kaynak") else ""))
     if k.get("chembl_dogrulandi") is False:
         satirlar.append(
             "SINIR — Hedefin ChEMBL kimliği çevrimiçi DOĞRULANAMADI (ağ "
@@ -1538,6 +1561,7 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
     alanlar = [
         ("Hedef", k["hedef"]),
         ("Ön eleme kapısı", k.get("kapi_adi")),
+        ("Bu kapı neden", k.get("kapi_gerekce")),
         ("Pozitif kontrol", k.get("kontrol_adi")),
         ("Ligand kaynağı", k["ligand_kaynagi"]),
         ("Kütüphane", k.get("kutuphane_molekulu")),

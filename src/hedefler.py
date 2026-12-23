@@ -108,6 +108,18 @@ class Hedef:
     gbm_kaynak: str = ""                   # yukarıdaki cümlenin kaynağı
     gbm_notu: str = ""                     # gerekçe yoksa: neden yok
     cns: bool = False                      # True -> BBB kapısı uygulanır
+    # --- A3: KAPININ GEREKÇESİ, hedefin yanında ---------------------------
+    # NEDEN BU ALAN VAR: `cns` tek başına bir evet/hayır. Aşama 2 ona bakıp
+    # ya kan-beyin bariyeri kapısını ya ilaç-benzerliği kapısını uyguluyor,
+    # ama o işaretin NEDEN öyle konduğu hiçbir yerde yazmıyordu. Amaç beyin
+    # tümörü olduğu için, CNS olmayan hedefte çıkan "beyne geçiş ölçülmedi"
+    # cümlesi okuyana unutulmuş bir ayar gibi görünüyordu (A3). Gerekçe
+    # artık hedefin yanında duruyor; rapor, site, kapak ve arayüz onu
+    # buradan okuyor -- metni üç yerde ayrı ayrı yazmak yerine.
+    # BOŞSA: "gerekçesi YAZILMADI" denir. "Sebebi var ama yazmadık" ile
+    # "sebebini kimse yazmamış" aynı şey değildir.
+    kapi_gerekce: str = ""                 # tek cümle: bu kapı neden
+    kapi_kaynak: str = ""                  # gerekçe literatüre dayanıyorsa
     deney_notu: str = ""                   # hedefe özgü ıslak laboratuvar notu
     notlar: str = ""                       # bilinen sınırlar
     kaynak: str = "katalog"                # katalog | json:<yol> | kisa-bicim
@@ -146,6 +158,24 @@ class Hedef:
     def kapi_modu(self) -> str:
         """AŞAMA 2'nin eleme kapısı: CNS hedefinde BBB, değilse ilaç-benzerliği."""
         return "bbb" if self.cns else "ilac_benzeri"
+
+    def kapi_gerekce_metni(self) -> str:
+        """Kapı seçiminin gerekçesi -- boşluk BIRAKMADAN (A3).
+
+        `gbm_rolu_metni` ile aynı kural: gerekçe yazılmamışsa hücreyi boş
+        bırakmak, okuyana "sebebi yok" ile "sebebini kimse yazmamış"
+        arasındaki farkı göstermez.
+        """
+        if self.kapi_gerekce.strip():
+            return self.kapi_gerekce.strip()
+        if self.cns:
+            return ("Bu hedef beyin hedefi diye işaretli (cns=true), bu "
+                    "yüzden ön eleme kan-beyin bariyeri kuralıyla "
+                    "yapılıyor. İşaretin GEREKÇESİ yazılmadı.")
+        return ("Bu hedef beyin hedefi diye işaretlenmedi (cns=false), bu "
+                "yüzden ön eleme ilaç-benzerliği kuralıyla yapılıyor ve "
+                "adayların beyne geçip geçemeyeceği ÖLÇÜLMÜYOR. İşaretin "
+                "GEREKÇESİ yazılmadı.")
 
     def kaynak_istek(self) -> str:
         """Bu hedefi yeniden üretecek `--hedef` değeri.
@@ -237,6 +267,16 @@ class Hedef:
                 "kontrol_chembl verildi ama kontrol_smiles verilmedi. "
                 "Referans ilacin YAPISI olmadan kimligi tek basina bir "
                 "kiyas esigi uretmez.")
+        # A3: kapı gerekçesi bir YAYINA dayanıyorsa kaynağı da yazılmalı.
+        # Kural kilit_rezidu/kilit_rezidu_kaynagi ile aynı: kaynağı
+        # gösterilmeyen bir cümle raporda literatür gibi görünür. Yıl
+        # geçmesi ("van Tellingen 2015") bunun ölçülebilir işareti.
+        if (re.search(r"\b(19|20)\d{2}\b", self.kapi_gerekce or "")
+                and not self.kapi_kaynak.strip()):
+            raise HedefHatasi(
+                "kapi_gerekce bir yayina atif yapiyor ama kapi_kaynak "
+                "bos. Kaynagi gosterilmeyen bir gerekce raporda "
+                "literatur gibi gorunur.")
         if self.kilit_rezidu and not self.kilit_rezidu_kaynagi:
             raise HedefHatasi(
                 "kilit_rezidu verildiyse kilit_rezidu_kaynagi da yazilmali "
@@ -322,6 +362,11 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kilit_rezidu_kaynagi="literatur (1M17 numaralandirmasi, Erlotinib cebi)",
         imza_hbond=("MET769", "THR830"),
         hastalik="Glioblastoma (GBM)", cns=True,
+        kapi_gerekce=("EGFR glioblastoma hücresinin KENDİ zarında duran bir "
+                      "reseptör; molekülün etki edebilmesi için tümör "
+                      "dokusuna, yani kan-beyin bariyerinin arkasına geçmesi "
+                      "gerekir. Bu yüzden ön eleme bariyer kuralıyla "
+                      "yapılıyor."),
         gbm_rolu=("Glioblastomada en sık değişen büyüme sinyali: EGFR geni "
                   "çoğalması/mutasyonu sık görülür. SINIR: bugüne kadar "
                   "EGFR'yi hedefleyen ilaçlar GBM'de sağkalımı uzatmadı."),
@@ -342,6 +387,25 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="CNC(=O)c1ccccc1Sc1ccc2c(/C=C/c3ccccn3)n[nH]c2c1",
         kontrol_adi="Axitinib_control", kontrol_chembl="CHEMBL1289926",
         hastalik="anjiyogeneze bağımlı solid tümörler", cns=False,
+        kapi_gerekce=("VEGFR2 tümör damarını döşeyen ENDOTEL hücresinin kan "
+                      "tarafındaki yüzeyinde çalışır; molekülün hedefine "
+                      "ulaşması için beyin dokusuna geçmesi şart değildir. "
+                      "Glioblastomada damar sinyalini kesen bevasizumab bir "
+                      "ANTİKORDUR — antikorlar sağlam bariyerden etkili "
+                      "biçimde geçemez (van Tellingen ve ark. 2015) — buna "
+                      "rağmen progresyonsuz sağkalımı uzatır (Le Rhun ve "
+                      "ark. 2019); yani bu hedef kan tarafından "
+                      "erişilebiliyor. İki olgudan bu sonucu çıkaran cümle "
+                      "PROJENİN KENDİ YORUMUDUR, kaynaklar olguları ayrı "
+                      "ayrı veriyor. SINIR: bariyer tümörün çekirdeğinde "
+                      "sızdırır ama tümörün yayıldığı kenarda sağlam "
+                      "bariyere benzer (van Tellingen ve ark. 2015); bu kapı "
+                      "bariyerin önemsiz olduğu anlamına GELMEZ, adayların "
+                      "beyne geçişi bu hedefte ÖLÇÜLMÜYOR."),
+        kapi_kaynak=("Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896, "
+                     "doi:10.1016/j.ctrv.2019.101896; van Tellingen ve ark. "
+                     "2015, Drug Resist Updat 19:1-12, "
+                     "doi:10.1016/j.drup.2015.02.002 (ikisi de PubMed)"),
         gbm_rolu=("Glioblastoma yoğun damarlanan bir tümördür; damar "
                   "sinyalini kesen bevasizumab GBM'de progresyonsuz "
                   "sağkalımı uzatıyor. SINIR: genel sağkalımı uzatmıyor."),
@@ -363,6 +427,13 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "cc4)cc23)c1F"),
         kontrol_adi="Vemurafenib_control", kontrol_chembl="CHEMBL1229517",
         hastalik="BRAF V600E mutant melanom", cns=False,
+        kapi_gerekce=("Katalogta beyin hedefi İŞARETLENMEDİ, bu yüzden "
+                      "ilaç-benzerliği kapısı işliyor ve beyne geçiş "
+                      "ÖLÇÜLMÜYOR. AMA bu hedefin glioblastoma gerekçesi "
+                      "(BRAF V600E taşıyan alt grup) hücre İÇİNDEKİ bir "
+                      "kinazı gösteriyor; oraya ulaşmak için bariyerin "
+                      "arkasına geçmek gerekir. İşaret gözden geçirilmeli — "
+                      "açık iş: DUZELTILECEKLER A52."),
         gbm_rolu=("NADİR bir glioblastoma alt grubu: BRAF V600E taşıyan "
                   "yüksek dereceli gliomda dabrafenib+trametinib ile "
                   "hastaların %33'ünde yanıt alındı (45 hastanın 31'i "
@@ -380,6 +451,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "(-c2cccnc2)n1"),
         kontrol_adi="Imatinib_control", kontrol_chembl="CHEMBL941",
         hastalik="kronik miyeloid lösemi (KML)", cns=False,
+        kapi_gerekce=("Bu hedefin kaynaklı bir glioblastoma gerekçesi yok "
+                      "(yöntem örneği olarak duruyor) ve beyin hedefi "
+                      "işaretlenmedi; ön eleme ilaç-benzerliği kuralıyla "
+                      "yapılıyor, beyne geçiş ÖLÇÜLMÜYOR. Glioblastomadaki "
+                      "doğru akrabası PDGFRA katalogta ve orada bariyer "
+                      "kapısı açık (A28)."),
         gbm_rolu="",
         gbm_notu=("ABL1 icin kaynakli bir glioblastoma gerekcesi "
                   "BULUNAMADI. Imatinib malign gliomda denendi, ama "
@@ -404,6 +481,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2",
         kontrol_adi="Donepezil_control", kontrol_chembl="CHEMBL502",
         hastalik="Alzheimer hastalığı", cns=True,
+        kapi_gerekce=("YAN ETKİ hedefi: asetilkolinesteraz beyin dokusunda "
+                      "çalışır, bir adayın buradaki istenmeyen etkisi ancak "
+                      "molekül bariyeri geçerse ortaya çıkar. Bu yüzden "
+                      "bariyer kapısı açık — burada bariyeri geçebiliyor "
+                      "olmak İYİ haber değildir, kontrol edilmesi gereken "
+                      "şeydir."),
         gbm_rolu="",
         gbm_notu=("Beyin tumoru hedefi DEGIL. Katalogta yalnizca YAN ETKI "
                   "KONTROLU icin var: asetilkolinesteraz inhibisyonu "
@@ -420,6 +503,11 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="C[C@H](NCc1ccc(OCc2cccc(F)c2)cc1)C(N)=O",
         kontrol_adi="Safinamide_control", kontrol_chembl="CHEMBL396778",
         hastalik="Parkinson hastalığı", cns=True,
+        kapi_gerekce=("YAN ETKİ hedefi: MAO-B beyin dokusunda çalışır, bir "
+                      "adayın buradaki istenmeyen etkisi ancak molekül "
+                      "bariyeri geçerse ortaya çıkar. Bu yüzden bariyer "
+                      "kapısı açık — burada bariyeri geçebiliyor olmak İYİ "
+                      "haber değildir, kontrol edilmesi gereken şeydir."),
         gbm_rolu="",
         gbm_notu=("Beyin tumoru hedefi DEGIL. Katalogta yalnizca YAN ETKI "
                   "KONTROLU icin var: MAO-B inhibisyonu norolojik ve "
@@ -435,6 +523,11 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         tam_ad="insan siklin bağımlı kinaz 2", gen="CDK2",
         ligand_resname="4SP",
         hastalik="hücre döngüsü bağımlı tümörler", cns=False,
+        kapi_gerekce=("Bu hedefin kaynaklı bir glioblastoma gerekçesi yok "
+                      "(yöntem örneği olarak duruyor) ve beyin hedefi "
+                      "işaretlenmedi; beyne geçiş ÖLÇÜLMÜYOR. "
+                      "Glioblastomadaki doğru akrabaları CDK4 ve CDK6 "
+                      "katalogta ve ikisinde de bariyer kapısı açık (A28)."),
         gbm_rolu="",
         gbm_notu=("CDK2 icin kaynakli bir glioblastoma gerekcesi "
                   "BULUNAMADI. Glioblastomada bozulan hucre dongusu "
@@ -465,6 +558,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "C2CC2)CC1"),
         kontrol_adi="Olaparib_control", kontrol_chembl="CHEMBL521686",
         hastalik="BRCA-mutant meme/over tümörleri", cns=False,
+        kapi_gerekce=("Katalogta beyin hedefi İŞARETLENMEDİ, bu yüzden "
+                      "ilaç-benzerliği kapısı işliyor ve beyne geçiş "
+                      "ÖLÇÜLMÜYOR. AMA PARP1 hücre ÇEKİRDEĞİNDE çalışan bir "
+                      "DNA onarım enzimidir; oraya ulaşmak için bariyerin "
+                      "arkasına geçmek gerekir. İşaret gözden geçirilmeli — "
+                      "açık iş: DUZELTILECEKLER A52."),
         gbm_rolu=("Glioblastomanın standart kemoterapisi temozolomid DNA'da "
                   "hasar bırakıyor; PARP1 o hasarı onarıyor. PARP1 "
                   "inhibitörleri temozolomidin etkisini artırmak için "
@@ -483,6 +582,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                         "(F)c1Cl"),
         kontrol_adi="Crizotinib_control", kontrol_chembl="CHEMBL601719",
         hastalik="MET-amplifiye glioblastoma; MET-değişimli NSCLC", cns=True,
+        kapi_gerekce=("c-MET glioblastoma hücresinin KENDİ zarında duran bir "
+                      "reseptör; etki için bariyerin arkasına geçmek "
+                      "gerekir, bu yüzden bariyer kapısı açık. SINIR: "
+                      "referans ilaç krizotinibin kendi beyin geçişi de "
+                      "sınırlıdır (hedefin notuna bak), yani eşik de bu "
+                      "sınırdan etkilenir."),
         gbm_rolu=("EGFR kapatılınca devreye giren telafi yolu: MET geni "
                   "çoğalması ya da füzyonu, hedeflenebilir bir "
                   "glioblastoma alt grubu olarak sayılıyor."),
@@ -511,6 +616,12 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         kontrol_smiles="CC(=O)Nc1nnc(S(N)(=O)=O)s1",
         kontrol_adi="Acetazolamide_control", kontrol_chembl="CHEMBL20",
         hastalik="glokom / ödem", cns=False,
+        kapi_gerekce=("Bu hedefin bilinen ilaç alanı glokom/ödem; kaynaklı "
+                      "bir glioblastoma gerekçesi yok (yöntem örneği) ve "
+                      "beyin hedefi işaretlenmedi, beyne geçiş ÖLÇÜLMÜYOR. "
+                      "Glioblastomadaki doğru akrabası CA IX katalogta ve "
+                      "orada bariyer kapısı açık (A28); CA II ayrıca CA IX "
+                      "adaylarının SEÇİCİLİK karşılaştırması için duruyor."),
         gbm_rolu="",
         gbm_notu=("CA II icin kaynakli bir glioblastoma gerekcesi "
                   "BULUNAMADI. Glioblastomada one cikan karbonik anhidraz "
@@ -572,6 +683,9 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
         imza_hbond=("CYS677", "GLU644", "ASP836", "THR674"),
         hastalik="gastrointestinal stromal tümör (GIST); PDGFRA-değişimli "
                  "glioma", cns=True,
+        kapi_gerekce=("PDGFRA tümör hücresinin kendi zarında duran bir "
+                      "kinaz; etki için bariyerin arkasına geçmek gerekir, "
+                      "bu yüzden bariyer kapısı açık."),
         gbm_rolu=("İmatinibin malign gliomda denenmesinin ASIL gerekçesi: "
                   "ilaç ABL1 ile PDGFR'yi birden tutuyor, glioma "
                   "tarafındaki hedef ise PDGFR. PDGFRA geni çoğalması "
@@ -623,6 +737,9 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                               "23 Aralik 2026)"),
         imza_hbond=("VAL101", "LYS43"),
         hastalik="hormon reseptörü pozitif meme kanseri", cns=True,
+        kapi_gerekce=("CDK6 hücre İÇİNDE, bölünme döngüsünü süren bir "
+                      "kinazdır; etki için bariyerin arkasına geçmek "
+                      "gerekir, bu yüzden bariyer kapısı açık."),
         gbm_rolu=("Glioblastomada sık bozulan hücre döngüsü yolağının "
                   "hedeflenebilir ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 "
                   "çoğalması. Beyne geçen CDK4/6 inhibitörü tasarımı bu "
@@ -672,6 +789,9 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                               "23 Aralik 2026)"),
         imza_hbond=("VAL96", "LYS35"),
         hastalik="hormon reseptörü pozitif meme kanseri", cns=True,
+        kapi_gerekce=("CDK4 hücre İÇİNDE, bölünme döngüsünü süren bir "
+                      "kinazdır; etki için bariyerin arkasına geçmek "
+                      "gerekir, bu yüzden bariyer kapısı açık."),
         gbm_rolu=("Glioblastomada sık bozulan hücre döngüsü yolağının öbür "
                   "ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 çoğalması. CDK4 "
                   "bu ikilinin GBM'de en sık çoğalan üyesidir."),
@@ -719,6 +839,10 @@ KATALOG: Dict[str, Hedef] = {h.anahtar: h for h in (
                               "23 Aralik 2026)"),
         imza_hbond=("THR199", "THR200", "HIS94", "HIS96", "HIS119"),
         hastalik="hipoksik solid tümörler", cns=True,
+        kapi_gerekce=("CA IX'un katalitik alanı hücre DIŞINDA durur, yani "
+                      "adayın hücre zarını geçmesi gerekmez — ama beyin "
+                      "tümörüne ulaşması için kan-beyin bariyerini yine de "
+                      "geçmesi gerekir; bu yüzden bariyer kapısı açık."),
         gbm_rolu=("Hipoksi belirteci: glioblastomada CA IX'un yüksek olması "
                   "kısa sağkalımla ilişkili bulundu. Tümörün oksijensiz "
                   "kalan bölgelerinde asit dengesini tutan enzim."),
@@ -963,6 +1087,11 @@ SABLON = {
     "gbm_kaynak": "",
     "gbm_notu": "",
     "cns": False,
+    # A3: kapinin gerekcesi. Bos birakilabilir -- o zaman "gerekcesi
+    # yazilmadi" diye isaretlenir, sessizce dogru bir sebep varmis gibi
+    # gosterilmez.
+    "kapi_gerekce": "",
+    "kapi_kaynak": "",
     "deney_notu": "",
     "notlar": "bilinen sinirlar (rapora yazilir)",
 }
@@ -990,6 +1119,12 @@ SABLON_ACIKLAMA = """\
 #                 iyonlari zaten korunur.
 #   cns         : true -> ASAMA 2 BBB kapisini uygular. false -> BBB yerine
 #                 ilac-benzerligi (Lipinski+Veber, QED) kapisi uygulanir.
+#   kapi_gerekce: yukaridaki isaret NEDEN boyle konuldu (tek cumle).
+#                 Rapora, siteye ve arayuze oldugu gibi gecer. Bos
+#                 birakilirsa "gerekcesi yazilmadi" yazar. Cumle bir
+#                 yayina dayaniyorsa (icinde yil geciyorsa) kapi_kaynak
+#                 ZORUNLUDUR.
+#   kapi_kaynak : gerekcenin kaynagi (ornek: "Le Rhun ve ark. 2019, ...").
 """
 
 
@@ -1009,6 +1144,11 @@ def listele(ayrintili: bool = False) -> str:
                 satirlar.append(f"           kaynak: {h.gbm_kaynak}")
             if h.gbm_notu:
                 satirlar.append(f"           gerekce notu: {h.gbm_notu}")
+            # A3: kapi neden o kapi -- katalogu okuyan burada gorsun.
+            satirlar.append(f"           kapi gerekcesi: "
+                            f"{h.kapi_gerekce_metni()}")
+            if h.kapi_kaynak:
+                satirlar.append(f"           kapi kaynagi: {h.kapi_kaynak}")
             if h.hastalik:
                 satirlar.append(f"           bilinen ilac alani: "
                                 f"{h.hastalik}")

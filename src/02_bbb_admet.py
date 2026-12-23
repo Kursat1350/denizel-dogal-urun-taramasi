@@ -472,6 +472,12 @@ def main() -> None:
     print(f"  Hedef : {C.hedef_satiri()}")
     print(f"  Kapi  : {config.kapi_adi()}  |  birlesik skor: "
           f"{config.birlesik_skor_adi()}")
+    # A3: kapinin NEDEN o kapi oldugu kosumun en basinda yaziyor. Eskiden
+    # yalnizca kapinin ADI yazardi; amac beyin tumoru oldugu icin CNS
+    # olmayan bir hedefte bu, unutulmus bir ayar gibi gorunuyordu.
+    print(f"  Neden : {config.kapi_gerekcesi()}")
+    if config.kapi_kaynagi():
+        print(f"  Kaynak: {config.kapi_kaynagi()}")
 
     # BBB_MODEL_PATH / BBB_CARD_PATH modül düzeyinde, config import anındaki
     # MODELS_DIR'e göre hesaplanmıştı; --hedef bayrağı dizinleri değiştirdiği
@@ -960,6 +966,11 @@ def main() -> None:
         "kapi_adi": config.kapi_adi(),
         "birlesik_skor": config.birlesik_skor_adi(),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        # A3: kapinin gerekcesi KOSUMLA BIRLIKTE saklaniyor. Site ve rapor
+        # bunu kosum ozetinden okuyor; eski bir kosum yeniden yayinlanirsa
+        # o kosumda gecerli olan gerekce cikar, bugunku katalog degil.
+        "kapi_gerekce": config.kapi_gerekcesi(),
+        "kapi_kaynak": config.kapi_kaynagi() or None,
         "ml_bbb_used": bool(use_ml),
         "tamamlama_esigi": int(min_keep),
         "n_filtreden_gecen": int((df["pass_mode"] == "filtre").sum()),

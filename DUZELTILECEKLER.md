@@ -861,22 +861,38 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
 - **Dokunulacak yerler:** `src/04_docking.py` (ayarlar), `src/hedefler.py`
   (notlar), `src/05_rescoring.py` (GNINA yolu seçilirse).
 
-### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — YÜKSEK
-- **Sorun:** Amaç beyin tümörü olduğu halde VEGFR2 koşumunda bariyer kapısı
-  değil Lipinski+Veber+QED kapısı kullanıldı (§2.9). VEGFR2 adaylarının
-  beyne geçip geçemediği hiç ölçülmedi. EGFR ve c-MET'te BBB kapısı var,
-  yani üç ana hedef aynı ölçütle karşılaştırılmıyor.
-- **Ne yapılacak:** Neden böyle ayarlandığını koddan bul ve Arat'a anlat;
-  sonra VEGFR2'yi BBB kapısıyla yeniden koştur ya da farkı sitede açıkça yaz.
-  Hedef kataloğundaki "CNS hedefi mi?" işaretini kontrol et.
+### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — KAPANDI (23 Aralık 2026) — YÜKSEK
+- Sebep koddan bulundu (katalogtaki tek bir `cns` işareti), VEGFR2'de kapının
+  **bilerek** böyle olduğu kaynaklarıyla yazıldı ve canlı siteye kondu.
+  Yeniden koşum yapılmadı; gerekçesi B bölümünde.
+- **Bu iş yeni bir madde açtı: A52** (`braf` ve `parp1` da bariyer kapısı
+  kapalı, oysa ikisi de hücrenin İÇİNDE çalışıyor).
 
-### A4. Proje amacı ("önce glioblastoma") belgelerde açık yazılı değil — ORTA
-- **Sorun:** Bir sonraki oturum bu çerçeveyi bilmediği için A1'deki gibi bir
-  sapma tekrar edebilir. Hedef kataloğu (HEDEFLER.md) braf, abl1, cdk2, parp1,
-  ca2 gibi beyin tümörüyle doğrudan ilgisi olmayan hedefler de içeriyor.
-- **Ne yapılacak:** `README.md` ve `DEVAM.md` başına amaç cümlesini ve hangi
-  hedefin "ana", hangisinin "yan hedef" olduğunu yaz. Kataloğa her hedef için
-  bir "rol" alanı eklemek düşünülebilir.
+### A4. Proje amacı ("önce glioblastoma") belgelerde açık yazılı değil — KAPANDI (23 Aralık 2026) — ORTA
+- README.md'nin en başına "AMAÇ: önce glioblastoma" bölümü, HEDEFLER.md'ye
+  "bu katalog ne için var" bölümü kondu; DEVAM.md'nin AMAÇ paragrafı üç rolü
+  anacak biçimde güncellendi. Ayrıntı B bölümünde.
+- Kataloğa "rol" alanı **bilerek eklenmedi** (A19: rolü kullanıcı seçsin).
+
+### A52. `braf` ve `parp1` bariyer kapısı kapalı ama hedefleri hücrenin İÇİNDE — ORTA (23 Aralık 2026, A3'ten çıktı)
+- **Bulgu:** A3 için 14 hedefin kapısına tek tek bakıldı. `braf` ve `parp1`
+  kaynaklı bir glioblastoma gerekçesi taşıyor ama ikisinde de `cns=False`,
+  yani beyne geçiş **hiç ölçülmüyor**. VEGFR2'nin gerekçesi (hedef damarın
+  kan tarafında) bunlara **uymaz**: BRAF hücre içinde bir kinaz, PARP1
+  çekirdekte bir DNA onarım enzimi. İkisine ulaşmak için molekülün
+  bariyerin arkasına geçmesi gerekir.
+- **Yapılmayan (bilerek):** işaretler değiştirilmedi. Bu bir **kapsam
+  kararı** ve Arat'ın: `cns=True` yapmak o hedeflerde elemeyi sertleştirir
+  (ölçülen kütüphanede bariyer kapısından ~%63, ilaç-benzerliği kapısından
+  ~%80 geçiyor), yani aday havuzu küçülür. İki hedef de henüz **hiç
+  koşmadı**, bu yüzden değişiklik yayınlanmış hiçbir sonucu bozmaz.
+- **Ne yapılacak:** Arat "evet" derse `src/hedefler.py` içinde iki satır
+  (`cns=True`) ve iki gerekçe cümlesi güncellenir, `tests/test_hedefler.py`
+  beklentisi düzeltilir. "Hayır" derse gerekçe cümlesinden A52 göndermesi
+  kaldırılıp sebebi yazılır.
+- **Şimdilik dürüst duruyor:** iki hedefin kapı gerekçesinde "işaret gözden
+  geçirilmeli — açık iş A52" yazıyor; yani kimse bunu unutulmuş bir ayar
+  sanmıyor, sorunun açık olduğunu okuyor.
 
 ### A5. ML modeli planlanan türden değil — ORTA
 - **Sorun:** Üç aşama-3 koşumunun hepsinde `chemprop` kurulu olmadığı için
@@ -1901,6 +1917,20 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
 
 ### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
 
+- **23 Aralık 2026 — AYNI TÜRDEN BİR BAŞARISIZLIK YAKALANDI, bu kez adıyla.**
+  A3/A4 işinin tam süit koşumunda `test_docking_sinir.py` 28/1 verdi;
+  düşen denetim `ikinci kosu ilkinden hizli -> 2.0 < 1.5` idi. Yani
+  önbellekli ikinci koşumun birinciden hızlı olmasını bekleyen bir **süre
+  karşılaştırması**; makine yüklüyken (28 süit arka arkaya) ikinci koşum
+  daha yavaş ölçüldü. Süit tek başına yeniden koşuldu: **29/0, temiz**.
+  Değiştirilen dosyalar arasında docking ile ilgili hiçbir şey yoktu
+  (ölçüldü: `git diff --name-only` içinde `04_`/`dock` yok).
+  **Çıkarım:** A42'deki kaybolan başarısızlık da büyük olasılıkla bu
+  türdendi — gerçek bir kusur değil, **süreye bakan bir denetimin yük
+  altında kayması**. Kalıcı çözüm: bu denetim mutlak süre yerine
+  "önbellekten okundu mu" gibi bir OLGUYA bakmalı. Yapılmadı; bu madde
+  açık kaldığı için buraya yazıldı.
+
 **Ne oldu.** A41 işinden sonraki ilk tam süit koşumu
 `tekil kontrol: 2285 gecti, 1 kaldi / suite: 26 gecti, 1 basarisiz` dedi.
 Hemen ardından koşturulan **beş tam süit koşumunun hepsi temiz** geçti
@@ -2085,6 +2115,45 @@ olacak.
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
 `DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
 tarihle eklenir.
+
+- **A3 (23 Aralık 2026, KAPANDI): VEGFR2'de kapı BBB değil, "ilaç
+  benzerliği".** Kapıyı seçen tek şey katalogtaki `cns` işareti: `kapi_modu`
+  doğruysa `bbb`, değilse `ilac_benzeri` diyor; AŞAMA 2 de ona göre
+  `bbb_rule_ok` ya da `ilac_benzeri_ok` kolonundan eliyor. VEGFR2'de
+  `cns=False` yazıyordu, başka gizli bir mantık yok. **Yeniden koşulmadı,
+  gerekçe yazıldı:** (1) VEGFR2 tümör damarını döşeyen endotel hücresinin
+  **kan tarafındaki** yüzeyinde çalışır, molekülün hedefine varmak için
+  beyin dokusuna geçmesi şart değil — bevasizumab bir antikordur (sağlam
+  bariyerden etkili biçimde geçemez, van Tellingen ve ark. 2015) ama
+  glioblastomada progresyonsuz sağkalımı uzatır (Le Rhun ve ark. 2019);
+  bariyer kapısı koymak geçerli adayları haksız yere elerdi. (2) Beş yayın
+  koşumunun klasörleri bu makinede artık yok (bakıldı), yani yeniden koşmak
+  baştan bir tarama demek. Katalogtaki her hedefe `kapi_gerekce` +
+  `kapi_kaynak` alanları yazıldı (14/14 dolu; yayına atıf yapan gerekçe
+  kaynaksız olamıyor, `dogrula()` reddediyor; gerekçe boşsa "yazılmadı"
+  deniyor). Metin tek yerde duruyor, beş yer onu oradan okuyor (AŞAMA 2
+  ekranı ve özeti, AŞAMA 6 raporu, AŞAMA 7 künyesi ve sınırları, kapak
+  uyarısı, arayüz). **Canlı:** `docs/vegfr2/sonuc.html` sınır cümlesi
+  (AŞAMA 7'nin kendi fonksiyonundan üretildi) ve yeniden üretilen
+  `docs/index.html` — 682 satırın yalnızca 2'si değişti, hiçbir sayıya
+  dokunulmadı. Künyedeki "Bu kapı neden" satırı bir sonraki yayında çıkacak.
+  Testler: `test_hedefler.py` 340 denetim (+40), `test_kapak.py` 109
+  (bayat "açık iş A3" denetimi gerekçe denetimiyle değişti).
+  Ayrıntı: `DEVAM.md` §2.42.
+
+- **A4 (23 Aralık 2026, KAPANDI): Proje amacı belgelerde açık yazılı
+  değil.** README.md'nin en başına "AMAÇ: önce glioblastoma" bölümü kondu:
+  araç glioblastoma için; katalogtaki bütün reseptörler beyin tümörü
+  çalışacak araştırmacı için eklendi; başka hastalığa ilaç aramak niyet
+  değil; `ache` ve `maob` yalnızca nörolojik yan etki kontrolü için.
+  Üç rol (ana hedef / eşlik eden-telafi hedef / yan etki hedefi) ve rolü
+  **kullanıcının** seçtiği yazıldı. HEDEFLER.md'ye aynı çerçeve ve "kapı
+  sütunu ne demek" bölümü eklendi; DEVAM.md'nin AMAÇ paragrafı güncellendi.
+  Kataloğa "rol" alanı **eklenmedi**: A19 rolün katalogta sabitlenmemesini
+  istiyor, alan eklemek rolü yine koda gömerdi. Yol boyunca iki bayat satır
+  düzeltildi: README "10 hedef (9'unda referans ilaç)" diyordu — doğrusu 14
+  hedef, 13'ünde referans ilaç; katalog listesi de beş anahtar eksikti.
+  Ayrıntı: `DEVAM.md` §2.42.
 
 - **A28 (23 Aralık 2026, KAPANDI): Üç hedefin doğru akrabası katalogta
   yok.** A26 ölçmüştü ki ABL1, CDK2 ve CA II'nin üçü de, glioblastomada
@@ -2701,6 +2770,18 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
   ölçülmedi. **Kod DEĞİŞMEDİ**, aşama 4 iki hedefte de hâlâ duruyor; üç
   karar Arat'ı bekliyor. Ölçüm tek tohum (42), tek ligand, bir kez:
   "GNINA bu aileyi çözdü" demeye yetmez.
+
+- **23 Aralık (A3 ve A4 KAPANDI, A52 açıldı):** VEGFR2'nin kapısının neden
+  bariyer kapısı olmadığı bulundu (katalogtaki tek `cns` işareti), **bilerek
+  böyle olduğu** kaynaklarıyla yazıldı ve canlı siteye kondu; hedef damarın
+  kan tarafında olduğu için bariyer kapısı geçerli adayları elerdi. Yeniden
+  koşum yapılmadı (koşum klasörleri bu makinede yok) ve bu açıkça yazıldı.
+  Gerekçe artık **veri**: 14 hedefin hepsinde `kapi_gerekce`, yayına atıf
+  yapanda zorunlu `kapi_kaynak`. Proje amacı README ve HEDEFLER'in başına
+  yazıldı, üç rolün kullanıcı seçimi olduğu vurgulandı; kataloğa "rol" alanı
+  bilerek eklenmedi. Yan bulgu A52 oldu: `braf` ve `parp1` da bariyer kapısı
+  kapalı ama hedefleri hücrenin içinde — işaretler Arat karar verene kadar
+  değiştirilmedi.
 - **23 Aralık (A50'nin 3. kısmı denendi, yerel yol kapalı çıktı):** Arat
   "A50'yi yap" dedi. Kararı (seçenek 1 ve 3) başka oturumda verilmiş ve 1.
   kısım zaten bitmişti; açık olan GNINA ölçümü koşturulmaya çalışıldı.

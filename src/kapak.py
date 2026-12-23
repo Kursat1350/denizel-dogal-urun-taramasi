@@ -634,6 +634,8 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
         # calisiyor. Kapakta bu hic yazmiyordu; bes hedef ayni tabloda
         # yan yana durdugu icin ayni olcutle elenmis gibi okunuyordu.
         bilgi["cns"] = bool(tanim.cns)
+        # A3: kapinin ADI yetmedi -- NEDEN o kapi oldugu da kapaga geliyor.
+        bilgi["kapi_gerekce"] = tanim.kapi_gerekce_metni()
     else:
         # Katalogda olmayan hedef (kisa bicim / JSON): rolu bilemeyiz.
         # Uydurmak yerine bilmedigimizi yaziyoruz.
@@ -643,6 +645,7 @@ def kosum_bilgisi(hedef: str, kok: Path) -> Optional[Dict]:
                                    "glioblastomadaki rolü kayıtlı değil.")
         bilgi["gbm_kaynak"] = ""
         bilgi["cns"] = None
+        bilgi["kapi_gerekce"] = ""
     if yer["ozet"].exists():
         try:
             _ozetten_doldur(bilgi, yer["bicim"],
@@ -769,6 +772,33 @@ def _bolumler_blogu(paketler: List[Dict], yanlar: set) -> str:
     return "\n\n".join(parcalar)
 
 
+def _kapi_gerekceleri(kosumlar: List[Dict]) -> str:
+    """A3: CNS olmayan hedeflerin kapi gerekcesini uyarinin altina yazar.
+
+    NEDEN: uyari eskiden "bu hedeflerde beyne gecis olculmedi, acik is
+    A3" diyordu. Okuyan icin bu, duzeltilmeyi bekleyen bir HATA gibi
+    gorunuyordu. Oysa VEGFR2 gibi bir hedefte kapi bilerek boyle: hedef
+    damarin KAN tarafinda. Gerekce artik hedefin yaninda duruyor
+    (hedefler.py kapi_gerekce) ve buraya oradan geliyor; kapakta ikinci
+    bir kopyasi YOK.
+    """
+    parcalar = []
+    for b in kosumlar:
+        if b.get("cns") is not False:
+            continue
+        gerekce = b.get("kapi_gerekce") or ""
+        if not gerekce:
+            tanim = H.KATALOG.get(b.get("anahtar") or "")
+            gerekce = tanim.kapi_gerekce_metni() if tanim else ""
+        if gerekce:
+            parcalar.append(f"<strong>{html.escape(b['ad'])}:</strong> "
+                            f"{html.escape(gerekce)}")
+    if not parcalar:
+        return ""
+    return ("<br><br><strong>Bu kapı neden böyle seçildi:</strong> "
+            + " ".join(parcalar))
+
+
 def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
                paketler: Optional[List[Dict]] = None,
                colab: str = "") -> str:
@@ -829,8 +859,8 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
             " adaylarının beyne geçip geçemeyeceği <strong>hiç "
             "ölçülmedi</strong>. Bu hedeflerin &quot;eşiği geçen&quot; "
             "sayıları, beyin hedefleriyle aynı elemeden geçmiş sayılar "
-            "değildir; yan yana koyup doğrudan kıyaslamayın. "
-            "(Açık iş: DUZELTILECEKLER A3.)</div>")
+            "değildir; yan yana koyup doğrudan kıyaslamayın."
+            + _kapi_gerekceleri(kosumlar) + "</div>")
     govde = "\n\n".join(bolumler)
     bugun = datetime.now(timezone.utc).strftime("%d.%m.%Y")
     adres = (f'<p class="alt">{html.escape(alan_adi)}</p>' if alan_adi else "")

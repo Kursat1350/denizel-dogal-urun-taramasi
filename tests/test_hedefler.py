@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -801,6 +802,72 @@ def main() -> int:
            (_h2.ad, _h2.anahtar) == (h_form.ad, h_form.anahtar))
     bildir("coz() form dosyasini geri okuyabiliyor",
            H.coz(str(_y)).chembl_id == "CHEMBL203")
+
+    # ---------------------------------------------------------------- A3
+    # NEDEN: `cns` isareti ASAMA 2'nin kapisini mekanik olarak seciyor
+    # (True -> kan-beyin bariyeri, False -> ilac-benzerligi) ama o
+    # isaretin NEDEN oyle konuldugu hicbir yerde yazmiyordu. Amac beyin
+    # tumoru oldugu icin, VEGFR2'de cikan "beyne gecis olculmedi"
+    # cumlesi okuyana unutulmus bir ayar gibi gorunuyordu. Asagidaki
+    # kurallar gerekcenin sessizce bosalmasini engelliyor.
+    print("\n--- 10c) A3: kapinin gerekcesi yaziyor mu ---")
+    for a, h in sorted(H.KATALOG.items()):
+        bildir(f"{a}: kapi gerekcesi yazili", bool(h.kapi_gerekce.strip()),
+               "gerekce bos")
+        bildir(f"{a}: gosterilecek gerekce metni bos degil",
+               bool(h.kapi_gerekce_metni().strip()))
+        # Gerekce bir yayina atif yapiyorsa (icinde yil geciyorsa)
+        # kaynagi da yazili olmali -- kilit_rezidu kuralinin aynisi.
+        if re.search(r"\b(19|20)\d{2}\b", h.kapi_gerekce):
+            bildir(f"{a}: yayina atif yapan gerekcenin kaynagi var",
+                   bool(h.kapi_kaynak.strip()), "kaynak bos")
+            bildir(f"{a}: kapi kaynaginda doi geciyor",
+                   "doi" in h.kapi_kaynak.lower(), h.kapi_kaynak[:60])
+        # CNS OLMAYAN hedefte gerekce, beyne gecisin OLCULMEDIGINI
+        # soylemek zorunda: A3'un asil sikayeti buydu.
+        if not h.cns:
+            bildir(f"{a}: gerekce 'olculmuyor' diyor",
+                   "ÖLÇÜLMÜYOR" in h.kapi_gerekce, h.kapi_gerekce[:70])
+    # Gerekce YAZILMAMISSA bos birakilmaz: "yazilmadi" denir.
+    _bos = H.Hedef(anahtar="bos", ad="BOS", chembl_id="CHEMBL1",
+                   pdb_id="1ABC", cns=False)
+    bildir("gerekce yoksa metin 'yazilmadi' diyor",
+           "GEREKÇESİ yazılmadı" in _bos.kapi_gerekce_metni(),
+           _bos.kapi_gerekce_metni()[:70])
+    _bos_cns = H.Hedef(anahtar="bos2", ad="BOS2", chembl_id="CHEMBL1",
+                       pdb_id="1ABC", cns=True)
+    bildir("CNS hedefinde de gerekcesizlik yaziyor",
+           "GEREKÇESİ yazılmadı" in _bos_cns.kapi_gerekce_metni())
+    bildir("bos gerekcede iki metin AYRI (kapi farkli)",
+           _bos.kapi_gerekce_metni() != _bos_cns.kapi_gerekce_metni())
+    # Kaynaksiz, yayina atif yapan gerekce REDDEDILIR.
+    hata_bekle("yayina atif yapan kaynaksiz gerekce reddediliyor",
+               lambda: H.Hedef(anahtar="k", ad="K", chembl_id="CHEMBL1",
+                               pdb_id="1ABC",
+                               kapi_gerekce="Biri ve ark. 2019 boyle diyor"
+                               ).dogrula(),
+               H.HedefHatasi, icinde="kapi_kaynak")
+    # JSON gidis-donusu alanlari KAYBETMEMELI.
+    _jy = GECICI / "kapi_gerekce.json"
+    H.json_yaz(H.KATALOG["vegfr2"], _jy)
+    _jg = H.json_oku(_jy)
+    bildir("JSON gidis-donusu kapi gerekcesini koruyor",
+           _jg.kapi_gerekce == H.KATALOG["vegfr2"].kapi_gerekce)
+    bildir("JSON gidis-donusu kapi kaynagini koruyor",
+           _jg.kapi_kaynak == H.KATALOG["vegfr2"].kapi_kaynak)
+    # Sablonda da olmali: kendi hedefini yazan bu alani gorsun.
+    bildir("sablonda kapi_gerekce alani var", "kapi_gerekce" in H.SABLON)
+    bildir("sablon aciklamasi kapi_gerekce'yi anlatiyor",
+           "kapi_gerekce" in H.SABLON_ACIKLAMA)
+    # TEK KAYNAK (A48'in dersi): gerekce metni yalnizca katalogta durur.
+    # Site/kapak kendi kopyasini tasirsa biri duzeltilip oteki unutulur.
+    for _dosya in ("src/07_yayinla.py", "src/kapak.py",
+                   "src/06_consensus_ranking.py", "app/arayuz.py"):
+        _ic = (KOK / _dosya).read_text(encoding="utf-8")
+        bildir(f"{_dosya}: gerekceyi hedeften okuyor",
+               "kapi_gerekce" in _ic)
+        bildir(f"{_dosya}: gerekce metninin IKINCI kopyasi yok",
+               "ENDOTEL" not in _ic)
 
     print()
     print(f"GECTI: {gecen}   BASARISIZ: {len(basarisiz)}")

@@ -538,6 +538,21 @@ def kapi_adi() -> str:
             else "ilac-benzerligi kapisi (Lipinski+Veber)")
 
 
+def kapi_gerekcesi() -> str:
+    """A3: kapi NEDEN bu kapi -- hedefin kendi gerekcesi.
+
+    Metin tek yerde (katalogta) duruyor; rapor, site, kapak ve arayuz
+    buradan okuyor. Uc ayri yerde ayri cumle yazilsaydi biri duzeltilip
+    oteki unutulurdu -- A48'in dersi tam olarak buydu.
+    """
+    return HEDEF.kapi_gerekce_metni()
+
+
+def kapi_kaynagi() -> str:
+    """Kapi gerekcesinin kaynagi (yoksa bos)."""
+    return HEDEF.kapi_kaynak
+
+
 def birlesik_skor_adi() -> str:
     return ("BBB birlesik skoru (0.5*CNS-MPO4 + 0.5*ML BBB)" if BBB_GEREKLI
             else "ilac-benzerligi skoru (QED)")

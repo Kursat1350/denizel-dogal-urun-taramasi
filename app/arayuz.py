@@ -728,7 +728,8 @@ def ne_olacak_metni() -> str:
             f"oldugu icin molekullerin kan-beyin bariyerini gecip gecemedigine "
             f"bakilacak; gecemeyenler elenir. Olculen kutuphanede bu kapidan "
             f"molekullerin yaklasik <b>%63</b>'u geciyor, yani her uc "
-            f"molekulden biri burada elenir.")
+            f"molekulden biri burada elenir. "
+            f"<b>Neden bu kapi:</b> {_html.escape(config.kapi_gerekcesi())}")
     else:
         kapi_cumle = (
             f"<b>Hangi kapi calisacak:</b> {_html.escape(kapi)}. "
@@ -736,7 +737,10 @@ def ne_olacak_metni() -> str:
             f"icin kan-beyin bariyeri elemesi UYGULANMAZ — beyne gecmeyen bir "
             f"molekul bu hedef icin kusurlu degildir. Onun yerine agizdan "
             f"alinan ilaclara benzerlik araniyor; olculen kutuphanede "
-            f"Lipinski'den <b>%80</b>, Veber'den <b>%74</b> geciyor.")
+            f"Lipinski'den <b>%80</b>, Veber'den <b>%74</b> geciyor. "
+            f"<b>Neden bu kapi:</b> {_html.escape(config.kapi_gerekcesi())}"
+            + (f" <b>Kaynak:</b> {_html.escape(config.kapi_kaynagi())}"
+               if config.kapi_kaynagi() else ""))
     etiket_cumle = (
         "<b>Hicbir molekulu kaybetmeyen olcumler:</b> PAINS, Brenk, QED, "
         "sentezlenebilirlik ve dogal urun benzerligi her molekul icin "
@@ -1193,7 +1197,10 @@ def hedef_karti(h=None) -> str:
            if h.ligand_resname else " · ko-kristal ligand: otomatik secilecek"),
         f"On eleme kapisi: <b>{_html.escape(config.kapi_adi())}</b>"
         + ("" if h.cns else
-           " — hedef CNS DEGIL, kan-beyin bariyeri elemesi UYGULANMAZ"),
+           " — hedef CNS DEGIL, kan-beyin bariyeri elemesi UYGULANMAZ")
+        # A3: kapinin ADI yaziyordu, NEDENI yazmiyordu.
+        + f"<br><span class='gbm-alt'>Neden: "
+          f"{_html.escape(config.kapi_gerekcesi())}</span>",
         f"Pozitif kontrol: {_html.escape(h.kontrol_adi or '(ko-kristal liganddan turetilecek)')}",
     ]
     # A33: SUNUCU KLASOR YOLU ana ekrandan kalkti. Dis kullaniciya
@@ -1447,6 +1454,7 @@ def ilk_kosu_notu(h=None) -> str:
         + ("" if h.cns else
            " — bu hedefi *beyin dışı* işaretledin, kan-beyin bariyeri "
            "elemesi UYGULANMAYACAK."),
+        f"**Bu kapı neden:** {config.kapi_gerekcesi()}",
     ]
     return "\n".join(satir)
 

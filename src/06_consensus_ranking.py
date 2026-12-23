@@ -472,6 +472,10 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         f"- Ön eleme kapısı: {config.kapi_adi()} "
         + ("(hedef CNS)" if config.BBB_GEREKLI
            else "(hedef CNS DEĞİL — BBB filtresi UYGULANMADI)"),
+        # A3: kapinin ADI yetmiyor, NEDEN o kapi oldugu da raporda yazsin.
+        f"- Bu kapı neden: {config.kapi_gerekcesi()}"
+        + (f" Kaynak: {config.kapi_kaynagi()}"
+           if config.kapi_kaynagi() else ""),
         f"- Bileşik kaynağı: CMNPD (https://www.cmnpd.org/)",
         f"- Redocking doğrulaması: {extra.get('redock_text', 'yapılmadı')}",
         f"- D-MPNN modeli: {extra.get('model_backend', '-')} | "

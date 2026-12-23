@@ -14,7 +14,12 @@ reseptörlerdir; Parkinson/Alzheimer gibi hastalıklar için ilaç aramak
 **şimdilik niyet DEĞİL** (AChE ve MAO-B yalnızca nörolojik yan etki
 kontrolü için var). Çok hedefli ölçümün iki amacı: telafi mekanizması
 (bir reseptör kapanınca öbürünün devreye girmesi: çok hedefe bağlanmak
-istenen sinyal) ve yan etki (istenmeyen sinyal) — A19. Ölçüm yavaş olduğu
+istenen sinyal) ve yan etki (istenmeyen sinyal) — A19. Üç rol (**ana hedef**,
+**eşlik eden/telafi hedef**, **yan etki hedefi**) katalogta sabit DEĞİL,
+kullanıcı seçiyor; hesap üçünde de aynı, fark niyette. Her hedefin **ön
+eleme kapısı** (kan-beyin bariyeri mi, ilaç-benzerliği mi) ve o kapının
+**neden** öyle seçildiği 23 Aralık'ta katalogta yazılı hâle geldi (A3).
+Ölçüm yavaş olduğu
 için kullanıcı **isteğe bağlı** seçebilmeli (A20). Kullanıcı **kendi
 reseptörünü ekleyebilmeli**, web arayüzünden (A27). Kapak "başka hastalık"
 gibi görünmemeli (A26).
@@ -23,7 +28,8 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 28 test süiti, 2763 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 30 test süiti, 2987 denetim, hepsi geçiyor
+(23 Aralık, A3/A4 sonrası tam koşum).
 **Katalog 23 Aralık'ta 10'dan 14 hedefe çıktı (A28):** `pdgfra`, `cdk4`,
 `cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
 Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
@@ -4440,3 +4446,143 @@ dürüstlük cümlesi, kontrol paragrafı, kart sürümünün denetlenmesi.
 `test_onbellek.py` 144 kontrol (4 yeni): parmak izinde kart sürümü, sürüm
 artınca parmak izinin değişmesi, geri alınınca eski haline dönmesi.
 Tam paket: 29 süit, **2 846 kontrol, 0 başarısız.**
+
+### 2.45 A3 VE A4 KAPANDI: KAPININ GEREKÇESİ VE PROJE AMACI (23 Aralık 2026)
+
+**A3'ÜN SORUSU.** Amaç beyin tümörü olduğu hâlde VEGFR2 koşumunda kan-beyin
+bariyeri kapısı değil "ilaç benzerliği" kapısı kullanılmıştı. EGFR ve
+c-MET'te bariyer kapısı vardı. Yani üç ana hedef aynı ölçütle elenmemişti ve
+bunun **sebebi hiçbir yerde yazmıyordu**.
+
+**KODDAN BULUNAN SEBEP (ölçüldü, tahmin değil).** Kapıyı seçen tek bir
+işaret var: katalogtaki `cns`. `src/hedefler.py` içinde `kapi_modu` üç
+satırlık bir kural — `cns` doğruysa `bbb`, değilse `ilac_benzeri`.
+`src/config.py` bunu `BBB_GEREKLI` diye okuyor, AŞAMA 2 de ona bakıp ya
+`bbb_rule_ok` ya `ilac_benzeri_ok` kolonundan eliyor. VEGFR2 satırında
+`cns=False` yazıyordu; başka hiçbir yerde ayar yok, gizli bir mantık da
+yok. **Kapıların bugünkü hâli:** bariyer kapısı — `egfr`, `ache`, `maob`,
+`met`, `pdgfra`, `cdk4`, `cdk6`, `ca9`; ilaç-benzerliği kapısı — `vegfr2`,
+`braf`, `abl1`, `cdk2`, `parp1`, `ca2`.
+
+**KARAR: VEGFR2 YENİDEN KOŞULMADI, GEREKÇE YAZILDI.** Madde iki seçenek
+sunuyordu (bariyer kapısıyla yeniden koş **ya da** farkı sitede açıkça
+yaz). İkincisi seçildi, iki sebeple:
+
+1. **Bilimsel sebep.** VEGFR2, tümör damarını döşeyen **endotel
+   hücresinin kan tarafındaki** yüzeyinde çalışır. Molekülün hedefine
+   ulaşması için beyin dokusuna geçmesi **şart değildir**. Glioblastomada
+   damar sinyalini kesen bevasizumab bir **antikordur** — antikorlar sağlam
+   bariyerden etkili biçimde geçemez (van Tellingen ve ark. 2015) — buna
+   rağmen progresyonsuz sağkalımı uzatır (Le Rhun ve ark. 2019). Yani bu
+   hedef kan tarafından erişilebiliyor. Bariyer kapısı koymak, geçerli
+   adayları **haksız yere** elerdi. (İki olgudan bu sonucu çıkaran cümlenin
+   **projenin kendi yorumu** olduğu, kaynakların olguları ayrı ayrı verdiği
+   gerekçenin içinde yazıyor.)
+2. **Pratik sebep.** Beş yayın koşumunun kendi klasörleri bu makinede artık
+   YOK: WSL'de `~/OnkoSilico` altında yalnızca `pdgfra` ve `input` duruyor
+   (bakıldı, 23 Aralık). Yani VEGFR2'yi yeniden koşmak baştan bir tarama
+   demek, sayfayı yeniden üretmek bile değil.
+
+**NE DEĞİŞTİ — GEREKÇE ARTIK VERİ.** `Hedef` tanımına iki alan eklendi:
+`kapi_gerekce` (tek cümle: bu kapı neden) ve `kapi_kaynak`. On dört hedefin
+**hepsi** dolduruldu. Üç kural kondu:
+
+* Gerekçe **boş bırakılamaz gibi davranılıyor**: boşsa gösterilen metin
+  "işaretin GEREKÇESİ yazılmadı" der. Boş hücre, okuyana "sebebi yok" ile
+  "sebebini kimse yazmamış" farkını göstermez (aynı kural `gbm_rolu` için
+  de işliyordu).
+* Gerekçe bir **yayına atıf yapıyorsa** (içinde yıl geçiyorsa) `kapi_kaynak`
+  **zorunlu**: `dogrula()` kaynaksızını reddediyor. Kaynağı gösterilmeyen
+  bir cümle raporda literatür gibi görünür.
+* CNS olmayan hedeflerin gerekçesi, beyne geçişin **ÖLÇÜLMEDİĞİNİ** söylemek
+  zorunda (test bunu arıyor).
+
+**NEREDE GÖRÜNÜYOR.** Metin **tek yerde** (katalogta) duruyor; şu beş yer onu
+oradan okuyor, kendi kopyasını taşımıyor (A48'in dersi): AŞAMA 2'nin ekran
+çıktısı ve koşum özeti, AŞAMA 6'nın raporu, AŞAMA 7'nin künyesi ("Bu kapı
+neden" satırı) ve sınırlar bölümü, kapaktaki "Hedefler aynı kapıdan geçmedi"
+uyarısı, arayüzün hedef kartı ile başlamadan önceki kutusu. Testler bu tek
+kaynaklılığı ayrıca sınıyor (metnin ikinci bir kopyası kodda aranıyor).
+
+**CANLI SİTEDE NE DEĞİŞTİ (yayınlandı).** Yayınlanmış sayfalar koşum
+verisinden üretilir, veri de artık yok; bu yüzden iki yer **metin olarak**
+güncellendi ve sonuç doğrulandı:
+* `docs/vegfr2/sonuc.html` — sınırlar listesindeki cümle. Eskisi yalnızca
+  "bu hedef CNS hedefi olmadığı için bariyer elemesi YAPILMADI" diyordu;
+  yenisi gerekçeyi, kaynağı ve "bu sayfadaki sayılar bariyer kapısından
+  geçmiş hedeflerin sayılarıyla aynı elemeden geçmiş sayılar değildir"
+  uyarısını da söylüyor. Cümle elle yazılmadı: AŞAMA 7'nin kendi
+  `yontem_metni()` fonksiyonundan üretilip sayfaya konuldu, yani bir sonraki
+  yayın birebir aynısını yazacak.
+* `docs/index.html` — yayınlanmış sayfalardan **yeniden üretildi** (katalog
+  sırasıyla; sıra bozulursa bölümler yer değiştiriyor, ilk denemede bu
+  oldu ve geri alındı). Kapaktaki uyarı artık "Açık iş: A3" demiyor,
+  **kapının neden öyle seçildiğini** yazıyor.
+* **Kanıt:** 682 satırın 682'si yerinde, yalnızca **2 satır** değişti ve
+  ikisi de bu metin; hiçbir sayıya dokunulmadı (karakter karakter
+  karşılaştırıldı).
+* **HENÜZ CANLI OLMAYAN tek şey:** künyedeki "Bu kapı neden" satırı. O,
+  sayfanın künye tablosunda duruyor ve ancak bir sonraki yayında çıkacak.
+
+**A3'ÜN YAN BULGUSU → A52 AÇILDI.** Kapılara tek tek bakınca iki hedef daha
+göze battı: `braf` ve `parp1` kaynaklı bir glioblastoma gerekçesi taşıyor
+ama bariyer kapısı KAPALI. İkisi de hücrenin **içinde** çalışıyor (BRAF bir
+kinaz, PARP1 çekirdekte bir DNA onarım enzimi), yani oraya ulaşmak için
+bariyerin arkasına geçmek gerekir — VEGFR2'nin gerekçesi bunlara uymaz.
+İşaretler **değiştirilmedi**: bu bir kapsam kararı ve Arat'ın. Gerekçe
+alanlarına durum açıkça yazıldı ("işaret gözden geçirilmeli — A52").
+
+**A4: AMAÇ ARTIK BELGELERİN BAŞINDA.** README.md'nin en başına "AMAÇ: önce
+glioblastoma" bölümü kondu: araç glioblastoma için; katalogtaki bütün
+reseptörler beyin tümörü çalışacak araştırmacı için; başka hastalığa ilaç
+aramak niyet değil; AChE ve MAO-B yalnızca nörolojik yan etki kontrolü için.
+Üç rol (ana / eşlik eden / yan etki) ve **rolü kullanıcının seçtiği**
+yazıldı. HEDEFLER.md'ye de aynı çerçeve ve "kapı sütunu ne demek" bölümü
+eklendi. DEVAM.md'nin AMAÇ paragrafı üç rolü ve kapı gerekçesini anacak
+biçimde güncellendi.
+**Kataloğa "rol" alanı EKLENMEDİ, bilerek:** A19 rolün katalogta sabit
+olmamasını, koşumdan önce kullanıcının seçmesini istiyor. Alan eklenseydi
+rol yine koda gömülürdü. (A4 bunu "düşünülebilir" diye yazıyordu; sebebiyle
+birlikte yapılmadı.)
+**Yol boyunca düzeltilen bayat iki satır:** README "katalogda 10 hedef var
+(9'unda referans ilaç)" diyordu; doğrusu 14 hedef, 13'ünde referans ilaç
+(`cdk2` bilerek eşiksiz). Katalog listesi de dokuz anahtar sayıyordu, beşi
+eksikti.
+
+**TESTLER.** `tests/test_hedefler.py` +40 denetim (349 toplam): her hedefin
+gerekçesi var mı, yayına atıf yapan gerekçenin kaynağı var mı ve DOI
+geçiyor mu, CNS olmayan gerekçe "ölçülmüyor" diyor mu, gerekçesiz hedefte
+metin "yazılmadı" diyor mu, kaynaksız atıf reddediliyor mu, JSON gidiş
+dönüşü alanları koruyor mu, şablonda ve şablon açıklamasında alanlar var
+mı, metnin ikinci bir kopyası kodda var mı. `tests/test_kapak.py` 109
+denetim: "açık iş A3" denetimi, **gerekçe yazıyor mu** denetimiyle
+değiştirildi (madde kapandığı için eskisi bayat bir iddia olurdu).
+**Tam paket (commit'ten hemen önce):** 30 süit, **2987 denetim**,
+0 başarısız.
+
+**BU DAL İKİ KEZ MAIN'İN ÜZERİNE ALINDI** (rebase), çünkü iş sürerken
+başka bir oturum main'e art arda commit gönderdi: önce A46 ile A50'nin
+ilk kısmı, sonra A34/A35 (lisans), A42 (ikinci gözlem), A44 (BBB
+künyesi) ve A50'nin ölçümü. Süit sayısı 28'den 30'a o yüzden çıktı; iki
+yeni süit (`test_gecici_dizin.py`, `test_lisans.py`) onlarınki, 2987
+denetimin bir bölümü de öyle. **Hiçbir satırları silinmedi.** Elle
+birleştirilen dört yer: (1) DEVAM'da onların §2.42, §2.43 ve §2.44'ü
+durdu, bu bölüm §2.45 oldu; (2) DUZELTILECEKLER'in C. KAYIT bölümünde
+her iki oturumun kaydı da duruyor; (3) `src/07_yayinla.py`'nin künye
+sözlüğüne ikisinin alanları da girdi — benim `kapi_gerekce`/`kapi_kaynak`
+satırlarım ve onların `bbb_kart`/`bbb_uygulanabilirlik` satırları aynı
+sözlükte yan yana; (4) **madde numarası çakıştı:** onlar da bir A51
+açmıştı (iki "aynı lisans" koşulu), o main'de olduğu için benim yeni
+maddem **A52** oldu — `src/hedefler.py`'deki iki gerekçe cümlesi,
+DUZELTILECEKLER ve bu bölüm birlikte düzeltildi. Yayınlanmış iki sayfa
+(`docs/vegfr2/sonuc.html`, `docs/index.html`) kendiliğinden birleşti ve
+sonra elle denetlendi: onların BBB künyesi de benim kapı gerekçem de
+sayfada duruyor.
+
+İlk dal almadan önceki tam koşumda üç süit düşmüştü ve üçü de giderildi:
+`src/config.py`'ye LF satır sonu karışmıştı (dosya CRLF; geri çevrildi),
+`test_arayuz.py`'nin sahte config'i yeni `kapi_gerekcesi()` çağrısını
+tanımıyordu (sahte güncellendi + iki yeni denetim), `test_docking_sinir.py`
+ise süreye bakan bir denetimde yük altında kaymıştı — tek başına yeniden
+koşuldu, 29/0 temiz; bu gözlem A42'ye yazıldı (o madde ikinci kez
+görüldüğünü zaten yazmış, bu üçüncü gözlem).
