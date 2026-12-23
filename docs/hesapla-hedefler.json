@@ -1,0 +1,132 @@
+{
+  "_uretici": "src/hesapla_hedef_listesi.py — ELLE DUZENLEME",
+  "varsayilan": "egfr",
+  "hedefler": [
+    {
+      "anahtar": "egfr",
+      "ad": "EGFR",
+      "tam_ad": "insan EGFR kinaz alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "Glioblastomada en sık değişen büyüme sinyali: EGFR geni çoğalması/mutasyonu sık görülür. SINIR: bugüne kadar EGFR'yi hedefleyen ilaçlar GBM'de sağkalımı uzatmadı.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "vegfr2",
+      "ad": "VEGFR2",
+      "tam_ad": "insan VEGFR2 (KDR) kinaz alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "Glioblastoma yoğun damarlanan bir tümördür; damar sinyalini kesen bevasizumab GBM'de progresyonsuz sağkalımı uzatıyor. SINIR: genel sağkalımı uzatmıyor.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "braf",
+      "ad": "BRAF",
+      "tam_ad": "insan BRAF V600E kinaz alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "NADİR bir glioblastoma alt grubu: BRAF V600E taşıyan yüksek dereceli gliomda dabrafenib+trametinib ile hastaların %33'ünde yanıt alındı (45 hastanın 31'i glioblastoma). Yalnızca mutasyonu taşıyanlar için.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "abl1",
+      "ad": "ABL1",
+      "tam_ad": "insan ABL1 tirozin kinaz alanı",
+      "rol": "ana",
+      "gbm_gerekceli": false,
+      "gbm_rolu": "",
+      "uyari": ""
+    },
+    {
+      "anahtar": "ache",
+      "ad": "AChE",
+      "tam_ad": "insan asetilkolinesteraz",
+      "rol": "yan",
+      "gbm_gerekceli": false,
+      "gbm_rolu": "",
+      "uyari": ""
+    },
+    {
+      "anahtar": "maob",
+      "ad": "MAO-B",
+      "tam_ad": "insan monoamin oksidaz B",
+      "rol": "yan",
+      "gbm_gerekceli": false,
+      "gbm_rolu": "",
+      "uyari": ""
+    },
+    {
+      "anahtar": "cdk2",
+      "ad": "CDK2",
+      "tam_ad": "insan siklin bağımlı kinaz 2",
+      "rol": "ana",
+      "gbm_gerekceli": false,
+      "gbm_rolu": "",
+      "uyari": ""
+    },
+    {
+      "anahtar": "parp1",
+      "ad": "PARP1",
+      "tam_ad": "insan PARP1 katalitik alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "Glioblastomanın standart kemoterapisi temozolomid DNA'da hasar bırakıyor; PARP1 o hasarı onarıyor. PARP1 inhibitörleri temozolomidin etkisini artırmak için glioblastomada klinik denemelere alındı.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "met",
+      "ad": "c-MET",
+      "tam_ad": "insan c-MET (HGF reseptörü) kinaz alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "EGFR kapatılınca devreye giren telafi yolu: MET geni çoğalması ya da füzyonu, hedeflenebilir bir glioblastoma alt grubu olarak sayılıyor.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "ca2",
+      "ad": "CA II",
+      "tam_ad": "insan karbonik anhidraz II",
+      "rol": "ana",
+      "gbm_gerekceli": false,
+      "gbm_rolu": "",
+      "uyari": "Bu hedefte protokol doğrulaması (redocking) geçmedi; aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50."
+    },
+    {
+      "anahtar": "pdgfra",
+      "ad": "PDGFRA",
+      "tam_ad": "insan PDGFRA kinaz alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "İmatinibin malign gliomda denenmesinin ASIL gerekçesi: ilaç ABL1 ile PDGFR'yi birden tutuyor, glioma tarafındaki hedef ise PDGFR. PDGFRA geni çoğalması glioblastomanın tanımlı alt gruplarından birinde görülür.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "cdk6",
+      "ad": "CDK6",
+      "tam_ad": "insan siklin bağımlı kinaz 6",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "Glioblastomada sık bozulan hücre döngüsü yolağının hedeflenebilir ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 çoğalması. Beyne geçen CDK4/6 inhibitörü tasarımı bu ikiliyi hedefler; CDK2 o tasarımda bilerek ANTİ-HEDEF tutulur.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "cdk4",
+      "ad": "CDK4",
+      "tam_ad": "insan siklin bağımlı kinaz 4 (siklin D3 ile kompleks)",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "Glioblastomada sık bozulan hücre döngüsü yolağının öbür ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 çoğalması. CDK4 bu ikilinin GBM'de en sık çoğalan üyesidir.",
+      "uyari": ""
+    },
+    {
+      "anahtar": "ca9",
+      "ad": "CA IX",
+      "tam_ad": "insan karbonik anhidraz IX katalitik alanı",
+      "rol": "ana",
+      "gbm_gerekceli": true,
+      "gbm_rolu": "Hipoksi belirteci: glioblastomada CA IX'un yüksek olması kısa sağkalımla ilişkili bulundu. Tümörün oksijensiz kalan bölgelerinde asit dengesini tutan enzim.",
+      "uyari": "Bu hedefte protokol doğrulaması (redocking) geçmedi; aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50."
+    }
+  ]
+}

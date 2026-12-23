@@ -130,6 +130,23 @@ Yukarıdaki "son güncelleme" tarihi her değişiklikte yenilenir.
 
 ---
 
+## Şifreli iş kuyruğu (önizleme, `hesapla.html`)
+
+Sitede ayrıca, kendi Colab'ında tarama yaptırmak için bir **önizleme sayfası**
+var. Bu yolda **içerik tarayıcında şifrelenir** (AES-256-GCM) ve anahtar
+sunucuya hiç gitmez. Yukarıdaki devam-kodu yolu ise şifresizdir; ikisini
+karıştırma.
+
+* **Sunucu görür:** işin kodu, durumu (bekliyor / çalışıyor / bitti / hata /
+  iptal), işçinin son haber verme zamanı, şifreli parçaların boyutu.
+* **Sunucu görmez:** hedef adı, moleküller, ayarlar, ilerleme metni,
+  sonuçlar. Sunucuyu işleten kişi de bunları okuyamaz.
+* **Saklama:** her iş **7 gün** sonra silinir; sen "Sil" dersen hemen.
+* **Sınır:** eşleştirme dizesini (`KOD.ANAHTAR`) ele geçiren içeriği açar.
+  Dize kaybolursa içerik kimse tarafından geri getirilemez.
+* **Henüz yok:** bu işi alıp koşturacak Colab işçisi yazılmadı; sayfa
+  önizlemedir.
+
 ## Teknik doğruluk notu
 
 Bu metindeki **7 gün**, **150 MB** gibi sayılar süslemeden ibaret değildir:

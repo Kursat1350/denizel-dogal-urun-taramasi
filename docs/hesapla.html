@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- GUVENLIK: sayfa yalnizca KENDI dosyalarindan kod calistirir (disaridan
+     betik, CDN, satir ici betik yok) ve yalnizca OnkoSilico sunucusuna ya da
+     yerel adrese baglanir. Sifreleme anahtari bu sayfada duruyor; bu yuzden
+     sayfaya baska bir kaynaktan kod girememesi onemli. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
+<title>OnkoSilico — kendi Colab'ında tara (önizleme)</title>
+<style>
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       background:#fafafa; color:#1a1a1a; }
+@media (prefers-color-scheme: dark){ body{background:#15161a;color:#e8e8ea} }
+.kutu { max-width:48rem; margin:0 auto; }
+h1 { font-size:1.7rem; margin:0 0 .25rem; letter-spacing:-.02em; }
+h2 { font-size:1.1rem; margin:0 0 .5rem; }
+.alt { color:#666; margin:0 0 1.5rem; }
+@media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
+.kart { border:1px solid #d9d9de; border-radius:.6rem; padding:1rem 1.1rem; margin:1rem 0; background:#fff; }
+@media (prefers-color-scheme: dark){ .kart{background:#1c1d22;border-color:#34353c} }
+.onizleme { border-color:#d9a400; background:#fff8e1; color:#4a3b00; }
+@media (prefers-color-scheme: dark){ .onizleme{background:#2c2610;color:#f3e3a0;border-color:#8a6d00} }
+.uyari { border-color:#c0392b; background:#fdecea; color:#5b1a13; }
+@media (prefers-color-scheme: dark){ .uyari{background:#2c1512;color:#f4c2bc;border-color:#8c2a20} }
+.gizli { display:none; }
+label { display:block; font-weight:600; margin:.8rem 0 .25rem; }
+select, textarea, input[type=text] { width:100%; font:inherit; padding:.5rem; border-radius:.4rem;
+       border:1px solid #b8b8c0; background:inherit; color:inherit; }
+textarea { min-height:9rem; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9rem; }
+.ipucu { font-size:.88rem; color:#666; margin:.2rem 0 0; }
+@media (prefers-color-scheme: dark){ .ipucu{color:#9a9aa2} }
+button { font:inherit; padding:.55rem 1rem; border-radius:.4rem; border:1px solid #2a6fdb;
+         background:#2a6fdb; color:#fff; cursor:pointer; margin:.3rem .3rem .3rem 0; }
+button.ikincil { background:transparent; color:inherit; border-color:#8a8a94; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+code.dize { display:block; padding:.6rem; border-radius:.4rem; background:#eef0f4; color:#111;
+            word-break:break-all; font-size:.9rem; user-select:all; }
+@media (prefers-color-scheme: dark){ code.dize{background:#26272e;color:#e8e8ea} }
+.cubuk { height:.7rem; background:#e3e3e6; border-radius:1rem; overflow:hidden; }
+.cubuk > div { height:100%; width:0; background:#2a6fdb; transition:width .4s; }
+table { border-collapse:collapse; width:100%; font-size:.9rem; }
+th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; overflow-wrap:anywhere; }
+.tablo-kaydir { overflow-x:auto; }
+fieldset { border:1px solid #d9d9de; border-radius:.4rem; margin:.4rem 0; }
+fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem 0; }
+</style>
+</head>
+<body>
+<div class="kutu">
+<h1>Kendi Colab'ında tara</h1>
+<p class="alt">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
+
+<div class="kart onizleme" id="onizleme">
+  <h2>Bu sayfa bir ÖNİZLEMEDİR — henüz uçtan uca çalışmıyor</h2>
+  <p>Bu sayfa şu an <strong>iş bırakabilir</strong> (moleküllerin şifrelenir, sunucuya konur,
+  eşleştirme dizesi üretilir) ve ilerlemeyi gösterebilir. Ama <strong>bu işi alıp koşturacak
+  Colab işçisi henüz yazılmadı</strong>; yani bir iş bırakırsan şu an kimse onu almaz. Ayrıca
+  sunucunun bu özelliğe geçmiş (dağıtılmış) olması gerekir; geçmediyse bir hata mesajı görürsün.
+  Sayfa Colab'ın gerçekten hangi süreyle çalıştığını da henüz ölçmedi.</p>
+</div>
+
+<div class="kart uyari gizli" id="hata" role="alert"></div>
+
+<div id="form-bolumu">
+  <div class="kart">
+    <h2>1. Hedef (reseptör)</h2>
+    <label for="hedef">Hangi reseptöre karşı taransın?</label>
+    <select id="hedef"></select>
+    <p class="ipucu" id="hedef-bilgi"></p>
+    <div class="kart uyari gizli" id="hedef-uyari"></div>
+  </div>
+
+  <div class="kart">
+    <h2>2. Moleküller</h2>
+    <label for="molekuller">Her satıra bir molekül: SMILES, istersen yanına bir ad</label>
+    <textarea id="molekuller" spellcheck="false" placeholder="CCO etanol&#10;c1ccccc1 benzen"></textarea>
+    <p class="ipucu" id="molekul-sayac">0 molekül. En fazla 1000. # ile başlayan satırlar atlanır.</p>
+    <p class="ipucu">Bu sayfa yalnızca biçime bakar. SMILES'ın gerçekten geçerli bir molekül olup
+    olmadığını işçi (RDKit) denetler; geçersizler <strong>sessizce düşmez</strong>, nedeniyle raporlanır.</p>
+  </div>
+
+  <div class="kart">
+    <h2>3. Yan hedef taraması (isteğe bağlı)</h2>
+    <p class="ipucu">Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar. Her ek hedef
+    taramayı yaklaşık yarım saat uzatır (yerelde ölçülen değer; Colab'da ölçülmedi).</p>
+    <fieldset>
+      <label><input type="radio" name="yan" value="varsayilan" checked> Varsayılanı kullan</label>
+      <label><input type="radio" name="yan" value="yok"> İstemiyorum</label>
+      <label><input type="radio" name="yan" value="sec"> Seçtiklerim:</label>
+      <div id="yan-liste"></div>
+    </fieldset>
+    <p class="ipucu"><strong>"İstemiyorum" demek "yan etkisi yok" demek değildir:</strong> o durumda yan etkilere
+    hiç bakılmaz ve sonuç sayfası bunu yazar.</p>
+  </div>
+
+  <div class="kart">
+    <h2>4. Şifreli gönder</h2>
+    <p>Moleküllerin ve ayarların tarayıcında <strong>AES-256-GCM</strong> ile şifrelenir; sunucuya yalnızca
+    şifreli baytlar gider. Şifre anahtarı sunucuya hiç gitmez.</p>
+    <button id="olustur">İşi oluştur ve şifreli gönder</button>
+  </div>
+</div>
+
+<div id="is-bolumu" class="gizli">
+  <div class="kart">
+    <h2>Eşleştirme dizesi</h2>
+    <p>İşçi (Colab) bu dizeyle işini bulur ve içeriği açar. <strong>Bu dize anahtarı içerir:</strong>
+    görenin içeriği açabilir. Kimseyle paylaşma; kaybedersen içeriği kimse geri getiremez
+    (ben de, sunucu da).</p>
+    <code class="dize" id="dize"></code>
+    <button class="ikincil" id="kopyala">Kopyala</button>
+    <p class="ipucu">Adres çubuğundaki bağlantı da aynı anahtarı taşır (# işaretinden sonrası sunucuya
+    gitmez ama tarayıcı geçmişine yazılır). Ortak bir bilgisayardaysan işin bitince "Sil" ile kapat.</p>
+  </div>
+
+  <div class="kart">
+    <h2>Durum</h2>
+    <p id="durum" aria-live="polite">—</p>
+    <p class="ipucu" id="isci-durum"></p>
+    <div class="cubuk"><div id="cubuk"></div></div>
+    <p class="ipucu" id="ilerleme-mesaj"></p>
+    <button class="ikincil" id="yenile">Şimdi yenile</button>
+    <button class="ikincil" id="iptal">İptal et</button>
+    <button class="ikincil" id="sil">Sil ve kapat</button>
+  </div>
+
+  <div class="kart gizli" id="sonuc-karti">
+    <h2>Sonuç</h2>
+    <div class="tablo-kaydir"><table id="sonuc-tablo"></table></div>
+    <p class="ipucu" id="sonuc-not"></p>
+    <button id="indir" class="gizli">Sonuç paketini indir (şifresi çözülür)</button>
+  </div>
+</div>
+
+<div class="kart">
+  <h2>Gizlilik — dürüst özet</h2>
+  <ul>
+    <li><strong>Sunucu ne görür:</strong> işin kodu, durumu (bekliyor/çalışıyor/bitti), işçinin son haber verme zamanı,
+    şifreli baytların boyutu. <strong>Ne görmez:</strong> hedef adı, moleküller, ayarlar, ilerleme metni, sonuçlar.</li>
+    <li><strong>Sunucuyu işleten kişi</strong> (Arat) içeriği okuyamaz; çünkü anahtar sunucuya gelmez.</li>
+    <li><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
+    <li><strong>Sınır:</strong> kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini
+    ele geçiren herkes içeriği açabilir.</li>
+    <li><strong>Henüz ölçülmeyenler:</strong> gerçek Cloudflare'da davranış, Colab'ın bu tür bir işçiyi ne kadar
+    süre ayakta bırakacağı (A43 deneyi).</li>
+  </ul>
+</div>
+</div>
+<script type="module" src="hesapla.js"></script>
+</body>
+</html>

@@ -232,3 +232,15 @@ yakalanır. Bu, sınanmış bir davranıştır (test B14).
 * **Sunucu dağıtılmadığı için arayüzdeki bölüm şu an herkeste "uzak
   saklama kapalı" diyor.** `ONKO_SUNUCU` tanımlanana kadar hiçbir yere
   bağlanmıyor — bu bilinçli: sessizce bir yere veri gitmesin.
+
+## Şifreli iş kuyruğu (`/v1/is`, A43) — dağıtılmadı
+
+Kod `src/is.js` içinde; şema `semalar/002_is_kuyrugu.sql`. Biçim: `IS_BICIMI.md`.
+Dağıtım (Arat'ın `wrangler login` yapması gerekir):
+
+1. `npx wrangler d1 execute <veritabani> --remote --file=semalar/002_is_kuyrugu.sql`
+2. `npx wrangler deploy`
+
+Yerel denetim (gerçek Cloudflare değil, sahte D1/R2 ile):
+`node --no-warnings test/is_kuyrugu.test.mjs` (Node 22).
+**Ölçülmedi:** gerçek D1/R2 davranışı, ücretsiz plandaki CPU süresi.

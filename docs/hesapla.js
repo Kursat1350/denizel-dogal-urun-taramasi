@@ -1,0 +1,266 @@
+// OnkoSilico — hesapla.html sayfa mantigi (DUZELTILECEKLER A43).
+// Sifreleme: hesapla-sifre.js. Sunucu istemcisi: hesapla-istemci.js.
+// Ekrana yazilan HER metin textContent ile yazilir (HTML olarak yorumlanmaz):
+// sonuc ozeti isciden gelir ve ne icerdigine guvenilmez.
+import * as S from "./hesapla-sifre.js";
+import { Is, sunucu_adresi } from "./hesapla-istemci.js";
+
+const SUNUCU = sunucu_adresi(location.search);
+const is = new Is(SUNUCU);
+const $ = (id) => document.getElementById(id);
+const EN_COK_MOLEKUL = 1000;
+const YOKLAMA_MS = 15000;     // 15 sn: Worker'in gunluk 100 bin istek butcesini yemesin
+const ISCI_CANLI_SN = 120;
+
+let hedefler = [];
+let aktif = null;             // {kod, anahtar}
+let zamanlayici = null;
+let son_kunye = null;
+
+function hata_goster(mesaj) {
+  const k = $("hata");
+  k.textContent = mesaj;
+  k.classList.remove("gizli");
+}
+function hata_temizle() { $("hata").classList.add("gizli"); }
+
+function anlasilir(e) {
+  const m = String((e && e.message) || e);
+  if (/uc yok|Failed to fetch|NetworkError|Load failed/i.test(m)) {
+    return m + " — Sunucu bu özelliğe henüz geçmemiş (dağıtılmamış) ya da ulaşılamıyor olabilir.";
+  }
+  return m;
+}
+
+// --- hedefler --------------------------------------------------------------
+async function hedefleri_yukle() {
+  const y = await fetch("hesapla-hedefler.json");
+  if (!y.ok) throw new Error("Hedef listesi yüklenemedi.");
+  const d = await y.json();
+  hedefler = d.hedefler;
+  const sec = $("hedef");
+  for (const h of hedefler.filter((x) => x.rol === "ana")) {
+    const o = document.createElement("option");
+    o.value = h.anahtar;
+    o.textContent = `${h.ad} — ${h.tam_ad}` + (h.uyari ? "  ⚠" : "") + (h.gbm_gerekceli ? "" : "  (yöntem örneği)");
+    sec.appendChild(o);
+  }
+  sec.value = d.varsayilan;
+  sec.addEventListener("change", hedef_bilgisi);
+  hedef_bilgisi();
+  const yl = $("yan-liste");
+  for (const h of hedefler.filter((x) => x.rol === "yan")) {
+    const l = document.createElement("label");
+    const c = document.createElement("input");
+    c.type = "checkbox"; c.value = h.anahtar; c.className = "yan-kutu";
+    l.append(c, " " + h.ad);
+    yl.appendChild(l);
+  }
+}
+
+function hedef_bilgisi() {
+  const h = hedefler.find((x) => x.anahtar === $("hedef").value);
+  $("hedef-bilgi").textContent = h.gbm_gerekceli
+    ? "Glioblastomadaki rolü: " + h.gbm_rolu
+    : "Bu hedefin glioblastomadaki rolü kaynaklı olarak gösterilemedi; katalogda bir yöntem örneği olarak duruyor.";
+  const u = $("hedef-uyari");
+  u.textContent = h.uyari;
+  u.classList.toggle("gizli", !h.uyari);
+}
+
+// --- molekul girdisi -------------------------------------------------------
+const SMILES_KARAKTER = /^[A-Za-z0-9@+\-\[\]()\\/=#$%.:*]+$/;
+
+export function molekulleri_ayikla(metin) {
+  const ligandlar = [];
+  const sorunlar = [];
+  metin.split(/\r?\n/).forEach((satir, i) => {
+    const s = satir.trim();
+    if (!s || s.startsWith("#")) return;
+    const parca = s.split(/\s+/);
+    const smiles = parca[0];
+    // Ad: kalan metin; kontrol karakterleri ve cok uzun adlar kirpilir.
+    const ad = (parca.slice(1).join(" ").replace(/[\u0000-\u001f]/g, "").slice(0, 64)) || `mol_${ligandlar.length + 1}`;
+    if (smiles.length > 500 || !SMILES_KARAKTER.test(smiles)) {
+      sorunlar.push(`Satır ${i + 1}: SMILES biçimi geçersiz görünüyor.`);
+      return;
+    }
+    ligandlar.push({ ad, smiles });
+  });
+  return { ligandlar, sorunlar };
+}
+
+function sayac_guncelle() {
+  const { ligandlar, sorunlar } = molekulleri_ayikla($("molekuller").value);
+  let m = `${ligandlar.length} molekül. En fazla ${EN_COK_MOLEKUL}. # ile başlayan satırlar atlanır.`;
+  if (ligandlar.length > EN_COK_MOLEKUL) m += " SINIR AŞILDI.";
+  if (sorunlar.length) m += ` ${sorunlar.length} satır biçim hatalı (ilki: ${sorunlar[0]})`;
+  $("molekul-sayac").textContent = m;
+}
+
+function yan_hedefler_degeri() {
+  const mod = document.querySelector('input[name="yan"]:checked').value;
+  if (mod === "varsayilan") return null;   // "secmedim": mevcut varsayilan davranis
+  if (mod === "yok") return [];            // "istemiyorum": tarama KAPALI
+  return [...document.querySelectorAll(".yan-kutu:checked")].map((c) => c.value);
+}
+
+// --- is olusturma ----------------------------------------------------------
+async function olustur() {
+  hata_temizle();
+  const { ligandlar, sorunlar } = molekulleri_ayikla($("molekuller").value);
+  if (!ligandlar.length) return hata_goster("En az bir molekül gir.");
+  if (ligandlar.length > EN_COK_MOLEKUL) return hata_goster(`En fazla ${EN_COK_MOLEKUL} molekül gönderilebilir.`);
+  if (sorunlar.length) return hata_goster("Biçim hataları var, düzeltmeden gönderilmez: " + sorunlar.slice(0, 3).join(" "));
+  const yan = yan_hedefler_degeri();
+  if (Array.isArray(yan) && document.querySelector('input[name="yan"]:checked').value === "sec" && !yan.length) {
+    return hata_goster("'Seçtiklerim' dedin ama hiçbir yan hedef işaretlemedin.");
+  }
+  $("olustur").disabled = true;
+  let j = null;
+  try {
+    j = await is.ac();
+    await is.girdi_yaz(j.kod, j.anahtar, {
+      surum: 1, hedef: $("hedef").value, ligandlar, yan_hedefler: yan,
+      olusturma: new Date().toISOString(),
+    });
+  } catch (e) {
+    // Yarim kalan isi sunucuda BIRAKMA (girdisiz bir kayit gereksiz yer tutar).
+    if (j) { try { await is.sil(j.kod, j.anahtar); } catch { /* sure dolunca silinir */ } }
+    $("olustur").disabled = false;
+    return hata_goster("İş oluşturulamadı: " + anlasilir(e));
+  }
+  aktif = { kod: j.kod, anahtar: j.anahtar };
+  history.replaceState(null, "", "#" + j.dize);
+  is_ekranini_ac(j.dize);
+}
+
+function is_ekranini_ac(dize) {
+  $("form-bolumu").classList.add("gizli");
+  $("onizleme").classList.add("gizli");
+  $("is-bolumu").classList.remove("gizli");
+  $("dize").textContent = dize;
+  yokla();
+}
+
+// --- ilerleme --------------------------------------------------------------
+const DURUM_METNI = {
+  bekliyor: "İşçi bekleniyor — henüz kimse işi almadı.",
+  calisiyor: "Çalışıyor.",
+  bitti: "Bitti.",
+  hata: "İşçi bir hata bildirdi.",
+  iptal: "İptal edildi.",
+};
+
+async function yokla() {
+  clearTimeout(zamanlayici);
+  if (!aktif) return;
+  try {
+    const k = await is.kunye(aktif.kod, aktif.anahtar);
+    son_kunye = k;
+    $("durum").textContent = DURUM_METNI[k.durum] || k.durum;
+    if (k.son_yoklama == null) {
+      $("isci-durum").textContent = "Henüz hiçbir işçi bağlanmadı.";
+    } else {
+      const yas = Math.max(0, k.simdi - k.son_yoklama);
+      $("isci-durum").textContent = yas <= ISCI_CANLI_SN
+        ? `İşçi bağlı (son haber ${yas} sn önce).`
+        : `İşçiden ${Math.round(yas / 60)} dakikadır haber yok — Colab oturumu kapanmış olabilir.`;
+    }
+    const p = k.ilerleme_duz;
+    $("cubuk").style.width = `${p && Number.isFinite(p.yuzde) ? Math.min(100, Math.max(0, p.yuzde)) : 0}%`;
+    $("ilerleme-mesaj").textContent = p
+      ? `${p.asama != null ? "Aşama " + p.asama + ": " : ""}${p.mesaj || ""}`
+      : (k.ilerleme_hatasi ? "İlerleme çözülemedi: " + k.ilerleme_hatasi : "");
+    if (k.durum === "bitti") await sonucu_goster();
+    if (["bitti", "hata", "iptal"].includes(k.durum)) return;   // yoklamayi durdur
+  } catch (e) {
+    $("durum").textContent = "Durum alınamadı: " + anlasilir(e);
+  }
+  // Sekme gizliyken yoklama yapma: istek butcesini bosuna yemesin.
+  zamanlayici = setTimeout(yokla, document.hidden ? YOKLAMA_MS * 4 : YOKLAMA_MS);
+}
+
+async function sonucu_goster() {
+  if (!son_kunye || $("sonuc-karti").dataset.yuklendi) return;
+  $("sonuc-karti").classList.remove("gizli");
+  const tablo = $("sonuc-tablo");
+  try {
+    if (son_kunye.ozet_boyut > 0) {
+      const o = await is.ozet_oku(aktif.kod, aktif.anahtar);
+      const satirlar = Array.isArray(o.adaylar) ? o.adaylar : [];
+      if (satirlar.length) {
+        const sutunlar = Object.keys(satirlar[0]);
+        const bas = tablo.createTHead().insertRow();
+        for (const s of sutunlar) { const th = document.createElement("th"); th.textContent = s; bas.appendChild(th); }
+        const g = tablo.createTBody();
+        for (const r of satirlar) {
+          const tr = g.insertRow();
+          for (const s of sutunlar) tr.insertCell().textContent = r[s] == null ? "" : String(r[s]);
+        }
+      }
+      $("sonuc-not").textContent = Array.isArray(o.uyarilar) && o.uyarilar.length
+        ? "İşçinin uyarıları: " + o.uyarilar.join(" · ") : "";
+    } else {
+      $("sonuc-not").textContent = "İşçi özet bırakmadı.";
+    }
+    if (son_kunye.sonuc_boyut > 0) $("indir").classList.remove("gizli");
+    $("sonuc-karti").dataset.yuklendi = "1";
+  } catch (e) {
+    $("sonuc-not").textContent = "Sonuç çözülemedi: " + anlasilir(e);
+  }
+}
+
+async function indir() {
+  try {
+    const bayt = await is.sonuc_oku(aktif.kod, aktif.anahtar);
+    const url = URL.createObjectURL(new Blob([bayt], { type: "application/zip" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `onkosilico-sonuc-${aktif.kod}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (e) {
+    hata_goster("Sonuç indirilemedi: " + anlasilir(e));
+  }
+}
+
+async function iptal_et() {
+  try { await is.iptal(aktif.kod, aktif.anahtar); await yokla(); }
+  catch (e) { hata_goster("İptal edilemedi: " + anlasilir(e)); }
+}
+
+async function sil_ve_kapat() {
+  if (!confirm("İş ve sonuçları sunucudan silinecek. Eşleştirme dizesi geçersiz olur. Devam?")) return;
+  try { await is.sil(aktif.kod, aktif.anahtar); }
+  catch (e) { return hata_goster("Silinemedi: " + anlasilir(e)); }
+  clearTimeout(zamanlayici);
+  aktif = null;
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+}
+
+// --- baslangic -------------------------------------------------------------
+async function basla() {
+  $("molekuller").addEventListener("input", sayac_guncelle);
+  $("olustur").addEventListener("click", olustur);
+  $("yenile").addEventListener("click", yokla);
+  $("iptal").addEventListener("click", iptal_et);
+  $("sil").addEventListener("click", sil_ve_kapat);
+  $("indir").addEventListener("click", indir);
+  $("kopyala").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("dize").textContent); $("kopyala").textContent = "Kopyalandı"; }
+    catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }
+  });
+  try { await hedefleri_yukle(); } catch (e) { hata_goster(anlasilir(e)); }
+  // Adreste eslestirme dizesi varsa dogrudan ilerleme ekranina don.
+  if (location.hash.length > 1) {
+    try {
+      const { kod, anahtar } = S.eslestirme_coz(decodeURIComponent(location.hash.slice(1)));
+      aktif = { kod, anahtar };
+      is_ekranini_ac(location.hash.slice(1));
+    } catch (e) {
+      hata_goster("Adresteki eşleştirme dizesi geçersiz: " + e.message);
+    }
+  }
+}
+basla();

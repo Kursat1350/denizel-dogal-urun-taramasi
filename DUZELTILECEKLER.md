@@ -2057,6 +2057,22 @@ olacak.
 
 **HÂLÂ ÖLÇÜLMEDİ — iki deneyin de kendisi.** Araçlar hazır; sayılar yok.
 
+
+**UÇ VE ARAYÜZ YAZILDI, DAĞITILMADI, İŞÇİ YOK (23 Aralık 2026).** Arat Colab
+koşma deneyini şimdilik yapamadığı için bekletti, "işin arayüzü yapılsın"
+dedi; kapsam: site arayüzü + Worker uçları, tarayıcıda şifreleme, ayrı yeni
+sayfa. Yapılanlar: `sunucu/src/is.js` (/v1/is uçları), `sunucu/semalar/
+002_is_kuyrugu.sql`, CORS izin listesi (`index.js`), `docs/hesapla-sifre.js`
+ve `hesapla-istemci.js` (tarayıcı), `docs/hesapla.html` + `hesapla.js`
+(sayfa; ana sayfaya BAĞLI DEĞİL), `docs/hesapla-hedefler.json` (katalogdan
+`src/hesapla_hedef_listesi.py` ile üretilir), `src/is_sifre.py` (Python
+tarafı), `sunucu/IS_BICIMI.md`, GIZLILIK.md bölümü. Testler: Node 81 denetim,
+`tests/test_is_kuyrugu.py` 29 denetim (Python↔tarayıcı iki yönlü uyum
+dahil), `test_sunucu.py` 133 geçti.
+**KOŞMADI / YAPILMADI:** gerçek Cloudflare (D1/R2, CPU süresi); gerçek
+tarayıcıda sayfa; Worker + şema 002 dağıtımı (Arat'ın `wrangler`'ı);
+**Colab işçi döngüsü yazılmadı** (kimse işi almaz); A43 yoklama/Gradio
+deneyleri koşulmadı; tam test paketi koşulmadı.
 ### A51. İki "aynı lisans" koşulu aynı sayfada — ORTA (A35'ten çıktı, 23 Aralık 2026)
 
 - **Sorun:** Yayınlanan `veri.json` dosyalarının her satırı iki kaynağı
@@ -3613,3 +3629,4 @@ girmez (kural 7).
   EGFR aşama 4'ünün yeniden koşması gerekir; **yapılmadı**, saatler sürer.
 - 23 Aralık 2026 — **A2'nin metabolizma (M) harfi KAPANDI.** Beş CYP450 enzimi (3A4, 2D6, 2C9, 2C19, 1A2) için ChEMBL tabanlı inhibisyon etiket modeli eklendi; test ROC-AUC 0,789–0,880. Eleme yok: beş hedefte de kapıdan geçen molekül sayısı ve yayınlanan bütün sayısal alanlar değişmedi (ölçüldü). Aşama 2, 6 ve 7 beş hedefte yeniden koştu, site yenilendi. Elle yazılan uç nokta adları tek kaynağa (`admet_modelleri.HEDEFLER`) bağlandı — eskisi yeni uç noktaları sessizce dışarıda bırakıyordu. Yeni madde: **A47** (modellerin ~390 MB tutup her alana kopyalanması, aşama 2'nin hedef başına ~16 dakikaya çıkması).
 - 23 Aralık 2026 — **A2'nin toksisite (T) harfi EKLENDİ.** DILI (karaciğer hasarı, 469 molekül, ROC-AUC 0,914) ve Ames (mutasyon riski, 6 994 molekül, ROC-AUC 0,857). Makineye ikinci bir veri yolu açıldı: bu uç noktalarda ChEMBL protein hedefi yok ve etiket deneyden ikili geldiği için HİÇBİR EŞİK uygulanmıyor (kartta `esik_um: null`). Eleme yok: beş hedefte de kapıdan geçen molekül sayısı değişmedi. Dokuz uç noktanın hepsine **ROC-AUC %95 güven aralığı** eklendi — DILI'nin aralığı 0,849–0,965 (genişlik 0,12) çıktı, yani tek başına '0,9137' yazmak sahte kesinlikmiş. Yol üstünde **A47 kapandı** (önbellek dosya listesi elle yazılıyordu, beş CYP modeli paylaşılan önbelleğe hiç girmiyordu; ölçüldü: eski girdi 8 dosya, yenisi 36) ve **A48 açıldı** (etiket metinlerinde Türkçe harf yok).
+- 23 Aralık 2026 — **A43: şifreli iş kuyruğu uçları + `hesapla.html` önizleme sayfası yazıldı** (tarayıcıda AES-GCM, anahtar sunucuya gitmez). Dağıtılmadı, Colab işçisi yazılmadı, gerçek tarayıcıda/Cloudflare'da denenmedi. Ayrıntı A43.

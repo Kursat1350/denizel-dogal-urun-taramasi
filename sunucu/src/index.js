@@ -44,6 +44,8 @@
  * yalnizca oteki ucta yakalanir.
  */
 
+import { is_istek, is_temizle } from "./is.js";
+
 const SURUM = 1;
 
 // --- Frenler (yukaridaki aciklamaya bak; degistirirken ORAYI da guncelle) --
@@ -152,6 +154,9 @@ async function suresi_dolanlari_sil(env, en_cok = 5) {
     await oturum_sil(env, o.kod, Number(o.yuklenen));
     silinen++;
   }
+  // Is kuyrugu kayitlari da ayni sayaci ve ayni kovayi paylasiyor; onlar da
+  // ayni turda temizlenir (is.js, A43).
+  silinen += await is_temizle(env, en_cok, YARDIMCI);
   return silinen;
 }
 
@@ -427,6 +432,14 @@ async function durum(env) {
     parca_tavani: PARCA_TAVANI,
     saklama_gun: SAKLAMA_GUN,
     yeni_oturum_kabul: toplam < TOPLAM_TAVAN,
+    is_kuyrugu: {
+      sifreli: true,
+      aktif_is_tavani: 1000,
+      not: ("Is kuyrugundaki (/v1/is) icerik tarayicida AES-256-GCM ile "
+            + "sifrelenir; sifre anahtari bu sunucuya gelmez ve sunucuyu "
+            + "isleten kisi iceriklerini OKUYAMAZ. Eski /v1/oturum "
+            + "paketleri bunun disindadir ve sifresizdir."),
+    },
     gizlilik: {
       adres: GIZLILIK_ADRESI,
       hesap: "yok",
@@ -442,11 +455,46 @@ async function durum(env) {
 }
 
 // ---------------------------------------------------------------------------
+// CORS (A43). Tarayicidaki site (onkosilico.me) bu sunucuyu CAGIRABILSIN diye.
+// Eskiden gerekmiyordu: yalnizca Python istemcisi konusuyordu, o CORS
+// kullanmaz. IZIN LISTESI KISA: yalnizca sitenin kendi adresi ve yerel
+// gelistirme. Her yere ("*") acik olsaydi baska siteler de bu sunucuyu
+// kullanicinin tarayicisindan cagirabilirdi.
+// ---------------------------------------------------------------------------
+
+const IZINLI_KOKENLER = ["https://onkosilico.me", "https://www.onkosilico.me"];
+
+function kaynak_izinli_mi(k) {
+  if (!k) return false;
+  if (IZINLI_KOKENLER.includes(k)) return true;
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(k);
+}
+
+function cors_ekle(request, yanit) {
+  const k = request.headers.get("origin");
+  if (!kaynak_izinli_mi(k)) return yanit;
+  const b = new Headers(yanit.headers);
+  b.set("access-control-allow-origin", k);
+  b.set("vary", "Origin");
+  b.set("access-control-allow-methods", "GET, PUT, POST, DELETE, OPTIONS");
+  b.set("access-control-allow-headers", "content-type, x-onko-anahtar, x-onko-ozet");
+  b.set("access-control-max-age", "86400");
+  return new Response(yanit.body, { status: yanit.status, headers: b });
+}
+
+// is.js'in kullandigi ortak parcalar. Bilerek tek nesne: is.js index.js'i
+// geri import etmesin (dongusel bagimlilik), ve is.js bu dosyadaki
+// frenlere (toplam tavan, saklama suresi) AYNI degerlerle baglansin.
+const YARDIMCI = {
+  cevap, hata, rastgele, ozetle, esit_mi, simdi, kodu_duzelt, kod_gecerli_mi,
+  toplam_oku, suresi_dolanlari_sil, TOPLAM_TAVAN, SAKLAMA_GUN, KOD_HANE,
+};
+
+// ---------------------------------------------------------------------------
 // Yonlendirme
 // ---------------------------------------------------------------------------
 
-export default {
-  async fetch(request, env) {
+async function ana_istek(request, env) {
     const url = new URL(request.url);
     const y = url.pathname.replace(/\/+$/, "");
     const m = request.method;
@@ -481,6 +529,9 @@ export default {
         return hata("Bu uc bu yontemi kabul etmiyor.", 405);
       }
 
+      const is_cevap = await is_istek(request, env, y, m, YARDIMCI);
+      if (is_cevap) return is_cevap;
+
       return hata("Boyle bir uc yok.", 404);
     } catch (e) {
       // Ic hata mesaji KULLANICIYA gosterilmiyor (veritabani yapisini
@@ -488,6 +539,14 @@ export default {
       console.error("sunucu hatasi:", e && e.stack ? e.stack : e);
       return hata("Sunucuda beklenmeyen bir hata oldu.", 500);
     }
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") {
+      return cors_ekle(request, new Response(null, { status: 204 }));
+    }
+    return cors_ekle(request, await ana_istek(request, env));
   },
 
   /** Gunluk temizlik. Her istekteki kucuk tura EK olarak calisir. */
