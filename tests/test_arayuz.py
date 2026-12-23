@@ -860,6 +860,146 @@ ok("ayar verilmeyen kosunun komutu ESKISIYLE AYNI (--asama-ek yok)",
    " ".join(_bos_komut._komut or []))
 bekle(lambda: not _bos_komut.calisiyor(), 120, yonetici=_bos_komut)
 
+# ---------------------------------------------------------------------------
+# A27: KENDI HEDEFINI ARAYUZDEN EKLEME
+#
+# Gradio'ya dokunmadan sinanabilecek UC sey var ve ucu de gercek kusur
+# sinifina karsilik geliyor:
+#
+#   1) Olay baglamasindaki CIKTI sayisi, isleyicinin DONDURDUGU deger
+#      sayisiyla ayni olmali. Tutmazsa Gradio ya hata verir ya da degerleri
+#      YANLIS bilesenlere yazar: hedef kartina mesaj, acilir listeye kart
+#      metni dusebilir. Bu kusur bu ozellik yazilirken GERCEKTEN olustu.
+#   2) Rol secimi metinden TAHMIN EDILMEMELI; acik bir eslemeden gelmeli.
+#      Etiket metni degistiginde on eleme kapisinin sessizce yer
+#      degistirmesi, projenin en tehlikeli kusur sinifi.
+#   3) Eski "bu is arayuzden yapilamiyor" cumlesi kalkmis olmali; kalirsa
+#      ozellik var ama kullanici yok saniyor.
+# ---------------------------------------------------------------------------
+print("\n--- A27: kendi hedefini ekleme formu ---")
+
+_A27_ISLEYICI = {"ozel_hedef_ekle", "ozel_hedef_json_yukle",
+                 "ozel_hedef_kaydet", "ilk_kosu_notu", "_rol_hatasi"}
+_a27_bulunan = {d.name for d in _agac.body
+                if isinstance(d, _ast.FunctionDef)} & _A27_ISLEYICI
+ok("A27 islevlerinin hepsi kaynakta var",
+   _a27_bulunan == _A27_ISLEYICI,
+   f"eksik: {sorted(_A27_ISLEYICI - _a27_bulunan)}")
+
+
+def _donus_sayilari(fn_adi: str):
+    """Fonksiyonun her `return` deyiminde kac deger dondurdugu."""
+    for d in _agac.body:
+        if isinstance(d, _ast.FunctionDef) and d.name == fn_adi:
+            sayilar = set()
+            for n in _ast.walk(d):
+                if isinstance(n, _ast.Return) and n.value is not None:
+                    sayilar.add(len(n.value.elts)
+                                if isinstance(n.value, _ast.Tuple) else 1)
+            return sayilar
+    return set()
+
+
+def _cikti_sayisi(isleyici: str):
+    """`.click(isleyici, [girdi...], [cikti...])` icindeki CIKTI sayisi."""
+    for n in _ast.walk(_agac):
+        if not isinstance(n, _ast.Call):
+            continue
+        if not (isinstance(n.func, _ast.Attribute) and n.func.attr == "click"):
+            continue
+        if not n.args or not isinstance(n.args[0], _ast.Name):
+            continue
+        if n.args[0].id != isleyici:
+            continue
+        if len(n.args) >= 3 and isinstance(n.args[2], _ast.List):
+            return len(n.args[2].elts)
+    return None
+
+
+for _isl in ("ozel_hedef_ekle", "ozel_hedef_json_yukle", "hedef_uygula"):
+    _dondurulen = _donus_sayilari(_isl)
+    _beklenen = _cikti_sayisi(_isl)
+    ok(f"{_isl}: her return AYNI sayida deger donduruyor",
+       len(_dondurulen) == 1, f"donus sayilari: {sorted(_dondurulen)}")
+    ok(f"{_isl}: donus sayisi olaydaki CIKTI sayisiyla ayni",
+       _beklenen is not None and _dondurulen == {_beklenen},
+       f"donus {sorted(_dondurulen)} / cikti {_beklenen}")
+    # Ayni bilesen iki kez cikti olarak verilirse ikincisi birincisini
+    # ezer; sessizce yanlis bilesen guncellenir.
+    for _n in _ast.walk(_agac):
+        if (isinstance(_n, _ast.Call)
+                and isinstance(_n.func, _ast.Attribute)
+                and _n.func.attr == "click" and _n.args
+                and isinstance(_n.args[0], _ast.Name)
+                and _n.args[0].id == _isl and len(_n.args) >= 3
+                and isinstance(_n.args[2], _ast.List)):
+            _adlar = [e.id for e in _n.args[2].elts
+                      if isinstance(e, _ast.Name)]
+            ok(f"{_isl}: ayni bilesen iki kez cikti DEGIL",
+               len(_adlar) == len(set(_adlar)),
+               ", ".join(_adlar))
+
+# Rol -> kapi eslemesi: SOZLUKTEN geliyor, metinden tahmin edilmiyor.
+ok("rol secenekleri sozlukten geliyor (metinden tahmin YOK)",
+   "ROL_SECENEKLERI" in _kaynak_a
+   and "choices=list(ROL_SECENEKLERI)" in _kaynak_a)
+ok("rol secimi startswith/in ile TAHMIN EDILMIYOR",
+   'rol_secimi or ""' not in _kaynak_a
+   and ".startswith(\"Beyin\")" not in _kaynak_a)
+_rol_sozluk = {}
+for _n in _ast.walk(_agac):
+    if (isinstance(_n, _ast.Assign) and _n.targets
+            and isinstance(_n.targets[0], _ast.Name)
+            and _n.targets[0].id == "ROL_SECENEKLERI"
+            and isinstance(_n.value, _ast.Dict)):
+        _rol_sozluk = {k.id if isinstance(k, _ast.Name) else "?":
+                       v.value for k, v in zip(_n.value.keys,
+                                               _n.value.values)}
+ok("rol eslemesi TAM IKI secenek ve biri CNS biri degil",
+   sorted(_rol_sozluk.values()) == [False, True], str(_rol_sozluk))
+ok("rol secilmezse VARSAYILAN KONMUYOR (hata veriliyor)",
+   "_rol_hatasi()" in _kaynak_a and "HedefHatasi" in _kaynak_a)
+
+# Eski "yapilamiyor" cumlesi kalkti mi, yerine form tarif edildi mi.
+ok("eski 'arayuzden yapilamiyor' cumlesi KALKTI",
+   "bu is henuz arayuzden" not in _kaynak_a
+   and "yapilamiyor ve **acik bir eksiklik" not in _kaynak_a)
+ok("yeni metin kullaniciyi FORMA yonlendiriyor",
+   "Listede olmayan bir protein ekle" in _kaynak_a)
+ok("form iki kimligi de ve rolu de soruyor",
+   all(x in _kaynak_a for x in ("ChEMBL hedef kimliği",
+                                "PDB kimliği", "Bu hedefin rolü")))
+
+# Ilk kosu notu: olcum yoksa UYDURMUYOR, oldugunu soylemiyor.
+_notlar = [d for d in _agac.body
+           if isinstance(d, _ast.FunctionDef) and d.name == "ilk_kosu_notu"]
+if _notlar:
+    def _not_metni(ozet: str, cns: bool = True):
+        sahte_cfg = _types.SimpleNamespace(
+            HEDEF=_types.SimpleNamespace(cns=cns),
+            kapi_adi=lambda: ("kan-beyin bariyeri" if cns
+                              else "ilac benzerligi"))
+        ortam = {"config": sahte_cfg,
+                 "HK": _types.SimpleNamespace(ozet_cumlesi=lambda: ozet)}
+        exec(compile(_ast.Module(body=_notlar, type_ignores=[]),
+                     "<a>", "exec"), ortam)
+        return ortam["ilk_kosu_notu"]()
+
+    _m_olcum = _not_metni("yerlestirme ligand basina ~42 s")
+    _m_yok = _not_metni("")
+    ok("ilk kosu notu: olculmusse GERCEK sayiyi yaziyor",
+       "~42 s" in _m_olcum, _m_olcum[-90:])
+    ok("ilk kosu notu: olcum yoksa SURE UYDURMUYOR",
+       "Süre tahmini yok" in _m_yok and "~" not in _m_yok.split(
+           "Süre tahmini yok")[1], _m_yok[-90:])
+    ok("ilk kosu notu: ChEMBL indirme ve model egitimi ANLATILIYOR",
+       "ChEMBL" in _m_olcum and "eğitilecek" in _m_olcum)
+    ok("ilk kosu notu: CNS DISI hedefte bariyer elemesinin YAPILMAYACAGI "
+       "soyleniyor",
+       "UYGULANMAYACAK" in _not_metni("", cns=False))
+    ok("ilk kosu notu: CNS hedefte 'uygulanmayacak' DEMIYOR",
+       "UYGULANMAYACAK" not in _m_olcum)
+
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 print("=" * 70)

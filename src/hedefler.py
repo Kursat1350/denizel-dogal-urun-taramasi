@@ -159,6 +159,18 @@ class Hedef:
             return self.kaynak.split(":", 1)[1]
         if self.kaynak == "kisa-bicim":
             return f"{self.chembl_id}/{self.pdb_id}"
+        if self.kaynak == "form" and self.anahtar not in KATALOG:
+            # A27 TUZAGI. Formdan kurulan hedef daha diske YAZILMAMIS. Burada
+            # anahtari dondurursek alt surec onu katalogda arar, bulamaz ve
+            # "hedef taninmadi" der -- kullanici formu dogru doldurmusken,
+            # dakikalar sonra, anlamsiz bir hatayla. Dogrusu: once
+            # json_yaz(), sonra json_oku(); o zaman kaynak "json:<yol>" olur
+            # ve bu dal hic calismaz.
+            raise HedefHatasi(
+                "Formdan kurulan hedef once bir .json dosyasina YAZILMALI "
+                "(hedefler.json_yaz), sonra o dosyadan okunmali "
+                "(hedefler.json_oku). Yazilmadan calistirilirsa alt surec "
+                "bu hedefi bulamaz.")
         return self.anahtar
 
     def ligand_ideal_sdf_url(self, resname: Optional[str] = None) -> str:
@@ -534,6 +546,95 @@ def json_oku(yol: Path) -> Hedef:
     except json.JSONDecodeError as exc:
         raise HedefHatasi(f"{yol}: gecersiz JSON ({exc})") from exc
     return Hedef.from_dict(veri, kaynak=f"json:{yol}")
+
+
+def anahtar_uret(ad: str, chembl_id: str = "") -> str:
+    """Kullanicinin yazdigi kisa addan KLASOR adi uret.
+
+    NEDEN DIKKATLI: bu ad bir klasor adi olarak kullaniliyor. Elden gelise
+    guzel gorunen bir ad ("EGFR deneme #2") dosya sisteminde ise yaramaz,
+    ustelik katalogdaki bir anahtarla CAKISIRSA kullanicinin kosusu baska
+    bir hedefin klasorune yazar ve iki hedefin sonuclari birbirine karisir.
+    Projenin en temel sozu buna aykiri olurdu.
+
+    Cakisma olursa ChEMBL kimligi ekleniyor: sonuc hala tahmin edilebilir
+    (ayni girdi hep ayni anahtari verir) ve kullaniciya ne yapildigi
+    soyleniyor.
+    """
+    taban = re.sub(r"[^a-z0-9_-]+", "-", (ad or "").strip().lower())
+    taban = taban.strip("-_")[:32].rstrip("-_")
+    if not taban or not ANAHTAR_KALIBI.match(taban):
+        taban = "hedefim"
+    if taban in KATALOG:
+        ek = re.sub(r"[^a-z0-9]+", "", (chembl_id or "").lower()) or "ozel"
+        taban = f"{taban[:32 - len(ek) - 1]}-{ek}"
+    return taban
+
+
+def formdan(*, ad: str, chembl_id: str, pdb_id: str, gen: str = "",
+            cns: bool = False, tam_ad: str = "",
+            kontrol_smiles: Optional[str] = None,
+            kontrol_adi: Optional[str] = None,
+            kontrol_chembl: Optional[str] = None,
+            ligand_resname: Optional[str] = None,
+            zincir: Optional[str] = None,
+            gbm_rolu: str = "", gbm_kaynak: str = "",
+            anahtar: Optional[str] = None) -> Hedef:
+    """Arayuzdeki formdan bir Hedef kur ve DOGRULA (A27).
+
+    Bu fonksiyon, komut satirindaki `--hedef hedefim.json` yolunun
+    arayuzdeki karsiligidir. Dogrulama AYNI dogrulamadir (`Hedef.dogrula`):
+    arayuz kendine ayri, gevsek bir kontrol yazmiyor — yazsaydi iki yol
+    farkli seyleri kabul eder, komut satirinda calisan bir tanim arayuzde
+    reddedilir (ya da tersi) olurdu.
+
+    Bos birakilan alanlar None olarak gecer, yani "otomatik belirlenecek"
+    demektir; bos metin ("") ile None'u ayirmak onemli, cunku dogrulama
+    bos metni gecersiz bir deger sayar.
+    """
+    def _bos_none(v: Optional[str]) -> Optional[str]:
+        s = (v or "").strip()
+        return s or None
+
+    rol = (gbm_rolu or "").strip()
+    kaynak_c = (gbm_kaynak or "").strip()
+    # Kaynaksiz bir rol cumlesi raporda literatur gibi gorunur. Katalogdaki
+    # hedeflerde bu kural zaten var (kilit_rezidu / kilit_rezidu_kaynagi);
+    # kullanicinin yazdigi rol icin de ayni kural isliyor.
+    if rol and not kaynak_c:
+        raise HedefHatasi(
+            "Rol açıklaması yazdın ama kaynağını yazmadın. Kaynağı "
+            "gösterilmeyen bir cümle raporda literatür gibi görünür. "
+            "Ya kaynağı yaz (örnek: 'Le Rhun ve ark. 2019, Cancer Treat "
+            "Rev 80:101896') ya da rol kutusunu boş bırak.")
+
+    h = Hedef(
+        anahtar=(anahtar or anahtar_uret(ad, chembl_id)),
+        ad=(ad or "").strip(),
+        chembl_id=(chembl_id or "").strip().upper(),
+        pdb_id=(pdb_id or "").strip(),
+        tam_ad=(tam_ad or "").strip(),
+        gen=(gen or "").strip(),
+        cns=bool(cns),
+        ligand_resname=_bos_none(ligand_resname),
+        zincir=_bos_none(zincir),
+        kontrol_smiles=_bos_none(kontrol_smiles),
+        kontrol_adi=_bos_none(kontrol_adi),
+        kontrol_chembl=_bos_none(kontrol_chembl),
+        gbm_rolu=rol,
+        gbm_kaynak=kaynak_c,
+        gbm_notu=("" if rol else
+                  "Bu hedefi kullanıcı kendisi ekledi; glioblastomadaki rolü "
+                  "için kaynaklı bir gerekçe girilmedi."),
+        kaynak="form",
+        notlar=("Arayüzdeki formdan eklendi. Ko-kristal ligand, zincir ve "
+                "kilit rezidüler verilmediyse OTOMATİK belirlenir."),
+    )
+    if not h.ad:
+        raise HedefHatasi(
+            "Kısa ad boş. Bu ad ekranda ve raporlarda görünüyor "
+            "(örnek: EGFR).")
+    return h.dogrula()
 
 
 def json_yaz(hedef: Hedef, yol: Path) -> Path:

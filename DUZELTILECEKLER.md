@@ -686,6 +686,24 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   `src/06_consensus_ranking.py`, `app/arayuz.py`, `tests/test_hedefler.py`
   (80 → 154 denetim), `tests/test_kapak.py` (64 → 83), `docs/index.html`.
 
+### A49. Kendi eklediği hedef YAN ETKİ hedefi olarak seçilemiyor — ORTA
+- **Nereden çıktı:** A27'nin 4. alt maddesi ölçülürken (23 Aralık 2026).
+- **Ölçülen durum:** Kullanıcının arayüzden eklediği hedef **çapraz
+  karşılaştırma** sekmesinde görünüyor (`capraz_hedef.kosulan_hedefler`
+  katalogda olmayan klasörü de sayıyor, `katalogda=False` işaretliyor).
+  Ama **yan etki (off-target) işaretlemesi** için seçilemiyor:
+  `config.YAN_HEDEFLER` sabit bir liste (`("ache", "maob")`) ve yalnızca
+  `GBM_YAN_HEDEF` ortam değişkeniyle değişiyor. Arayüzde bu seçim yok.
+- **Neden önemli:** Kendi reseptörünü ekleyen biri, adaylarının KENDİ
+  ilgilendiği başka bir proteine de bağlanıp bağlanmadığını göremiyor;
+  yan etki taraması yalnızca projenin seçtiği iki hedefle sınırlı kalıyor.
+- **Ne yapılacak:** Arayüzde yan hedefleri seçtir (alanda koşmuş hedefler
+  + katalog), seçimi alanın künyesine yaz (modül düzeyine DEĞİL, A27'deki
+  gibi) ve alt sürece `GBM_YAN_HEDEF` olarak geçir. Ana hedefin kendisi
+  listeden çıkarılmaya devam etmeli (`config.yan_hedefler()` bunu zaten
+  yapıyor). Yan hedefte HİÇ ölçülmeyen aday için "temiz" denmemesi kuralı
+  korunmalı.
+
 ### A28. Üç hedefin doğru akrabası katalogta yok — ORTA
 - **Nereden çıktı:** A26 araştırması (18 Aralık 2026). Katalogdaki ABL1,
   CDK2 ve CA II'nin glioblastomada gerekçesi yok; ama her birinin aynı
@@ -702,34 +720,11 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   üç yeni hedefin tam kurulumu.
 - **Neden hemen yapılmadı:** A26'da Arat "dürüstçe etiketle" dedi; o
   karar bugünkü yanlış görüntüyü kaldırdı. Yeni hedef eklemek ayrı ve
-  büyük bir iş, ve A27 (kullanıcının kendi reseptörünü ekleyebilmesi)
-  çözülürse bu iş kullanıcının kendi eliyle de yapılabilir hale gelir —
-  önce A27'ye bakmak daha verimli olabilir.
+  büyük bir iş. **A27 23 Aralık 2026'da kapandı:** kullanıcı artık kendi
+  reseptörünü arayüzden ekleyebiliyor, yani bu iş kullanıcının kendi eliyle
+  de yapılabilir hale geldi. Katalogu genişletmek yine de ayrı bir iş
+  (kataloğa giren hedefin kaynaklı gerekçesi ve kilit rezidüleri olmalı).
 - **Dokunulacak yerler:** `src/hedefler.py`, `tests/test_hedefler.py`.
-
-### A27. Kullanıcı kendi reseptörünü web arayüzünden ekleyemiyor — YÜKSEK
-- **Arat'ın talebi:** Tüm reseptörleri hazır eğitilmiş tutmak gerçekçi
-  olmadığı için kullanıcılar **kendi reseptörlerini ekleyebilsin**.
-- **Bugün (kodda doğrulandı):** Özellik var (`--hedef <ChEMBL/PDB kimliği
-  | json>`, `hedefler.py` doğrulaması, `--sablon`) ama arayüzdeki açıklama
-  kullanıcıyı komut satırına gönderiyor: "python src/hedefler.py --sablon >
-  hedefim.json ve --hedef hedefim.json". Yazılımcı olmayan ya da yalnızca
-  siteyi/arayüzü kullanan bir araştırmacı (A18: Arat dahil herkes) bunu
-  yapamaz.
-- **Ne yapılacak:**
-  1. Arayüzde bir form: ChEMBL hedef kimliği + PDB kimliği (+ isteğe bağlı
-     referans ilaç) ya da JSON yükleme. Mevcut doğrulama (`dogrula()`)
-     kullanılır; yanlış kimlikte durup nedenini söyler.
-  2. Eklenen hedefin **rolünü** kullanıcı seçsin (A19).
-  3. Yeni hedefin ilk koşusunda neler yapılacağı (ChEMBL indirme, model
-     eğitimi, referans doğrulama) ve **tahmini süre** önceden yazılsın;
-     sonuç önbelleğe alınsın ki ikinci kullanıcı bekletilmesin (önbellek
-     altyapısı var).
-  4. Kendi eklediği hedef yan etki hedefi olarak seçilebiliyor mu
-     doğrulanacak (`YAN_HEDEFLER` sabit liste, ortam değişkeniyle
-     değişiyor).
-  5. Colab notebook (`KENDI_MOLEKULUNU_DENE.ipynb`) bu özelliği sunuyor mu
-     kontrol edilmedi.
 
 ### A3. VEGFR2'de kapı BBB değil, "ilaç benzerliği" — YÜKSEK
 - **Sorun:** Amaç beyin tümörü olduğu halde VEGFR2 koşumunda bariyer kapısı
@@ -907,8 +902,9 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   o dosyaya dokunmuyor. Varsayılan adres BOŞ: hiçbir makine istemeden
   dışarıya açılmış görünmüyor. Ayrıntı: `DEVAM.md` §2.26,
   kurulum: `YAYINLA.md` §3c.
-- **AÇIK KALAN parçalar:** (c) kendi hedefini arayüzden ekleme (A27).
-  Ayrıca A32'nin asıl riski (Arat'ın bilgisayarını dışarıya açmak)
+- **AÇIK KALAN parçalar:** (c) kendi hedefini arayüzden ekleme **A27 ile
+  23 Aralık 2026'da kapandı** (kalan parçası: yan etki hedefi seçimi, A49).
+  A32'nin asıl riski (Arat'ın bilgisayarını dışarıya açmak)
   DURUYOR: sayfa tarafı hazır ama tüneli kurmak ve güvenliğine karar
   vermek Arat'ın açık eylemi. Ayrıca çok hedefi
   AYNI ANDA seçip tek tabloda birlikte görmek (A33'ün 2. maddesindeki
@@ -922,10 +918,11 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   (0+7), "Duman testi", "Kaldığı yerden devam et", "Çalışma alanı", yerleştirme
   kipi, bütçe, kuyruk, sunucu yolları ve `python src/...` komutları ana
   ekranda duruyor. Dış kullanıcıya bir şey ifade etmiyor. A27 (komut satırı
-  yönlendirmesi) aynı kökten.
+  yönlendirmesi) aynı kökten **ve 23 Aralık 2026'da kapandı**.
 - **Hedef akış (ana ekran, yukarıdan aşağı):**
   1. **Hedef seç:** kısa Türkçe açıklama + "Glioblastomadaki rolü" (kaynaklı).
-     Yanında "Kendi hedefimi ekle" (A27, komut satırı YOK).
+     Yanında "Kendi hedefimi ekle" (A27, komut satırı YOK) — **yapıldı,
+     23 Aralık 2026**.
   2. **Moleküllerini ver:** dosya yükle / yapıştır / hazır denizel kütüphane.
      Kaç molekül geldiği ve hangi kipe düştüğü burada, sade cümleyle yazılır.
   3. **Ne olacak?** (başlamadan önce okunan kutu): tahmini süre; ilk
@@ -1777,6 +1774,64 @@ olacak.
 `DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
 tarihle eklenir.
 
+- **A27 (23 Aralık 2026, KAPANDI): Kullanıcı kendi reseptörünü web
+  arayüzünden ekleyemiyordu.** Özellik komut satırında vardı
+  (`--hedef hedefim.json`), arayüzdeki kutu ise kullanıcıyı komut satırına
+  gönderiyor ve "bu iş henüz arayüzden yapılamıyor" diyordu — yani yazılımcı
+  olmayan biri için özellik HİÇ yoktu (A18). Yapılan, madde madde:
+  - **(1) Form.** `app/arayuz.py` içinde "➕ Listede olmayan bir protein
+    ekle" kutusu: kısa ad, ChEMBL hedef kimliği, PDB kimliği, gen simgesi,
+    tam ad, isteğe bağlı referans ilaç (ad + SMILES + kimlik) ve isteğe
+    bağlı kaynaklı rol cümlesi. Ayrıca hazır bir `.json` tanımı yükleme.
+    Kutunun başında iki kimliğin NE OLDUĞU ve hangi sitede nasıl bulunacağı
+    yazıyor. Doğrulama AYRI DEĞİL: yeni `hedefler.formdan()` doğrudan
+    `Hedef.dogrula()`'yı çağırıyor, yani komut satırında kabul edilen her
+    tanım arayüzde de kabul ediliyor. Yanlış kimlikte koşu BAŞLAMADAN
+    duruyor ve nedenini Türkçe söylüyor (ölçüldü: bozuk ChEMBL, bozuk PDB,
+    boş ad, yapısı verilmeyen referans ilaç, kaynaksız rol, seçilmemiş rol,
+    bozuk .json — yedisi de kendi gerekçesiyle reddedildi).
+  - **(2) Rol seçimi (A19).** İki seçenekli zorunlu seçim: "beyinle
+    ilgili → kan-beyin bariyeri kapısı" / "beyin dışı → ilaç benzerliği
+    kapısı". Varsayılan YOK: seçilmezse hata veriyor, çünkü varsayılan bir
+    değer yanlış kapıyı sessizce çalıştırabilirdi. Seçim etiket metninden
+    TAHMİN EDİLMİYOR, `ROL_SECENEKLERI` sözlüğünden okunuyor (metin
+    değişince kapının yer değiştirmemesi için).
+  - **(3) İlk koşu notu.** Hedef eklenince ekranda ne yapılacağı yazıyor:
+    ChEMBL'den ölçülmüş moleküllerin inmesi, modelin BU hedefin verisiyle
+    eğitilmesi, PDB yapısının inip ko-kristal ligand/zincir/kilit
+    rezidülerin otomatik belirlenmesi; bunların bir kez olacağı ve
+    paylaşılan önbelleğe yazılacağı. **Süre uydurulmuyor:**
+    `hiz_kaydi.ozet_cumlesi()` bu makinede ölçülmüş değeri veriyor, ölçüm
+    yoksa "süre tahmini yok, ilk koşu bittiğinde ölçülecek" diyor.
+  - **(4) Yan hedef — ÖLÇÜLDÜ, yarısı eksik çıktı.** Kendi eklediği hedef
+    **çapraz karşılaştırma sekmesinde görünüyor**: `capraz_hedef`
+    katalogda olmayan klasörü de sayıyor, `katalogda=False` işaretleyip
+    adını klasör adından alıyor (geçici ağaçla ölçüldü). Ama **yan etki
+    (off-target) işaretlemesinde seçilemiyor**: `config.YAN_HEDEFLER` sabit
+    liste ve yalnızca `GBM_YAN_HEDEF` ortam değişkeniyle değişiyor, yani
+    arayüzden değil. Bu kalan parça **A49** olarak açıldı.
+  - **(5) Colab defteri — ÖLÇÜLDÜ, zaten sunuyormuş.**
+    `KENDI_MOLEKULUNU_DENE.ipynb` ayarlar hücresi hem katalog anahtarlarını
+    hem `CHEMBL279/4ASD` kısa biçimini hem de "kendi .json tanımın"ı
+    belgeliyor. Değişiklik gerekmedi.
+  - **Hedef ALANA yazılıyor, sunucuya değil:** tanım kullanıcının kendi
+    çalışma alanının içine `hedefim.json` olarak kaydediliyor ve alanın
+    künyesine o dosyanın YOLU yazılıyor. Modül düzeyinde ayarlansaydı bir
+    araştırmacının eklediği hedef siteye giren herkesin hedefi olurdu.
+  - **Yol boyunca bulunan iki tuzak düzeltildi:** (a) formdan kurulan hedef
+    diske yazılmadan çalıştırılırsa `kaynak_istek()` katalogda olmayan bir
+    anahtar döndürüyordu ve alt süreç dakikalar sonra "hedef tanınmadı"
+    diyordu — artık yüksek sesle, ne yapılacağını söyleyerek duruyor;
+    (b) kullanıcının yazdığı addan üretilen KLASÖR adı katalogdaki bir
+    anahtarla çakışabiliyordu (kullanıcı "EGFR" yazarsa koşu gerçek EGFR
+    klasörüne yazardı) — `anahtar_uret()` çakışmada ChEMBL kimliğini ekliyor
+    ve bunu kullanıcıya söylüyor.
+  - **Ölçüm:** arayüz gerçekten kuruluyor (219 bileşen); hedef eklendiğinde
+    tanım dosyası yazılıyor, künye o dosyayı gösteriyor, açılır listede
+    "benim-hedefim — Benim Hedefim (ozel tanim)" çıkıyor, kart kimlikleri
+    gösteriyor. Testler: `test_hedefler.py` 180 kontrol, `test_arayuz.py`
+    184 kontrol (23'ü yeni), ikisi de 0 başarısız.
+
 - **A10 (18 Aralık 2026, KAPANDI):** Enforce HTTPS'i Arat GitHub'da kendisi
   açtı. Açılmadan önce ölçüldü: `https://onkosilico.me` geçerli sertifikayla
   açılıyor, karışık içerik yok; `http://` adresi yönlendirilmiyordu.
@@ -2049,6 +2104,17 @@ yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_featu
 ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
 
 ## C. KAYIT
+
+- **23 Aralık (A27 KAPANDI, A49 açıldı):** Kendi reseptörünü eklemek artık
+  arayüzden yapılabiliyor: iki kimlik + zorunlu rol seçimi, ya da hazır
+  `.json` yükleme. Doğrulama komut satırıyla AYNI doğrulama; yedi ayrı
+  yanlış girdi koşu başlamadan, kendi gerekçesiyle reddedildi. Tanım
+  kullanıcının kendi çalışma alanına yazılıyor, başkasının hedefini
+  değiştirmiyor. Süre notu ölçümden geliyor, ölçüm yoksa "tahmin yok"
+  diyor. Maddenin 5. alt sorusu ölçüldü: Colab defteri bu özelliği zaten
+  sunuyormuş. 4. alt soru da ölçüldü ve yarısı eksik çıktı — kendi hedefi
+  çapraz karşılaştırmada görünüyor ama yan etki hedefi olarak
+  seçilemiyor; o parça **A49**'a taşındı.
 
 - **23 Aralık (A44 ölçüldü):** Arat "BBB'nin 0,9125'i şişmiş mi" diye
   sordu, ölçüldü. **Sızıntı YOK** (0 test molekülü), sızıntısız ROC-AUC de

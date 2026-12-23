@@ -567,6 +567,87 @@ def main() -> int:
     os.environ.pop("GBM_HEDEF", None)
     importlib.reload(_cfg)
 
+    # -----------------------------------------------------------------
+    # A27: ARAYUZDEKI FORMDAN HEDEF EKLEME
+    #
+    # Sinanan sey, formun kendisi degil (o Gradio'ya bagli): formun
+    # cagirdigi MANTIK. En onemli iki risk:
+    #   1) Kullanicinin yazdigi kisa addan uretilen KLASOR adi katalogdaki
+    #      bir anahtarla cakisirsa, kosu baska bir hedefin klasorune yazar
+    #      ve iki hedefin sonuclari birbirine karisir.
+    #   2) Formdan kurulan hedef diske yazilmadan calistirilirsa alt surec
+    #      onu katalogda arar, bulamaz ve dakikalar sonra anlamsiz bir
+    #      hatayla doner.
+    # -----------------------------------------------------------------
+    print("A27: formdan hedef ekleme")
+
+    h_form = H.formdan(ad="EGFR deneme #2", chembl_id="chembl203",
+                       pdb_id="1M17", gen="EGFR", cns=True)
+    bildir("formdan: anahtar klasor adi olarak gecerli",
+           bool(H.ANAHTAR_KALIBI.match(h_form.anahtar)), h_form.anahtar)
+    bildir("formdan: ChEMBL kimligi BUYUK harfe cevrildi",
+           h_form.chembl_id == "CHEMBL203", h_form.chembl_id)
+    bildir("formdan: cns secimi korundu (BBB kapisi)", h_form.cns is True)
+    bildir("formdan: gerekce yoksa gbm_notu DOLDURULDU",
+           "gerekçe girilmedi" in h_form.gbm_notu, h_form.gbm_notu[:50])
+
+    # Cakisma: katalogdaki bir anahtari ASLA ele gecirmemeli.
+    for _ad in ("EGFR", "egfr", "ache", "MAO-B", "Cdk2"):
+        _a = H.anahtar_uret(_ad, "CHEMBL999")
+        bildir(f"anahtar_uret({_ad!r}) katalogdaki anahtari ele GECIRMIYOR",
+               _a not in H.KATALOG, _a)
+
+    # Bozuk/uc girdiler de gecerli bir klasor adi vermeli.
+    for _ad in ("!!!", "   ", "Türkçe Hedef Adı", "a" * 80,
+                "---", "99 bottles"):
+        _a = H.anahtar_uret(_ad, "CHEMBL1")
+        bildir(f"anahtar_uret({_ad[:14]!r}) gecerli klasor adi",
+               bool(H.ANAHTAR_KALIBI.match(_a)), _a)
+
+    # Yanlis girdi SESSIZCE kabul edilmemeli; her biri nedenini soylemeli.
+    hata_bekle("formdan: ChEMBL kimligi bozuksa durur",
+               lambda: H.formdan(ad="X", chembl_id="203", pdb_id="1M17"),
+               H.HedefHatasi, icinde="chembl_id")
+    hata_bekle("formdan: PDB kimligi bozuksa durur",
+               lambda: H.formdan(ad="X", chembl_id="CHEMBL203", pdb_id="XX"),
+               H.HedefHatasi, icinde="pdb_id")
+    hata_bekle("formdan: kisa ad bossa durur",
+               lambda: H.formdan(ad="  ", chembl_id="CHEMBL203",
+                                 pdb_id="1M17"),
+               H.HedefHatasi, icinde="Kısa ad")
+    hata_bekle("formdan: referans ilacin YAPISI yoksa durur",
+               lambda: H.formdan(ad="X", chembl_id="CHEMBL203", pdb_id="1M17",
+                                 kontrol_chembl="CHEMBL553"),
+               H.HedefHatasi, icinde="kontrol_smiles")
+    hata_bekle("formdan: KAYNAKSIZ rol cumlesi kabul EDILMIYOR",
+               lambda: H.formdan(ad="X", chembl_id="CHEMBL203", pdb_id="1M17",
+                                 gbm_rolu="onemli bir hedeftir"),
+               H.HedefHatasi, icinde="Rol açıklaması")
+
+    # Kaynakli rol KABUL edilmeli (kural, bilgi girmeyi engellememeli).
+    _h_rol = H.formdan(ad="X", chembl_id="CHEMBL203", pdb_id="1M17",
+                       gbm_rolu="GBM'de siklikla degisir",
+                       gbm_kaynak="Le Rhun ve ark. 2019")
+    bildir("formdan: KAYNAKLI rol kabul ediliyor",
+           _h_rol.gbm_gerekceli and not _h_rol.gbm_notu,
+           _h_rol.gbm_kaynak)
+
+    # Yazilmadan calistirilirsa YUKSEK SESLE durmali (sessiz anahtar degil).
+    hata_bekle("yazilmamis form hedefi kaynak_istek() vermiyor",
+               h_form.kaynak_istek, H.HedefHatasi, icinde="json")
+
+    # Yaz -> oku: alt surece gidecek deger artik DOSYA YOLU.
+    _d = Path(tempfile.mkdtemp())
+    _y = H.json_yaz(h_form, _d / "hedefim.json")
+    _h2 = H.json_oku(_y)
+    bildir("yazildiktan sonra kaynak_istek() dosya yolu",
+           Path(_h2.kaynak_istek()) == _y, _h2.kaynak_istek())
+    bildir("gidis-donus: cns korundu", _h2.cns is True)
+    bildir("gidis-donus: ad ve anahtar korundu",
+           (_h2.ad, _h2.anahtar) == (h_form.ad, h_form.anahtar))
+    bildir("coz() form dosyasini geri okuyabiliyor",
+           H.coz(str(_y)).chembl_id == "CHEMBL203")
+
     print()
     print(f"GECTI: {gecen}   BASARISIZ: {len(basarisiz)}")
     if basarisiz:

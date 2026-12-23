@@ -1208,6 +1208,180 @@ def hedef_karti(h=None) -> str:
             + "<br>".join(satir) + "</div>")
 
 
+# ---------------------------------------------------------------------------
+# A27: KENDI HEDEFINI ARAYUZDEN EKLE
+#
+# Bugune kadar bu is yalnizca komut satirindan yapilabiliyordu:
+#   python src/hedefler.py --sablon hedefim.json   (sonra dosyayi elle doldur)
+#   python src/run_all.py --hedef hedefim.json
+# Yazilimci olmayan bir arastirmaci icin bu, ozelligin HIC olmamasi demekti
+# (A18: Arat dahil herkes ayni deneyimi yasar).
+#
+# DOGRULAMA AYNI DOGRULAMA. Arayuz kendine gevsek bir kontrol yazmiyor;
+# hedefler.formdan() cagiriliyor, o da Hedef.dogrula()'yi calistiriyor.
+# Boylece komut satirinda kabul edilen her tanim arayuzde de kabul ediliyor
+# ve tersi. Iki ayri kontrol yazilsaydi, biri otekinin reddettigini kabul
+# ederdi ve hangisinin dogru oldugu belirsiz kalirdi.
+#
+# HEDEF ALANA YAZILIYOR, SUNUCUYA DEGIL. Tanim kullanicinin KENDI calisma
+# alaninin icine bir .json olarak yaziliyor ve alanin kunyesine o dosyanin
+# yolu gecirliyor. Modul duzeyinde ayarlansaydi bir arastirmacinin ekledigi
+# hedef siteye giren HERKESIN hedefi olurdu.
+# ---------------------------------------------------------------------------
+OZEL_HEDEF_DOSYASI = "hedefim.json"
+
+# A19/A27: eklenen hedefin ROLUNU kullanici seciyor. Bu secim suslu degil --
+# 2. asamadaki ON ELEME KAPISINI degistiriyor: beyinle ilgili bir hedefte
+# molekulun kan-beyin bariyerini gecebilmesi aranir, beyin disi bir hedefte
+# aranmaz (beyne gecmeyen bir molekul o hedef icin kusurlu degildir).
+# Etiketin METNINDEN tahmin etmek yerine acik bir esleme var: metin
+# degistiginde (ya da cevrildiginde) kapinin sessizce yer degistirmesi
+# ihtimali kalmasin.
+ROL_CNS = "Beyinle ilgili — kan-beyin bariyeri kapısı uygulansın"
+ROL_CNS_DISI = "Beyin dışı — ilaç benzerliği kapısı uygulansın"
+ROL_SECENEKLERI = {ROL_CNS: True, ROL_CNS_DISI: False}
+
+
+def _rol_hatasi():
+    """Rol secilmemisse VARSAYMA, sor.
+
+    Varsayilan koymak (ornegin "beyin disi") sessizce yanlis kapiyi
+    calistirabilirdi: kullanici beyin tumoru hedefi eklerken bariyer
+    elemesi hic uygulanmaz ve bunu hicbir yerde gormezdi.
+    """
+    raise HED.HedefHatasi(
+        "Hedefin rolünü seçmedin. Bu seçim ön eleme kapısını belirliyor: "
+        "beyinle ilgili bir hedefte molekülün kan-beyin bariyerini "
+        "geçebilmesi aranır, beyin dışı bir hedefte aranmaz. Varsayılan "
+        "koymuyoruz, çünkü yanlış kapı sessizce çalışırdı.")
+
+
+def ozel_hedef_kaydet(alan, h):
+    """Tanimi alanin icine yaz ve DOSYADAN geri oku.
+
+    Geri okumak sus degil: Hedef.kaynak_istek() ancak "json:<yol>"
+    kaynagindan sonra dosya yolunu dondurur. Yazmadan kullanilirsa alt
+    surec hedefi katalogda arar ve bulamaz.
+    """
+    yol = Path(alan.kok) / OZEL_HEDEF_DOSYASI
+    HED.json_yaz(h, yol)
+    return HED.json_oku(yol)
+
+
+def ilk_kosu_notu(h=None) -> str:
+    """Yeni bir hedefin ILK kosusunda ne olacagi ve ne kadar surecegi.
+
+    NEDEN: katalogdaki bir hedefte agir islerin cogu paylasilan onbellekten
+    geliyor. Yepyeni bir hedefte gelmiyor -- ChEMBL'den o hedefin olculmus
+    molekulleri indirilecek, aktivite modeli o veriyle egitilecek, PDB yapisi
+    indirilip referans ligand dogrulanacak. Bunu onceden soylemezsek
+    kullanici "program dondu" sanip durdurur.
+
+    SURE: uydurulmuyor. Yerlestirme suresi bu makinede OLCULMUSSE
+    hiz_kaydi'ndan geliyor; olculmemisse bunu acikca soyluyoruz.
+    """
+    h = h or config.HEDEF
+    olcum = HK.ozet_cumlesi()
+    satir = [
+        "**Bu hedef ilk kez koşacak. Şunlar bir kez yapılacak:**",
+        "- ChEMBL'den bu hedefe karşı **ölçülmüş moleküller** indirilecek "
+        "(hedefin veri miktarına göre birkaç dakika).",
+        "- Aktivite tahmin modeli **bu hedefin kendi verisiyle** eğitilecek.",
+        "- PDB'den yapı indirilip **ko-kristal ligand, zincir ve kilit "
+        "rezidüler** otomatik belirlenecek; referans ilaç doğrulanacak.",
+        "",
+        "Bunlar bir kez olur: sonuçlar paylaşılan önbelleğe yazılır, aynı "
+        "hedefi ikinci kez koşturan beklemez.",
+    ]
+    if olcum:
+        satir += ["", f"**Bu makinede ölçülen hız:** {olcum}."]
+    else:
+        satir += ["", "**Süre tahmini yok:** bu makinede henüz hiç "
+                      "yerleştirme ölçülmedi. İlk koşu bittiğinde süre "
+                      "kendiliğinden ölçülecek ve bundan sonra burada "
+                      "gerçek sayı yazacak."]
+    satir += [
+        "",
+        f"**Ön eleme kapısı:** {config.kapi_adi()}"
+        + ("" if h.cns else
+           " — bu hedefi *beyin dışı* işaretledin, kan-beyin bariyeri "
+           "elemesi UYGULANMAYACAK."),
+    ]
+    return "\n".join(satir)
+
+
+@alanli(olustur=True)
+def ozel_hedef_ekle(ad, chembl_id, pdb_id, gen, rol_secimi, tam_ad,
+                    kontrol_adi, kontrol_smiles, kontrol_chembl,
+                    gbm_rolu, gbm_kaynak):
+    """Formdaki alanlardan hedef kur, dogrula, bu ALAN icin aktif yap."""
+    alan = aktif_alan()
+    d = YON().durum()
+    if d["calisiyor"] or d["kuyrukta"]:
+        return ("⚠️ Koşu sürerken hedef eklenemez. Önce DURDUR'a bas ya da "
+                "bitmesini bekle.", hedef_karti(), gr.update(),
+                alan_karti(alan))
+    if alan is None:
+        return ("⚠️ Çalışma alanı bulunamadı; sayfayı yenile.",
+                hedef_karti(), gr.update(), alan_karti(alan))
+    try:
+        h = HED.formdan(
+            ad=ad, chembl_id=chembl_id, pdb_id=pdb_id, gen=gen,
+            cns=ROL_SECENEKLERI[str(rol_secimi)]
+            if str(rol_secimi) in ROL_SECENEKLERI else _rol_hatasi(),
+            tam_ad=tam_ad, kontrol_adi=kontrol_adi,
+            kontrol_smiles=kontrol_smiles, kontrol_chembl=kontrol_chembl,
+            gbm_rolu=gbm_rolu, gbm_kaynak=gbm_kaynak)
+        h = ozel_hedef_kaydet(alan, h)
+        config.hedef_sec(h.kaynak_istek())
+    except Exception as exc:            # noqa: BLE001  (HedefHatasi dahil)
+        # Hatanin KENDI metni gosteriliyor: hedefler.py zaten nedenini ve
+        # ornegini Turkce yaziyor. Ustune "bir hata olustu" demek, bilgiyi
+        # azaltip korkutmak olurdu.
+        return (f"⚠️ **Eklenemedi.** {exc}", hedef_karti(), gr.update(),
+                alan_karti(alan))
+    alan.hedef_ayarla(h.kaynak_istek())
+    config.ensure_dirs()
+    return (f"✅ **{h.ad}** eklendi ve bu çalışma alanı için etkin "
+            f"({h.chembl_id} / PDB {h.pdb_id}, klasör adı `{h.anahtar}`). "
+            f"Tanım kendi alanına `{OZEL_HEDEF_DOSYASI}` olarak kaydedildi.\n\n"
+            + ilk_kosu_notu(h),
+            hedef_karti(h),
+            gr.update(choices=hedef_secenekleri(), value=hedef_etiketi(h)),
+            alan_karti(alan))
+
+
+@alanli(olustur=True)
+def ozel_hedef_json_yukle(dosya):
+    """Hazir bir hedef tanim dosyasini yukle (komut satiri yolunun esi)."""
+    alan = aktif_alan()
+    d = YON().durum()
+    if d["calisiyor"] or d["kuyrukta"]:
+        return ("⚠️ Koşu sürerken hedef eklenemez.", hedef_karti(),
+                gr.update(), alan_karti(alan))
+    if not dosya:
+        return ("⚠️ Dosya seçilmedi.", hedef_karti(), gr.update(),
+                alan_karti(alan))
+    if alan is None:
+        return ("⚠️ Çalışma alanı bulunamadı; sayfayı yenile.",
+                hedef_karti(), gr.update(), alan_karti(alan))
+    try:
+        yol = Path(getattr(dosya, "name", dosya))
+        h = HED.json_oku(yol)
+        h = ozel_hedef_kaydet(alan, h)
+        config.hedef_sec(h.kaynak_istek())
+    except Exception as exc:            # noqa: BLE001
+        return (f"⚠️ **Dosya kabul edilmedi.** {exc}", hedef_karti(),
+                gr.update(), alan_karti(alan))
+    alan.hedef_ayarla(h.kaynak_istek())
+    config.ensure_dirs()
+    return (f"✅ **{h.ad}** dosyadan yüklendi ve bu çalışma alanı için "
+            f"etkin ({h.chembl_id} / PDB {h.pdb_id}).\n\n" + ilk_kosu_notu(h),
+            hedef_karti(h),
+            gr.update(choices=hedef_secenekleri(), value=hedef_etiketi(h)),
+            alan_karti(alan))
+
+
 @alanli(olustur=True)
 def hedef_uygula(etiket: str):
     """Secilen hedefi bu CALISMA ALANI icin aktif yap.
@@ -1541,15 +1715,44 @@ bariyerini gecebilmesi aranir. Beyin disi bir hedefse bu aranmaz — beyne
 gecmeyen bir molekul o hedef icin kusurlu degildir. Hangi kapinin
 calisacagini asagidaki **3. adim** kutusu yaziyor.
 
-**Katalogda olmayan bir protein.** Su an kendi hedefini eklemek icin
-bilgisayar basindan bir dosya hazirlaman gerekiyor; bu is henuz arayuzden
-yapilamiyor ve **acik bir eksiklik olarak kayitli**. Yapilabilir hale
-geldiginde bu kutu degisecek.
+**Katalogda olmayan bir protein.** Artik buradan ekleyebilirsin:
+asagidaki **"Listede olmayan bir protein ekle"** kutusunu ac. Iki kimlik
+yetiyor (ChEMBL hedef kimligi + PDB kimligi) ve hedefin **rolunu** sen
+seciyorsun. Elinde hazir bir tanim dosyasi varsa onu da yukleyebilirsin.
+Komut satirina gerek YOK.
 
 **Her hedefin sonucu ayridir.** Iki hedefin sonuclari birbirine karismaz;
 istersen sonradan **Capraz hedef** sekmesinde ikisini karsilastirabilirsin.
 """
 
+
+
+# A27: form kutusunun ustunde duran aciklama. Kullanici iki kimlik girecek;
+# bu kimliklerin NE OLDUGUNU ve NEREDEN bulunacagini bilmiyorsa form bir ise
+# yaramaz. "ChEMBL hedef kimligi" bir arastirmaci icin bile tek basina
+# yeterince acik degil: hangi sayfada, nasil gorunur, yazmak gerekiyor.
+OZEL_HEDEF_ANLAT = """
+Katalogda olmayan bir proteini buradan ekleyebilirsin. **Iki kimlik**
+gerekiyor:
+
+**1. ChEMBL hedef kimligi** — bu proteine karsi ÖLÇÜLMÜŞ moleküllerin
+nerede olduğunu söyler; aktivite tahmin modeli bu veriyle eğitilecek.
+<a href="https://www.ebi.ac.uk/chembl/" target="_blank">ChEMBL</a>
+sitesinde proteini aratıp "Targets" sonucuna girersen adres çubuğunda
+`CHEMBL203` gibi bir kimlik görürsün.
+
+**2. PDB kimliği** — yerleştirmenin yapılacağı **3B yapı**.
+<a href="https://www.rcsb.org/" target="_blank">RCSB PDB</a> sitesinde
+proteini aratıp bir yapı seçersen `1M17` gibi dört karakterlik bir kimlik
+görürsün. Mümkünse **içinde bir ligand bulunan** (ko-kristal) yapı seç:
+bağlanma cebi ve kıyas eşiği o liganddan türetilebiliyor.
+
+Geri kalan her şey isteğe bağlı: ko-kristal ligand, zincir ve kilit
+rezidüler **otomatik** belirlenir.
+
+*Yanlış bir kimlik yazarsan program durur ve nedenini söyler — koşu
+başlamadan önce.*
+"""
 
 NASIL = f"""
 ## Bu arac ne yapiyor?
@@ -1716,6 +1919,85 @@ def arayuz_kur() -> "gr.Blocks":
                                       "kendi hedefimi ekleyebilir miyim?",
                                       open=False):
                         gr.Markdown(HEDEF_DAHA_FAZLA)
+                    # --- A27: kendi hedefini buradan ekle ------------------
+                    with gr.Accordion("➕  Listede olmayan bir protein ekle",
+                                      open=False):
+                        gr.Markdown(OZEL_HEDEF_ANLAT)
+                        with gr.Row():
+                            oh_ad = gr.Textbox(
+                                label="Kısa ad *", max_lines=1,
+                                placeholder="EGFR",
+                                info="Ekranda ve raporlarda görünür. Klasör "
+                                     "adı da bundan türetilir.")
+                            oh_gen = gr.Textbox(
+                                label="Gen simgesi", max_lines=1,
+                                placeholder="EGFR",
+                                info="İsteğe bağlı; doğrulamada kullanılır.")
+                        with gr.Row():
+                            oh_chembl = gr.Textbox(
+                                label="ChEMBL hedef kimliği *", max_lines=1,
+                                placeholder="CHEMBL203",
+                                info="Eğitim verisi buradan inecek.")
+                            oh_pdb = gr.Textbox(
+                                label="PDB kimliği *", max_lines=1,
+                                placeholder="1M17",
+                                info="Yerleştirmenin yapılacağı 3B yapı.")
+                        oh_rol = gr.Radio(
+                            choices=list(ROL_SECENEKLERI),
+                            label="Bu hedefin rolü *",
+                            info="Ön eleme kapısını BU seçim belirliyor.")
+                        oh_tam_ad = gr.Textbox(
+                            label="Tam ad", max_lines=1,
+                            placeholder="insan EGFR kinaz alanı",
+                            info="İsteğe bağlı; raporlarda görünür.")
+                        with gr.Accordion("Referans ilaç (isteğe bağlı) — "
+                                          "kıyas eşiği koymak istersen",
+                                          open=False):
+                            gr.Markdown(
+                                "<span class='gbm-alt'>Bilinen bir ilacı "
+                                "kıyas eşiği yapabilirsin: adaylar onunla "
+                                "karşılaştırılır. <b>Yapısını (SMILES) "
+                                "vermeden yalnızca kimliğini yazmak "
+                                "yetmez</b> — kimlik tek başına bir kıyas "
+                                "eşiği üretmez. Boş bırakırsan eşik "
+                                "ko-kristal liganddan türetilir.</span>",
+                                sanitize_html=False)
+                            oh_k_ad = gr.Textbox(label="Referans ilacın adı",
+                                                 max_lines=1,
+                                                 placeholder="erlotinib")
+                            oh_k_smiles = gr.Textbox(
+                                label="Referans ilacın SMILES'i", max_lines=2)
+                            oh_k_chembl = gr.Textbox(
+                                label="Referans ilacın ChEMBL kimliği",
+                                max_lines=1, placeholder="CHEMBL553")
+                        with gr.Accordion("Glioblastomadaki rolü (isteğe "
+                                          "bağlı) — kaynağıyla", open=False):
+                            gr.Markdown(
+                                "<span class='gbm-alt'>Bu hedefin beyin "
+                                "tümöründe ne işe yaradığını yazarsan "
+                                "<b>kaynağını da yazmalısın</b>. Kaynağı "
+                                "gösterilmeyen bir cümle raporda literatür "
+                                "gibi görünür. İkisini de boş bırakabilirsin: "
+                                "o zaman \"gerekçe girilmedi\" diye "
+                                "yazılır.</span>", sanitize_html=False)
+                            oh_rol_metin = gr.Textbox(
+                                label="Rol (tek cümle)", max_lines=3)
+                            oh_rol_kaynak = gr.Textbox(
+                                label="Kaynak", max_lines=2,
+                                placeholder="Le Rhun ve ark. 2019, "
+                                            "Cancer Treat Rev 80:101896")
+                        oh_tus = gr.Button("Doğrula ve ekle",
+                                           variant="primary")
+                        gr.Markdown(
+                            "<span class='gbm-alt'>Elinde hazır bir tanım "
+                            "dosyası varsa (komut satırındaki "
+                            "<code>--hedef hedefim.json</code> ile aynı "
+                            "dosya) doğrudan yükleyebilirsin.</span>",
+                            sanitize_html=False)
+                        oh_dosya = gr.File(label="Hedef tanım dosyası (.json)",
+                                           file_types=[".json"])
+                        oh_yukle_tus = gr.Button("Dosyadan yükle")
+                        oh_mesaj = gr.Markdown("")
 
                 # --- ADIM 2: molekuller -------------------------------
                 gr.Markdown("## 2. Hangi molekullere bakalim?")
@@ -2026,6 +2308,21 @@ def arayuz_kur() -> "gr.Blocks":
                 # hedefin kapisini yazmaya devam ederse, basmadan once
                 # okunan metin YANLIS olur.
                 _hedef_olay.then(ne_olacak_yenile, alan_durum, ne_olacak_md)
+                # A27: kendi hedefini ekleme. Ekledikten sonra "ne olacak?"
+                # kutusu da yenileniyor -- yeni hedefin kapisi farkli
+                # olabilir ve eski metin yanlis kalirdi.
+                _ozel_olay = oh_tus.click(
+                    ozel_hedef_ekle,
+                    [alan_durum, oh_ad, oh_chembl, oh_pdb, oh_gen, oh_rol,
+                     oh_tam_ad, oh_k_ad, oh_k_smiles, oh_k_chembl,
+                     oh_rol_metin, oh_rol_kaynak],
+                    [oh_mesaj, hedef_kart, hedef_sec_bilesen, alan_kart])
+                _ozel_olay.then(ne_olacak_yenile, alan_durum, ne_olacak_md)
+                _ozel_yukle = oh_yukle_tus.click(
+                    ozel_hedef_json_yukle,
+                    [alan_durum, oh_dosya],
+                    [oh_mesaj, hedef_kart, hedef_sec_bilesen, alan_kart])
+                _ozel_yukle.then(ne_olacak_yenile, alan_durum, ne_olacak_md)
                 # DORT basla-butonunun DORDU de bilimsel ayarlari almali;
                 # biri unutulursa o butona basan kullanicinin ayarlari
                 # sessizce yok sayilir (bkz. kusur 10).

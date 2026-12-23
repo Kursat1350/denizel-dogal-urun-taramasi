@@ -3847,3 +3847,96 @@ silinmiş haldeyken aşama 2'si koşuldu ve dokuzunun hepsi paylaşılan
 önbellekten geldi: **72 saniye**. Düzeltmeden önce bu dokuzdan yalnızca
 ikisi (P-gp ve hERG) önbellekten gelebiliyordu, kalan yedisi her hedefte
 baştan eğitilirdi.
+
+### 2.39 A27 KAPANDI: KENDİ RESEPTÖRÜNÜ ARAYÜZDEN EKLEME (23 Aralık 2026)
+
+**Sorun neydi.** Kendi hedefini (reseptörünü) eklemek aslında vardı, ama
+yalnızca komut satırında: `python src/hedefler.py --sablon hedefim.json`,
+dosyayı elle doldur, sonra `--hedef hedefim.json`. Arayüzdeki kutu ise
+kullanıcıya "bu iş henüz arayüzden yapılamıyor" diyordu. Yazılımcı olmayan
+bir araştırmacı için bu, özelliğin hiç olmaması demekti (A18: Arat dahil
+herkes aynı deneyimi yaşar).
+
+**Ne yapıldı.** Hedef kutusunun altına "➕ Listede olmayan bir protein ekle"
+açılır kutusu kondu. İçinde iki zorunlu kimlik (ChEMBL hedef kimliği, PDB
+kimliği), zorunlu bir rol seçimi, kısa ad, ve isteğe bağlı alanlar var:
+gen simgesi, tam ad, referans ilaç (ad + SMILES + kimlik), kaynaklı rol
+cümlesi. Hazır bir `.json` tanımını yüklemek de mümkün. Kutunun başında iki
+kimliğin ne olduğu ve hangi sitede nasıl bulunacağı yazıyor — bir kimliği
+"ChEMBL hedef kimliği" diye istemek, nereden bakılacağı söylenmezse işe
+yaramıyor.
+
+**Doğrulama ayrı yazılmadı.** Yeni `hedefler.formdan()` doğrudan
+`Hedef.dogrula()`'yı çağırıyor. Arayüze ikinci, gevşek bir kontrol
+yazılsaydı biri ötekinin reddettiğini kabul ederdi ve hangisinin doğru
+olduğu belirsiz kalırdı. Ölçüldü: bozuk ChEMBL kimliği, bozuk PDB kimliği,
+boş kısa ad, yapısı verilmeyen referans ilaç, kaynaksız rol cümlesi,
+seçilmemiş rol ve bozuk `.json` — yedisi de koşu BAŞLAMADAN, kendi Türkçe
+gerekçesiyle reddedildi.
+
+**Rol seçimi süs değil (A19).** Seçim ön eleme kapısını belirliyor: beyinle
+ilgili hedefte molekülün kan-beyin bariyerini geçebilmesi aranıyor, beyin
+dışı hedefte aranmıyor. Varsayılan KONMADI; seçilmezse hata veriyor, çünkü
+bir varsayılan yanlış kapıyı sessizce çalıştırabilirdi ve kullanıcı bunu
+hiçbir yerde görmezdi. Seçim etiketin METNİNDEN tahmin edilmiyor,
+`ROL_SECENEKLERI` sözlüğünden okunuyor: metin değiştiğinde (ya da
+çevrildiğinde) kapının yer değiştirmemesi için.
+
+**İlk koşu notu, uydurulmuş süre olmadan.** Hedef eklenince ekranda ilk
+koşuda ne yapılacağı yazıyor: ChEMBL'den ölçülmüş moleküllerin inmesi,
+modelin BU hedefin kendi verisiyle eğitilmesi, PDB yapısının inip ko-kristal
+ligand/zincir/kilit rezidülerin otomatik belirlenmesi, ve bunların bir kez
+olup paylaşılan önbelleğe yazılacağı. Önceden söylenmezse kullanıcı
+"program dondu" sanıp durdurur. Süre `hiz_kaydi.ozet_cumlesi()`'nden
+geliyor; bu makinede ölçüm yoksa ekran "süre tahmini yok, ilk koşu bittiğinde
+ölçülecek" diyor.
+
+**Hedef ALANA yazılıyor, sunucuya değil.** Tanım kullanıcının kendi çalışma
+alanının içine `hedefim.json` olarak kaydediliyor ve alanın künyesine o
+dosyanın YOLU yazılıyor. Modül düzeyinde ayarlansaydı bir araştırmacının
+eklediği hedef siteye giren herkesin hedefi olurdu (aynı kök sorun A33'te de
+vardı).
+
+**Yol boyunca iki tuzak bulundu ve kapatıldı.**
+1. Formdan kurulan hedef diske yazılmadan çalıştırılırsa `kaynak_istek()`
+   katalogda olmayan bir anahtar döndürüyordu; alt süreç onu katalogda arar,
+   bulamaz ve DAKİKALAR SONRA "hedef tanınmadı" derdi — kullanıcı formu
+   doğru doldurmuşken. Artık o durumda yüksek sesle ve ne yapılması
+   gerektiğini söyleyerek duruyor (önce `json_yaz`, sonra `json_oku`).
+2. Kullanıcının yazdığı kısa addan üretilen KLASÖR adı katalogdaki bir
+   anahtarla çakışabiliyordu: biri "EGFR" yazsa koşu gerçek EGFR'nin
+   klasörüne yazar, iki hedefin sonuçları birbirine karışırdı.
+   `anahtar_uret()` çakışmada ChEMBL kimliğini ekliyor (`egfr-chembl999`)
+   ve bunu kullanıcıya söylüyor. Türkçe harfler, boşluklar, noktalama ve
+   80 karakterlik adlar da sınandı: hepsi geçerli bir klasör adı veriyor.
+
+**Maddenin iki sorusu ölçüldü.**
+- *Kendi eklediği hedef yan etki hedefi olarak seçilebiliyor mu?* **Yarısı.**
+  Çapraz karşılaştırma sekmesinde GÖRÜNÜYOR: `capraz_hedef` katalogda
+  olmayan klasörü de sayıyor, `katalogda=False` işaretleyip adını klasör
+  adından alıyor (geçici bir ağaçla ölçüldü). Ama yan etki (off-target)
+  işaretlemesinde SEÇİLEMİYOR: `config.YAN_HEDEFLER` sabit liste, yalnızca
+  `GBM_YAN_HEDEF` ortam değişkeniyle değişiyor. Bu kalan parça **A49**
+  olarak açıldı.
+- *Colab defteri bu özelliği sunuyor mu?* **Evet, zaten sunuyormuş.**
+  `KENDI_MOLEKULUNU_DENE.ipynb` ayarlar hücresi hem katalog anahtarlarını,
+  hem `CHEMBL279/4ASD` kısa biçimini, hem de "kendi .json tanımın"ı
+  belgeliyor. Değişiklik gerekmedi.
+
+**Ölçüm.** Arayüz gerçekten kuruluyor (Gradio 6.33, 219 bileşen) — AST
+testinin yakalayamayacağı tek şey buydu. Hedef eklendiğinde tanım dosyası
+yazılıyor, künye o dosyayı gösteriyor, açılır listede
+`benim-hedefim — Benim Hedefim (ozel tanim)` çıkıyor, kart kimlikleri
+gösteriyor, beyin dışı seçildiğinde "bariyer elemesi UYGULANMAYACAK" uyarısı
+çıkıyor. `tests/test_hedefler.py` 180 kontrol, `tests/test_arayuz.py` 184
+kontrol (23'ü yeni), ikisi de 0 başarısız.
+
+**Yeni testlerin yakaladığı kusur sınıfı.** Olay bağlamasındaki ÇIKTI sayısı
+ile işleyicinin döndürdüğü değer sayısı eşit olmalı; eşit değilse Gradio
+değerleri YANLIŞ bileşenlere yazar (hedef kartına mesaj, açılır listeye kart
+metni). Bu kusur bu özellik yazılırken gerçekten oluştu: açılır liste iki kez
+çıktı olarak verilmişti. `tests/test_arayuz.py` artık her işleyici için üç
+şeyi AST ile denetliyor: bütün `return`'lerin aynı sayıda değer döndürmesi,
+bu sayının olaydaki çıktı sayısına eşit olması, ve aynı bileşenin iki kez
+çıktı olarak verilmemesi. Denetim yeni işleyicilerle birlikte eski
+`hedef_uygula`'yı da kapsıyor.
