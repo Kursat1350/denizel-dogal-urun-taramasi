@@ -22,6 +22,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+# A46: verilen gecici dizin depo icini gosteriyorsa paket YAZMADAN
+# durur. Ayrintisi tests/gecici_dizin.py icinde.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gecici_dizin as GD  # noqa: E402
+
 basarisiz: list = []
 gecen = 0
 
@@ -126,8 +131,9 @@ def sahte_pdb() -> list:
 def main() -> int:
     KOK = Path(sys.argv[1]).resolve()
     SRC = KOK / "src" if (KOK / "src").exists() else KOK
-    GECICI = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(
-        tempfile.mkdtemp(prefix="gbm_hedef_test_"))
+    GECICI = (GD.dogrula(sys.argv[2], cagiran="test_hedefler.py")
+              if len(sys.argv) > 2
+              else Path(tempfile.mkdtemp(prefix="gbm_hedef_test_")))
     GECICI.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(SRC))
 

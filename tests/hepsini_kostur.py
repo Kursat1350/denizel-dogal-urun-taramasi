@@ -53,6 +53,8 @@ def plan(gecici: Path):
          "hedef katalogu + cozumleyici"),
         ("test_girdi_okuma.py", [str(KOK), str(gecici / "girdi")],
          "girdi kutuphanesi okuma (SDF/CSV/ZIP)"),
+        ("test_gecici_dizin.py", [str(KOK)],
+         "testler depo kokunu kirletemiyor (A46)"),
         ("test_asama45.py", [str(KOK)], "docking/rescoring yardimcilari"),
         ("test_asama7.py", [str(KOK / "src"), str(gecici / "a7")],
          "statik yayin kunyesi"),

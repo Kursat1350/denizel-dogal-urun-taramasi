@@ -4123,3 +4123,77 @@ alanların hepsinde Türkçe harf, etiket cümlesinde eski biçimin kalmaması,
 olarak sayı, None, bozuk metin), `egit()`in erken dönüşünün gerçekten sürüm
 denetimine bağlı olması (AST ile), ve önbelleğin aynı sabiti okuması.
 Tam paket: 28 süit, **2 782 kontrol, 0 başarısız**.
+
+### 2.42 A46 KAPANDI: TEST PAKETİ DEPO KÖKÜNÜ KİRLETEMİYOR (23 Aralık 2026)
+
+**Sorun neydi.** Test süitlerinin çoğu yazacağı geçici kökü dışarıdan alıyor
+(`sys.argv[2]`) ve oraya bol bol yazıyor: sahte koşum ağaçları, sahte
+defterler, sahte sonuç tabloları. `tests/hepsini_kostur.py` oraya her zaman
+`tempfile.mkdtemp()` veriyor, yani normal koşumda sorun yok. Ama tek bir
+süiti elle çağırırken argümanı yanlış sırada yazmak çok kolay:
+
+    py -3 tests/test_asama7.py src .        # <-- argv[2] DEPO KÖKÜ
+
+**Zarar maddede yazandan ağırmış.** Madde "klasör açıp orada bırakıyor"
+diyordu. Depo köküne benzeyen sahte bir dizin kurup (`.git`, `DEVAM.md`,
+`notebooks/BASLA.ipynb` kopyası) gerçekten çağırdım. Test **GEÇTİ (çıkış
+0)** ve:
+
+- `notebooks/BASLA.ipynb` **silindi.** Kaynağı `tests/test_asama7.py:454`
+  → `nb.unlink()`; "defter yoksa ne oluyor" durumunu sınamak için orada.
+  O dosya depoda izlenen gerçek bir defter.
+- `egfr/` ağacı sahte bir koşumla doldu: `egfr/logs/*_summary.json`,
+  `egfr/site/index.html`, `egfr/site/veri.json`. Gerçek depoda bunlar
+  **yayınlanan sitenin kaynağı** — `kapak.py` gövdeyi oradan okuyor
+  (§2.41'de öğrenildi). 21 moleküllük sahte fikstür onların üzerine
+  yazsaydı, bir sonraki kapak koşumu o sahte veriyi `docs/`e taşırdı.
+- `bin/`, `input/`, `nb_satir_sonu/` klasörleri açıldı ve kaldı (13 dosya).
+
+Hiçbiri hata vermiyordu. Testin kendi açısından her şey beklendiği gibi
+olmuştu; yalnızca **yanlış yerde**.
+
+**Düzeltme: sessizce düzeltmek değil, reddetmek.** Yeni
+`tests/gecici_dizin.py` modülü. Verilen yol bir proje çalışma kopyasının
+içindeyse paket **hiçbir şey yazmadan** çıkıyor: dizini açmıyor, dosya
+yaratmıyor, hiçbir şeyi silmiyor. Çıkış kodu 2 ve ekrana ne olacağı +
+doğru çağrının ne olduğu yazılıyor.
+
+"Proje kopyası" nasıl anlaşılıyor: dizinde `.git` varsa, ya da `DEVAM.md` /
+`DUZELTILECEKLER.md` / `CLAUDE.md` işaret dosyalarından biri varsa. İkinci
+ölçüt depo `.git`siz kopyalandığında (zip indirme, Colab) da yakalasın
+diye. Altı basamak yukarı bakılıyor; geçici dizin genelde kökün ta kendisi
+ya da bir iki alt klasörü.
+
+Alternatif "verilen yol depo kökü ise kendi geçici dizinimi açarım" da
+olurdu. Seçilmedi: o zaman yanlış çağrı çalışmaya devam eder, kimse yanlış
+yazdığını öğrenmez ve bir dahaki sefere koruma konmamış başka bir yerde
+aynı şey olur. Maddenin kendi sözü de buydu: "sessizce doğru yere yazmak
+yerine, yanlış çağrıyı yüzüne söylemek."
+
+**Geçici dizin alan 11 süitin hepsi bu kapıdan geçiyor:** `test_asama7`,
+`test_defter`, `test_devam_paketi`, `test_entegre`, `test_girdi_okuma`,
+`test_hedefler`, `test_hiz_kaydi`, `test_kismi_kayit`,
+`test_ornek_kutuphane`, `test_sunucu`, `test_zaman_asimi`.
+`test_giris.py` listede YOK ve olmamalı: o `sys.argv[2]`yi kendi yazdığı
+kod parçasının içinde metin olarak geçiriyor, yazma hedefi değil. Süit
+listesi elle yazılmıyor, kaynaktan AST ile bulunuyor.
+
+**Ölçülen sonuç.**
+- Sahte kökle tekrar denendi: çıkış kodu **2**, `BASLA.ipynb` yerinde,
+  kökte yalnızca kendi koyduğum `notebooks/` duruyor.
+- Kökün **altındaki** bir yol (`<sahte_kok>/alt/defter`) da reddedildi ve
+  o klasör **açılmadı bile**.
+- Doğru çağrı bozulmadı: `test_asama7` 248, `test_hedefler` 288,
+  `test_defter` 69 kontrol, hepsi geçti.
+- CI etkilenmiyor: `.github/workflows` paketi argümansız çağırıyor
+  (`python tests/hepsini_kostur.py`), koşturucu da kendi `mkdtemp`'ini
+  açıyor — o da depo dışında.
+
+**Testler.** Yeni süit `tests/test_gecici_dizin.py`, **26 kontrol**:
+korumanın kararları (kök, kökün altı, gerçek geçici dizin, `.git`siz
+kopya, reddedilen yolun diskte açılmaması), geçici dizin alan **her**
+süitin korumayı gerçekten çağırması, ve koşturucunun `plan()`'ının
+verdiği geçici yolların hiçbirinin proje içinde olmaması. Bu süit
+testlerin kendisini denetliyor; sebebi, yarın eklenecek bir süitin
+korumayı unutması halinde deliğin sessizce geri gelmesi.
+Tam paket: **29 süit, 2 808 kontrol, 0 başarısız.**

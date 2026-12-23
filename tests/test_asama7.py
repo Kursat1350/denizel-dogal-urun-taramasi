@@ -10,8 +10,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+# A46: verilen gecici dizin depo icini gosteriyorsa paket YAZMADAN
+# durur. Ayrintisi tests/gecici_dizin.py icinde.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gecici_dizin as GD  # noqa: E402
+
 SRC = Path(sys.argv[1]).resolve()
-KOK = Path(sys.argv[2]).resolve()
+KOK = GD.dogrula(sys.argv[2], cagiran="test_asama7.py")
 KOK.mkdir(parents=True, exist_ok=True)
 
 gecti = basarisiz = 0

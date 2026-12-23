@@ -2143,6 +2143,50 @@ test kendi geçici dizinini `tempfile` ile açsın ve bitince silsin; ya da
 argv[2] depo kökü ise paket koşmayı reddetsin. İkincisi daha iyi: sessizce
 doğru yere yazmak yerine, yanlış çağrıyı yüzüne söylemek.
 
+**Durum: KAPANDI (23 Aralık 2026).** İkinci yol seçildi. Ama önce ölçüldü ve
+**zarar maddede yazandan ağırmış.**
+
+**Ölçüm.** Depo köküne benzeyen sahte bir dizin kuruldu (`.git`, `DEVAM.md`,
+`notebooks/BASLA.ipynb` kopyası) ve `py -3 tests/test_asama7.py src
+<sahte_kok>` çağrıldı. Sonuç: test **GEÇTİ (çıkış 0)** ve
+
+- `notebooks/BASLA.ipynb` **SİLİNDİ** (`tests/test_asama7.py:454` →
+  `nb.unlink()`; "defter yoksa ne oluyor" durumunu sınamak için). O dosya
+  depoda **izlenen** gerçek bir defter.
+- `egfr/` ağacı sahte bir koşumla doldu: `egfr/logs/*_summary.json`,
+  `egfr/site/index.html`, `egfr/site/veri.json`. Gerçek depoda bunlar
+  **yayınlanan sitenin kaynağı**; 21 moleküllük sahte fikstür onların
+  üzerine yazardı ve `kapak.py` o sahte veriyi `docs/`e taşırdı.
+- `bin/`, `input/`, `nb_satir_sonu/` klasörleri açıldı ve kaldı
+  (13 dosya).
+
+Yani madde "klasör açıp bırakıyor" diyordu; gerçekte **izlenen bir dosyayı
+siliyor ve yayın kaynağının üzerine yazıyor.** Hiçbiri hata vermiyordu,
+çünkü testin kendi açısından her şey beklendiği gibiydi — yalnızca yanlış
+yerde.
+
+**Düzeltme.** Yeni `tests/gecici_dizin.py`: verilen yol bir proje çalışma
+kopyasının içindeyse (`.git` ya da `DEVAM.md` / `DUZELTILECEKLER.md` /
+`CLAUDE.md` işaretleri, altı basamak yukarı bakılarak) paket **hiçbir şey
+yazmadan** çıkıyor (çıkış kodu 2) ve ne olacağını, doğru çağrının ne
+olduğunu yazıyor. Geçici dizin alan **11 süitin hepsi** artık bu kapıdan
+geçiyor. Sessizce kendi geçici dizinini açmak da olurdu; seçilmedi, çünkü o
+zaman yanlış çağrı çalışmaya devam eder ve kimse yanlış yazdığını öğrenmez.
+
+**Ölçülen sonuç.** Sahte kökle tekrar denendi: çıkış kodu 2,
+`BASLA.ipynb` yerinde, kökte yalnızca kendi koyduğum `notebooks/` duruyor.
+Kökün **altındaki** bir yol da (`<sahte_kok>/alt/defter`) reddedildi ve o
+klasör **açılmadı bile**. Doğru çağrı bozulmadı: `test_asama7` 248,
+`test_hedefler` 288, `test_defter` 69 kontrol, hepsi geçti.
+
+**Testler.** Yeni süit `tests/test_gecici_dizin.py`, 26 kontrol: korumanın
+beş kararı (kök, kökün altı, gerçek geçici, `.git`siz kopya, reddedilen
+yolun diskte açılmaması), geçici dizin alan **her** süitin korumayı
+gerçekten çağırması (süit listesi kaynaktan AST ile bulunuyor — elle liste
+eskir ve yarın eklenen süit atlanırdı), ve koşturucunun `plan()`'ının
+verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
+**29 süit, 2 808 kontrol, 0 başarısız.**
+
 ### A44. BBB modelinin kaynağı ve başarısı SİTEDE YAZMIYOR
 
 - **Durum:** AÇIK. 23 Aralık 2026'da A22/A23'ü siteye taşırken bulundu.
@@ -2267,6 +2311,16 @@ yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_featu
 ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
 
 ## C. KAYIT
+
+- **23 Aralık (A46 KAPANDI):** test paketi artık depo kökünü kirletemiyor.
+  Ölçünce zarar maddede yazandan ağır çıktı: sahte bir kökle denendiğinde
+  `test_asama7.py` **GEÇTİ** ama `notebooks/BASLA.ipynb` dosyasını sildi,
+  `egfr/logs` ve `egfr/site/veri.json` üzerine sahte fikstür yazdı ve dört
+  klasör bıraktı. Yeni `tests/gecici_dizin.py` verilen yol bir proje
+  kopyasının içindeyse hiçbir şey yazmadan çıkıyor (çıkış 2) ve doğrusunu
+  söylüyor; geçici dizin alan 11 süitin hepsi oradan geçiyor. Yeni süit
+  `test_gecici_dizin.py` (26 kontrol) süit listesini kaynaktan AST ile
+  buluyor, böylece yarın eklenen bir süit korumayı unutursa yakalanıyor.
 
 - **23 Aralık (A48 KAPANDI):** ADMET etiketleri artık Türkçe harflerle
   yazılıyor. İş maddenin yazdığından genişti: sayfada görünen 31 alan

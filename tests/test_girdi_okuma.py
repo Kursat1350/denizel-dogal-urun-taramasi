@@ -20,6 +20,11 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+# A46: verilen gecici dizin depo icini gosteriyorsa paket YAZMADAN
+# durur. Ayrintisi tests/gecici_dizin.py icinde.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gecici_dizin as GD  # noqa: E402
+
 basarisiz: list = []
 gecen = 0
 
@@ -36,8 +41,9 @@ def bildir(ad: str, kosul: bool, ek: str = "") -> None:
 def main() -> int:
     kok = Path(sys.argv[1]).resolve()
     src = kok / "src" if (kok / "src").exists() else kok
-    gecici = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(
-        tempfile.mkdtemp(prefix="gbm_girdi_test_"))
+    gecici = (GD.dogrula(sys.argv[2], cagiran="test_girdi_okuma.py")
+              if len(sys.argv) > 2
+              else Path(tempfile.mkdtemp(prefix="gbm_girdi_test_")))
     gecici.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(src))
 

@@ -26,8 +26,13 @@ import os
 import sys
 from pathlib import Path
 
+# A46: verilen gecici dizin depo icini gosteriyorsa paket YAZMADAN
+# durur. Ayrintisi tests/gecici_dizin.py icinde.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gecici_dizin as GD  # noqa: E402
+
 SRC = Path(sys.argv[1]).resolve()
-GECICI = Path(sys.argv[2]).resolve()
+GECICI = GD.dogrula(sys.argv[2], cagiran="test_hiz_kaydi.py")
 GECICI.mkdir(parents=True, exist_ok=True)
 KOK = SRC.parent
 sys.path.insert(0, str(SRC))
