@@ -410,6 +410,26 @@ else:
            _r.returncode == 0 and _m.group(2) == "0" and int(_m.group(1)) >= 19,
            "\n".join(l for l in _r.stdout.splitlines() if "[HATA]" in l)[:600])
 
+# --- A57/5: devam paketi KULLANICIYA anlatiliyor mu ----------------------
+# A40'in kurali: "Kullaniciya acikca soylenir: molekullerin ve ara
+# sonuclarin bu sure boyunca projenin sunucusunda durur. Gizlilik metni
+# olmadan acilmaz."
+ok("sayfa devam paketinden SOZ EDIYOR (gizlilik bolumunde)",
+   "Devam paketi" in _hh and "devam paketi" in _hh)
+ok("sayfa devam paketinin de SIFRELI oldugunu yaziyor",
+   "senin anahtarınla şifrelenir" in _hh)
+ok("sayfa devam paketinin 7 gun sonra silindigini yaziyor",
+   "7 gün sonra silinir" in _hh)
+ok("sayfa AYRI BIR DEVAM KODU OLMADIGINI soyluyor",
+   'Ayrı bir "devam kodu" yok' in _hh)
+_defter = oku("notebooks/BASLA.ipynb")
+ok("defter oturum kapanirsa NE YAPILACAGINI yaziyor",
+   "Colab oturunun kapanırsa" in _defter or "oturumun kapanırsa" in _defter)
+ok("defter AYNI dizenin yapistirilacagini soyluyor",
+   "AYNI eşleştirme dizesini" in _defter)
+ok("defter devam paketinin sifreli oldugunu yaziyor",
+   "senin anahtarınla şifreli" in _defter)
+
 print("E) Colab iscisi (src/is_isci.py)")
 import importlib  # noqa: E402
 
@@ -843,6 +863,180 @@ else:
            gecen < 45, f"{gecen:.1f} sn")
     except W.AsamaHatasi as e:  # noqa: BLE001
         ok("iptal edilince asama durduruluyor", False, f"AsamaHatasi: {e}")
+
+print("H) Devam paketi: Colab kapanirsa is bastan kosmasin (A57/5)")
+# NE OLCULUYOR: isci gercek bir Worker'a devam paketi birakiyor mu, paket
+# SIFRELI mi, agir klasorler disarida mi, ve YENI bir isci onu indirip
+# dogru asamadan devam edebiliyor mu. Metin aramasi yok: calisma agaci
+# gercekten kuruluyor, siliniyor ve geri geliyor.
+if not (node and PY_OK and ISCI_OK):
+    print("  [ATLANDI] node / Python sifreleme / isci yok: devam paketi KOSMADI")
+else:
+    import urllib.request as _ur2
+
+    D = importlib.import_module("devam_paketi")
+    d_bilgi = GECICI / "devam_is.json"
+    d_girdi = GECICI / "devam_girdi.json"
+    d_girdi.write_text(json.dumps({
+        "surum": 1, "hedef": "egfr",
+        "ligandlar": [{"ad": "aspirin", "smiles": "CC(=O)Oc1ccccc1C(=O)O"}],
+        "yan_hedefler": []}, ensure_ascii=False), encoding="utf-8")
+
+    d_surec = subprocess.Popen(
+        [node, "--no-warnings", str(KOK / "sunucu/test/yerel_sunucu.mjs"),
+         "--port", "0", "--hazirla", str(d_bilgi), "--girdi", str(d_girdi)],
+        stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8")
+    try:
+        d_ilk = (d_surec.stdout.readline() or "").strip()
+        ok("devam denemesi icin yerel Worker kalkti", d_ilk.startswith("HAZIR "),
+           d_ilk or "")
+        if d_ilk.startswith("HAZIR "):
+            b = json.loads(d_bilgi.read_text(encoding="utf-8"))
+            d_adres, d_kod = b["adres"], b["kod"]
+            d_anahtar = P.base32_coz(b["anahtar_b32"])
+            d_yaz_tok, d_isci_tok = P.belirtecler(d_anahtar)
+
+            # --- sahte ama GERCEKCI bir calisma agaci ---------------------
+            # Dosyalar `devam_paketi.ASAMA_GIRDILERI`nin istedikleri: bu
+            # tablo projenin kendi tek kaynagi, test kendi listesini
+            # uydurmuyor.
+            d_kok = GECICI / "devam_kok"
+            agac = d_kok / "egfr"
+            for yol, icerik in (
+                    ("interim/cmnpd_standardized.csv", "smiles,ad\nCCO,a\n"),
+                    ("interim/bbb_filtered_cmnpd.csv", "smiles\nCCO\n"),
+                    ("interim/dl_selected_candidates.csv", "ligand_id\na\n"),
+                    ("results/docking_results.csv", "ligand_id,vina\na,-7.1\n"),
+                    ("docking/docking_poses_best.sdf", "poz\n$$$$\n"),
+                    ("docking/yarim/plip/a_1.json", '{"kismi": true}'),
+                    # Bunlar AGIR ve asama 5 yeniden uretiyor: pakete
+                    # GIRMEMELI.
+                    ("docking/plip/a_rapor.xml", "<plip/>" + "x" * 2000),
+                    ("docking/complexes/a.pdb", "ATOM" + "y" * 3000)):
+                f = agac / yol
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(icerik, encoding="utf-8")
+
+            class _SahteIsci:
+                """Gercek Isci'nin devam paketinin kullandigi KADARI."""
+                def __init__(self):
+                    self.s = W.Sunucu(d_adres, d_kod, d_isci_tok)
+                    self.anahtar = d_anahtar
+                    self.kok = d_kok
+                    self.uyarilar = []
+                    self.satirlar = []
+                def yaz(self, m):
+                    self.satirlar.append(str(m))
+
+            isci1 = _SahteIsci()
+            boyut = W.devam_paketi_yaz(isci1, "egfr")
+            ok("isci devam paketini sunucuya BIRAKTI",
+               isinstance(boyut, int) and boyut > 0,
+               f"{boyut} / {isci1.satirlar}")
+
+            # Kunye boyutu gosteriyor mu?
+            with _ur2.urlopen(f"{d_adres}/v1/is/{d_kod}", timeout=30) as c:
+                d_k = json.loads(c.read().decode("utf-8"))
+            ok("kunye devam paketinin boyutunu soyluyor",
+               d_k.get("ara_boyut") == boyut, str(d_k.get("ara_boyut")))
+
+            # --- paket SIFRELI mi, icinde ne var? -------------------------
+            d_istek = _ur2.Request(f"{d_adres}/v1/is/{d_kod}/ara",
+                                   headers={"x-onko-anahtar": d_isci_tok})
+            with _ur2.urlopen(d_istek, timeout=30) as c:
+                d_ham = c.read()
+            ok("sunucudaki paket DUZ ZIP DEGIL (sifreli)",
+               not d_ham.startswith(b"PK"), d_ham[:4].hex())
+            d_zip = P.coz(d_anahtar, "ara", d_ham)
+            ok("ayni anahtarla cozulunce ZIP cikiyor", d_zip.startswith(b"PK"))
+
+            import zipfile as _zf
+            d_liste = _zf.ZipFile(io.BytesIO(d_zip)).namelist()
+            ok("pakette kismi kayitlar VAR (asama 5 bastan kosmasin)",
+               "egfr/docking/yarim/plip/a_1.json" in d_liste, str(d_liste))
+            ok("pakette pozlar VAR (pahali olan sey bu)",
+               "egfr/docking/docking_poses_best.sdf" in d_liste)
+            ok("AGIR plip/ pakete GIRMEDI (asama 5 yeniden uretiyor)",
+               not any(a.startswith("egfr/docking/plip/") for a in d_liste),
+               str([a for a in d_liste if "/plip/" in a]))
+            ok("AGIR complexes/ pakete GIRMEDI",
+               not any(a.startswith("egfr/docking/complexes/") for a in d_liste))
+            ok("pakette kunye var (hangi hedef, hangi asamalar bitti)",
+               D.KUNYE_ADI in d_liste)
+
+            # --- YENI isci: agaci sil, paketten geri getir ----------------
+            import shutil as _sh
+            _sh.rmtree(agac)
+            ok("calisma agaci gercekten silindi", not agac.exists())
+
+            isci2 = _SahteIsci()
+            d_geri = W.devam_paketi_al(isci2, "egfr")
+            ok("yeni isci devam paketini indirip ACTI",
+               isinstance(d_geri, dict) and d_geri.get("hedef") == "egfr",
+               f"{d_geri} / {isci2.satirlar}")
+            ok("silinen dosyalar GERI GELDI",
+               (agac / "results/docking_results.csv").is_file()
+               and (agac / "docking/yarim/plip/a_1.json").is_file())
+            ok("atilan agir klasorler geri GELMEDI (zaten pakette yoktu)",
+               not (agac / "docking/plip").exists())
+
+            # --- hangi asamadan devam edilecek? ---------------------------
+            surulebilir = D.devam_edilebilir_asamalar(d_kok, "egfr")
+            ok("devam edilecek asama DISKE bakilarak bulunuyor",
+               max(surulebilir) == 6, str(surulebilir))
+
+            # --- BASKA HEDEFIN paketi sessizce kullanilmaz ----------------
+            isci3 = _SahteIsci()
+            d_baska = W.devam_paketi_al(isci3, "maob")
+            ok("baska hedefin devam paketi KULLANILMIYOR", d_baska is None)
+            ok("ve bunun SEBEBI kullaniciya yaziliyor",
+               any("baska bir hedefe ait" in u for u in isci3.uyarilar),
+               str(isci3.uyarilar))
+
+            # --- paket YOKSA sessizce bastan baslanir ---------------------
+            d_bos = GECICI / "devam_bos.json"
+            d_bos_girdi = GECICI / "devam_bos_girdi.json"
+            d_bos_girdi.write_text(d_girdi.read_text(encoding="utf-8"),
+                                   encoding="utf-8")
+            s2 = subprocess.Popen(
+                [node, "--no-warnings", str(KOK / "sunucu/test/yerel_sunucu.mjs"),
+                 "--port", "0", "--hazirla", str(d_bos),
+                 "--girdi", str(d_bos_girdi)],
+                stdout=subprocess.PIPE, stdin=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True, encoding="utf-8")
+            try:
+                i2 = (s2.stdout.readline() or "").strip()
+                if i2.startswith("HAZIR "):
+                    bb = json.loads(d_bos.read_text(encoding="utf-8"))
+                    ak = P.base32_coz(bb["anahtar_b32"])
+                    _, it = P.belirtecler(ak)
+
+                    class _Bos(_SahteIsci):
+                        def __init__(self):
+                            self.s = W.Sunucu(bb["adres"], bb["kod"], it)
+                            self.anahtar = ak
+                            self.kok = GECICI / "devam_bos_kok"
+                            self.uyarilar = []
+                            self.satirlar = []
+
+                    bos_isci = _Bos()
+                    ok("devam paketi YOKSA hata vermiyor, None donuyor",
+                       W.devam_paketi_al(bos_isci, "egfr") is None)
+                    ok("ve 404 icin gereksiz uyari YAZMIYOR",
+                       not any("sorulamadi" in m for m in bos_isci.satirlar),
+                       str(bos_isci.satirlar))
+                    # Paketlenecek hicbir sey yokken de cokmemeli.
+                    ok("paketlenecek sey yokken devam paketi yazmak COKMUYOR",
+                       W.devam_paketi_yaz(bos_isci, "egfr") is None)
+            finally:
+                s2.stdin.close()
+                s2.terminate()
+                s2.wait(timeout=20)
+    finally:
+        d_surec.stdin.close()
+        d_surec.terminate()
+        d_surec.wait(timeout=20)
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde

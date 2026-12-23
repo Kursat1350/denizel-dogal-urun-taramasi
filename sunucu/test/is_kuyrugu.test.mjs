@@ -358,6 +358,60 @@ console.log("H) Govde uzunlugu ve elle yazim duzeltmesi");
   ok("sunucu elle yazim hatasi olan kodu da buluyor (I/L -> 1, O -> 0)",
      kunye_l.status === 200, `${kod_l} -> ${kunye_l.status}`);
 
+  // --- A57/5: devam paketi ucu ("ara") ---------------------------------
+  // NE OLCULUYOR: yeni blob gercekten yazilip okunabiliyor mu, yetkisi
+  // dogru mu (SAYFA okuyamamali: en az yetki), tavani tutuyor mu, ve
+  // silinince R2'de sahipsiz dosya kaliyor mu.
+  {
+    const is2 = istemci(env);
+    const j2 = await is2.ac();
+    const t2 = await S.belirtecler(j2.anahtar);
+    const w2 = (yol, tok, init = {}) => ham(env, `/v1/is/${j2.kod}/${yol}`,
+      { ...init, headers: { "x-onko-anahtar": tok, ...(init.headers || {}) } });
+
+    const paket = await S.sifrele(j2.anahtar, "ara", new TextEncoder().encode("devam paketi"));
+    ok("isci devam paketi YAZABILIR",
+       (await w2("ara", t2.isci_tok, { method: "PUT", body: paket })).status === 200);
+    const k = await (await ham(env, `/v1/is/${j2.kod}`)).json();
+    ok("kunye devam paketinin boyutunu soyluyor", k.ara_boyut === paket.length,
+       `${k.ara_boyut} != ${paket.length}`);
+    const geri = await w2("ara", t2.isci_tok);
+    ok("isci devam paketini GERI OKUYABILIR", geri.status === 200);
+    const bayt = new Uint8Array(await geri.arrayBuffer());
+    ok("okunan baytlar yazilanla AYNI",
+       bayt.length === paket.length && bayt.every((x, i) => x === paket[i]));
+    const coz = await S.coz(j2.anahtar, "ara", bayt);
+    ok("devam paketi ayni anahtarla cozuluyor",
+       new TextDecoder().decode(coz) === "devam paketi");
+
+    // SAYFA okuyamamali: devam paketi iscinin isi, sayfanin degil.
+    ok("sayfa (yaz belirteci) devam paketini OKUYAMAZ",
+       (await w2("ara", t2.yaz_tok)).status === 403);
+    ok("sayfa (yaz belirteci) devam paketi YAZAMAZ",
+       (await w2("ara", t2.yaz_tok, { method: "PUT", body: paket })).status === 403);
+
+    ok("devam paketi 20 MB'i asarsa 413",
+       (await w2("ara", t2.isci_tok, { method: "PUT", body: new Uint8Array(20_000_001) })).status === 413);
+
+    // Yazilmamis bir devam paketi 404 (bos degil, YOK).
+    const is3 = istemci(env);
+    const j3 = await is3.ac();
+    const t3 = await S.belirtecler(j3.anahtar);
+    ok("devam paketi yoksa 404 (sessizce bos donmuyor)",
+       (await ham(env, `/v1/is/${j3.kod}/ara`,
+                  { headers: { "x-onko-anahtar": t3.isci_tok } })).status === 404);
+
+    // Silince R2'de SAHIPSIZ dosya kalmamali (faturali olurdu).
+    await ham(env, `/v1/is/${j2.kod}`, { method: "DELETE",
+      headers: { "x-onko-anahtar": t2.yaz_tok } });
+    ok("is silinince devam paketi de R2'den silindi",
+       (await env.PAKET.get(`is/${j2.kod}/ara`)) === null);
+    // Bu blogun actigi ikinci is de siliniyor: asagidaki /v1/durum
+    // denetimi AKTIF IS SAYISINI sayiyor, burasi onu kirletmemeli.
+    await ham(env, `/v1/is/${j3.kod}`, { method: "DELETE",
+      headers: { "x-onko-anahtar": t3.yaz_tok } });
+  }
+
   // /v1/durum'daki sayi is.js'ten geliyor mu
   const d = await (await ham(env, "/v1/durum")).json();
   ok("/v1/durum aktif is tavanini is.js'ten aliyor",

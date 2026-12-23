@@ -28,8 +28,8 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, **3204 denetim**, hepsi geçiyor
-(24 Aralık, A57'nin (4)'ünden sonra tam koşum; atlanan süit yok).
+**koştu**, sonuçlar yayında. 31 test süiti, **3231 denetim**, hepsi geçiyor
+(24 Aralık, A57'nin (5)'inden sonra tam koşum; atlanan süit yok).
 Sayının 3021'den 3163'e çıkmasının iki sebebi var: A57 yeni denetimler
 ekledi, **ve** `test_is_kuyrugu.py`'nin 142 denetimi artık toplama giriyor
 — özet satırını koşucunun beklediği biçimde yazmadığı için o süite ait
@@ -5019,3 +5019,80 @@ kurup `paketi_ac`'ı gerçekten koşturuyor (19 denetim). Metin araması
 yapmıyor: "paketten gelen HTML geri dönmüyor" denetimi çıktının
 *kendisine* bakıyor, kodun yorumuna değil (kusur 16'nın dersi).
 `tests/test_is_kuyrugu.py` 147 → 183 denetim.
+
+### 2.52 DEVAM PAKETİ: COLAB KAPANIRSA İŞ BAŞTAN KOŞMUYOR (A57/5, A40/8-c, 24 Aralık 2026)
+
+Ücretsiz Colab oturumu uyarısız kapanabiliyor (en fazla 12 saat, boşta
+kalınca daha erken; süreleri Google yayımlamıyor). Bugüne kadar kapanırsa
+**bütün iş baştan koşuyordu** — en uzun adım olan yerleştirme tek başına
+saatler sürüyor.
+
+Artık işçi **her aşamadan sonra** sunucuya küçük, şifreli bir devam paketi
+bırakıyor (`PUT /v1/is/KOD/ara`). Aynı eşleştirme dizesiyle açılan yeni bir
+Colab onu indirip açıyor ve kaldığı aşamadan sürüyor.
+
+**Devam kodu ayrı bir şey DEĞİL.** A40 madde 8-c kısa bir "devam kodu"
+öngörüyordu. Bu yolda o kod zaten elde: eşleştirme dizesinin kendisi, ve iş
+zaten sunucuda 7 gün duruyor. İkinci bir kod üretmek kullanıcıya
+ezberlenecek ikinci bir sır vermek olurdu.
+
+**Neden sunucu, Drive ya da indirme değil.** A40 üç katman sayıyor ve
+8-c'yi *"kullanıcıdan hiç izin istemez"* diye tarif ediyor. Drive her
+oturumda izin penceresi açar; tarayıcıdan indirme sekmenin açık kalmasını
+ister. Sunucu yolu kullanıcıdan hiçbir şey istemiyor. Karar A41'de zaten
+verilmişti; engel Cloudflare hesabının olmamasıydı, o da aşıldı.
+
+**ÖLÇÜM TASARIMI DEĞİŞTİRDİ.** Gerçek koşum ağaçlarında devam paketi 9–11
+MB zip çıkıyordu. İçine bakınca `docking/` klasörünün %94'ünün iki alt
+klasör olduğu görüldü: `plip/` 19 MB, `complexes/` 10 MB. İkisi de **aşama
+5'in ürettiği** şeyler — `05_rescoring.py` `docking_poses_best.sdf`'i
+okuyup onları yazıyor, yani devam etmek için gerekmiyorlar. Pahalı olan
+yerleştirmenin kendi çıktısı yalnızca ~1 MB:
+
+| hedef | tam paket | yalın paket |
+|---|---|---|
+| egfr | 9,2 MB | **3,8 MB** |
+| ache | 11,1 MB | **3,5 MB** |
+| maob | 10,9 MB | **3,4 MB** |
+
+`interim/` **bilerek tam tutuldu.** İçinin çoğu (ChEMBL etkinlik verisi,
+ADMET eğitim kümeleri) herkes için aynı ve yeniden indirilebilir, yani
+atmak cazipti. Atılmadı: hangi aşamanın hangi ara dosyayı istediği
+`ASAMA_GIRDILERI`'nin kapsamadığı yerlerde de olabilir ve eksik bir dosya
+devamı **sessizce kıran** bir hata olurdu. Sıkışınca ~2 MB. `docking/yarim/`
+(kısmi kayıtlar) da pakette: yarım kalan aşamanın yarısı da korunuyor.
+
+**Hangi aşamadan sürüleceği DİSKE bakılarak bulunuyor**
+(`devam_paketi.devam_edilebilir_asamalar`), paketin kendi iddiasına göre
+değil. Paket "aşama 4 bitti" dese bile dosyalar yoksa oradan devam etmek
+sessizce çökerdi.
+
+**Hata işi düşürmez.** Devam paketi bir kolaylıktır: yazılamazsa tarama
+aynen sürer, yalnızca kapanma hâlinde baştan başlanır. Saatlerce koşan bir
+işi bir yedekleme hatası yüzünden öldürmek yanlış olurdu. Sessiz de
+kalmıyor: sebep ekrana ve `ozet.uyarilar`'a yazılıyor. Başka bir hedefin
+paketi **sessizce kullanılmıyor**.
+
+**Yolda iki kusur bulundu ve düzeltildi.** Birincisi: bir işin toplam
+boyutu `is.js`'te **üç ayrı yerde** elle toplanıyordu
+(`girdi + ozet + sonuc`); dördüncü blob eklenirken biri unutulsaydı tavan
+sessizce yanlış sayardı. Artık `toplam_boyut()` BLOB tablosundan türetiyor
+(A48'in dersi). İkincisi: test ortamı şema listesini elle tutuyordu; 003
+eklenince güncellenmesi unutulsaydı testler **eksik bir şemaya karşı**
+koşup "geçti" derdi. Artık `sunucu/semalar/` klasöründen okunuyor.
+
+**ÖLÇÜLDÜ — gerçek Worker koduna karşı, gerçek HTTP üzerinden.** Çalışma
+ağacı kuruldu → paket bırakıldı → sunucudaki baytların **düz zip olmadığı**
+(şifreli) görüldü → ağaç **silindi** → yeni bir işçi indirip açtı →
+dosyalar geri geldi → devam edilecek aşama diskten doğru bulundu. Ayrıca
+ağır `plip/`/`complexes/` pakete girmedi, kısmi kayıtlar ve pozlar girdi,
+başka hedefin paketi reddedildi ve sebebi yazıldı, paket yokken çökmedi.
+`test_is_kuyrugu.py` 183 → 210, Worker süiti 93 → 103.
+
+**NE ÖLÇÜLMEDİ:** gerçek Colab'da oturumu bilerek kapatıp devam etme.
+A40'ın kendi kuralı bunu şart koşuyor, bu yüzden **A40 kapanmadı**.
+
+**ARAT'TA:** sunucunun yeniden dağıtılması. Yapılmazsa işçi `ara` ucunu
+bulamaz (404) ve devam özelliği **sessizce çalışmaz** — tarama yine koşar,
+yalnızca kapanınca baştan başlar. `sunucu/` klasöründe iki komut:
+`npm run sema003-canli` ve `npx wrangler deploy`.

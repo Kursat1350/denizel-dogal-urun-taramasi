@@ -1,0 +1,21 @@
+-- OnkoSilico devam paketi — D1 semasi (surum 3, EK; 001 ve 002'ye dokunmaz).
+--
+-- NE ISE YARIYOR (DUZELTILECEKLER A57 madde 5 / A40 madde 8-c): ucretsiz
+-- Colab oturumu is bitmeden kapanabiliyor. Kapanirsa bugun BUTUN is bastan
+-- kosuyor; en uzun adim (yerlestirme) saatler suruyor. Isci artik her
+-- asamadan sonra kucuk bir "devam paketi" birakiyor; yeni bir oturumda ayni
+-- eslestirme dizesiyle acilan isci onu indirip KALDIGI YERDEN suruyor.
+--
+-- NE SAKLANIYOR: yalnizca paketin BOYUTU. Paketin kendisi R2'de ve
+-- SIFRELI; anahtar bu sunucuya hic gelmiyor, yani icindeki molekuller,
+-- skorlar ve ara dosyalar sunucu tarafindan OKUNAMAZ. 002'deki ayni ilke.
+--
+-- NE KADAR: olculdu (24 Aralik 2026, gercek kosum agaclari) — yalin devam
+-- paketi 3,4-3,8 MB zip (tam paket 9-11 MB olurdu; asama 5'in yeniden
+-- uretebildigi plip/ ve complexes/ disarida birakildi). Tavan 20 MB.
+--
+-- BU DOSYA IKI KEZ KOSTURULURSA hata verir ("duplicate column name"):
+-- SQLite'ta "ADD COLUMN IF NOT EXISTS" yok. Hata zararsizdir, sutun zaten
+-- yerindedir; veri kaybi olmaz.
+
+ALTER TABLE is_kaydi ADD COLUMN ara_boyut INTEGER NOT NULL DEFAULT 0;

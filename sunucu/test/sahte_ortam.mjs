@@ -9,13 +9,19 @@
 // gercek ag gecikmesi, R2'nin akis uzunlugu denetimi. Bunlar ancak
 // dagitimdan sonra olculur.
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 export function ortam(KOK) {
   const db = new DatabaseSync(":memory:");
-  for (const s of ["001_kurulum.sql", "002_is_kuyrugu.sql"]) {
-    db.exec(readFileSync(path.join(KOK, "sunucu/semalar", s), "utf-8"));
+  // Semalar KLASORDEN okunuyor, elle yazilmis bir listeden degil. Liste
+  // elle duruyordu ve 003 eklenince guncellenmesi unutulabilirdi: o zaman
+  // testler eksik bir semaya karsi kosar ve "gecti" derdi (A48'in dersi).
+  const dizin = path.join(KOK, "sunucu/semalar");
+  const semalar = readdirSync(dizin).filter((f) => f.endsWith(".sql")).sort();
+  if (!semalar.length) throw new Error("sunucu/semalar bos: sema bulunamadi.");
+  for (const s of semalar) {
+    db.exec(readFileSync(path.join(dizin, s), "utf-8"));
   }
   const hazirla = (sql) => ({
     sql, args: [],

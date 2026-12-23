@@ -9,6 +9,8 @@
     "sema-canli": "wrangler d1 execute onkosilico-devam --remote --file semalar/001_kurulum.sql",
     "sema002": "wrangler d1 execute onkosilico-devam --local --file semalar/002_is_kuyrugu.sql",
     "sema002-canli": "wrangler d1 execute onkosilico-devam --remote --file semalar/002_is_kuyrugu.sql",
+    "sema003": "wrangler d1 execute onkosilico-devam --local --file semalar/003_devam.sql",
+    "sema003-canli": "wrangler d1 execute onkosilico-devam --remote --file semalar/003_devam.sql",
     "dagit": "wrangler deploy"
   },
   "devDependencies": {

@@ -48,6 +48,11 @@ export const SONUC_TAVANI = 90 * 1024 * 1024;      // 90 MB (Worker istek siniri
 // emniyettir (ileride tek tavanlardan biri artirilirsa devreye girer).
 // Testte "tetiklenir" diye sinanmadi cunku sinanamaz.
 export const IS_TOPLAM_TAVANI = 150 * 1000 * 1000; // 150 MB, girdi+ozet+sonuc birlikte
+// Devam paketi (A57/5): isci her asamadan sonra birakir, yeni bir oturumda
+// ayni isi alan isci indirip KALDIGI YERDEN surer. OLCULDU (24 Aralik,
+// gercek kosum agaclari): yalin paket 3,4-3,8 MB zip. 20 MB bol bir pay;
+// 200 molekullu bir kosumda pozlar buyuyecegi icin ~8 MB bekleniyor.
+export const ARA_TAVANI = 20 * 1000 * 1000;        // 20 MB
 export const ILERLEME_TAVANI = 4096;               // karakter (base64)
 export const AKTIF_IS_TAVANI = 1000;               // ayni anda en fazla bu kadar is
 
@@ -78,7 +83,25 @@ const BLOB = {
   girdi: ["yaz_ozeti", "isci_ozeti", GIRDI_TAVANI, "girdi_boyut"],
   ozet: ["isci_ozeti", "yaz_ozeti", OZET_TAVANI, "ozet_boyut"],
   sonuc: ["isci_ozeti", "yaz_ozeti", SONUC_TAVANI, "sonuc_boyut"],
+  // `ara`: devam paketi. YAZAN DA OKUYAN DA ISCI -- sayfanin bunu okumasi
+  // gerekmiyor (sayfa sonucu okur), ve okutmamak en az yetki ilkesidir.
+  ara: ["isci_ozeti", "isci_ozeti", ARA_TAVANI, "ara_boyut"],
 };
+
+/**
+ * Bir isin kapladigi toplam bayt. BLOB tablosundan TURETILIYOR, elle
+ * toplanmiyor: `ara` eklenirken uc ayri yerde elle yazilmis toplam
+ * bulundu ve biri unutulsaydi tavan sessizce yanlis sayardi (A48'in dersi:
+ * ayni deger iki yerde durmasin).
+ */
+function toplam_boyut(kayit, haric = null) {
+  let t = 0;
+  for (const [, , , sutun] of Object.values(BLOB)) {
+    if (sutun === haric) continue;
+    t += Number(kayit[sutun] || 0);
+  }
+  return t;
+}
 
 function anahtar_r2(kod, ad) {
   return `is/${kod}/${ad}`;
@@ -113,7 +136,7 @@ async function is_sil(env, kayit) {
   for (const ad of Object.keys(BLOB)) {
     await env.PAKET.delete(anahtar_r2(kayit.kod, ad));
   }
-  const toplam = Number(kayit.girdi_boyut) + Number(kayit.ozet_boyut) + Number(kayit.sonuc_boyut);
+  const toplam = toplam_boyut(kayit);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM is_kaydi WHERE kod = ?").bind(kayit.kod),
     env.DB.prepare("UPDATE sayac SET deger = MAX(0, deger - ?) WHERE ad = 'toplam_bayt'").bind(toplam),
@@ -188,7 +211,8 @@ async function is_ac(request, env, Y) {
     saklama_gun: Y.SAKLAMA_GUN,
     sifreli: true,
     tavanlar: {
-      girdi: GIRDI_TAVANI, ozet: OZET_TAVANI, sonuc: SONUC_TAVANI, toplam: IS_TOPLAM_TAVANI,
+      girdi: GIRDI_TAVANI, ozet: OZET_TAVANI, sonuc: SONUC_TAVANI,
+      ara: ARA_TAVANI, toplam: IS_TOPLAM_TAVANI,
     },
   }, 201);
 }
@@ -206,6 +230,7 @@ async function is_kunye(env, kod, Y) {
     girdi_boyut: Number(k.girdi_boyut),
     ozet_boyut: Number(k.ozet_boyut),
     sonuc_boyut: Number(k.sonuc_boyut),
+    ara_boyut: Number(k.ara_boyut || 0),   // devam paketi (A57/5)
     biter: k.biter,
     sifreli: true,
   });
@@ -265,8 +290,7 @@ async function blob_yaz(request, env, kod, ad, Y) {
   if (boyut < 29) return Y.hata("Govde sifreli bicimde degil (cok kisa).");
   if (!request.body) return Y.hata("Istek govdesi bos.");
 
-  const diger = Number(k.girdi_boyut) + Number(k.ozet_boyut) + Number(k.sonuc_boyut)
-    - Number(k[sutun]);
+  const diger = toplam_boyut(k, sutun);
   if (diger + boyut > IS_TOPLAM_TAVANI) {
     return Y.hata(
       `Bir is icin toplam ust sinir ${(IS_TOPLAM_TAVANI / 1e6).toFixed(0)} MB.`, 413);

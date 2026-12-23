@@ -37,9 +37,11 @@ AAD = `"onkosilico/v1/" + ad` (girdi, ozet, sonuc, ilerleme).
 | PUT /v1/is/KOD/girdi | yaz; okuyan: isci |
 | PUT /v1/is/KOD/ozet, /sonuc | isci; okuyan: yaz |
 | POST .../yoklama, PUT .../ilerleme | isci |
+| PUT/GET /v1/is/KOD/ara | isci (**sayfa okuyamaz**) |
 | POST .../iptal, DELETE /v1/is/KOD | yaz |
 
-Tavanlar: girdi 8 MB, özet 1 MB, sonuç 90 MiB, ilerleme 4096 karakter,
+Tavanlar: girdi 8 MB, özet 1 MB, sonuç 90 MiB, **devam paketi 20 MB**,
+ilerleme 4096 karakter,
 1000 aktif iş, iş başı toplam 150 MB (yedek fren; tek tek tavanlar
 toplamı ~103 MB olduğundan bugün tetiklenemez). Süre: 7 gün.
 
@@ -66,6 +68,8 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
   işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
 * ilerleme: `{asama, asama_adi, yuzde, mesaj}`
 * ozet: `{adaylar:[...], uyarilar:[...]}`; sonuc: zip.
+* ara (devam paketi): zip; içinde `paket.json` künyesi (hedef, sürüm,
+  tamamlanan aşamalar) ve çalışma ağacının gerekli dosyaları.
 
 ## İşçinin görevi
 İşle KOD değil yalnızca VERİ gelir. İşçi girdiyi izin listesine karşı
@@ -85,8 +89,40 @@ ya da sayı gelirse sessizce "hızlı" sayılmaz, **reddedilir** ve kullanıcıy
 uyarı olarak yazılır. Sayfa ile defter çelişirse **sayfanın** dediği
 uygulanır (koşumu kuran kişi sayfada kuruyor) ve bu da uyarıya geçer.
 
+## Devam paketi — kaldığı yerden sürmek (A57/5, 24 Aralık 2026)
+
+Ücretsiz Colab oturumu uyarısız kapanabiliyor. İşçi **her aşamadan sonra**
+`PUT /v1/is/KOD/ara` ile küçük bir devam paketi bırakır; aynı eşleştirme
+dizesiyle açılan yeni bir işçi onu `GET` ile indirip açar ve kaldığı
+aşamadan sürer.
+
+**Devam kodu AYRI BİR ŞEY DEĞİL:** A40 madde 8-c kısa bir "devam kodu"
+öngörüyordu; bu yolda o kod zaten elde — eşleştirme dizesinin kendisi.
+İkinci bir kod üretmek, kullanıcıya ezberlenecek ikinci bir sır vermek
+olurdu.
+
+**Sayfa bu uca erişemez** (yazan da okuyan da `isci`): sayfanın devam
+paketine ihtiyacı yok, en az yetki ilkesi.
+
+**Hangi aşamadan sürüleceği DİSKE bakılarak bulunur**, paketin kendi
+iddiasına göre değil (`devam_paketi.devam_edilebilir_asamalar`): paket
+"aşama 4 bitti" dese bile dosyalar yoksa oradan devam etmek sessizce
+çökerdi.
+
+**Pakette ne yok:** `docking/plip/` ve `docking/complexes/`. İkisini de
+aşama 5 `docking_poses_best.sdf`'ten yeniden üretiyor. Ölçüldü (24 Aralık,
+gerçek koşum ağaçları): paket 9–11 MB yerine **3,4–3,8 MB**. Pahalı olan
+yerleştirmenin çıktısı (`poses/`, en iyi pozlar SDF'i) ve yarım kalan
+aşamanın kısmi kayıtları (`docking/yarim/`) **pakette var** — asıl
+korunması gereken onlar.
+
+**Hata işi düşürmez:** devam paketi bir kolaylıktır. Yazılamazsa tarama
+aynen sürer, yalnızca kapanma hâlinde baştan başlanır; sebep hem ekrana
+hem `ozet.uyarilar`'a yazılır. Başka bir hedefin paketi **sessizce
+kullanılmaz**.
+
 İşçi: `src/is_isci.py`, Colab defteri `notebooks/BASLA.ipynb`,
-şifreleme `src/is_sifre.py`.
+şifreleme `src/is_sifre.py`, paketleme `src/devam_paketi.py`.
 
 Özette **her girdi ligandı için tam olarak bir satır** vardır
 (`ligand_defteri.py` değişmezinin aynısı): sıralamaya giren skorlarıyla,

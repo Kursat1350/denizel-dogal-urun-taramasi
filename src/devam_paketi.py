@@ -64,6 +64,29 @@ ARA_KLASORLERI = ("results",)
 DEVAM_EK_KLASORLERI = ("interim", "docking")
 TUM_KLASORLER = SONUC_KLASORLERI + DEVAM_EK_KLASORLERI
 
+# "kosum" kapsami (A57 madde 5, 24 Aralik 2026): SUNUCUYA konan devam
+# paketi. Icerigi "devam" ile ayni, SU IKI ALT KLASOR DISINDA:
+#
+#   docking/plip/       19 MB   asama 5'in PLIP cikti dosyalari
+#   docking/complexes/  10 MB   reseptor+ligand birlesikleri
+#
+# Ikisi de asama 5'in URETTIGI seyler: `05_rescoring.py`
+# `docking/docking_poses_best.sdf`i okuyup bu iki klasoru yaziyor (kodda
+# okunan tek poz kaynagi o dosya). Yani devam etmek icin GEREKMIYORLAR;
+# pahali olan yerlestirmenin kendisi ve onun ciktisi `poses/` + o SDF,
+# ikisi birlikte ~1 MB.
+#
+# OLCULDU (24 Aralik, gercek kosum agaclari): egfr 9,2 -> 3,8 MB zip,
+# ache 11,1 -> 3,5 MB, maob 10,9 -> 3,4 MB. Yaklasik UCTE BIRE iniyor.
+#
+# `interim/` BILEREK tam tutuluyor. Icinin cogu (ChEMBL etkinlik verisi,
+# ADMET egitim kumeleri) herkes icin ayni ve yeniden indirilebilir, yani
+# atmak caziptir; atilmadi, cunku hangi asamanin hangi ara dosyayi
+# istedigi `ASAMA_GIRDILERI`nin kapsamadigi yerlerde de olabilir ve eksik
+# bir dosya devami SESSIZCE kiran bir hata olurdu. 10 MB'lik bu klasor
+# sikisinca ~2 MB; kazanci riske degmez.
+KOSUM_ATLANAN = ("docking/plip", "docking/complexes")
+
 # `docking/` bir butun olarak YALNIZCA devam paketinde; 12 ligandlik bir
 # kosumda 12,8 MB, 200 ligandda yuz megabaytlari buluyor. Ama icindeki uc
 # dosya sonucun KENDISI sayilir ve kucuktur: en iyi pozlarin SDF'i (3B
@@ -128,10 +151,10 @@ def klasorler(kapsam: str) -> Tuple[str, ...]:
         return ARA_KLASORLERI
     if kapsam == "sonuc":
         return SONUC_KLASORLERI
-    if kapsam == "devam":
+    if kapsam in ("devam", "kosum"):
         return TUM_KLASORLER
     raise ValueError(
-        f"kapsam 'ara', 'sonuc' ya da 'devam' olmali: {kapsam!r}")
+        f"kapsam 'ara', 'sonuc', 'devam' ya da 'kosum' olmali: {kapsam!r}")
 
 
 def icindekiler(kok: Path, hedef: str,
@@ -152,7 +175,13 @@ def icindekiler(kok: Path, hedef: str,
                 continue
             if p.suffix.lower() not in IZINLI_UZANTI:
                 continue
-            ad = f"{hedef}/{klasor}/{p.relative_to(kaynak).as_posix()}"
+            bagil = f"{klasor}/{p.relative_to(kaynak).as_posix()}"
+            # "kosum": asama 5'in yeniden uretebildigi iki agir alt klasor
+            # disarida (gerekcesi ve olcumu KOSUM_ATLANAN'in yaninda).
+            if kapsam == "kosum" and any(
+                    bagil.startswith(a + "/") for a in KOSUM_ATLANAN):
+                continue
+            ad = f"{hedef}/{bagil}"
             if guvenli_uye_mi(ad):
                 secilen.append((ad, p))
     return secilen

@@ -204,12 +204,16 @@ class Sunucu:
                 time.sleep(min(bekle, 30))
         raise SunucuHatasi("Sunucu surekli 'cok sik yokluyorsun' diyor.", 429)
 
-    def girdi_oku(self) -> bytes:
-        _, ham = self._cagir("/girdi")
+    def blob_oku(self, ad: str) -> bytes:
+        """`girdi`/`ara` blob'unu oku (SIFRELI baytlar; cozmek cagirana ait)."""
+        _, ham = self._cagir(f"/{ad}")
         return ham
 
+    def girdi_oku(self) -> bytes:
+        return self.blob_oku("girdi")
+
     def blob_yaz(self, ad: str, bayt: bytes) -> dict:
-        """`girdi`/`ozet`/`sonuc` blob'unu yaz (zaten SIFRELENMIS baytlar)."""
+        """`ozet`/`sonuc`/`ara` blob'unu yaz (zaten SIFRELENMIS baytlar)."""
         _, ham = self._cagir(f"/{ad}", "PUT", bayt, "application/octet-stream")
         return json.loads(ham.decode("utf-8")) if ham else {}
 
@@ -579,6 +583,109 @@ class AsamaHatasi(Exception):
 
 
 # ---------------------------------------------------------------------------
+# Devam paketi: Colab kapanirsa is bastan kosmasin (A57 madde 5 / A40 8-c)
+# ---------------------------------------------------------------------------
+#
+# SORUN. Ucretsiz Colab oturumu uyarisiz kapanabiliyor (en fazla 12 saat,
+# bosta kalinca daha erken; sureler Google tarafindan yayimlanmiyor). Bugune
+# kadar kapanirsa BUTUN is bastan kosuyordu: en uzun adim olan yerlestirme
+# tek basina saatler suruyor.
+#
+# COZUM. Isci her asamadan sonra kucuk bir devam paketi birakiyor. Paket
+# SIFRELI (ayni is anahtariyla, AAD = "ara"), yani sunucu icini goremiyor.
+# Ayni eslestirme dizesiyle acilan yeni bir isci onu indirip aciyor ve
+# kaldigi asamadan suruyor.
+#
+# NEDEN SUNUCUYA (Drive'a ya da indirmeye degil): A40 madde 8 uc katman
+# sayiyor ve 8-c'yi "kullanicidan HIC izin istemez" diye tarif ediyor.
+# Drive her oturumda izin penceresi acar, tarayiciya indirme sekmenin acik
+# kalmasini ister. Is zaten bu sunucuda duruyor (7 gun) ve kullanicinin
+# elinde zaten bir eslestirme dizesi var: devam kodu AYRI BIR SEY DEGIL,
+# o dizenin kendisi.
+#
+# BOYUT OLCULDU (24 Aralik 2026, gercek kosum agaclari): yalin paket
+# 3,4-3,8 MB zip. Tam paket 9-11 MB olurdu; farki asama 5'in yeniden
+# uretebildigi iki klasor yapiyor (gerekce `devam_paketi.KOSUM_ATLANAN`).
+
+DEVAM_KAPSAMI = "kosum"
+
+
+def _devam_modulu():
+    """`src/devam_paketi.py`'yi getir. Ayri fonksiyon: test degistirebilsin."""
+    import devam_paketi  # noqa: PLC0415
+    return devam_paketi
+
+
+def devam_paketi_yaz(isci: "Isci", hedef: str) -> Optional[int]:
+    """Devam paketini kur, sifrele, sunucuya birak. Doner: yazilan bayt.
+
+    HATA ISI DUSURMEZ. Devam paketi bir KOLAYLIK: yazilamazsa tarama
+    aynen surer, yalnizca kapanma halinde bastan baslanir. Saatlerce kosan
+    bir isi bir yedekleme hatasi yuzunden oldurmek yanlis olurdu. Ama
+    sessiz de kalmiyor: hem ekrana hem kullanicinin uyarilarina yaziliyor.
+    """
+    # Zip'i `devam_paketi.paket_yap` kuruyor, burada IKINCI BIR KOPYASI
+    # yazilmiyor: kunyenin bicimi, izinli uzantilar ve "hangi asamalar
+    # bitti" hesabi orada tek yerde duruyor (A48'in dersi).
+    gecici = isci.kok / ".devam_yeni.zip"
+    try:
+        D = _devam_modulu()
+        D.paket_yap(isci.kok, hedef, gecici, DEVAM_KAPSAMI)
+        sifreli = SIFRE.sifrele(isci.anahtar, "ara", gecici.read_bytes())
+        isci.s.blob_yaz("ara", sifreli)
+        return len(sifreli)
+    except FileNotFoundError:
+        # Henuz paketlenecek bir sey yok (ilk asamalar). Hata degil.
+        return None
+    except Exception as e:  # noqa: BLE001
+        isci.yaz(f"  !! devam paketi birakilamadi ({e}) -- tarama devam ediyor")
+        return None
+    finally:
+        gecici.unlink(missing_ok=True)
+
+
+def devam_paketi_al(isci: "Isci", hedef: str) -> Optional[Dict[str, Any]]:
+    """Sunucuda devam paketi varsa indir ve ac. Doner: paketin kunyesi.
+
+    HATA ISI DUSURMEZ: paket yoksa (404) ya da acilamiyorsa bastan
+    baslanir -- bu her zaman gecerli bir davranistir, yalnizca yavastir.
+    """
+    try:
+        sifreli = isci.s.blob_oku("ara")
+    except SunucuHatasi as e:
+        if e.durum != 404:
+            isci.yaz(f"  !! devam paketi sorulamadi ({e.mesaj}) -- bastan baslaniyor")
+        return None
+    try:
+        ham = SIFRE.coz(isci.anahtar, "ara", sifreli)
+    except Exception as e:  # noqa: BLE001
+        # Cozulemiyorsa BASKASININ paketi ya da bozuk: acmayi DENEMEYIZ.
+        isci.yaz(f"  !! devam paketi cozulemedi ({e}) -- bastan baslaniyor")
+        return None
+
+    D = _devam_modulu()
+    gecici = isci.kok / ".devam_paketi.zip"
+    try:
+        gecici.write_bytes(ham)
+        bilgi = D.paketi_oku(gecici)
+        if bilgi.get("hedef") != hedef:
+            # Hedef uyusmazsa SESSIZCE devam EDILMEZ (devam_paketi.py'nin
+            # kendi kurali); burada da ayni, sebebiyle.
+            isci.uyarilar.append(
+                f"Sunucudaki devam paketi baska bir hedefe ait "
+                f"('{bilgi.get('hedef')}'), kullanilmadi; tarama bastan kosuyor.")
+            isci.yaz("  ! " + isci.uyarilar[-1])
+            return None
+        D.paketi_ac(gecici, isci.kok)
+        return bilgi
+    except Exception as e:  # noqa: BLE001
+        isci.yaz(f"  !! devam paketi acilamadi ({e}) -- bastan baslaniyor")
+        return None
+    finally:
+        gecici.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------
 # Sonuc paketi ve ozet
 # ---------------------------------------------------------------------------
 
@@ -708,6 +815,34 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
                       no, f"Asama {no} — {ad}", yuzde, ortam)
     sureler[str(no)] = round(time.time() - t0, 1)
 
+    # --- DEVAM PAKETI: ayni is daha once yarim kalmis mi? -----------------
+    # Asama 0'DAN SONRA bakiliyor, bilerek: paket diske aciliyor ve acma
+    # isi RDKit/pandas degil, yalnizca `zipfile` istiyor -- ama kurulum
+    # asamasi calisma agacini (klasorleri) kuruyor. Once kurulum, sonra
+    # uzerine devam paketi.
+    devam = devam_paketi_al(isci, hedef)
+    baslanacak = 1
+    if devam:
+        D = _devam_modulu()
+        # HANGI ASAMADAN SURULECEGI DISKE BAKILARAK bulunuyor, paketin
+        # kendi iddiasina gore degil: paket "asama 4 bitti" dese bile
+        # dosyalar yoksa oradan devam etmek sessizce coker.
+        surulebilir = D.devam_edilebilir_asamalar(isci.kok, hedef)
+        baslanacak = max(surulebilir) if surulebilir else 1
+        atlanan = [n for n, *_ in ASAMALAR[1:] if n < baslanacak]
+        if atlanan:
+            isci.bildir(baslanacak, "Kaldigi yerden devam", 10,
+                        f"Bu is daha once yarim kalmis. Asama "
+                        f"{', '.join(str(a) for a in atlanan)} zaten bitmis, "
+                        f"asama {baslanacak}'ten suruluyor.")
+            isci.uyarilar.append(
+                f"Bu kosum sifirdan baslamadi: sunucudaki devam paketinden "
+                f"suruldu, asama {min(atlanan)}-{max(atlanan)} yeniden "
+                f"kosturulmadi.")
+        else:
+            isci.yaz("Devam paketi bulundu ama devam edilebilecek bir asama "
+                     "yok; tarama bastan kosuyor.")
+
     ligandlar = dogrulanan["ligandlar"]
     if not dogrulanan.get("rdkit_ile_dogrulandi"):
         isci.bildir(0, "SMILES denetimi", 8,
@@ -739,6 +874,9 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
 
     # --- ASAMA 1 ve sonrasi ----------------------------------------------
     for no, betik, ad, yuzde in ASAMALAR[1:]:
+        if no < baslanacak:
+            isci.yaz(f"Asama {no} atlandi (devam paketinde zaten bitmis).")
+            continue
         if isci.iptal_mi():
             raise Iptal()
         bayraklar = ["--hedef", hedef]
@@ -762,6 +900,11 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
         t0 = time.time()
         isci.asama_kostur(betik, bayraklar, no, f"Asama {no} — {ad}", yuzde, ortam)
         sureler[str(no)] = round(time.time() - t0, 1)
+        # Her asamadan SONRA devam paketi birakiliyor. Asama icinde degil:
+        # en uzun adim (4) saatler surer ama ortasinda tutarli bir ara
+        # durum yoktur; `kismi_kayit.py`'nin `yarim/` klasoru zaten pakete
+        # giriyor, yani o asamanin yarisi da korunuyor.
+        devam_paketi_yaz(isci, hedef)
 
     # Ligand defteri: "hicbir ligand sessizce dusmez" degismezi. Asama 7 de
     # uretiyor ama yoksa burada acikca uretelim; ozet bu dosyaya dayaniyor.

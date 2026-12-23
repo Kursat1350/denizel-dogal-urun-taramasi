@@ -312,6 +312,11 @@ ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666
     şifreli baytların boyutu. <strong>Ne görmez:</strong> hedef adı, moleküller, ayarlar, ilerleme metni, sonuçlar.</li>
     <li><strong>Sunucuyu işleten kişi</strong> (Arat) içeriği okuyamaz; çünkü anahtar sunucuya gelmez.</li>
     <li><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
+    <li><strong>Devam paketi:</strong> Colab oturumun kapanırsa iş baştan koşmasın diye işçi her adımdan sonra
+    sunucuya küçük bir <em>devam paketi</em> bırakır (ara dosyalar ve yerleştirme çıktıları). Bu paket de
+    <strong>senin anahtarınla şifrelenir</strong> ve işin geri kalanıyla birlikte 7 gün sonra silinir; sunucu
+    içini göremez. Ayrı bir "devam kodu" yok: aynı eşleştirme dizesiyle açtığın yeni bir Colab
+    <strong>kaldığı yerden</strong> sürer.</li>
     <li><strong>Sınır:</strong> kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini
     ele geçiren herkes içeriği açabilir.</li>
     <li><strong>Henüz ölçülmeyenler:</strong> gerçek Cloudflare'da davranış, gerçek bir tarayıcıda bu sayfa,

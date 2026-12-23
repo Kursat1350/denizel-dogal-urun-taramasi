@@ -1647,12 +1647,21 @@ kapatıp devam etmenin çalıştığı denenmeden madde kapanmaz.
   verilmezse sessizce hiçbir şey inmez. Tarayıcıda doğrulandı.
   **ÖLÇÜLMEYEN:** o izin penceresinin gerçek Colab/Chrome kurulumunda
   nasıl davrandığı. Ayrıntı: `DEVAM.md` §2.32.
-- **8-c (proje sunucusu) — ARAT'A BAĞLI.** Cloudflare hesabı açılmadan
-  yazılacak kod denenemez ve gizlilik metni Arat'ın onayını bekliyor.
-  Adımlar A41'in sonunda yazılı.
+- **8-c (proje sunucusu) — YAPILDI (24 Aralık 2026, A57 madde 5).**
+  Cloudflare hesabı A43'le açıldı ve sunucu 24 Aralık'ta dağıtıldı (A58);
+  engel kalkınca bu katman yazıldı. İşçi her aşamadan sonra **şifreli** bir
+  devam paketi bırakıyor (`PUT /v1/is/KOD/ara`), aynı eşleştirme dizesiyle
+  açılan yeni bir Colab onu indirip kaldığı aşamadan sürüyor. **Ayrı bir
+  "devam kodu" üretilmedi:** bu yolda o kod zaten elde, eşleştirme
+  dizesinin kendisi. Boyut ölçülerek küçültüldü (9–11 MB → 3,4–3,8 MB;
+  aşama 5'in yeniden üretebildiği `plip/` ve `complexes/` dışarıda).
+  Gizlilik metni hem sayfaya hem deftere yazıldı. Ayrıntı: A57 maddesinin
+  "(5) NE YAPILDI" bölümü ve `DEVAM.md` §2.52.
+  **Dağıtım Arat'ta:** `npm run sema003-canli` + `npx wrangler deploy`.
 
-**AÇIK KALAN:** 1 (A35'e bağlı), 8-c (Arat'ın isteğiyle ertelendi) ve
-Arat'ın Colab'da yarıda kesip devam etme denemesi. 2-7 ve 8-a/8-b yapıldı.
+**AÇIK KALAN:** 1 (A35'e bağlı) ve **Arat'ın Colab'da yarıda kesip devam
+etme denemesi** — maddenin kendi kuralı bunu şart koşuyor, bu yüzden A40
+kapanmadı. 2-7 ve 8-a/8-b/8-c yapıldı.
 
 ### A41. CLOUDFLARE'İN BAŞKA SORUNLARA DA ÇÖZÜM OLUP OLMAYACAĞI — ORTA (Arat'ın isteği, 20 Aralık 2026)
 
@@ -2408,7 +2417,7 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
-### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — KISMEN YAPILDI: (1)(2)(3)(4) BİTTİ, (5)(6) AÇIK (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
+### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — KISMEN YAPILDI: (1)(2)(3)(4)(5) BİTTİ, (6) AÇIK (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
 
 **ARAT'IN KARARLARI (23 Aralık, soruldu ve cevaplandı):**
 * **Kapsam:** önce *"1-2-3 (sayfa işleri)"* — dosya yükleme + hazır
@@ -2537,7 +2546,7 @@ Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
 | Tablo seçici (ilk 10 öncü aday, öteki tablolar) | ~~YOK~~ **VAR** (24 Aralık): paketteki `results/*.csv`'lerin hepsi açılır listede |
 | Tablo sütunları: `bbb_prob`, `bbb_yakinlik` (A44), `key_residue_hits`, `smiles`… | ~~Belirsiz~~ **ÖLÇÜLDÜ, VAR** (24 Aralık): 39 sütunun hepsi, `site/veri.json`'un kendi Türkçe başlıklarıyla |
 | Sonuç paketi (tablolar, pozlar, rapor) indirme | ~~Kısmen~~ **İçeriği ÖLÇÜLDÜ** (24 Aralık): `site/`, `results/`, `logs/`, `figures/` — pozlar (`docking/`) pakette YOK |
-| **Devam paketi** (sonuç + ara dosyalar) indirme/yükleme; **devam kodu** ile sunucuya bırakıp getirme/silme (A40) | **YOK**. Colab oturumu kapanırsa yarım iş KAYBOLUR — madde (5), açık |
+| **Devam paketi** (sonuç + ara dosyalar) indirme/yükleme; **devam kodu** ile sunucuya bırakıp getirme/silme (A40) | ~~YOK~~ **VAR** (24 Aralık): işçi her aşamadan sonra şifreli bir devam paketi bırakıyor, aynı eşleştirme dizesiyle açılan yeni Colab kaldığı aşamadan sürüyor. Ayrı bir devam kodu yok — dizenin kendisi o. **Sunucunun yeniden dağıtılması gerekiyor** |
 | Kısmi sonuç indirme; kendiliğinden indirme | **YOK** |
 | İlk 10 adayın rapor metni | ~~YOK~~ **KISMEN VAR** (24 Aralık): tablo ilk 10'u sıralı gösteriyor ve ★ ile referanstan iyi olanları işaretliyor; düzyazı rapor metni yok |
 | "Sonuç sayfam" (kendi `index.html`'ini görme/indirme) | ~~YOK~~ **VAR, ama BAŞKA BİÇİMDE** (24 Aralık): paketteki HTML gösterilmiyor, sayfa raporu `site/veri.json`'dan KENDİ koduyla çiziyor — gerekçe aşağıda |
@@ -2627,6 +2636,94 @@ değil: en iyi pozlar (`docking/`) sonuç paketine hiç girmiyor
 yerleştirme kutusu, temizlenmiş reseptör) pakete koyması, sonra sayfaya
 bir görüntüleyici gerekir. Paket büyür. **Arat'a sorulacak** (düz
 oturumda): poz görüntüleyici gelsin mi, paketin büyümesi pahasına?
+
+**(5) NE YAPILDI — 24 Aralık 2026 (devam paketi / devam kodu, A40 madde 8-c)**
+
+**Sorun:** ücretsiz Colab oturumu uyarısız kapanabiliyor. Bugüne kadar
+kapanırsa **bütün iş baştan koşuyordu**; en uzun adım olan yerleştirme tek
+başına saatler sürüyor.
+
+**Çözüm:** işçi her aşamadan sonra sunucuya küçük, **şifreli** bir devam
+paketi bırakıyor. Aynı eşleştirme dizesiyle açılan yeni bir Colab onu
+indirip açıyor ve kaldığı aşamadan sürüyor.
+
+**Devam kodu ayrı bir şey DEĞİL.** A40/8-c kısa bir "devam kodu"
+öngörüyordu; bu yolda o kod zaten elde: eşleştirme dizesinin kendisi. İş
+zaten sunucuda 7 gün duruyor. İkinci bir kod üretmek, kullanıcıya
+ezberlenecek ikinci bir sır vermek olurdu.
+
+**Neden sunucu (Drive ya da indirme değil).** A40 madde 8 üç katman
+sayıyor ve 8-c'yi *"kullanıcıdan hiç izin istemez"* diye tarif ediyor.
+Drive her oturumda izin penceresi açar; tarayıcıdan indirme sekmenin açık
+kalmasını ister. Sunucu yolu kullanıcıdan hiçbir şey istemiyor. A41 bunu
+zaten "Karar verildi" diye yazmıştı; engel Cloudflare hesabının
+olmamasıydı, o da 24 Aralık'ta aşıldı.
+
+**ÖLÇÜLEN BOYUT — tasarımı bu değiştirdi.** Gerçek koşum ağaçlarında
+devam paketi 9–11 MB zip çıkıyordu. İçine bakınca `docking/` klasörünün
+%94'ünün iki alt klasör olduğu görüldü: `plip/` (19 MB) ve `complexes/`
+(10 MB). İkisi de **aşama 5'in ürettiği** şeyler — `05_rescoring.py`
+`docking_poses_best.sdf`'i okuyup onları yazıyor, yani devam etmek için
+gerekmiyorlar. Pahalı olan yerleştirmenin kendi çıktısı (`poses/` + en iyi
+pozlar SDF'i) yalnızca ~1 MB. İkisi çıkarılınca:
+
+| hedef | tam paket | yalın paket |
+|---|---|---|
+| egfr | 9,2 MB | **3,8 MB** |
+| ache | 11,1 MB | **3,5 MB** |
+| maob | 10,9 MB | **3,4 MB** |
+
+`interim/` **bilerek tam tutuldu.** İçinin çoğu (ChEMBL etkinlik verisi,
+ADMET eğitim kümeleri) herkes için aynı ve yeniden indirilebilir, yani
+atmak cazipti; atılmadı, çünkü hangi aşamanın hangi ara dosyayı istediği
+`ASAMA_GIRDILERI`'nin kapsamadığı yerlerde de olabilir ve eksik bir dosya
+devamı **sessizce kıran** bir hata olurdu. Sıkışınca ~2 MB; kazanç riske
+değmiyor. `docking/yarim/` (kısmi kayıtlar) da **pakette** — yarım kalan
+aşamanın yarısı da korunuyor.
+
+**Ne yazıldı:**
+* `sunucu/semalar/003_devam.sql` — `ara_boyut` sütunu.
+* `sunucu/src/is.js` — yeni `ara` blob'u (tavan 20 MB). **Yazan da okuyan
+  da işçi:** sayfanın devam paketine ihtiyacı yok, en az yetki ilkesi.
+  Yolda bir **tek kaynak kusuru** düzeltildi: bir işin toplam boyutu üç
+  ayrı yerde elle toplanıyordu (`girdi + ozet + sonuc`); dördüncüsü
+  eklenirken biri unutulsaydı tavan sessizce yanlış sayardı. Artık
+  `toplam_boyut()` BLOB tablosundan türetiyor (A48'in dersi).
+* `src/devam_paketi.py` — yeni `"kosum"` kapsamı. Zip'i yine `paket_yap`
+  kuruyor; işçi ikinci bir kopya yazmıyor.
+* `src/is_isci.py` — `devam_paketi_yaz` / `devam_paketi_al`; aşama
+  döngüsü bitmiş aşamaları atlıyor. **Hangi aşamadan sürüleceği DİSKE
+  bakılarak** bulunuyor, paketin kendi iddiasına göre değil: paket "aşama
+  4 bitti" dese bile dosyalar yoksa oradan devam etmek sessizce çökerdi.
+* `sunucu/test/sahte_ortam.mjs` — şemalar artık **klasörden** okunuyor.
+  Elle yazılmış bir listeydi ve 003 eklenince güncellenmesi unutulabilirdi;
+  o zaman testler eksik bir şemaya karşı koşup "geçti" derdi.
+* Sayfanın gizlilik bölümü ve `notebooks/BASLA.ipynb` — kullanıcıya ne
+  olduğu yazıldı (A40'ın kuralı: gizlilik metni olmadan açılmaz).
+
+**Hata işi düşürmez.** Devam paketi bir kolaylık: yazılamazsa tarama aynen
+sürer, yalnızca kapanma hâlinde baştan başlanır. Saatlerce koşan bir işi
+bir yedekleme hatası yüzünden öldürmek yanlış olurdu. Sessiz de kalmıyor:
+sebep hem ekrana hem `ozet.uyarilar`'a yazılıyor. Başka bir hedefin paketi
+**sessizce kullanılmıyor**.
+
+**ÖLÇÜLDÜ (gerçek Worker koduna karşı, gerçek HTTP üzerinden):** çalışma
+ağacı kuruldu → paket bırakıldı → sunucudaki baytların **düz zip olmadığı**
+(şifreli) görüldü → ağaç **silindi** → yeni bir işçi paketi indirip açtı →
+dosyalar geri geldi → devam edilecek aşama diskten doğru bulundu. Ayrıca:
+ağır `plip/` ve `complexes/` pakete girmedi, kısmi kayıtlar ve pozlar
+girdi, başka hedefin paketi reddedildi ve sebebi yazıldı, paket yokken
+çökmedi. `test_is_kuyrugu.py` 183 → 210, Worker süiti 93 → 103.
+
+**NE ÖLÇÜLMEDİ:** gerçek Colab'da oturumu bilerek kapatıp devam etme.
+A40'ın kendi kuralı bunu istiyor ("Gerçek doğrulama Arat'ın Colab'ında:
+oturumu bilerek kapatıp devam etmenin çalıştığı denenmeden madde
+kapanmaz"), bu yüzden **A40 kapanmadı**.
+
+**ARAT'TA:** sunucunun yeniden dağıtılması gerekiyor, yoksa işçi `ara`
+ucunu bulamaz (404) ve devam özelliği sessizce çalışmaz — tarama yine
+koşar, yalnızca kapanınca baştan başlar. İki komut, `sunucu/` klasöründe:
+`npm run sema003-canli` ve `npx wrangler deploy`.
 
 **Kapsam notu:** bu liste Gradio'daki HER bileşeni kapsıyor; hepsinin geri
 gelmesi gerekmeyebilir (örn. çalışma alanı, hızlı/tam kip sunucu bütçesine
@@ -3846,6 +3943,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A57'nin (5)'i yapıldı: devam paketi / devam kodu (A40 madde 8-c de kapandı).** Ücretsiz Colab oturumu kapanırsa iş artık baştan koşmuyor: işçi her aşamadan sonra sunucuya **şifreli** bir devam paketi bırakıyor, aynı eşleştirme dizesiyle açılan yeni bir Colab onu indirip **kaldığı aşamadan** sürüyor. **Ayrı bir devam kodu üretilmedi**, bilerek: bu yolda o kod zaten elde — eşleştirme dizesinin kendisi; ikincisi kullanıcıya ezberlenecek ikinci bir sır olurdu. **Ölçüm tasarımı değiştirdi:** paket 9–11 MB çıkıyordu; `docking/`'in %94'ünün `plip/` (19 MB) ve `complexes/` (10 MB) olduğu, ikisini de aşama 5'in `docking_poses_best.sdf`'ten yeniden ürettiği görüldü. Çıkarılınca **3,4–3,8 MB**. Pahalı olan yerleştirmenin çıktısı (~1 MB) ve yarım kalan aşamanın kısmi kayıtları pakette; `interim/` bilerek tam tutuldu (eksik bir ara dosya devamı SESSİZCE kırardı, kazanç riske değmez). Yeni: `sunucu/semalar/003_devam.sql`, `ara` blob'u (20 MB tavan, **sayfa okuyamaz** — en az yetki), `devam_paketi.py`'de `"kosum"` kapsamı, işçide `devam_paketi_yaz`/`_al`. Hangi aşamadan sürüleceği **diske bakılarak** bulunuyor, paketin iddiasına göre değil. **Yolda iki kusur düzeltildi:** (a) bir işin toplam boyutu üç ayrı yerde elle toplanıyordu, dördüncü blob eklenirken biri unutulsa tavan sessizce yanlış sayardı — artık BLOB tablosundan türüyor (A48); (b) test ortamı şema listesini elle tutuyordu, 003 eklenince güncellenmesi unutulsa testler eksik şemaya karşı koşup "geçti" derdi — artık klasörden okunuyor. **ÖLÇÜLDÜ, gerçek Worker koduna karşı gerçek HTTP üzerinden:** ağaç kuruldu → paket bırakıldı → sunucudaki baytların düz zip OLMADIĞI görüldü → ağaç silindi → yeni işçi indirip açtı → dosyalar geri geldi → doğru aşama bulundu; ağır klasörler girmedi, başka hedefin paketi reddedildi ve sebebi yazıldı. `test_is_kuyrugu.py` 183 → 210, Worker süiti 93 → 103, tam paket **31 süit, 3231 denetim, 0 kaldı**. **ÖLÇÜLMEDİ:** gerçek Colab'da oturumu bilerek kapatıp devam etme — A40'ın kendi kuralı bunu şart koştuğu için **A40 kapanmadı**. **ARAT'TA:** `npm run sema003-canli` + `npx wrangler deploy`; dağıtım yapılmadan işçi `ara` ucunu bulamaz ve devam özelliği sessizce çalışmaz (tarama yine koşar, yalnızca kapanınca baştan başlar).
 - 24 Aralık 2026 — **A57'nin (4)'ü yapıldı: sonuç ekranı.** Sayfa artık sonuç paketini açıp tam raporu gösteriyor: künye tablosu (ön eleme kapısı ve *neden o kapı*, redocking, referans ilaç, konsensüs bileşenleri, GNINA atlandıysa sebebi, BBB model künyesi — kaynak, eğitim seti, bölme, ROC-AUC, eşik), 39 sütunlu aday tablosu (★ referanstan iyi, ⚠ yan hedef uyarısı; üç süzgeç), paketteki bütün grafikler, `results/*.csv` için tablo seçici. **En önemli karar:** pakette hazır duran `site/index.html` BİR ÇERÇEVEYE KONMADI — o HTML sunucudan geliyor ve eşleştirme dizesini ele geçiren biri onu değiştirebilirdi; betiksiz göstermek de işe yaramıyordu, çünkü o sayfanın tablosunu JavaScript çiziyor ve tablo boş çıkardı (kusur 35'in tekrarı olurdu). Bunun yerine sayfa raporu `site/veri.json`'dan **kendi koduyla** çiziyor: A43'ün "işe kod değil veri gider" ilkesinin ters yönü. Yeni dosya `docs/hesapla-sonuc.js` (saf: ağ yok, anahtar yok, DOM yok); `hesapla-dosya.js`'deki ZIP okuyucu ikiye bölünüp paylaşıldı, ikinci bir kopya yazılmadı (A48). CSP'ye `img-src blob:` eklendi. **ÖLÇÜLDÜ, gerçek tarayıcıda, gerçek EGFR çıktılarından kurulmuş 766 KB'lık bir paketle:** 14 satır künye, 21×40 tablo, süzgeç 21→5, arama 20/1/11, 10 grafiğin hepsi yüklendi, tırnaklı SMILES bozulmadan okundu, blob resim geçti — dış adres ve `data:` engellendi, konsolda yeni hata yok. **Bakarak iki kusur bulundu ve düzeltildi:** 40 sütunlu tablo sayfaya sıkışıp başlıkları harf harf alt alta diziyordu (hiçbir şey çökmüyordu, yalnızca bakınca görülüyordu) ve süzgeç ayraçları kendi satırlarına düşüyordu. **ÖLÇÜLMEDİ:** gerçek Colab'da koşan gerçek bir işçinin paketi — uçtan uca deneme hâlâ yapılmadı, ÖNİZLEME uyarıları duruyor. **(4)'ten kalan:** 3B poz görüntüleyici; pozlar sonuç paketine hiç girmiyor (`PAKET_KLASORLERI`'nde `docking/` yok), yani önce işçi değişmeli — **Arat'a soru**. `test_is_kuyrugu.py` 147 → 183 denetim; yeni Node denemesi `sunucu/test/sonuc_paketi.test.mjs` (19 denetim).
 - 24 Aralık 2026 — **A58 KAPANDI:** Arat dağıtımı yaptı (şema 002 + `wrangler deploy`, sürüm `54abe2e6`); `/v1/durum` artık `is_kuyrugu` döndürüyor (`sifreli: true`). Kusur 41 **varsayım değilmiş, ölçüldü:** aynı uca kimliksiz istek **403**, `OnkoSilico/1` ile **200**. İşçinin kendi kodu gerçek sunucuya karşı koştu (olmayan iş kodu; sunucuda hiçbir şey oluşmadı, R2'ye tek bayt yazılmadı) ve **404 "Bu iş kodu bulunamadı"** aldı — yani istek Cloudflare'ı geçti. Düzeltme olmasaydı işçi Colab'da ilk istekte 403 alıp işi hiç bulamayacaktı. **Uçtan uca deneme hâlâ YAPILMADI** (tarayıcıdan iş bırak → Colab'da koş → sonuç dönsün); ÖNİZLEME uyarıları kalıyor.
 - 24 Aralık 2026 — **A58'in KOD TARAFI YAPILDI:** işçinin (`src/is_isci.py`) her isteğine kimlik başlığı kondu; değer eski istemciden (`sunucu_istemci.ISTEMCI_KIMLIGI`) okunuyor, ikinci bir kopya yazılmadı. `tests/test_is_kuyrugu.py`'ye 5 denetim: `urlopen` değiştirilip isteğin kendisi yakalanıyor (metin araması değil), süit 142 → 147. `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklendi. **403'ün gerçekten gittiği ÖLÇÜLMEDİ:** yerel taklitte Cloudflare'ın bot denetimi yok, bunu yalnızca gerçek dağıtım gösterir. **1. madde (şema 002 + deploy) hâlâ Arat'ta.**
