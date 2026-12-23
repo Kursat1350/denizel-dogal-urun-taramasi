@@ -216,6 +216,69 @@ ok("N=1 kosumunda defter 1 satir ve durum 'tamam'",
    len(d1) == 1 and d1.iloc[0]["durum"] == "tamam",
    f"{len(d1)} satir, durum={d1.iloc[0]['durum']}")
 
+
+# ========================================================================
+# 3b) KUSUR 42 — aday secildi ama AŞAMA 4 onun icin hic kosmadi
+# ========================================================================
+# OLCULEN KUSUR (23 Aralik 2026, GERCEK egfr eserleri uzerinde): aday
+# secilmis ama yerlestirme kaydi olmayan 16 ligand, kodun son 'else'
+# dalina dusup "islenmedi" oluyordu. "islenmedi" sozlukte YOKTU, yani:
+#   - aciklama sutununa "Durum eslenemedi; boru hatti beklenmedik bir
+#     yolda sonlandi." yaziliyordu (kullaniciya hicbir sey anlatmiyor),
+#   - durdugu asama "?" kaliyordu,
+#   - dogrula() "sozlukte olmayan durum" deyip DEGISMEZI BOZUK ilan
+#     ediyordu -- oysa degismez SAGLAMDI (200 girdi, 200 satir).
+# Yani kullanici, gercek bir tutarsizlik olmadigi halde "bu defter
+# guvenilmez" uyarisi goruyordu. Sahte uyari, bir sure sonra gercek
+# uyarinin da ciddiye alinmamasina yol acar.
+print("\n--- Aday secildi ama yerlestirilmedi (kusur 42) ---")
+
+hepsi2 = [f"K{i}" for i in range(1, 5)]
+yaz("cmnpd_standardized.csv", "cmnpd_id,source_name,smiles",
+    [f"{x},ad_{x},CC" for x in hepsi2])
+yaz("bbb_filtered_cmnpd.csv", "cmnpd_id,source_name,smiles",
+    [f"{x},ad_{x},CC" for x in hepsi2])
+(config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").write_text(
+    "".join(f"{x}\n     RDKit          3D\n\nM  END\n"
+            f">  <cmnpd_id>  (1) \n{x}\n\n$$$$\n" for x in hepsi2),
+    encoding="utf-8")
+# K1 ve K2 aday secildi; yalnizca K1 yerlestirildi. K2 = kusur 42'nin durumu.
+yaz("dl_selected_candidates.csv", "cmnpd_id,source_name,smiles",
+    [f"{x},ad_{x},CC" for x in ("K1", "K2")])
+yaz("docking_results.csv",
+    "ligand_id,smiles,vina_affinity,status,error,seconds",
+    ["K1,CC,-8.0,ok,,100"], dizin=config.RESULTS_DIR)
+yaz("top10_lead_candidates.csv", "ligand_id,smiles,vina_affinity",
+    ["K1,CC,-8.0"], dizin=config.RESULTS_DIR)
+(config.LOG_DIR / "04_docking_summary.json").write_text(
+    json.dumps({"docking_cost": {"timeout_ids": []}}), encoding="utf-8")
+
+d32, o32 = LD.defter_olustur()
+dur32 = dict(zip(d32["ligand_id"].astype(str), d32["durum"]))
+ok("secilip yerlestirilmeyen ligand artik 'islenmedi' DEGIL",
+   dur32.get("K2") == "aday_secildi_yerlestirilmedi", dur32.get("K2"))
+ok("secilmeyenler hala ml_siralamasinda_secilmedi",
+   dur32.get("K3") == "ml_siralamasinda_secilmedi", dur32.get("K3"))
+ok("kusur 42 durumu DEGISMEZI bozmuyor", LD.dogrula(d32, 4) == [],
+   str(LD.dogrula(d32, 4)))
+_s32 = d32[d32["durum"] == "aday_secildi_yerlestirilmedi"].iloc[0]
+ok("yeni durumun gercek bir Turkce aciklamasi var",
+   "eslenemedi" not in str(_s32["aciklama"]) and
+   len(str(_s32["aciklama"])) > 40, str(_s32["aciklama"])[:50])
+ok("yeni durum durdugu asamayi biliyor ('?' degil)",
+   str(_s32["durdugu_asama"]) == "AŞAMA 4", str(_s32["durdugu_asama"]))
+ok("ligand ATILMADI diye yaziyor (kullanici yeniden kosabilir)",
+   "ATILMADI" in str(_s32["aciklama"]))
+# Gizlenmesin: degismez saglam olsa bile kosumun eksik kaldigi SOYLENMELI.
+ok("ozet, eksik kalan kosumu uyari olarak bildiriyor",
+   any("aday_secildi_yerlestirilmedi" in u for u in o32["uyarilar"]),
+   "; ".join(o32["uyarilar"])[:80])
+# Her iki yeni durum da sozlukte olmali, yoksa dogrula() yine yanlis alarm verir.
+for _yd in ("aday_secildi_yerlestirilmedi", "islenmedi"):
+    ok(f"'{_yd}' sozlukte tanimli",
+       _yd in LD.DURUM_ACIKLAMA and _yd in LD.DURUM_ASAMA)
+
+
 # ========================================================================
 # 4) ASAMA 3 aday secimi 3B konformeri GOZETMELI
 # ========================================================================

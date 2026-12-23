@@ -378,6 +378,53 @@ def sinir_metni() -> str:
             f"tercih degil.")
 
 
+def kurulum_uyarisi() -> str:
+    """Tusa basmadan ONCE: ilk kurulum mu, yoksa her sey hazir mi? (A29)
+
+    OLCULEN KUSUR (18 Aralik 2026): tusun ustunde "10-20 dk" yaziyordu.
+    Ekran karti olmayan bir makinede tusa basildi; asama 0 once torch
+    (547 MB) + CUDA paketlerini, sonra GNINA'yi (1.9 GB) ve IKINCI bir CUDA
+    takimini indirmeye basladi. 4,5 GB'ta durduruldu, hala bitmemisti ve
+    indirilenlerin hicbiri kullanilmayacakti. Kullanici ne kadar veri
+    inecegini, ne kadar disk gidecegini ONCEDEN goremiyordu.
+
+    Sayilar UYDURULMUYOR: sunucunun kendi yorumlayicisinda hangi paketin
+    kurulu oldugu gercekten olculuyor, GNINA icin `bin/gnina` dosyasina
+    bakiliyor. Olculemeyen sey (geri kalan paketlerin toplam boyutu) "bilinmiyor"
+    diye yaziliyor.
+    """
+    import importlib.util as _iu
+    paketler = {"rdkit": "rdkit", "pandas": "pandas", "numpy": "numpy",
+                "scipy": "scipy", "scikit-learn": "sklearn",
+                "matplotlib": "matplotlib", "tqdm": "tqdm", "joblib": "joblib",
+                "chembl_webresource_client": "chembl_webresource_client",
+                "openbabel-wheel": "openbabel", "meeko": "meeko",
+                "pdb2pqr": "pdb2pqr", "propka": "propka", "plip": "plip",
+                "prolif": "prolif", "MDAnalysis": "MDAnalysis"}
+    eksik = [ad for ad, modul in paketler.items() if not _iu.find_spec(modul)]
+    gnina_var = (config.BIN_DIR / "gnina").exists()
+    gnina_inecek = config.GNINA_ETKIN and not gnina_var
+
+    if not eksik and not gnina_inecek:
+        return ("**Sure:** bu sunucuda her sey kurulu, indirme yok — "
+                "kisa prova 10-20 dakikada biter.")
+
+    satir = ["**ILK KURULUM: once paketler inecek, bu 10-20 dakika DEGIL.**"]
+    satir.append(f"Eksik paket sayisi: {len(eksik)}"
+                 + (f" ({', '.join(eksik[:6])}"
+                    + (" ..." if len(eksik) > 6 else "") + ")" if eksik else ""))
+    if gnina_inecek:
+        satir.append("GNINA ikilisi de inecek: **~1.9 GB** (yalnizca ekran "
+                     "karti varsa ise yarar; kart yoksa asama 0 bunu "
+                     "kendiliginden atlar).")
+    satir.append("Geri kalan paketlerin toplam boyutu OLCULMEDI. Gercek "
+                 "gozlem: 18 Aralik 2026'da ekran kartsiz bir makinede "
+                 "indirme 4,5 GB'a ulasti ve hala bitmemisti.")
+    satir.append("Kosu basladiginda asama 0, indirmeden ONCE ne inecegini "
+                 "satir satir yazar.")
+    return " ".join(satir)
+
+
 # Yerlestirme kipi. Operatorun --butce 0'i TUM sunucuyu kuyruk kipine alir;
 # bu secenek ARASTIRMACININ kendi kosusu icindir: "benim ligandlarim az,
 # hepsinin yerlestirilmesini isterim, beklerim".
@@ -1553,8 +1600,12 @@ hata mesajlarinda bu numarayi gorursun, ana ekranda ise sade adi.
 * **Kisa prova (eski adiyla duman testi):** gercek kosunun kucultulmus provasi — 300
   molekul, 5 epoch, exhaustiveness 4. Amaci sonuc uretmek **degil**, borularin
   bagli oldugunu dogrulamak: dosyalar yaziliyor mu, binary'ler calisiyor mu,
-  asamalar birbirine veri aktariyor mu. 10-20 dakikada biter. Veri uydurmaz,
+  asamalar birbirine veri aktariyor mu. Veri uydurmaz,
   yalnizca kuculttur; ciktilari bilimsel olarak kullanilmaz.
+  **Sure:** her sey kuruluysa 10-20 dakika; ILK kurulumda bundan cok daha
+  uzun, cunku once paketler iniyor (18 Aralik 2026'da olculdu: ekran kartsiz
+  bir makinede indirme 4,5 GB'a ulasti ve hala bitmemisti). Kosu basladiginda
+  asama 0 ne inecegini indirmeden ONCE yaziyor.
 * **Exhaustiveness:** Vina'nin bagimsiz arama sayisi. Buyudukce poz daha
   guvenilir, sure dogrusal artar.
 * **Konsensus skoru:** bilesen Z-skorlarinin **agirlikli ortalamasi** (toplami
@@ -1836,12 +1887,17 @@ def arayuz_kur() -> "gr.Blocks":
                             "**Kisa prova:** gercek kosunun kucultulmus "
                             "provasi (300 molekul). Amaci sonuc uretmek "
                             "DEGIL, her seyin birbirine bagli oldugunu "
-                            "dogrulamak. 10-20 dakikada biter ve ciktisi "
+                            "dogrulamak. Ciktisi "
                             "**bilimsel olarak kullanilmaz**.\n\n"
+                            # A29: "10-20 dk" vaadi ILK kurulumda yanlisti.
+                            # Olculen: ekran kartsiz bir makinede tusa
+                            # basildi, 4,5 GB indi ve hala bitmemisti;
+                            # indirilenlerin hicbiri kullanilmayacakti.
+                            + kurulum_uyarisi() + "\n\n"
                             "**Kaldigi yerden devam:** yarim kalmis bir "
                             "kosuyu bastan degil, durdugu adimdan surdurur.")
                         with gr.Row():
-                            duman = gr.Button("Kisa prova calistir (10-20 dk)")
+                            duman = gr.Button("Kisa prova calistir")
                             devam = gr.Button("Kaldigi yerden devam et")
 
                     # A18 fark 8: bu ayarlar bugune kadar YALNIZCA komut

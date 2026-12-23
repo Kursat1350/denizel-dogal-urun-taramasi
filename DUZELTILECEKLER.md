@@ -212,7 +212,25 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 5'in tek-dosya birleşmesi (A9).
 
 
-### A29. "Duman testi (10-20 dk)" ilk kurulumda gigabaytlarca indiriyor — YÜKSEK
+### A29. "Duman testi (10-20 dk)" ilk kurulumda gigabaytlarca indiriyor — KAPANDI (23 Aralık 2026) — YÜKSEK
+- **Yapıldı (üç maddenin üçü de):** (1) Aşama 0'a "0) Ne inecek?" adımı
+  eklendi: indirmeden ÖNCE kaç paketin kurulu/eksik olduğunu sayıyor,
+  ölçülmüş büyük kalemleri **kaynağıyla** basıyor (torch+CUDA ~547 MB,
+  18 Aralık ölçümü; GNINA 1.9 GB, config). Ölçülmemiş kısım uydurulmuyor:
+  "ÖLÇÜLMEDİ" deyip gerçek gözlemi veriyor (4,5 GB'ta hâlâ bitmemişti).
+  (2) Ekran kartı yoksa GNINA **ve** chemprop varsayılan olarak atlanıyor;
+  kullanıcının açık seçimi (`--gnina`, `--chemprop`, `--gnina-yok`,
+  `ONKO_GNINA`) ezilmiyor; atlama sebebiyle birlikte ekranda ve özet
+  JSON'da yazıyor. (3) Süre tahmini "ilk kurulum" / "kurulu" diye ayrıldı;
+  tuşun etiketinden "(10-20 dk)" kalktı, üstündeki metin sunucunun gerçek
+  durumuna bakıp yazıyor.
+- **Yol boyu bulunan ayrı kusur:** GPU tespiti `import torch` ile
+  yapılıyordu, ama torch kurulum sırasında **inen** paketlerden biri; yani
+  kurulumdan önce çağrılsa GPU'lu bir Colab oturumunda bile "GPU yok"
+  derdi. `gpu_var_mi_hizli()` artık `nvidia-smi` ile bakıyor ve
+  "karar verilemedi"yi "yok"tan ayırıyor.
+- **Testler:** `tests/test_asama7.py` +14 denetim. Ayrıntı: `DEVAM.md` §2.35.
+- **Maddenin ilk hâli (kayıt için):**
 - **Nerede görüldü:** 18 Aralık 2026, uçtan uca koşum (A18 fark 7).
   Tuşa basıldı; aşama 0 `chemprop` için torch (547 MB) + CUDA paketleri,
   ardından GNINA (2 GB) + **ikinci bir CUDA takımı** indirmeye başladı.
@@ -231,7 +249,21 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
   3. Süre tahminini "ilk kurulum" / "kurulu" diye ayır.
 - **Dokunulacak yerler:** `src/00_setup.py`, `app/arayuz.py`.
 
-### A30. Eksik molekül kütüphanesi 9 dakika sonra çökertiyor — ORTA
+### A30. Eksik molekül kütüphanesi 9 dakika sonra çökertiyor — KAPANDI (23 Aralık 2026) — ORTA
+- **Yapıldı:** Kusur tarifte değil **sıradaydı** — kontrol aşama 0'ın 6.
+  adımındaydı, yani paketler ve binary'ler indikten sonra. Artık kontrol
+  **en başta**, hiçbir indirme yapılmadan (`--girdi-gerekli`) ve koşum
+  orada duruyor; dosya ayrıca `ready` hesabına girdiği için aşama 0
+  rc=1 dönüyor. Bayrağı `run_all.py` yalnızca ardından aşama 1+ gelecekse
+  geçiyor: "sadece kurulum yap" diye çağrılan aşama 0 (Colab'ın ilk
+  hücresi, dosya henüz yüklenmemiş) engellenmiyor.
+- **Mesaj da düzeltildi:** eski hâli sunucudaki `input/` klasörünü
+  gösteriyordu; web kullanıcısı oraya dosya koyamaz. Artık "Dosya yükle"
+  sekmesini ve hazır deneme kümelerini (10, 50, 250, 1000 molekül)
+  söylüyor.
+- **Ölçüldü (WSL, gerçek koşum):** boş kök üzerinde hiçbir şey indirmeden
+  rc=1; bayraksız çağrı engellenmedi. Ayrıntı: `DEVAM.md` §2.35.
+- **Maddenin ilk hâli (kayıt için):**
 - **Nerede görüldü:** 18 Aralık 2026, uçtan uca koşum. Aşama 0
   `> CMNPD dosyasi : YOK [DIKKAT]` diye **gördü ve yazdı**; koşum yine de
   devam etti, ChEMBL'i 6.5 dakika indirdi ve aşama 1'de
@@ -246,7 +278,30 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 - **Dokunulacak yerler:** `src/00_setup.py`, `src/common.py:find_input_file`,
   `app/arayuz.py`.
 
-### A31. Ligand defteri normal koşumda üretilmiyor — ORTA
+### A31. Ligand defteri normal koşumda üretilmiyor — KAPANDI (23 Aralık 2026) — ORTA
+- **Yapıldı:** Defter artık **AŞAMA 7'de**, yoksa, kendiliğinden
+  üretiliyor. Neden `run_all.py` değil: boru hattının tek girişi o değil —
+  arayüz, `BASLAT.py`, Colab defteri ve elle aşama 7 koşturan kullanıcı
+  ayrı yollardan geliyor; aşama 7 ise siteyi kim üretirse üretsin koşuyor,
+  yani beş girişin hepsi kapanıyor. Defter bir hesap değil, önceki
+  aşamaların eserleri arasındaki küme farkı; sonradan üretmek hiçbir sayıyı
+  değiştirmiyor.
+- **Var olan deftere dokunulmuyor** (kullanıcı başka ayarlarla üretmiş
+  olabilir). Üretilemezse aşama 7 **çökmüyor**: site yayınlanıyor ve sayfa
+  "üretilmemiş" demek yerine **sebebini** yazıyor.
+- **ASIL KUSUR bu düzeltme gerçek veriyle denenirken çıktı (kusur 42):**
+  defter ilk kez gerçek EGFR eserleri üzerinde üretilince "DEĞİŞMEZ BOZUK"
+  dedi. 16 ligand son `else` dalına düşüyor ve yazılan `islenmedi` durumu
+  **sözlükte yoktu**; sonuçta açıklama "Durum eşlenemedi" oluyor, aşama `?`
+  kalıyor ve değişmez bozuk ilan ediliyordu — oysa sağlamdı (200 girdi,
+  200 satır). Kullanıcı, gerçek bir tutarsızlık yokken "bu defter
+  güvenilmez" uyarısı görüyordu. Tek ad iki durumu karıştırıyordu; ayrıldı:
+  `aday_secildi_yerlestirilmedi` (ML seçti, aşama 4 o molekül için hiç
+  koşmadı) ve `islenmedi` (koşum sırası gelmeden bitti). İkisi de artık
+  açıklamalı; değişmez ihlali sayılmıyor ama özet uyarı olarak bildiriyor.
+- **Testler:** `tests/test_defter.py` +9, `tests/test_asama7.py` +7 denetim.
+  Ayrıntı: `DUZELTMELER.md` kusur 42, `DEVAM.md` §2.35.
+- **Maddenin ilk hâli (kayıt için):**
 - **Nerede görüldü:** 18 Aralık 2026, uçtan uca koşum. Üretilen sayfa
   "Ligand defteri bu koşumda üretilmemiş" diyor — **dürüst**, ama her
   sıradan koşumda böyle: `run_all.py` `results/tum_ligandlar_durum.csv`
@@ -2207,3 +2262,21 @@ girmez (kural 7).
   kategoriye girebilir: A40'taki 'oturum kapanıyor' şikâyetinin bir sebebi OLABİLİR
   (KANITLANMADI, yalnızca ipucu). Ayrıca herkese hizmet veren tek bir Colab hesabı 'web hizmeti
   sunma' yasağına yaklaşır; bunu SSS doğrudan yazmıyor, yorumdur. Karar öncesi ölçülecek.
+- 23 Aralık: **A31, A30, A29 KAPANDI** (18 Aralık'taki uçtan uca koşumun üç
+  kusuru). A31: ligand defteri artık aşama 7'de kendiliğinden üretiliyor;
+  bunu gerçek EGFR eserleriyle denerken **kusur 42**
+  çıktı — defterin son `else` dalının yazdığı `islenmedi` durumu sözlükte
+  yoktu, bu yüzden değişmez sağlam olduğu hâlde "DEĞİŞMEZ BOZUK" deniyordu;
+  durum ikiye ayrıldı ve ikisi de açıklamalı. A30: eksik molekül
+  kütüphanesi artık hiçbir indirme yapılmadan en başta durduruluyor
+  (`--girdi-gerekli`), mesaj "Dosya yükle" sekmesini ve hazır deneme
+  kümelerini gösteriyor; WSL'de gerçek koşumla ölçüldü. A29: indirme
+  boyutu indirmeden önce söyleniyor (ölçülen kalemler kaynağıyla, ölçülmeyen
+  kısım "ÖLÇÜLMEDİ" diye), ekran kartı yoksa GNINA ve chemprop varsayılan
+  olarak atlanıyor (kullanıcının açık seçimi ezilmiyor), süre tahmini
+  "ilk kurulum"/"kurulu" diye ayrıldı. Yol boyu: GPU tespiti `import torch`
+  ile yapılıyordu, oysa torch kurulum sırasında **inen** paketlerden biri —
+  `nvidia-smi`'ye çevrildi. **Kendi düştüğüm tuzak:** A30'u denerken boş bir
+  kök üzerinde aşama 0'ı çağırdım ve kod 1,9 GB'lik GNINA'yı indirmeye
+  başladı; durdurdum. A29'un tarif ettiği davranışı onu düzeltirken bizzat
+  yaşadım.

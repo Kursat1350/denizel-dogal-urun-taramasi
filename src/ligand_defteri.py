@@ -94,6 +94,25 @@ DURUM_ACIKLAMA: Dict[str, str] = {
         "sütununda.",
     "yerlestirildi_raporda_yok":
         "Yerleştirildi ama nihai sıralama tablosuna girmedi.",
+    # KUSUR 42 (23 Aralık 2026) — aşağıdaki iki durumun AÇIKLAMASI YOKTU.
+    # Kod bunları üretiyordu ("islenmedi"), ama sözlükte karşılıkları
+    # olmadığı için üç şey birden oluyordu: (a) açıklama sütununa "Durum
+    # eşlenemedi; boru hattı beklenmedik bir yolda sonlandı." yazılıyor,
+    # (b) durduğu aşama "?" kalıyor, (c) `dogrula()` "sözlükte olmayan
+    # durum" diyerek DEĞİŞMEZİ BOZUK ilan ediyordu. Oysa değişmez sağlam:
+    # girdideki her ligandın defterde tam olarak bir satırı var. Yani
+    # kullanıcı, gerçek bir tutarsızlık olmadığı hâlde "defter güvenilmez"
+    # uyarısı görüyordu; bir süre sonra o uyarıyı ciddiye almayı bırakırdı.
+    # Doğru cevap durumu GİZLEMEK değil, ADINI KOYMAK.
+    "aday_secildi_yerlestirilmedi":
+        "ML ön elemesinde aday seçildi ama yerleştirme kaydı yok: AŞAMA 4 "
+        "bu molekül için hiç koşmadı (koşum aşama 4'ten önce durmuş ya da "
+        "o aşama bu ligand sırasına gelmeden kesilmiş olabilir). Molekül "
+        "ATILMADI; aynı ligandlarla yeniden koşarsan yerleştirilir.",
+    "islenmedi":
+        "Molekül kütüphaneye girdi ama hakkında başka hiçbir kayıt yok: "
+        "boru hattı bu molekülün sırası gelmeden sonlandı (örnek: yalnızca "
+        "aşama 1 ve 2 koşturuldu). Bir hata değil, koşumun kapsamıdır.",
 }
 
 # Hangi aşamada durdu (kullanıcıya "nerede kaldı" demek için)
@@ -106,6 +125,8 @@ DURUM_ASAMA: Dict[str, str] = {
     "yerlestirme_zaman_asimi": "AŞAMA 4",
     "yerlestirme_hatasi": "AŞAMA 4",
     "yerlestirildi_raporda_yok": "AŞAMA 6",
+    "aday_secildi_yerlestirilmedi": "AŞAMA 4",
+    "islenmedi": "AŞAMA 3",
     "tamam": "—",
 }
 
@@ -310,6 +331,14 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
                               else "3b_konformer_uretilemedi")
         elif k_secilen and lid not in k_secilen:
             kayit["durum"] = "ml_siralamasinda_secilmedi"
+        elif k_secilen and lid in k_secilen:
+            # KUSUR 42: burası eskiden "islenmedi" diyordu, yani iki ayrı
+            # durum tek ada sıkışıyordu. Fark önemli: bu molekül ML'in
+            # SEÇTİĞİ bir aday, yani kullanıcının en çok merak ettiği
+            # ligandlardan biri; yerleştirme kaydının olmaması AŞAMA 4'ün
+            # onun için hiç koşmadığı anlamına gelir. "işlenmedi" demek,
+            # hiç seçilmemiş bir molekülle aynı kefeye koymaktı.
+            kayit["durum"] = "aday_secildi_yerlestirilmedi"
         else:
             kayit["durum"] = "islenmedi"
         satirlar.append(kayit)
@@ -326,6 +355,18 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
     sira = [c for c in on if c in defter.columns] + \
            [c for c in defter.columns if c not in on]
     defter = defter[sira]
+
+    # KUSUR 42: bu iki durum artık "sözlükte olmayan durum" diye DEĞİŞMEZ
+    # ihlali sayılmıyor; ama görünmez de olmuyor. Değişmez sağlam olduğu
+    # hâlde koşumun eksik kaldığını söyleyen tek yer burası.
+    for _d, _c in (("aday_secildi_yerlestirilmedi",
+                    "aday seçildi ama AŞAMA 4 onlar için hiç koşmadı"),
+                   ("islenmedi",
+                    "kütüphaneye girdi ama koşum sıraları gelmeden bitti")):
+        _n = int((defter["durum"] == _d).sum())
+        if _n:
+            uyarilar.append(f"{_n} ligand: {_c} (durum: {_d}). Bu bir "
+                            "tutarsızlık değil, koşumun kapsamıdır.")
 
     ozet: Dict[str, Any] = {
         "n_defter": int(len(defter)),

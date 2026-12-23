@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import importlib.util
 import shutil
 import stat
 import subprocess
@@ -371,6 +372,100 @@ def check_gpu() -> Dict[str, Any]:
     return info
 
 
+# A29 — KURULUMDA GERCEKTEN INEN SEYLER. Sayilarin KAYNAGI yaninda yaziyor;
+# kaynagi olmayan sayi yazilmaz (projenin 7 numarali kurali: kaynagi
+# gosterilemeyen bir esik esik degildir; tahmini bir indirme boyutu da oyle).
+# Burada yalnizca OLCULMUS olanlar var; geri kalan paketlerin toplami
+# OLCULMEDI ve rapor bunu acikca soyluyor.
+KURULUM_BOYUTLARI = [
+    # (ad, MB, kaynak)
+    ("torch (chemprop'un bagimliligi) + CUDA paketleri", 547,
+     "18 Aralik 2026, uctan uca kosumda indirilirken olculdu"),
+    (f"GNINA binary ({config.GNINA_ASSET})", 1900,
+     "config.py; GNINA surum varligi"),
+]
+# 18 Aralik 2026'da olculen GERCEK durum: indirme 4,5 GB'a ulasti ve HALA
+# bitmemisti (orada durduruldu). Yani asagidaki iki kalem alt sinirdir,
+# toplam degil. Kullaniciya "10-20 dakika" demek bu yuzden yanlisti.
+KURULUM_OLCULEN_TOPLAM_MB = 4500
+KURULUM_OLCUM_NOTU = ("18 Aralik 2026'da ekran kartsiz bir makinede indirme "
+                      "4,5 GB'a ulasti ve hala bitmemisti (orada durduruldu)")
+
+
+def gpu_var_mi_hizli() -> Optional[bool]:
+    """CUDA'li ekran karti var mi? TORCH GEREKTIRMEZ.
+
+    NEDEN AYRI BIR KONTROL: `check_gpu()` karari `import torch` ile veriyor,
+    ama torch KURULUM SIRASINDA inen paketlerden biri. Yani kurulumdan ONCE
+    cagrildiginda her zaman "GPU yok" diyordu -- GPU'lu bir Colab T4
+    oturumunda bile. GPU'ya bakip indirme karari verecek kod bu yuzden
+    torch'a dayanamaz. `nvidia-smi` surucuyle birlikte gelir ve GPU'lu
+    Colab calisma zamanlarinda hazirdir.
+
+    Donus: True (GPU var), False (yok), None (karar verilemedi -- ornek
+    nvidia-smi kurulu degil). None'i False gibi davranmak yanlis olurdu:
+    "bilmiyorum" ile "yok" ayri seylerdir.
+    """
+    yol = shutil.which("nvidia-smi")
+    if not yol:
+        # Surucu yoksa CUDA'li bir GPU da yoktur; Colab'in GPU'suz
+        # calisma zamaninda da, yerel CPU makinesinde de boyle.
+        return False
+    try:
+        p = subprocess.run([yol, "--query-gpu=name", "--format=csv,noheader"],
+                           capture_output=True, text=True, timeout=30)
+    except Exception:  # noqa: BLE001
+        return None
+    if p.returncode != 0:
+        return None
+    return bool(p.stdout.strip())
+
+
+def kurulum_plani_yaz(paketler: List[str], gnina_inecek: bool) -> Dict[str, Any]:
+    """Kurulumdan ONCE ne inecegini soyle. A29.
+
+    NEDEN: arayuzdeki tusun ustunde "10-20 dk" yaziyordu. Ilk kurulumda bu
+    YANLIS ve kullanici ne kadar veri inecegini, ne kadar disk gidecegini
+    onceden GOREMIYORDU. Olculen hali: tusa basildi, 4,5 GB indi, hala
+    bitmemisti ve indirilenlerin hicbiri (GPU olmadigi icin) kullanilmayacakti.
+    """
+    kurulu, eksik = [], []
+    for ad in paketler:
+        modul = {"scikit-learn": "sklearn", "openbabel-wheel": "openbabel",
+                 "MDAnalysis": "MDAnalysis"}.get(ad, ad.replace("-", "_"))
+        (kurulu if importlib.util.find_spec(modul) else eksik).append(ad)
+
+    C.step("0) Ne inecek? (indirmeden ONCE)")
+    C.check("zaten kurulu paket", f"{len(kurulu)} / {len(paketler)}")
+    C.check("inecek paket", f"{len(eksik)}" + (f" — {', '.join(eksik)}"
+                                               if eksik else ""))
+    if not eksik and not gnina_inecek:
+        C.check("indirilecek veri", "YOK — her sey kurulu", ok=True)
+        C.check("beklenen sure", "1 dakikadan az (yalnizca dogrulama)")
+        return {"kurulu": kurulu, "eksik": eksik, "ilk_kurulum": False}
+
+    print("    Olculen buyuk kalemler (kaynagiyla):")
+    toplam = 0
+    for ad, mb, kaynak in KURULUM_BOYUTLARI:
+        iner = ("chemprop" in ad and "chemprop" in eksik) or \
+               ("GNINA" in ad and gnina_inecek)
+        durum = "INECEK" if iner else "inmeyecek"
+        if iner:
+            toplam += mb
+        print(f"      - {ad}: ~{mb/1000:.2f} GB  [{durum}]  ({kaynak})")
+    C.check("olculen kalemlerin toplami",
+            f"~{toplam/1000:.2f} GB" if toplam else "0 GB")
+    if eksik:
+        # Durustluk: geri kalanin toplami OLCULMEDI. Uydurma bir sayi
+        # vermektense bilinmedigini soylemek daha iyidir.
+        print(f"    Geri kalan {len(eksik)} paketin toplam boyutu OLCULMEDI.")
+        print(f"    Gercek gozlem: {KURULUM_OLCUM_NOTU}.")
+        C.check("ilk kurulum suresi",
+                "olculmedi; gozlenen: 4,5 GB'ta hala bitmemisti", ok=None)
+    return {"kurulu": kurulu, "eksik": eksik, "ilk_kurulum": bool(eksik),
+            "olculen_inecek_mb": toplam}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Asama 0: kurulum ve dogrulama")
     ap.add_argument("--install-deps", action="store_true",
@@ -391,11 +486,45 @@ def main() -> None:
     ap.add_argument("--gnina-yok", action="store_true",
                     help="GNINA'siz mod: 1.9 GB binary indirilmez, ASAMA 5 "
                          "atlanir (GBM_GNINA=0 ile ayni)")
+    # A29: ekran karti bulunmayan makinede GNINA artik VARSAYILAN OLARAK
+    # atlaniyor. Bu bayrak kullanicinin "yine de indir" demesini saglar;
+    # varsayilani degistirmek, kullanicinin secimini elinden almak degildir.
+    ap.add_argument("--gnina", dest="gnina_zorla", action="store_true",
+                    help="ekran karti bulunamasa bile GNINA'yi indir "
+                         "(1.9 GB) ve ASAMA 5'i dene")
+    ap.add_argument("--chemprop", dest="chemprop_zorla", action="store_true",
+                    help="ekran karti bulunamasa bile chemprop'u (ve torch'u, "
+                         "~547 MB) kur; GPU'suz makinede varsayilan olarak "
+                         "kurulmuyor, yerine etiketli yedek RF modeli gecer")
+    # A30: boru hatti devam edecekse molekul kutuphanesi SART. run_all.py bu
+    # bayragi yalnizca ardindan AŞAMA 1+ gelecekse gecer; "sadece kurulum
+    # yap" diye cagiran (Colab'in ilk hucresi gibi) kullanici engellenmez,
+    # cunku orada dosya daha sonra yukleniyor.
+    ap.add_argument("--girdi-gerekli", action="store_true",
+                    help="molekul kutuphanesi yoksa HICBIR indirme yapmadan "
+                         "dur (boru hatti kosumlari icin)")
     C.hedef_bayragi_ekle(ap)
     args = ap.parse_args()
 
     C.hedef_bayragini_isle(args)
     gnina_etkin = config.GNINA_ETKIN and not args.gnina_yok
+
+    # ---- A29: EKRAN KARTI YOKSA 1.9 GB + CUDA BOS YERE INMESIN ----------
+    # Olculen kusur (18 Aralik 2026): ekran karti OLMAYAN bir makinede tusa
+    # basildi; kod torch (547 MB) + CUDA paketlerini, ardindan GNINA'yi
+    # (1.9 GB) ve IKINCI bir CUDA takimini indirmeye basladi. 4,5 GB'ta
+    # durduruldu, hala bitmemisti ve indirilenlerin HICBIRI kullanilmayacakti,
+    # cunku GNINA CUDA'li bir GPU olmadan kosmuyor.
+    #
+    # KULLANICININ SECIMI EZILMEZ: `--gnina`, `--gnina-yok` ya da
+    # ONKO_GNINA/GBM_GNINA verilmisse karar onundur. Varsayilan yalnizca
+    # HICBIR sey soylenmemisse degisiyor.
+    gpu_hizli = gpu_var_mi_hizli()
+    gnina_varsayilan_atlandi = False
+    if (gnina_etkin and not args.gnina_zorla
+            and not config.GNINA_ACIKCA_AYARLANDI and gpu_hizli is False):
+        gnina_etkin = False
+        gnina_varsayilan_atlandi = True
 
     if config.IS_WINDOWS:
         C.banner("BU PLATFORMDA KOSULAMAZ")
@@ -404,20 +533,99 @@ def main() -> None:
 
     config.ensure_dirs()
     C.get_logger(STAGE)
+
+    # ---- A30: EN UCUZ KONTROL EN BASTA -----------------------------------
+    # Olculen kusur (18 Aralik 2026): kutuphanenin yoklugu asama 0'in 6.
+    # adiminda gorulup YAZILIYORDU, ama o noktaya gelmeden once pip paketleri
+    # (ilk kurulumda gigabaytlar) ve binary'ler iniyordu; sonra ChEMBL 6,5
+    # dakika indiriliyor ve asama 1 `FileNotFoundError` ile cokuyordu.
+    # Hicbir indirme, tarayacak molekul oldugu bilinmeden yapilmamali.
+    # (23 Aralik 2026: bu kontrolu yazarken kendim de ayni tuzaga dustum --
+    # bos bir kok uzerinde asama 0'i denedim ve kod 1,9 GB'lik GNINA
+    # indirmeye basladi. Kusur tarifte degil, sirada.)
+    if args.girdi_gerekli:
+        try:
+            _girdi = C.find_input_file()
+            print(f"  Kutuphane  : {_girdi.name} "
+                  f"({_girdi.stat().st_size/1e6:.1f} MB)")
+        except FileNotFoundError as exc:
+            C.banner("KOSUM BASLAMADI — MOLEKUL KUTUPHANESI YOK")
+            print(f"  {exc}")
+            print("\n  Tarayacak molekul olmadan kosum anlamsiz; bu yuzden")
+            print("  HICBIR indirme yapilmadan burada duruldu.")
+            print("\n  Yapilacak:")
+            print("   * Web arayuzunde: 'Dosya yukle' sekmesinden kendi")
+            print("     molekullerini yukle, ya da hazir bir deneme kumesi sec")
+            try:
+                import ornek_kutuphane as _OK  # noqa: PLC0415
+                _h = [n for n, _ in _OK.mevcutlar()]
+                if _h:
+                    print(f"     (hazir kumeler: {_h} molekul)")
+            except Exception:  # noqa: BLE001
+                pass
+            print(f"   * Komut satirinda: dosyayi {config.INPUT_DIR}/ "
+                  "icine koy")
+            C.write_summary(STAGE, {"ready": False,
+                                    "girdi_kutuphanesi_var": False,
+                                    "blocking": [
+                                        "ASAMA 1 CALISMAZ — molekul "
+                                        "kutuphanesi yok; kosum hic "
+                                        "baslatilmadi"]})
+            sys.exit(1)
+
     C.banner("ASAMA 0 | KURULUM VE ORTAM DOGRULAMASI")
     print(f"  Platform   : {config.platform_adi()}")
     print(f"  Proje kokü : {config.PROJECT_ROOT}")
     print(f"  Hedef      : {C.hedef_satiri()}")
     print(f"  Hedef kokü : {config.HEDEF_KOK}"
           + ("  (eski duz duzen)" if config.duz_duzen() else ""))
+    print("  Ekran karti: " + {True: "VAR (nvidia-smi gordu)",
+                               False: "YOK (nvidia-smi yok ya da kart yok)",
+                               None: "KARAR VERILEMEDI"}[gpu_hizli])
     if not gnina_etkin:
         print("  Mod        : GNINA'SIZ (ASAMA 5 atlanacak, GPU gerekmez)")
+    if gnina_varsayilan_atlandi:
+        # A29: SESSIZ ATLAMA YOK. Atlandigini, SEBEBINI ve nasil geri
+        # alinacagini soyluyoruz; sayfaya da yaziliyor (asama 7 zaten
+        # "CNN yeniden skorlama YAPILMADI" satirini basiyor).
+        print("               sebep: ekran karti bulunamadi; GNINA CUDA'li")
+        print("               bir GPU olmadan kosmuyor, 1.9 GB bos yere inerdi")
+        print("               yine de indirmek icin: --gnina")
+
+    # A29: ekran karti yokken chemprop da ISTENMEDIKCE kurulmuyor. SEBEP:
+    # chemprop torch'u (547 MB, 18 Aralik 2026'da olculdu) ve onunla
+    # birlikte CUDA paketlerini getiriyor. GPU yoksa D-MPNN egitimi CPU'da
+    # koseydi de saatler surerdi; yayindaki bes kosumun hepsi zaten
+    # `rf_morgan_fallback` ile yapildi.
+    # BU BILIMSEL BIR EKSILTMEDIR VE GIZLENMIYOR: model adi her koşumda
+    # ciktida, ozet JSON'da ve yayinlanan sayfada yaziyor. Isteyen
+    # `--chemprop` ile kurdurur.
+    paketler = list(PIP_PACKAGES)
+    chemprop_atlandi = False
+    if (not args.chemprop_zorla and gpu_hizli is False
+            and "chemprop" in paketler):
+        paketler.remove("chemprop")
+        chemprop_atlandi = True
 
     pip_rc = 0
+    plan = kurulum_plani_yaz(paketler, gnina_inecek=gnina_etkin)
+    if chemprop_atlandi:
+        # Zaten kuruluysa "kurulmayacak" demek yaniltici olurdu: paket orada
+        # duruyor ve AŞAMA 3 onu kullanabilir. Atlanan sey KURULUM, kullanim
+        # degil. Iki durumu ayri yaziyoruz.
+        if importlib.util.find_spec("chemprop"):
+            C.check("chemprop", "kurulum listesinden cikarildi ama ZATEN "
+                                "KURULU — kullanilabilir", ok=None)
+        else:
+            C.check("chemprop", "KURULMAYACAK — ekran karti yok", ok=None)
+            print("        yerine etiketli yedek model (rf_morgan_fallback) "
+                  "kullanilir;")
+            print("        bu, raporda ve yayinlanan sayfada ACIKCA yazar")
+            print("        yine de kurmak icin: --chemprop")
     if args.install_deps:
         C.step("1) Sistem ve Python paketleri")
         apt_install(APT_PACKAGES)
-        pip_rc = pip_install(PIP_PACKAGES)
+        pip_rc = pip_install(paketler)
     else:
         print("\n  (paket kurulumu atlandi — kurmak icin --install-deps)")
 
@@ -464,14 +672,23 @@ def main() -> None:
         n = len(list(d.glob("*"))) if d.exists() else -1
         C.check(d.name + "/", f"{n} dosya" if n >= 0 else "YOK", ok=d.exists())
 
-    C.step("6) CMNPD girdi dosyasi")
+    C.step("6) Molekul kutuphanesi (girdi dosyasi)")
+    # A30 (23 Aralik 2026): BU KONTROL ESKIDEN YALNIZCA RAPORLUYORDU.
+    # Olculen davranis (18 Aralik 2026, uctan uca kosum): asama 0 burada
+    # `> CMNPD dosyasi : YOK [DIKKAT]` yazdi, ama `ready` hesabina girmedigi
+    # icin rc=0 ile cikti; run_all.py bunu basari sayip devam etti, ChEMBL
+    # verisini 6,5 DAKIKA indirdi ve asama 1'de `FileNotFoundError` ile
+    # coktu. Eksiklik en basta BILINIYORKEN kosumun baslamasi saf kayip:
+    # kullanici 9 dakika bekleyip hicbir sey alamadi.
+    girdi_var = False
     try:
         src = C.find_input_file()
+        girdi_var = True
         C.check("bulundu", src.name, ok=True)
         C.check("boyut (MB)", f"{src.stat().st_size/1e6:.2f}")
     except FileNotFoundError as exc:
         print(f"    {exc}")
-        C.check("CMNPD dosyasi", "YOK", ok=False)
+        C.check("molekul kutuphanesi", "YOK", ok=False)
 
     # ---- DÜZELTME: eksiklik raporu artık HANGİ AŞAMANIN kırılacağını söyler
     # ve aşama sıfır olmayan çıkış kodu döndürür. Eskiden "KURULUM EKSIK"
@@ -496,10 +713,32 @@ def main() -> None:
         bloklayan.append(f"ASAMA 4 (docking) CALISMAZ — eksik: {', '.join(dock_eksik)}")
     if resc_eksik and gnina_etkin:
         bloklayan.append(f"ASAMA 5 (GNINA/PLIP) CALISMAZ — eksik: {', '.join(resc_eksik)}")
+    if not girdi_var:
+        # A30: eksiklik en basta soylenir ve kosum BASLAMAZ. Mesaj, kisinin
+        # gercekten yapabilecegi seyi gosterir: web kullanicisi sunucudaki
+        # `input/` klasorune dosya koyamaz, ama ya kendi dosyasini
+        # yukleyebilir ya da depoyla gelen hazir deneme kumelerinden birini
+        # secebilir. "Su klasore koy" demek onu cikmaza sokuyordu.
+        _secenek = "kendi dosyani yukle ya da hazir bir deneme kumesi sec"
+        try:
+            import ornek_kutuphane as OK  # noqa: PLC0415
+            _hazir = [n for n, _ in OK.mevcutlar()]
+            if _hazir:
+                _secenek = ("kendi dosyani yukle ya da hazir deneme "
+                            f"kumelerinden birini sec ({_hazir} molekul)")
+        except Exception:  # noqa: BLE001
+            pass
+        bloklayan.append(
+            "ASAMA 1 CALISMAZ — molekul kutuphanesi YOK. Tarayacak molekul "
+            f"olmadan kosum anlamsiz, bu yuzden BASLAMIYOR. Yapilacak: {_secenek}. "
+            f"Komut satirinda: dosyayi {config.INPUT_DIR}/ icine koy.")
 
     if not gnina_etkin:
         # Bilerek secilmis bir eksiltme; [DIKKAT] degil bilgi satiri.
-        C.check("ASAMA 5 (GNINA)", "ATLANACAK — GNINA'siz mod", ok=None)
+        C.check("ASAMA 5 (GNINA)",
+                "ATLANACAK — ekran karti yok (varsayilan)"
+                if gnina_varsayilan_atlandi else "ATLANACAK — GNINA'siz mod",
+                ok=None)
         print("        konsensus CNN bilesenleri OLMADAN kurulacak; "
               "yayin raporunda bu acikca yazar")
 
@@ -515,6 +754,11 @@ def main() -> None:
         if gnina_etkin:
             print("        Colab: Runtime -> Change runtime type -> T4 GPU -> Save")
             print("        GPU'suz devam etmek icin: --gnina-yok")
+        elif gnina_varsayilan_atlandi:
+            # A29: artik elle bayrak gerekmiyor; kod kendisi atladi.
+            print("        GNINA ZATEN ATLANDI (varsayilan): 1.9 GB inmedi")
+            print("        GPU'lu kosmak icin Colab: Runtime -> Change "
+                  "runtime type -> T4 GPU")
 
     for b in bins:
         if not b["ok"]:
@@ -538,7 +782,10 @@ def main() -> None:
         print("         !python src/run_all.py --from 0 --smoke")
         print("       (binary'ler Drive'da kaldi, yeniden indirilmez)")
 
-    ready = not zorunlu and bool(bin_ok.get("vina", True))
+    # A30: girdi dosyasi artik HAZIRLIGIN parcasi. Eskiden `ready` yalnizca
+    # paketlere ve vina'ya bakiyordu; kutuphane yoksa "KURULUM TAMAM" yazip
+    # rc=0 donuyordu ve kosum bos yere basliyordu.
+    ready = not zorunlu and bool(bin_ok.get("vina", True)) and girdi_var
     C.write_summary(STAGE, {"binaries": bins, "versions": versions, "gpu": gpu,
                             "ready": bool(ready),
                             "platform": config.platform_adi(),
@@ -546,11 +793,22 @@ def main() -> None:
                             # skorlama YAPILMADI" satirini basiyor.
                             "gnina_etkin": bool(gnina_etkin),
                             "missing_required": zorunlu,
+                            # A30: kutuphanenin varligi kayda geciyor ki
+                            # arayuz ve sonraki asamalar sebebi okuyabilsin.
+                            "girdi_kutuphanesi_var": bool(girdi_var),
+                            # A29: ne inecekti, ne indi, ne atlandi.
+                            "kurulum_plani": plan,
+                            "gpu_hizli_tespit": gpu_hizli,
+                            "gnina_varsayilan_atlandi": gnina_varsayilan_atlandi,
+                            "chemprop_atlandi": chemprop_atlandi,
                             "docking_missing": dock_eksik,
                             "rescoring_missing": resc_eksik,
                             "blocking": bloklayan})
     C.banner("KURULUM " + ("TAMAM" if ready else "EKSIK — yukaridaki [DIKKAT] satirlarina bak"))
-    print(f"  >>> CMNPD dosyasini buraya koy: {config.INPUT_DIR}/")
+    if not girdi_var:
+        print(f"  >>> Molekul kutuphanesini buraya koy: {config.INPUT_DIR}/")
+        print("  >>> Web arayuzunde: 'Dosya yukle' sekmesi ya da hazir "
+              "deneme kumeleri")
     print("  >>> Sonra: python src/01_data_prep.py")
     # rc != 0 -> run_all.py pipeline'i burada durdurur (eskiden devam ediyordu)
     sys.exit(0 if ready else 1)

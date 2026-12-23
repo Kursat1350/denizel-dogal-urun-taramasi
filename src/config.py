@@ -841,6 +841,13 @@ GNINA_YEDEK_SURUMLER = [
 # GNINA bir IYILESTIRMEDIR, on kosul degil.
 GNINA_ETKIN = (ortam_oku("GNINA", "1") or "1").strip() not in ("0", "hayir",
                                                                "no", "false")
+# A29 (23 Aralik 2026): "kullanici bunu ACIKCA mi secti?" sorusunun cevabi.
+# AŞAMA 0, ekran karti bulunmayan makinede GNINA'yi VARSAYILAN OLARAK atliyor
+# (1.9 GB + CUDA paketleri bos yere iniyordu). Ama kullanici GPU'lu bir
+# makinede bunu acikca istediyse karari biz ezmemeliyiz; tersine, GPU'suz
+# bir makinede acikca "yine de indir" dediyse de ezmemeliyiz. Varsayilani
+# degistirmek ile kullanicinin secimini yok saymak ayri seylerdir.
+GNINA_ACIKCA_AYARLANDI = ortam_oku("GNINA") is not None
 GNINA_CNN_SCORING = "rescore"    # score_only ile birlikte CNN yeniden skorlama
 GNINA_CNN_MODEL = "default"      # "crossdock_default2018_ensemble" vb.
 GNINA_USE_GPU = True

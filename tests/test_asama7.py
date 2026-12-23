@@ -143,6 +143,45 @@ vj = site / "veri.json"
 ko("site/index.html uretildi", idx.exists())
 ko("site/veri.json uretildi", vj.exists())
 
+# --- A31: ligand defteri AŞAMA 7'de uretiliyor -------------------------
+# Bu kosumda AŞAMA 1/2'nin eserleri YOK (yalnizca sentetik sonuc tablosu
+# ve ozetler var), yani defter URETILEMEZ. Kilitlenen davranis: AŞAMA 7
+# bu yuzden COKMEZ (yukaridaki rc=0 denetimi) ve sayfa "uretilmedi" deyip
+# SEBEBINI yazar. Eski kod sessizce atliyordu; o zaman kullanici "Her
+# ligandin akibeti" bolumunu bos goruyor ve ne yapacagini bilmiyordu.
+print("\n== A31: ligand defteri (eser yokken cokmez, sebebini yazar) ==")
+_defter_yolu = config.RESULTS_DIR / "tum_ligandlar_durum.csv"
+ko("eserler yokken defter zorla yazilmadi", not _defter_yolu.exists())
+if idx.exists():
+    _h = idx.read_text(encoding="utf-8")
+    ko("sayfada 'Her ligandın akıbeti' bolumu var",
+       "Her ligandın akıbeti" in _h)
+    ko("defter uretilemediyse SEBEBI sayfada yaziyor",
+       "üretilemedi" in _h and "Sebep:" in _h,
+       _h[_h.find("Her ligandın akıbeti"):][:300])
+_oz7 = json.loads((config.LOG_DIR / "07_yayinla_summary.json")
+                  .read_text(encoding="utf-8"))
+ko("07 ozetine defterin akibeti yaziliyor",
+   "ligand_defteri_notu" in _oz7 and _oz7["ligand_defteri_uretildi"] is False,
+   str(_oz7.get("ligand_defteri_notu"))[:80])
+
+# Defter VARSA uzerine yazilmamali: kullanici onu elle, baska ayarlarla
+# uretmis olabilir. Burasi yalnizca boslugu doldurur.
+_defter_yolu.parent.mkdir(parents=True, exist_ok=True)
+_defter_yolu.write_text("ligand_id,durum\nELLE1,tamam\n", encoding="utf-8")
+import importlib.util as _iu31  # noqa: E402
+_spec31 = _iu31.spec_from_file_location("y7_a31", SRC / "07_yayinla.py")
+_y31 = _iu31.module_from_spec(_spec31)
+_spec31.loader.exec_module(_y31)
+_ur, _not = _y31.defteri_gerekirse_uret()
+ko("var olan deftere DOKUNULMUYOR", _ur is False and "zaten" in _not, _not)
+ko("elle yazilan defter bozulmadi",
+   "ELLE1" in _defter_yolu.read_text(encoding="utf-8"))
+_defter_yolu.unlink()
+_ur2, _not2 = _y31.defteri_gerekirse_uret()
+ko("eser yokken sessizce degil, SEBEPLI basarisiz oluyor",
+   _ur2 is False and len(_not2) > 10 and not _defter_yolu.exists(), _not2[:90])
+
 if vj.exists():
     paket = json.loads(vj.read_text(encoding="utf-8"))
     ko("veri.json gecerli JSON ve 4 satir", paket["n"] == 4, paket.get("n"))
@@ -769,6 +808,120 @@ bayat.write_text("<report><bindingsite/></report>", encoding="utf-8")
 sonuc = r5.run_plip(Path(str(KOK / "olmayan_kompleks.pdb")), etiket)
 ko("PLIP basarisizken bayat XML DONDURULMUYOR", sonuc is None, str(sonuc))
 ko("bayat XML kosumdan once silindi", not bayat.exists())
+
+# ===================================================================
+# A30 — molekul kutuphanesi yoksa kosum HIC BASLAMAZ
+# ===================================================================
+# OLCULEN KUSUR (18 Aralik 2026): asama 0 `> CMNPD dosyasi : YOK [DIKKAT]`
+# diye GORDU ve YAZDI, ama bu `ready` hesabina girmedigi icin rc=0 ile
+# cikti; run_all.py devam etti, ChEMBL'i 6,5 DAKIKA indirdi ve asama 1
+# FileNotFoundError ile coktu. 9 dakika, sifir sonuc.
+print("\n== A30: kutuphane yoksa kosum baslamiyor ==")
+_s0 = (SRC / "00_setup.py").read_text(encoding="utf-8")
+_ra = (SRC / "run_all.py").read_text(encoding="utf-8")
+ko("00_setup.py --girdi-gerekli bayragini taniyor", '"--girdi-gerekli"' in _s0)
+ko("run_all.py bu bayragi geciyor", '"--girdi-gerekli"' in _ra)
+# Bayrak SADECE boru hatti devam edecekse verilmeli: "yalnizca kurulum yap"
+# diye cagrilan asama 0 (Colab'in ilk hucresi, dosya henuz yuklenmemis)
+# engellenmemeli.
+ko("bayrak yalnizca AŞAMA 1+ varken veriliyor",
+   "idx == 0 and any(i >= 1 for i in todo)" in _ra)
+# EN KRITIK YAPISAL DENETIM: kontrol, indirmelerden ONCE olmali. Kusur
+# tarifte degil SIRADAYDI -- gec yapilan bir kontrol gigabaytlari
+# engellemiyor.
+_i_kontrol = _s0.index("args.girdi_gerekli")
+_i_pip = _s0.index("pip_install(paketler)")
+_i_bin = _s0.index("2) Harici binary")
+ko("kutuphane kontrolu pip kurulumundan ONCE", _i_kontrol < _i_pip,
+   f"kontrol@{_i_kontrol} pip@{_i_pip}")
+ko("kutuphane kontrolu binary indirmesinden ONCE", _i_kontrol < _i_bin,
+   f"kontrol@{_i_kontrol} bin@{_i_bin}")
+ko("girdi dosyasi artik 'ready' hesabina giriyor",
+   "and girdi_var" in _s0)
+ko("ozete girdi_kutuphanesi_var yaziliyor",
+   '"girdi_kutuphanesi_var"' in _s0)
+# Mesaj kullanicinin GERCEKTEN yapabilecegi seyi gostermeli: web kullanicisi
+# sunucudaki input/ klasorune dosya koyamaz.
+ko("mesaj 'Dosya yukle' / hazir kume yolunu gosteriyor",
+   "Dosya yukle" in _s0 and "deneme kumesi" in _s0)
+
+# ===================================================================
+# A29 — GPU yoksa 1.9 GB + CUDA bos yere inmesin; ne inecegi ONCEDEN yazilsin
+# ===================================================================
+print("\n== A29: indirme once soyleniyor, GPU yoksa atlaniyor ==")
+import importlib.util as _iu29  # noqa: E402
+_spec29 = _iu29.spec_from_file_location("s0_a29", SRC / "00_setup.py")
+_s0m = _iu29.module_from_spec(_spec29)
+_spec29.loader.exec_module(_s0m)
+
+# GPU tespiti TORCH'A DAYANAMAZ: torch, kurulum sirasinda inen paketlerden
+# biri. `check_gpu()` kararini `import torch` ile veriyor, yani kurulumdan
+# ONCE cagrilsa GPU'lu bir Colab T4 oturumunda bile "GPU yok" derdi.
+import ast as _ast29  # noqa: E402
+_fn = next(d for d in _ast29.walk(_ast29.parse(_s0))
+           if isinstance(d, _ast29.FunctionDef) and d.name == "gpu_var_mi_hizli")
+_fnmetin = _ast29.unparse(_fn)
+# DIKKAT: duz metin aramasi burada YANILTIR -- fonksiyonun kendi aciklamasi
+# "torch gerektirmez" diyor, yani "torch" kelimesi gecer. Kusur 16'da (11
+# Aralik 2026) aynen bu tuzaga dusulmustu. Bu yuzden AST'ye bakiyoruz:
+# onemli olan gercek bir import/kullanim olup olmadigi.
+_torch_kullanimi = [
+    d for d in _ast29.walk(_fn)
+    if (isinstance(d, _ast29.Import)
+        and any(a.name.split(".")[0] == "torch" for a in d.names))
+    or (isinstance(d, _ast29.ImportFrom) and (d.module or "").startswith("torch"))
+    or (isinstance(d, _ast29.Name) and d.id == "torch")]
+ko("hizli GPU tespiti torch'a DAYANMIYOR", not _torch_kullanimi,
+   str(_torch_kullanimi))
+ko("hizli GPU tespiti nvidia-smi kullaniyor", "nvidia-smi" in _fnmetin)
+
+import shutil as _sh29  # noqa: E402
+_eski_which = _sh29.which
+try:
+    _s0m.shutil.which = lambda ad: None
+    ko("nvidia-smi yoksa 'GPU yok' (False) donuyor",
+       _s0m.gpu_var_mi_hizli() is False)
+finally:
+    _s0m.shutil.which = _eski_which
+
+# Kullanicinin ACIK secimi ezilmemeli: varsayilani degistirmek baska,
+# kullanicinin dedigini yok saymak baska.
+ko("acik secim korunuyor (GNINA_ACIKCA_AYARLANDI)",
+   "config.GNINA_ACIKCA_AYARLANDI" in _s0)
+ko("config bu bayragi uretiyor",
+   "GNINA_ACIKCA_AYARLANDI" in (SRC / "config.py").read_text(encoding="utf-8"))
+ko("--gnina ile yine de indirilebiliyor", '"--gnina"' in _s0)
+ko("--chemprop ile yine de kurulabiliyor", '"--chemprop"' in _s0)
+# Atlama SESSIZ olmamali.
+ko("atlama sebebi ekrana yaziliyor",
+   "ekran karti bulunamadi" in _s0)
+ko("ozete gnina_varsayilan_atlandi yaziliyor",
+   '"gnina_varsayilan_atlandi"' in _s0)
+ko("ozete kurulum plani yaziliyor", '"kurulum_plani"' in _s0)
+
+# Boyut sayilarinin KAYNAGI yaninda olmali (projenin 7 numarali kurali).
+ko("olculen boyutlarin kaynagi yazili",
+   all(len(k) > 15 for _, _, k in _s0m.KURULUM_BOYUTLARI),
+   str(_s0m.KURULUM_BOYUTLARI))
+ko("olculmeyen kismin bilinmedigi soyleniyor", "OLCULMEDI" in _s0)
+
+# Plan, hic paket eksik degilken "indirme yok" demeli.
+_plan_hazir = _s0m.kurulum_plani_yaz(["sys"], gnina_inecek=False)
+ko("her sey kuruluyken ilk_kurulum False",
+   _plan_hazir["ilk_kurulum"] is False, str(_plan_hazir))
+_plan_eksik = _s0m.kurulum_plani_yaz(["boyle_bir_paket_yok_12345"],
+                                     gnina_inecek=True)
+ko("eksik paket varken ilk_kurulum True",
+   _plan_eksik["ilk_kurulum"] is True, str(_plan_eksik))
+ko("GNINA inecekse olculen toplama giriyor",
+   _plan_eksik.get("olculen_inecek_mb", 0) >= 1900,
+   str(_plan_eksik.get("olculen_inecek_mb")))
+
+# Arayuzdeki yanlis vaat kalkmali.
+_ar = (SRC.parent / "app" / "arayuz.py").read_text(encoding="utf-8")
+ko("arayuzde kosulsuz '10-20 dk' vaadi kalmadi",
+   "(10-20 dk)" not in _ar)
+ko("arayuz kurulum uyarisini basiyor", "kurulum_uyarisi()" in _ar)
 
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

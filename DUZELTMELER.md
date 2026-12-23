@@ -1507,3 +1507,70 @@ gittiğini gördüm. Değer artık çağrı anında okunuyor.
   cron'a bırakılmadı, her istekte de küçük bir temizlik turu atılıyor.
 
 **Süit:** 27 süit, **2286 denetim**, hepsi geçiyor.
+
+---
+
+## KUSUR 42 — ligand defteri SIRADAN koşumda hiç üretilmiyordu (23 Aralık 2026)
+
+**Ne bozuktu.** `results/tum_ligandlar_durum.csv` yalnızca
+`python src/ligand_defteri.py` elle koşturulunca oluşuyordu. `run_all.py`
+onu üretmiyor, arayüzdeki "Çalıştır" tuşu da üretmiyordu. Sonuç: sıradan
+her koşumda yayınlanan sayfadaki "Her ligandın akıbeti" bölümü boş çıkıyor
+ve *"Ligand defteri bu koşumda üretilmemiş"* diyordu. Cümle dürüsttü, ama
+projenin **temel sözü** — "hiçbir ligand sessizce düşmez" — yayınlanan
+sayfaların çoğunda yerine getirilmiyordu. Arat da 20 Aralık'taki kendi
+Colab koşumunda bunu görmüştü: *"site sayfası ligand defterini üretmedi;
+hangi ligand neden elendi yalnızca günlükte, sitede yok."*
+
+**Ne yapıldı.** Defter artık AŞAMA 7'de, yoksa, kendiliğinden üretiliyor
+(`defteri_gerekirse_uret`). AŞAMA 7 seçildi çünkü boru hattının tek girişi
+`run_all.py` değil: arayüz, `BASLAT.py`, Colab defteri ve elle
+`python src/07_yayinla.py` diyen kullanıcı aynı yoldan geçmiyor. AŞAMA 7
+ise siteyi kim üretirse üretsin koşuyor; defteri oraya bağlamak beş girişten
+birini değil hepsini kapatıyor. Defter bir hesap değil, önceki aşamaların
+bıraktığı eserler arasındaki **küme farkı**; bu yüzden sonradan üretmek
+hiçbir sayıyı değiştirmiyor.
+
+Üç kenar koşul bilinçli:
+* **Var olan deftere dokunulmuyor.** Kullanıcı onu elle, başka ayarlarla
+  üretmiş olabilir; burası yalnızca boşluğu dolduruyor.
+* **Üretilemezse AŞAMA 7 ÇÖKMÜYOR.** Önceki aşamaların eserleri eksikse
+  (örnek: yalnızca 6 ve 7 yeniden koşturulduysa) defter üretilemez. Site
+  yine yayınlanıyor, ama sayfa artık "üretilmemiş" demiyor: **sebebini**
+  yazıyor.
+* **Değişmez bozuksa defter yine yazılıyor, ama söyleniyor.** Silmek "defter
+  yok" demekle aynı kapıya çıkardı; sessizce yayınlamak eksik bir defteri
+  tam gibi gösterirdi. Üçüncü yol: yaz, ve bozuk olduğunu sayfada da yaz.
+
+**Yol boyu bulunan ASIL kusur — bu düzeltmeyi gerçek veriyle denerken
+çıktı.** Defter gerçek EGFR eserleri üzerinde ilk kez üretilince
+`DEGISMEZ BOZUK: sozlukte olmayan durum: ['islenmedi']` dedi. Ölçüldü:
+16 ligand kodun son `else` dalına düşüyordu ve o dalın yazdığı `islenmedi`
+durumu **sözlükte yoktu**. Üç şey birden oluyordu: (a) açıklama sütununa
+"Durum eşlenemedi; boru hattı beklenmedik bir yolda sonlandı." yazılıyor
+— okuyana hiçbir şey anlatmıyor, (b) durduğu aşama `?` kalıyor, (c)
+`dogrula()` değişmezi BOZUK ilan ediyordu. Oysa değişmez sağlamdı:
+200 girdi, 200 satır. Yani kullanıcı, gerçek bir tutarsızlık olmadığı hâlde
+"bu defter güvenilmez" uyarısı görüyordu. Sahte uyarı, bir süre sonra
+gerçek uyarının da ciddiye alınmamasına yol açar.
+
+Dahası, tek ad **iki ayrı durumu** birbirine karıştırıyordu. Ayrıldı:
+* `aday_secildi_yerlestirilmedi` (AŞAMA 4) — ML'in **seçtiği** bir aday ama
+  yerleştirme kaydı yok; AŞAMA 4 o molekül için hiç koşmamış. Kullanıcının
+  en çok merak ettiği ligandlardan biri; hiç seçilmemiş bir molekülle aynı
+  kefeye konamaz. Açıklaması molekülün **atılmadığını** ve aynı ligandlarla
+  yeniden koşulursa yerleştirileceğini söylüyor.
+* `islenmedi` (AŞAMA 3) — kütüphaneye girdi ama hakkında başka hiçbir kayıt
+  yok; koşum onun sırası gelmeden sonlandı (örnek: yalnızca aşama 1-2).
+
+İkisi de artık sözlükte, yani değişmez ihlali sayılmıyor; ama **görünmez de
+olmuyor**: özet, bu durumdaki ligand sayısını uyarı olarak bildiriyor ve
+"bu bir tutarsızlık değil, koşumun kapsamıdır" diye yazıyor.
+
+**Nasıl doğrulandı.** Gerçek EGFR eserleri üzerinde AŞAMA 7 koşturuldu:
+defter 200 satır üretildi, değişmez sağlam, sayfada "Her ligandın akıbeti"
+bölümü doldu ve yeni durum gerçek Türkçe açıklamasıyla göründü.
+Regresyon: `tests/test_defter.py` +9 denetim, `tests/test_asama7.py`
++7 denetim.
+
+**Süit:** 28 süit, **2481 denetim**, hepsi geçiyor.

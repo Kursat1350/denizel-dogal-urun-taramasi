@@ -1,6 +1,6 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 21 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Tarih:** 23 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
 birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
 **EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
@@ -23,14 +23,14 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 28 test süiti, 2476 denetim, hepsi geçiyor.
+**koştu**, sonuçlar yayında. 28 test süiti, 2481 denetim, hepsi geçiyor.
 Colab yolu 19 Aralık'ta baştan yazıldı (A38): tek başlatıcı, tek tuşluk
 defter, isteğe bağlı Drive, sonuçları indirme ve kaldığı yerden devam.
 Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, arayüze bağlandı ve
 **Cloudflare'a dağıtıldı; canlı ve her kullanıcıda açık** (bkz. §2.33 ve
 `sunucu/README.md`).
-**Düzeltilen gerçek kusur:** 41 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+**Düzeltilen gerçek kusur:** 42 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
 ---
@@ -3469,3 +3469,106 @@ doğrulandı" biçiminde. Gerçek CMNPD verisiyle çıkan son üçü:
   §2.3'te 10 Aralık'ta da yapılmıştı; 18 Aralık'ta tekrar geldi.)
 * **Her eşik ve filtre kaynaklı olsun, hiçbiri molekülü sessizce
   kaybettirmesin.**
+
+### 2.35 İLK KOŞUMUN ÜÇ KUSURU: A31, A30, A29 KAPANDI (23 Aralık 2026)
+
+Üçü de 18 Aralık'taki uçtan uca koşumda görülmüş, kapatılmamıştı. Ortak
+yanları: **hiçbiri çökmüyordu.** Kullanıcı ya boş bir bölüm görüyor ya da
+boşuna bekliyordu.
+
+#### A31 — ligand defteri sıradan koşumda üretilmiyordu
+
+`results/tum_ligandlar_durum.csv` yalnızca elle `python src/ligand_defteri.py`
+koşturulunca oluşuyordu; `run_all.py` ve arayüzdeki "Çalıştır" tuşu onu
+üretmiyordu. Yani "Her ligandın akıbeti" bölümü — projenin **temel sözünü**
+("hiçbir ligand sessizce düşmez") yerine getiren tek yer — yayınlanan
+sayfaların çoğunda boştu. Arat da 20 Aralık'taki Colab koşumunda görmüştü.
+
+Defter artık AŞAMA 7'de, yoksa, kendiliğinden üretiliyor. **Neden AŞAMA 7,
+neden `run_all.py` değil:** boru hattının tek girişi `run_all.py` değil —
+arayüz, `BASLAT.py`, Colab defteri ve elle AŞAMA 7 koşturan kullanıcı aynı
+yoldan geçmiyor. AŞAMA 7 ise siteyi kim üretirse üretsin koşuyor; defteri
+oraya bağlamak beş girişten **hepsini** kapatıyor. Defter bir hesap değil,
+önceki aşamaların bıraktığı eserler arasındaki küme farkı; sonradan üretmek
+hiçbir sayıyı değiştirmiyor.
+
+Var olan deftere **dokunulmuyor** (kullanıcı onu başka ayarlarla üretmiş
+olabilir). Üretilemezse AŞAMA 7 **çökmüyor**: site yayınlanıyor ve sayfa
+artık "üretilmemiş" demek yerine **sebebini** yazıyor.
+
+**Bu düzeltmeyi gerçek veriyle denerken ASIL kusur çıktı — kusur 42.**
+Defter gerçek EGFR eserleri üzerinde ilk kez üretilince
+`DEGISMEZ BOZUK: sozlukte olmayan durum: ['islenmedi']` dedi. 16 ligand
+kodun son `else` dalına düşüyordu ve o dalın yazdığı durum **sözlükte
+yoktu**: açıklama sütununa "Durum eşlenemedi" yazılıyor, aşama `?` kalıyor
+ve `dogrula()` değişmezi bozuk ilan ediyordu — oysa değişmez sağlamdı
+(200 girdi, 200 satır). Kullanıcı, gerçek bir tutarsızlık olmadığı hâlde
+"bu defter güvenilmez" uyarısı görüyordu; **sahte uyarı, gerçek uyarının da
+ciddiye alınmamasına yol açar.** Tek ad iki ayrı durumu da karıştırıyordu;
+ayrıldı: `aday_secildi_yerlestirilmedi` (ML seçti ama AŞAMA 4 o molekül için
+hiç koşmadı) ve `islenmedi` (koşum sırası gelmeden bitti). İkisi de artık
+açıklamalı ve aşaması belli; değişmez ihlali sayılmıyor ama özet bunları
+uyarı olarak **bildiriyor**. Ayrıntı: `DUZELTMELER.md` kusur 42.
+
+#### A30 — eksik molekül kütüphanesi 9 dakika sonra çökertiyordu
+
+Kusur tarifte değil **sırada**ydı. Eksiklik AŞAMA 0'ın 6. adımında görülüp
+yazılıyordu, ama o noktaya gelmeden önce paketler ve binary'ler iniyor,
+sonra ChEMBL 6,5 dakika indiriliyor ve AŞAMA 1 `FileNotFoundError` ile
+çöküyordu. Üstelik `ready` hesabına girmediği için AŞAMA 0 **rc=0** ile
+çıkıyor, `run_all.py` bunu başarı sayıyordu.
+
+Artık kontrol **en başta**, hiçbir indirme yapılmadan yapılıyor
+(`--girdi-gerekli`) ve koşum orada duruyor. Bayrağı `run_all.py` yalnızca
+ardından AŞAMA 1+ gelecekse geçiyor: "sadece kurulum yap" diye çağrılan
+AŞAMA 0 (Colab'ın ilk hücresi, dosya henüz yüklenmemiş) engellenmiyor.
+Mesaj da değişti — eski hâli sunucudaki `input/` klasörünü gösteriyordu, web
+kullanıcısı oraya dosya koyamaz: artık "Dosya yükle" sekmesini ve depoyla
+gelen hazır deneme kümelerini (10, 50, 250, 1000 molekül) söylüyor.
+
+**Ölçüldü (WSL, gerçek koşum):** boş bir kök üzerinde AŞAMA 0 hiçbir şey
+indirmeden rc=1 ile durdu; bayraksız çağrı (yalnızca kurulum niyeti)
+engellenmedi.
+
+#### A29 — "10-20 dk" diyen tuş ilk kurulumda gigabaytlarca indiriyordu
+
+Üç parça:
+
+1. **Ne ineceği indirmeden ÖNCE yazılıyor.** AŞAMA 0'ın yeni "0) Ne inecek?"
+   adımı kaç paketin kurulu, kaçının ineceğini sayıyor; ölçülmüş büyük
+   kalemleri **kaynağıyla** basıyor (torch + CUDA ~547 MB, 18 Aralık'ta
+   ölçüldü; GNINA 1.9 GB). Ölçülmemiş olanı **uydurmuyor**: "geri kalan
+   paketlerin toplam boyutu ÖLÇÜLMEDİ" diyor ve gerçek gözlemi veriyor
+   (4,5 GB'a ulaştı, hâlâ bitmemişti).
+2. **Ekran kartı yoksa GNINA ve chemprop VARSAYILAN OLARAK atlanıyor.**
+   Daha önce bu elle `GBM_GNINA=0` ile yapılıyordu. Kullanıcının **açık
+   seçimi ezilmiyor**: `--gnina`, `--chemprop`, `--gnina-yok` ya da
+   `ONKO_GNINA/GBM_GNINA` verilmişse karar onun. Atlama **sessiz değil**:
+   sebebi, ne kadar verinin inmediği ve nasıl geri alınacağı ekranda,
+   özet JSON'da; yayınlanan sayfa zaten "CNN yeniden skorlama YAPILMADI"
+   satırını basıyor. chemprop atlanınca model `rf_morgan_fallback` oluyor —
+   **bilimsel bir eksiltme** ve model adı her koşumda çıktıda, özette ve
+   sayfada yazıyor. (Yayındaki beş koşumun hepsi zaten bu modelle yapıldı.)
+3. **Süre tahmini ikiye ayrıldı.** Arayüzdeki "Kisa prova calistir (10-20 dk)"
+   tuşunun etiketinden sayı kalktı; üstündeki metin artık sunucunun kendi
+   yorumlayıcısına bakıp "her şey kurulu, indirme yok — 10-20 dakika" ya da
+   "İLK KURULUM: önce paketler inecek, bu 10-20 dakika DEĞİL" diyor.
+
+**Yol boyu bulunan ayrı bir kusur: GPU tespiti torch'a dayanıyordu.**
+`check_gpu()` kararını `import torch` ile veriyor — ama torch, kurulum
+sırasında **inen** paketlerden biri. Yani kurulumdan önce çağrılsa GPU'lu bir
+Colab T4 oturumunda bile "GPU yok" derdi. İndirme kararı verecek kod buna
+dayanamaz; `gpu_var_mi_hizli()` `nvidia-smi` ile bakıyor ve üç değer
+dönüyor: var / yok / **karar verilemedi** ("bilmiyorum" ile "yok" ayrı
+şeyler).
+
+**Kendi düştüğüm tuzak, kayda geçsin.** A30'u denemek için boş bir kök
+üzerinde AŞAMA 0'ı çağırdım ve kod **1,9 GB'lik GNINA'yı indirmeye başladı**;
+fark edip durdurdum. Yani A29'un tarif ettiği davranışı, onu düzeltmeye
+çalışırken bizzat yaşadım. Kusur tarifte değil, sıradaydı.
+
+**Testler:** `tests/test_defter.py` +9, `tests/test_asama7.py` +14,
+`tests/test_secim_gorunurlugu.py` +1 denetim. Bir testin kendisinde de kusur
+çıktı: "hızlı GPU tespiti torch'a dayanmıyor" denetimi düz metin araması
+yapıyordu ve fonksiyonun **kendi açıklamasına** ("torch gerektirmez")
+çarpıyordu — 11 Aralık'taki kusur 16'nın aynısı. AST'ye çevrildi.

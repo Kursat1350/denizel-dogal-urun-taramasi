@@ -27,6 +27,7 @@ Kullanim:
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import os
@@ -146,8 +147,19 @@ ok("defter_blogu kunye parametresi aliyor", "kunye" in imza.parameters)
 ok("kunye istege bagli (eski cagri kirilmaz)",
    imza.parameters["kunye"].default is None)
 kaynak = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
+# Denetim duz metin yerine AST ile yapiliyor: 23 Aralik 2026'da fonksiyona
+# ikinci bir parametre (defter uretim notu, A31) eklenince "defter_blogu(kunye)"
+# metni kayboldu ve denetim, cagri yeri HALA dogru oldugu halde kaldi. Onemli
+# olan ILK argumanin kunye olmasi; kac arguman oldugu degil.
+_agac = ast.parse(kaynak)
+_cagrilar = [d for d in ast.walk(_agac)
+             if isinstance(d, ast.Call)
+             and isinstance(d.func, ast.Name) and d.func.id == "defter_blogu"]
 ok("sayfa uretilirken defter_blogu'na kunye GERCEKTEN veriliyor",
-   "defter_blogu(kunye)" in kaynak)
+   any(c.args and isinstance(c.args[0], ast.Name)
+       and c.args[0].id == "kunye" for c in _cagrilar))
+ok("A31: defter_blogu'na uretim notu da veriliyor",
+   any(len(c.args) >= 2 for c in _cagrilar))
 ok("07 ozetine secim_kipi yaziliyor", '"secim_kipi": s3.get' in kaynak)
 ok("07 ozetine tamamlama esigi yaziliyor", '"tamamlama_esigi": s2.get' in kaynak)
 

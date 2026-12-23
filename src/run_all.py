@@ -154,6 +154,13 @@ def main() -> None:
     for idx in todo:
         script, base = STAGES[idx]
         cmd = [sys.executable, str(SRC / script), *base, *hedef_bayraklari]
+        # A30: bu kosumda AŞAMA 1 ya da sonrasi gelecekse, molekul
+        # kutuphanesi SARTTIR ve bunu asama 0 EN BASTA denetler. Bayrak
+        # yalnizca burada veriliyor: "sadece kurulum yap" diye dogrudan
+        # cagrilan asama 0 (Colab'in ilk hucresi, dosya henuz yuklenmemis)
+        # engellenmemeli.
+        if idx == 0 and any(i >= 1 for i in todo):
+            cmd.append("--girdi-gerekli")
         if gnina_yok:
             cmd += GNINA_YOK_BAYRAKLARI.get(idx, [])
         if args.smoke and idx in SMOKE_OK:

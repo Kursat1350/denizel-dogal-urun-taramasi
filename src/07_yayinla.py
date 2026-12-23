@@ -988,7 +988,65 @@ def secim_aciklamasi(kip: Any, havuz: Any, secilen: Any, sinir: Any,
     return kisa, uzun
 
 
-def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
+def defteri_gerekirse_uret() -> Tuple[bool, str]:
+    """Ligand defteri yoksa BURADA uretir. (uretildi_mi, aciklama) doner.
+
+    NEDEN BURADA (A31, 23 Aralik 2026): defter
+    `results/tum_ligandlar_durum.csv` yalnizca `python src/ligand_defteri.py`
+    elle kosturulunca olusuyordu. `run_all.py` onu uretmiyor, arayuzdeki
+    "Calistir" tusu da uretmiyordu. Sonuc olculdu: SIRADAN her kosumda
+    "Her ligandin akibeti" bolumu bos cikiyor ve sayfa "defter bu kosumda
+    uretilmemis" diyordu. Yani projenin TEMEL SOZU -- "hicbir ligand
+    sessizce dusmez" -- yayinlanan sayfalarin cogunda yerine getirilmiyordu.
+    Dogru kaldirac AŞAMA 7: defter bir hesap degil, onceki asamalarin
+    biraktigi eserler arasindaki KUME FARKI, yani her zaman yeniden
+    uretilebilir ve yeniden uretmek sonucu degistirmez.
+
+    NEDEN run_all.py'ye AYRI BIR ADIM OLARAK EKLENMEDI: boru hattinin tek
+    girisi run_all.py degil. Arayuz, `BASLAT.py`, Colab defteri ve elle
+    `python src/07_yayinla.py` diyen kullanici ayni yoldan gecmiyor. AŞAMA 7
+    ise siteyi kim uretirse uretsin kosuyor; defteri buraya baglamak
+    bes giristen BIRINI degil hepsini kapatiyor.
+
+    VAR OLAN DEFTERE DOKUNULMAZ: kullanici `ligand_defteri.py`'yi elle
+    kosturduysa (ornek: `--hedef` ile baska ayarlarla) onun dosyasi
+    korunur. Burasi yalnizca BOSLUGU doldurur.
+    """
+    yol = config.RESULTS_DIR / "tum_ligandlar_durum.csv"
+    if yol.exists():
+        return False, "zaten vardi (dokunulmadi)"
+    try:
+        import ligand_defteri as LD
+    except Exception as exc:  # noqa: BLE001
+        return False, f"defter modulu yuklenemedi: {type(exc).__name__}: {exc}"
+    try:
+        defter, ozet = LD.defter_olustur()
+    except Exception as exc:  # noqa: BLE001
+        # AŞAMA 7 BURADA COKMEZ. Defter onceki asamalarin eserlerini okur;
+        # bir eser eksikse (ornek yalnizca 6 ve 7 yeniden kosturulduysa)
+        # defter uretilemez. Site yine de yayinlanmali, ama sayfa SEBEBI
+        # yazmali -- sessizce eksik kalmamali.
+        return False, f"uretilemedi: {type(exc).__name__}: {exc}"
+
+    n_girdi = int(ozet.get("n_standart_kutuphane", 0)) + \
+        int(ozet.get("n_standartlastirilamadi", 0))
+    sorun = LD.dogrula(defter, n_girdi)
+    try:
+        defter.to_csv(yol, index=False)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"yazilamadi: {type(exc).__name__}: {exc}"
+
+    # DEGISMEZ BOZUKSA DEFTER YINE DE YAZILIR, AMA SOYLENIR. Silmek, "defter
+    # yok" demekle ayni kapiya cikardi ve okuyan kisi ligandlarin akibetini
+    # hic goremezdi; sessizce yayinlamak ise eksik bir defteri tam gibi
+    # gosterirdi. Ucuncu yol: yaz, ve bozuk oldugunu sayfada da yaz.
+    if sorun:
+        return True, "DEGISMEZ BOZUK: " + "; ".join(sorun)
+    return True, f"uretildi, {len(defter)} ligand (degismez saglam)"
+
+
+def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
+                 uretim_notu: Optional[str] = None) -> str:
     """"Her ligandin akibeti" bolumu.
 
     NEDEN VAR: olculen durumda (10 Aralik 2026) 20 ligandin 13'u yolda
@@ -1018,15 +1076,36 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
     secim_blok = (f'<p class="capa"><b>Adaylar nasıl seçildi?</b> {_uzun}</p>'
                   if _uzun else "")
 
+    # A31: defter artik AŞAMA 7'de kendiliginden uretiliyor
+    # (bkz. defteri_gerekirse_uret). Bu dal yalnizca uretim BASARISIZ
+    # olduğunda kalir, ve o zaman SEBEBINI yazar: "uretilmemis" demek
+    # kullaniciya ne yapacagini soylemiyordu.
     yol = config.RESULTS_DIR / "tum_ligandlar_durum.csv"
     if not yol.exists():
         # Defter yoksa bunu SOYLE; sessizce atlama.
+        sebep = (f" Sebep: <code>{_kacir(uretim_notu)}</code>."
+                 if uretim_notu else "")
         return ("<h2>Her ligandın akıbeti</h2>" + secim_blok
                 + "<p class=\"uyari\">"
                 "Ligand defteri (<code>results/tum_ligandlar_durum.csv</code>) "
-                "bu koşumda üretilmemiş, bu yüzden hangi ligandın neden "
-                "rapora girmediği burada gösterilemiyor. Üretmek için: "
+                "bu koşumda üretilemedi, bu yüzden hangi ligandın neden "
+                f"rapora girmediği burada gösterilemiyor.{sebep} "
+                "Defter önceki aşamaların bıraktığı dosyalardan türetilir; "
+                "o dosyalar eksikse (örnek: yalnızca aşama 6 ve 7 yeniden "
+                "koşturulduysa) üretilemez. Elle denemek için: "
                 "<code>python src/ligand_defteri.py</code></p>")
+
+    # Degismez bozuksa sayfa bunu YAZAR. Defterin tamami gosteriliyor ama
+    # "girdideki her ligand burada" guvencesi bu kosumda verilemiyor; o
+    # guvenceyi vermeden gostermek, vermeyip gizlemekten iyidir.
+    degismez_uyari = ""
+    if uretim_notu and uretim_notu.startswith("DEGISMEZ BOZUK"):
+        degismez_uyari = (
+            '<p class="uyari"><b>Defterin tutarlılık denetimi geçmedi.</b> '
+            'Aşağıdaki liste yine de gösteriliyor, ama bu koşumda '
+            '"girdideki her ligand defterde tam olarak bir satır" güvencesi '
+            f'<b>verilemiyor</b>. Denetimin bulduğu: '
+            f'<code>{_kacir(uretim_notu)}</code></p>')
     try:
         d = pd.read_csv(yol)
     except Exception as exc:  # noqa: BLE001
@@ -1100,7 +1179,7 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
             f'burada sebebiyle listelidir.</p>')
 
     if kalan.empty:
-        return ("<h2>Her ligandın akıbeti</h2>" + ozet + capa +
+        return ("<h2>Her ligandın akıbeti</h2>" + degismez_uyari + ozet + capa +
                 secim_blok + kapi_blok +
                 '<p class="defter-ozet">Girdideki bütün ligandlar '
                 'yerleştirildi.</p>')
@@ -1132,7 +1211,7 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None) -> str:
                 '<th>durum</th><th>aşama</th></tr></thead><tbody>'
                 + "".join(tam) + '</tbody></table></div></details>')
 
-    return ("<h2>Her ligandın akıbeti</h2>" + ozet + capa +
+    return ("<h2>Her ligandın akıbeti</h2>" + degismez_uyari + ozet + capa +
             secim_blok + kapi_blok + sebep_tablo + tam_blok)
 
 
@@ -1298,6 +1377,19 @@ def main() -> None:
             f"YAPILMADI ({kunye.get('gnina_atlanma_sebebi') or 'sebep kayitli degil'})",
             ok=None)
 
+    # --- Ligand defteri (A31) ---------------------------------------------
+    # "Hicbir ligand sessizce dusmez" sozunu URUNDE yerine getiren dosya.
+    # Yoksa BURADA uretiliyor; varsa dokunulmuyor. Ne yapildigi her kosumda
+    # ekrana basiliyor: sessizce uretmek de sessizce atlamak kadar kotu
+    # olurdu, cunku okuyan kisi defterin hangi kosuma ait oldugunu bilemezdi.
+    defter_uretildi, defter_notu = defteri_gerekirse_uret()
+    C.check("ligand defteri", defter_notu,
+            ok=None if defter_uretildi or defter_notu.startswith("zaten")
+            else False)
+    if defter_notu.startswith("DEGISMEZ BOZUK"):
+        C.warn("defter yazildi ama tutarlilik denetimi gecmedi; sayfa bunu "
+               "okuyucuya da soyluyor")
+
     # --- "kendi molekulunu dene" seridi -----------------------------------
     # Sunucusuz ikinci katman: ziyaretci kendi Colab kotasinda kosar.
     colab_baglanti = None
@@ -1365,7 +1457,7 @@ def main() -> None:
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
              .replace("__SUZGECLER__", suzgec_blogu(veri))
-             .replace("__DEFTER__", defter_blogu(kunye))
+             .replace("__DEFTER__", defter_blogu(kunye, defter_notu))
              .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))
              # </script> gomulu JSON icinde gecerse HTML ayristiricisi
@@ -1406,6 +1498,9 @@ def main() -> None:
                             "baslik": baslik,
                             "colab_repo": colab_depo,
                             "colab_url": colab_baglanti,
+                            # A31: defterin bu kosumda ne oldugu kayda gecer.
+                            "ligand_defteri_uretildi": defter_uretildi,
+                            "ligand_defteri_notu": defter_notu,
                             "provenance": kunye})
     C.banner("ASAMA 7 TAMAM")
     print(f"  Klasor : {cikti}")
