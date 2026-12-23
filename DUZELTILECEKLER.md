@@ -2058,6 +2058,7 @@ olacak.
 **HÂLÂ ÖLÇÜLMEDİ — iki deneyin de kendisi.** Araçlar hazır; sayılar yok.
 
 
+**KALAN İŞLER TEK DOSYADA: `A43_KALAN_ISLER.md` (kod oturumu için).**
 **UÇ VE ARAYÜZ YAZILDI, DAĞITILMADI, İŞÇİ YOK (23 Aralık 2026).** Arat Colab
 koşma deneyini şimdilik yapamadığı için bekletti, "işin arayüzü yapılsın"
 dedi; kapsam: site arayüzü + Worker uçları, tarayıcıda şifreleme, ayrı yeni
