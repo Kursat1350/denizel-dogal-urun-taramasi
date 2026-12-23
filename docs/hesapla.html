@@ -48,6 +48,29 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
 .tablo-kaydir { overflow-x:auto; }
 fieldset { border:1px solid #d9d9de; border-radius:.4rem; margin:.4rem 0; }
 fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem 0; }
+input[type=file] { width:100%; font:inherit; padding:.4rem; border-radius:.4rem;
+       border:1px dashed #b8b8c0; background:inherit; color:inherit; }
+.satir { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.satir select { flex:1 1 14rem; width:auto; }
+details { margin:.5rem 0 0; font-size:.9rem; }
+summary { cursor:pointer; color:#2a6fdb; }
+details ul { margin:.4rem 0; padding-left:1.2rem; }
+/* "Ne olacak?" kutusu: basmadan ONCE okunacak yer (A33 adim 3). */
+#ne-olacak p { margin:.5rem 0; }
+#ne-olacak p:first-of-type { margin-top:0; }
+/* Adim listesi (A33 adim 5): numara degil, sade ad one cikar. */
+ol.adimlar { list-style:none; margin:.5rem 0 0; padding:0; }
+ol.adimlar > li { padding:.45rem 0 .45rem 1.9rem; position:relative;
+       border-top:1px solid #e3e3e6; }
+@media (prefers-color-scheme: dark){ ol.adimlar > li { border-color:#34353c } }
+ol.adimlar > li:first-child { border-top:0; }
+ol.adimlar > li::before { content:"○"; position:absolute; left:.3rem; color:#8a8a94; }
+ol.adimlar > li.biten::before { content:"✓"; color:#1f8a4c; }
+ol.adimlar > li.simdi::before { content:"▶"; color:#2a6fdb; }
+ol.adimlar > li.simdi { font-weight:600; }
+ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666; }
+@media (prefers-color-scheme: dark){ ol.adimlar .nicin{color:#9a9aa2} }
+.teknik { font-size:.82rem; color:#8a8a94; }
 </style>
 </head>
 <body>
@@ -91,9 +114,49 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
 
   <div class="kart">
     <h2>2. Moleküller</h2>
+
+    <label for="dosya">Dosyadan yükle</label>
+    <input type="file" id="dosya" accept=".smi,.txt,.csv,.tsv,.sdf,.gz,.zip">
+    <p class="ipucu">Okunan biçimler: <code>.smi</code> ve <code>.txt</code> (her satırda SMILES,
+    istersen yanında ad), <code>.csv</code> ve <code>.tsv</code> (bir sütunu SMILES olmalı),
+    <code>.sdf</code>, ve bunların <code>.gz</code> / <code>.zip</code> sıkıştırılmışı.
+    <strong>Dosya bilgisayarından çıkmaz:</strong> tarayıcıda okunur, aşağıdaki kutuya yazılır;
+    sen "İşi oluştur" demeden hiçbir yere gitmez.</p>
+    <p class="ipucu"><strong>SDF'te bir sınır var, saklamıyoruz:</strong> bu sayfa SDF'in
+    <em>atom bloğunu</em> okuyamaz (onun için RDKit gerekir, o da tarayıcıda yok). Yalnızca
+    SDF'in <em>veri alanlarındaki</em> hazır SMILES'ı okur. Dosyanda SMILES alanı yoksa sayfa
+    bunu açıkça söyler; o dosyayı CSV'ye çevirmen gerekir.</p>
+    <p class="ipucu" id="dosya-durum" aria-live="polite"></p>
+
+    <label for="ornek">Ya da hazır bir deneme kütüphanesi kullan</label>
+    <div class="satir">
+      <select id="ornek">
+        <option value="">— seç —</option>
+        <option value="10">10 molekül — boru hattı çalışıyor mu?</option>
+        <option value="50">50 molekül — küçük ama gerçek bir koşu</option>
+        <option value="250">250 molekül — aşama 4'ün süresini ölçmeye yeter</option>
+        <option value="1000">1000 molekül — yarım gerçek tarama</option>
+      </select>
+      <button class="ikincil" id="ornek-kullan">Bunu kullan</button>
+    </div>
+    <p class="ipucu">Bu alt kümeler <strong>iç içedir</strong> (10'daki moleküller 50'nin, 50'dekiler
+    250'nin içindedir) ve rastgele değil, belirlenmiş bir sırayla seçilmiştir: aynı dosyadan her zaman
+    aynı küme çıkar. <strong>Bir sonuç ya da bilimsel bir iddia değildirler;</strong> amaçları yalnızca
+    aracın çalıştığını göstermek.</p>
+    <p class="ipucu"><strong>Kaynak ve lisans:</strong> moleküller
+    <a href="https://www.cmnpd.org/" target="_blank" rel="noopener noreferrer">CMNPD</a>
+    veritabanından (Lyu ve ark.), <strong>CC BY-NC-SA 4.0</strong> ile — yani
+    <strong>ticari kullanım yasak</strong> ve türetilen veri de aynı lisansla verilmeli.
+    Tam künye: <a href="ornek_kutuphaneler/KAYNAK.json" target="_blank" rel="noopener noreferrer">KAYNAK.json</a>.
+    OnkoSilico'nun <em>kodu</em> bu lisansa tabi değildir (Apache 2.0); bu <em>dosyalar</em> tabidir.</p>
+
     <label for="molekuller">Her satıra bir molekül: SMILES, istersen yanına bir ad</label>
     <textarea id="molekuller" spellcheck="false" placeholder="CCO etanol&#10;c1ccccc1 benzen"></textarea>
     <p class="ipucu" id="molekul-sayac">0 molekül. En fazla 1000. # ile başlayan satırlar atlanır.</p>
+    <details id="sorun-kutu" class="gizli">
+      <summary><span id="sorun-basligi"></span></summary>
+      <ul id="sorun-liste"></ul>
+    </details>
     <p class="ipucu">Bu sayfa yalnızca biçime bakar. SMILES'ın gerçekten geçerli bir molekül olup
     olmadığını işçi (RDKit) denetler; geçersizler <strong>sessizce düşmez</strong>, nedeniyle raporlanır.</p>
   </div>
@@ -114,7 +177,32 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
   </div>
 
   <div class="kart">
-    <h2>4. Şifreli gönder</h2>
+    <h2>4. Derinlik: prova mı, tam koşum mu?</h2>
+    <fieldset>
+      <legend>Koşum derinliği</legend>
+      <label><input type="radio" name="kip" value="hizli" checked> Hızlı (kısa prova)</label>
+      <label><input type="radio" name="kip" value="tam"> Tam koşum</label>
+    </fieldset>
+    <p class="ipucu"><strong>Hızlı</strong>, gerçek koşumun küçültülmüş bir provasıdır:
+    yerleştirme daha kaba yapılır (Vina "exhaustiveness" 16 yerine 4), tahmin modeli 16 tur yerine
+    <strong>5 tur</strong> eğitilir ve modelin öğreneceği kütüphane 300 moleküle kırpılır.
+    <strong>Senin molekül sayın değişmez</strong> — kapıdan geçenlerin hepsi yine yerleştirilir.
+    Amacı sonuç üretmek değil, boru hattının çalıştığını görmek: çıkan sıralama
+    <strong>bilimsel bir sıralama sayılmaz</strong> ve sonuç sayfası bunu yazar.</p>
+    <p class="ipucu"><strong>Tam koşum</strong> gerçek ayarlarla koşar ve belirgin biçimde daha uzun
+    sürer. <strong>Ne kadar daha uzun olduğu ölçülmedi:</strong> elimizdeki tek ölçüm tam ayarlara ait,
+    prova ayarı hiç ölçülmedi, bu yüzden bir sayı uydurmuyoruz.</p>
+    <p class="ipucu">Not: Gradio arayüzünde "Hızlı/Tam" <em>sunucu kuyruğu</em> ile ilgiliydi (bütçe
+    kadar yerleştir / sıranı bekle). Burada paylaşılan bir sunucu yok — hesap senin Colab'ında
+    koşuyor — bu yüzden aynı iki ad <em>prova / tam koşum</em> anlamına geliyor.</p>
+  </div>
+
+  <div class="kart" id="ne-olacak">
+    <h2>5. Ne olacak? — basmadan önce oku</h2>
+  </div>
+
+  <div class="kart">
+    <h2>6. Şifreli gönder</h2>
     <p>Moleküllerin ve ayarların tarayıcında <strong>AES-256-GCM</strong> ile şifrelenir; sunucuya yalnızca
     şifreli baytlar gider. Şifre anahtarı sunucuya hiç gitmez.</p>
     <button id="olustur">İşi oluştur ve şifreli gönder</button>
@@ -143,6 +231,9 @@ fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem
     <p class="ipucu" id="isci-durum"></p>
     <div class="cubuk"><div id="cubuk"></div></div>
     <p class="ipucu" id="ilerleme-mesaj"></p>
+    <ol class="adimlar" id="adim-listesi"></ol>
+    <p class="ipucu">Bu liste boru hattının <strong>gerçek</strong> adımlarıdır; numaraları ve teknik
+    adları "Teknik ayrıntı" satırlarında duruyor, kaldırılmadı.</p>
     <button class="ikincil" id="yenile">Şimdi yenile</button>
     <button class="ikincil" id="iptal">İptal et</button>
     <button class="ikincil" id="sil">Sil ve kapat</button>

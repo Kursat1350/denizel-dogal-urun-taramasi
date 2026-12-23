@@ -28,11 +28,13 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, 3021 denetim, hepsi geçiyor
-(23 Aralık, A56 sonrası tam koşum; atlanan süit yok). Sayı A43/A54
-birleşmesindeki 3032'den düştü, çünkü A56 ile Gradio arayüzünü ölçen
-denetimler kalktı (üç hal, çerçeve, yoklama, cansız örnek görünüm);
-yerlerine yeni ana yolu ölçen denetimler geldi.
+**koştu**, sonuçlar yayında. 31 test süiti, 3163 denetim, hepsi geçiyor
+(24 Aralık, A57'nin ilk üçünden sonra tam koşum; atlanan süit yok).
+Sayının 3021'den 3163'e çıkmasının iki sebebi var: A57 yeni denetimler
+ekledi, **ve** `test_is_kuyrugu.py`'nin 142 denetimi artık toplama giriyor
+— özet satırını koşucunun beklediği biçimde yazmadığı için o süite ait
+denetimler eskiden hiç sayılmıyordu (süit "geçti" görünüyordu ama sayısı
+toplamda yoktu). Yani eski 3021 sayısı eksikti.
 **Katalog 23 Aralık'ta 10'dan 14 hedefe çıktı (A28):** `pdgfra`, `cdk4`,
 `cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
 Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
@@ -62,6 +64,20 @@ arayüzü kullanıyor; sitede "şimdilik kapalı" diye görünüyor. Arat ayrıc
 "ana sayfadan `hesapla.html`'e bağlantı, Colab'da uçtan uca deneme
 yapılmadan konsun" dedi; kondu, ve bağlantının olmadığını denetleyen test
 bilerek tersine çevrildi.
+
+**Sayfaya Gradio'dan taşınmayan özelliklerin ilk üçü geldi (A57, 23
+Aralık):** moleküllerini artık **dosyadan** yükleyebiliyorsun (CSV, TSV,
+SMI, TXT, SDF ve bunların .gz/.zip hâli; dosya tarayıcından çıkmıyor),
+**hazır deneme kütüphanesi** (CMNPD'den 10/50/250/1000 molekül) tek tuşla
+geliyor, atlanan satırlar **tek tek nedeniyle** yazılıyor, basmadan önce
+okunacak bir **"Ne olacak?"** kutusu var (hangi kapı ve neden, kaç molekül
+elenebilir, tahmini süre ve bu sürenin NEREDE ölçüldüğü, ilk koşumdaki
+indirme, Colab'ın neyi garanti etmediği) ve ilerleme artık tek çubuk değil,
+**sade adlı sekiz adımlık bir liste**. Derinlik seçimi (kısa prova / tam
+koşum) de sayfaya geldi ve artık **sayfa** söylüyor: eskiden yalnızca
+defterdeki kutuydu ve varsayılanı "hızlı"ydı, yani herkes haberi olmadan
+bir prova koşturuyordu. A57'nin kalan maddeleri (sonuç ekranı, 3B poz,
+çapraz hedef, grafikler, devam paketi, kendi hedefini ekleme) **açık**.
 
 **Şifreli iş kuyruğu (A43) 23 Aralık'ta tamamlandı — ama DAĞITILMADI.**
 Sayfa (`docs/hesapla.html`) molekülleri tarayıcıda şifreliyor, Worker

@@ -151,6 +151,12 @@ karıştırma.
   alıp **senin kendi Colab hesabında** koşturur. Hesaplama senin kotandan
   gider. **Ama bu yol henüz uçtan uca denenmedi** ve sunucu tarafı
   dağıtılmadan çalışmaz; sayfa bu yüzden hâlâ "önizleme" diyor.
+* **Dosyadan yükleme tarayıcıda kalır** (A57, 23 Aralık 2026): sayfaya bir
+  molekül dosyası (CSV, SDF, SMI, .gz, .zip) verdiğinde dosya **hiçbir yere
+  yüklenmez** — tarayıcıda okunur ve metin kutusuna yazılır. Okuma kodu
+  (`docs/hesapla-dosya.js`) bilerek ayrı bir dosyadadır: ağ isteği yapmaz,
+  şifreleme anahtarına dokunmaz, ekrana yazmaz. "İşi oluştur" dediğinde ne
+  gönderileceğini kutuda görüyorsun.
 * **Bu yol artık ANA YOL** (A56, 23 Aralık 2026): ana sayfadan buraya
   bağlantı var. Eski yol (Colab'da Gradio arayüzü + `gradio.live`
   bağlantısı) **kullanıcı yolundan kalktı.** Gizlilik açısından fark

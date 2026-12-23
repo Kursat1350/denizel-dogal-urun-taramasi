@@ -10,6 +10,7 @@ Kullanim:  python src/hesapla_hedef_listesi.py [--yaz]
   (--yaz olmadan yalnizca ekrana basar.)
 """
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -17,8 +18,40 @@ KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config      # noqa: E402
 import hedefler as H  # noqa: E402
+import is_isci  # noqa: E402
+from sade_adimlar import SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
+
+# Hazir deneme kutuphaneleri (A57). Kaynak klasor depo kokunde; sayfa
+# yalnizca `docs/` altini gorebildigi icin (GitHub Pages docs/'u yayinliyor,
+# CSP de `connect-src 'self'` diyor) oraya bir KOPYA konuyor. Kopya ELLE
+# tutulmuyor: bu betik `--yaz` ile kopyalar, test de iki klasorun bayt bayt
+# ayni olup olmadigini denetler. LISANS: bu dosyalar CMNPD'nindir
+# (CC BY-NC-SA 4.0, TICARI KULLANIM YASAK); KAYNAK.json de birlikte
+# kopyalaniyor ve sayfa ona bag veriyor -- atif kosulu boyle sagleniyor.
+ORNEK_KAYNAK = KOK / "ornek_kutuphaneler"
+ORNEK_HEDEF = KOK / "docs" / "ornek_kutuphaneler"
+ORNEK_DOSYALAR = ("KAYNAK.json", "deneme_10_molekul.csv",
+                  "deneme_50_molekul.csv", "deneme_250_molekul.csv",
+                  "deneme_1000_molekul.csv")
+
+
+def ornekleri_kopyala() -> list:
+    """Deneme kutuphanelerini docs/ altina kopyala; ne yapildigini don."""
+    yapilan = []
+    ORNEK_HEDEF.mkdir(parents=True, exist_ok=True)
+    for ad in ORNEK_DOSYALAR:
+        kaynak = ORNEK_KAYNAK / ad
+        if not kaynak.exists():
+            yapilan.append(f"YOK (atlandi): {ad}")
+            continue
+        hedef = ORNEK_HEDEF / ad
+        if hedef.exists() and hedef.read_bytes() == kaynak.read_bytes():
+            continue
+        shutil.copyfile(kaynak, hedef)
+        yapilan.append(f"kopyalandi: {ad}")
+    return yapilan
 
 
 def uret():
@@ -41,9 +74,70 @@ def uret():
             "gbm_gerekceli": bool(h.gbm_gerekceli),
             "gbm_rolu": h.gbm_rolu or "",
             "uyari": uyari,
+            # A57: "Ne olacak?" kutusu icin KAPI bilgisi. Sayfa Python
+            # calistirmadigi icin bunlar katalogdan buraya cikariliyor;
+            # gerekce metni hedefin kendi metnidir (config.kapi_gerekcesi
+            # ayni metni okuyor), iki ayri cumle yazilmiyor.
+            "kapi_modu": h.kapi_modu,
+            "kapi_adi": ("BBB kural kapısı" if h.cns
+                         else "ilaç-benzerliği kapısı (Lipinski+Veber)"),
+            "kapi_gerekcesi": h.kapi_gerekce_metni(),
+            "kapi_kaynagi": h.kapi_kaynak or "",
         })
     return {"_uretici": "src/hesapla_hedef_listesi.py — ELLE DUZENLEME",
-            "varsayilan": H.VARSAYILAN_ANAHTAR, "hedefler": liste}
+            "varsayilan": H.VARSAYILAN_ANAHTAR,
+            "hedefler": liste,
+            "adimlar": adimlar(),
+            "tahmin": tahmin()}
+
+
+def adimlar():
+    """Sade adim listesi: numara + sade ad + nicin (A33 adim 5, A57).
+
+    Numaralar ve yuzdeler ISCININ kendi tablosundan (`is_isci.ASAMALAR`)
+    geliyor, sade adlar `src/sade_adimlar.py`'den. Ikisini burada
+    birlestirmek, sayfanin gosterdigi adim listesinin boru hattinin GERCEK
+    adimlariyla ayni kalmasini saglar: bir asama eklenir ya da cikarilirsa
+    liste kendiliginden degisir, test de guncelligi denetler.
+    """
+    cikti = []
+    for no, _betik, teknik_ad, yuzde in is_isci.ASAMALAR:
+        sade = SADE_ADIMLAR.get(no)
+        cikti.append({
+            "no": no,
+            "ad": sade[0] if sade else f"Aşama {no}",
+            "nicin": sade[1] if sade else "",
+            # Teknik ad gizlenmiyor: "Gelismis" satirinda gorunuyor.
+            "teknik": teknik_ad,
+            "yuzde": yuzde,
+        })
+    return cikti
+
+
+def tahmin():
+    """Sure/eleme tahmini icin OLCULEN sabitler (A57).
+
+    Sayfa bu sayilari KENDI yazmiyor: hepsi `src/config.py`'den geliyor ve
+    her birinin olculdugu yer orada yazili. Sayfa yalnizca aritmetigi
+    yapiyor ve sayinin NEREDE olculdugunu ayni kutuda soyluyor -- "bu
+    makinede" demiyor, cunku olcum baska bir makinede yapildi.
+    """
+    return {
+        "yerlestirme_sn_ligand": config.YERLESTIRME_SANIYE_PER_LIGAND,
+        "yerlestirme_olcum_notu": (
+            "10 Aralık 2026, i7-5500U / 4 mantıksal çekirdek, WSL1, "
+            "exhaustiveness 16, 4 paralel iş. Colab'da ÖLÇÜLMEDİ."),
+        "kapi_gecme_orani": config.KAPI_GECME_ORANI,
+        "en_cok_molekul": is_isci.EN_COK_MOLEKUL,
+        "en_az_molekul": is_isci.EN_AZ_MOLEKUL,
+        "yerlestirmeye_giden": {
+            "oran": float(getattr(config, "TOP_FRACTION", 0) or 0),
+            "en_az": int(getattr(config, "TOP_N_MIN", 0) or 0),
+            "en_cok": int(getattr(config, "TOP_N_MAX", 0) or 0),
+            "hepsini_yerlestir_siniri":
+                int(getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0) or 0),
+        },
+    }
 
 
 if __name__ == "__main__":
@@ -51,5 +145,7 @@ if __name__ == "__main__":
     if "--yaz" in sys.argv:
         YOL.write_bytes(metin.encode("utf-8"))
         print("yazildi:", YOL)
+        for satir in ornekleri_kopyala():
+            print(" ", satir)
     else:
         print(metin)

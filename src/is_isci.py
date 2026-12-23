@@ -364,7 +364,26 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
             "'yan_hedefler' ya yok (null), ya bos liste, ya da katalog "
             f"anahtarlarindan olusan bir liste olmali; {type(ham_yan).__name__} geldi.")
 
+    # --- derinlik (A57) ----------------------------------------------------
+    # Sayfa artik "hizli (kisa prova)" ya da "tam kosum" diyor. Alan YOKSA
+    # None doner ve isci kendi varsayilanini (defterdeki kutu) kullanir:
+    # boylece bu alani bilmeyen eski bir sayfadan gelen is de kosar.
+    # Izin listesi kati: yalnizca true/false/yok. Bir dize ya da sayi
+    # gelirse SESSIZCE "hizli" sayilmaz -- reddedilir ve yazilir.
+    ham_hizli = girdi.get("hizli_mod", None)
+    if ham_hizli is None:
+        hizli_mod = None
+    elif isinstance(ham_hizli, bool):
+        hizli_mod = ham_hizli
+    else:
+        hizli_mod = None
+        uyarilar.append(
+            f"'hizli_mod' alani {type(ham_hizli).__name__} geldi; yalnizca "
+            "true/false kabul ediliyor. Yok sayildi: derinlik defterdeki "
+            "kutudan okunacak.")
+
     return {"hedef": hedef, "ligandlar": ligandlar, "yan_hedefler": yan,
+            "hizli_mod": hizli_mod,
             "uyarilar": uyarilar, "dusen": dusen,
             "rdkit_ile_dogrulandi": bool(rdkit_ile)}
 
@@ -856,6 +875,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         katalog = list(H.KATALOG.keys())
         yan_varsayilan = tuple(CFG.YAN_HEDEFLER)
         parti_tavani = int(CFG.MAX_LIGAND_PER_KOSUM)
+        # A57: kisa provanin SAYILARI uyari metninde geciyor; elle yazilsa
+        # config degisince metin yalan soylerdi.
+        prova = dict(getattr(CFG, "SMOKE", {}) or {})
     except Exception as e:  # noqa: BLE001
         print(f"HATA: katalog okunamadi ({e}). Depo dogru klonlandi mi?",
               file=sys.stderr)
@@ -876,6 +898,32 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"hedef    : {d['hedef']}")
     print(f"molekul  : {len(d['ligandlar'])} gecerli, {len(d['dusen'])} reddedildi")
     print(f"yan hedef: {'secilmedi (varsayilan)' if d['yan_hedefler'] is None else (', '.join(d['yan_hedefler']) or 'KAPALI')}")
+    # A57: derinligi SAYFA soyluyorsa onun dedigi gecerlidir; defterdeki kutu
+    # yalnizca sayfanin bir sey demedigi iste (eski sayfa) gecerli kalir.
+    # NEDEN sayfa kazaniyor: kosumu kuran kisi sayfada kuruyor, defterde
+    # yalnizca dizeyi yapistiriyor. Ikisi celisirse kullanicinin GORDUGU
+    # secim sayfadaki secimdir.
+    if d["hizli_mod"] is None:
+        print(f"derinlik : {'hizli (kisa prova)' if isci.hizli else 'tam kosum'}"
+              " -- is bunu soylemedi, defterdeki kutudan alindi")
+    else:
+        if bool(d["hizli_mod"]) != bool(isci.hizli):
+            isci.uyarilar.append(
+                "Derinlik SAYFADAN geldi ve defterdeki kutudan farkliydi: "
+                f"sayfa '{'hizli (kisa prova)' if d['hizli_mod'] else 'tam kosum'}' "
+                f"dedi, defter '{'hizli' if isci.hizli else 'tam'}' diyordu. "
+                "Sayfanin dedigi uygulandi.")
+        isci.hizli = bool(d["hizli_mod"])
+        print(f"derinlik : {'hizli (kisa prova)' if isci.hizli else 'tam kosum'}"
+              " -- sayfadan geldi")
+    if isci.hizli:
+        isci.uyarilar.append(
+            "KISA PROVA (hizli kip): yerlestirme kaba yapildi (exhaustiveness "
+            f"{prova.get('exhaustiveness', '?')}), model "
+            f"{prova.get('epochs', '?')} tur egitildi ve ogrenme kutuphanesi "
+            f"{prova.get('max_cmnpd', '?')} molekule kirpildi. Cikan siralama "
+            "BILIMSEL BIR SIRALAMA DEGILDIR; amaci boru hattinin calistigini "
+            "gostermektir. Gercek sonuc icin sayfada 'Tam kosum' sec.")
     for u in d["uyarilar"]:
         print("  ! " + u)
     if args.yalniz_dogrula:

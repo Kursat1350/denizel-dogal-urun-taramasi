@@ -9,7 +9,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "Glioblastomada en sık değişen büyüme sinyali: EGFR geni çoğalması/mutasyonu sık görülür. SINIR: bugüne kadar EGFR'yi hedefleyen ilaçlar GBM'de sağkalımı uzatmadı.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "EGFR glioblastoma hücresinin KENDİ zarında duran bir reseptör; molekülün etki edebilmesi için tümör dokusuna, yani kan-beyin bariyerinin arkasına geçmesi gerekir. Bu yüzden ön eleme bariyer kuralıyla yapılıyor.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "vegfr2",
@@ -18,7 +22,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "Glioblastoma yoğun damarlanan bir tümördür; damar sinyalini kesen bevasizumab GBM'de progresyonsuz sağkalımı uzatıyor. SINIR: genel sağkalımı uzatmıyor.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "ilac_benzeri",
+      "kapi_adi": "ilaç-benzerliği kapısı (Lipinski+Veber)",
+      "kapi_gerekcesi": "VEGFR2 tümör damarını döşeyen ENDOTEL hücresinin kan tarafındaki yüzeyinde çalışır; molekülün hedefine ulaşması için beyin dokusuna geçmesi şart değildir. Glioblastomada damar sinyalini kesen bevasizumab bir ANTİKORDUR — antikorlar sağlam bariyerden etkili biçimde geçemez (van Tellingen ve ark. 2015) — buna rağmen progresyonsuz sağkalımı uzatır (Le Rhun ve ark. 2019); yani bu hedef kan tarafından erişilebiliyor. İki olgudan bu sonucu çıkaran cümle PROJENİN KENDİ YORUMUDUR, kaynaklar olguları ayrı ayrı veriyor. SINIR: bariyer tümörün çekirdeğinde sızdırır ama tümörün yayıldığı kenarda sağlam bariyere benzer (van Tellingen ve ark. 2015); bu kapı bariyerin önemsiz olduğu anlamına GELMEZ, adayların beyne geçişi bu hedefte ÖLÇÜLMÜYOR.",
+      "kapi_kaynagi": "Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896, doi:10.1016/j.ctrv.2019.101896; van Tellingen ve ark. 2015, Drug Resist Updat 19:1-12, doi:10.1016/j.drup.2015.02.002 (ikisi de PubMed)"
     },
     {
       "anahtar": "braf",
@@ -27,7 +35,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "NADİR bir glioblastoma alt grubu: BRAF V600E taşıyan yüksek dereceli gliomda dabrafenib+trametinib ile hastaların %33'ünde yanıt alındı (45 hastanın 31'i glioblastoma). Yalnızca mutasyonu taşıyanlar için.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "Beyin hedefi diye İŞARETLENDİ (Arat'ın kararı, 23 Aralık 2026; DUZELTILECEKLER A52), bu yüzden ön eleme kan-beyin bariyeri kuralıyla yapılıyor. SEBEP: BRAF hücrenin İÇİNDE çalışan bir kinazdır ve bu hedefin glioblastoma gerekçesi kafatasının içindeki bir tümörü gösteriyor; molekülün hedefine varması için bariyerin arkasına geçmesi ŞART. Bunun olabildiği biliniyor: BRAF V600E taşıyan yüksek dereceli gliomda dabrafenib+trametinib hastaların %33'ünde yanıt verdi (Wen ve ark. 2022), yani küçük moleküller bu hedefe kafatasının içinde ulaşabiliyor. SINIR: bu kapı aday havuzunu KÜÇÜLTÜR — ölçülen kütüphanede bariyer kapısından ~%63, ilaç-benzerliği kapısından ~%80 molekül geçiyor. Bu hedef henüz HİÇ KOŞMADI, yani seçim yayınlanmış hiçbir sonucu değiştirmiyor.",
+      "kapi_kaynagi": "Wen ve ark. 2022, Lancet Oncol 23(1):53-64 (ROAR faz 2), doi:10.1016/S1470-2045(21)00578-7 (PubMed)"
     },
     {
       "anahtar": "abl1",
@@ -36,7 +48,11 @@
       "rol": "ana",
       "gbm_gerekceli": false,
       "gbm_rolu": "",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "ilac_benzeri",
+      "kapi_adi": "ilaç-benzerliği kapısı (Lipinski+Veber)",
+      "kapi_gerekcesi": "Bu hedefin kaynaklı bir glioblastoma gerekçesi yok (yöntem örneği olarak duruyor) ve beyin hedefi işaretlenmedi; ön eleme ilaç-benzerliği kuralıyla yapılıyor, beyne geçiş ÖLÇÜLMÜYOR. Glioblastomadaki doğru akrabası PDGFRA katalogta ve orada bariyer kapısı açık (A28).",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "ache",
@@ -45,7 +61,11 @@
       "rol": "yan",
       "gbm_gerekceli": false,
       "gbm_rolu": "",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "YAN ETKİ hedefi: asetilkolinesteraz beyin dokusunda çalışır, bir adayın buradaki istenmeyen etkisi ancak molekül bariyeri geçerse ortaya çıkar. Bu yüzden bariyer kapısı açık — burada bariyeri geçebiliyor olmak İYİ haber değildir, kontrol edilmesi gereken şeydir.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "maob",
@@ -54,7 +74,11 @@
       "rol": "yan",
       "gbm_gerekceli": false,
       "gbm_rolu": "",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "YAN ETKİ hedefi: MAO-B beyin dokusunda çalışır, bir adayın buradaki istenmeyen etkisi ancak molekül bariyeri geçerse ortaya çıkar. Bu yüzden bariyer kapısı açık — burada bariyeri geçebiliyor olmak İYİ haber değildir, kontrol edilmesi gereken şeydir.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "cdk2",
@@ -63,7 +87,11 @@
       "rol": "ana",
       "gbm_gerekceli": false,
       "gbm_rolu": "",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "ilac_benzeri",
+      "kapi_adi": "ilaç-benzerliği kapısı (Lipinski+Veber)",
+      "kapi_gerekcesi": "Bu hedefin kaynaklı bir glioblastoma gerekçesi yok (yöntem örneği olarak duruyor) ve beyin hedefi işaretlenmedi; beyne geçiş ÖLÇÜLMÜYOR. Glioblastomadaki doğru akrabaları CDK4 ve CDK6 katalogta ve ikisinde de bariyer kapısı açık (A28).",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "parp1",
@@ -72,7 +100,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "Glioblastomanın standart kemoterapisi temozolomid DNA'da hasar bırakıyor; PARP1 o hasarı onarıyor. PARP1 inhibitörleri temozolomidin etkisini artırmak için glioblastomada klinik denemelere alındı.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "Beyin hedefi diye İŞARETLENDİ (Arat'ın kararı, 23 Aralık 2026; DUZELTILECEKLER A52), bu yüzden ön eleme kan-beyin bariyeri kuralıyla yapılıyor. SEBEP: PARP1 hücre ÇEKİRDEĞİNDE çalışan bir DNA onarım enzimidir ve glioblastomada temozolomidin bıraktığı hasarı orada onarır; molekülün işini görmesi için bariyerin arkasına geçmesi ŞART. Bu, kâğıt üstünde bir kaygı değil ÖLÇÜLMÜŞ bir engeldir: fare glioma modellerinde yeterli beyin geçişi etkinliğin ÖN KOŞULU, ama bugüne dek geliştirilen PARP inhibitörlerinin ÇOĞU bariyerdeki P-gp ve BCRP pompaları yüzünden beyne az geçiyor (de Gooijer ve ark. 2018). Bu yüzden beyin tümörü için ÖZELLİKLE bariyeri geçsin diye tasarlanmış PARP1 inhibitörleri yapılıyor (AZD9574; Staniszewska ve ark. 2024). Kaynak 'çoğu' diyor, bu projenin pozitif kontrolü OLAPARİBİ tek tek ölçmüyor: olaparibin bu kapıdan geçip geçmediği hedef koşunca GÖRÜLECEK, geçmezse bu bir yazılım hatası değil bu ilaç sınıfının bilinen sorunudur. SINIR: kapı aday havuzunu KÜÇÜLTÜR — ölçülen kütüphanede bariyer kapısından ~%63, ilaç-benzerliği kapısından ~%80 molekül geçiyor. Bu hedef henüz HİÇ KOŞMADI.",
+      "kapi_kaynagi": "de Gooijer ve ark. 2018, Mol Pharm 15(11):5236-5243, doi:10.1021/acs.molpharmaceut.8b00742; Staniszewska ve ark. 2024, Clin Cancer Res 30(7):1338-1351, doi:10.1158/1078-0432.CCR-23-2094 (ikisi de PubMed)"
     },
     {
       "anahtar": "met",
@@ -81,7 +113,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "EGFR kapatılınca devreye giren telafi yolu: MET geni çoğalması ya da füzyonu, hedeflenebilir bir glioblastoma alt grubu olarak sayılıyor.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "c-MET glioblastoma hücresinin KENDİ zarında duran bir reseptör; etki için bariyerin arkasına geçmek gerekir, bu yüzden bariyer kapısı açık. SINIR: referans ilaç krizotinibin kendi beyin geçişi de sınırlıdır (hedefin notuna bak), yani eşik de bu sınırdan etkilenir.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "ca2",
@@ -90,7 +126,11 @@
       "rol": "ana",
       "gbm_gerekceli": false,
       "gbm_rolu": "",
-      "uyari": "Bu hedefte protokol doğrulaması (redocking) geçmedi; aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50."
+      "uyari": "Bu hedefte protokol doğrulaması (redocking) geçmedi; aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50.",
+      "kapi_modu": "ilac_benzeri",
+      "kapi_adi": "ilaç-benzerliği kapısı (Lipinski+Veber)",
+      "kapi_gerekcesi": "Bu hedefin bilinen ilaç alanı glokom/ödem; kaynaklı bir glioblastoma gerekçesi yok (yöntem örneği) ve beyin hedefi işaretlenmedi, beyne geçiş ÖLÇÜLMÜYOR. Glioblastomadaki doğru akrabası CA IX katalogta ve orada bariyer kapısı açık (A28); CA II ayrıca CA IX adaylarının SEÇİCİLİK karşılaştırması için duruyor.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "pdgfra",
@@ -99,7 +139,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "İmatinibin malign gliomda denenmesinin ASIL gerekçesi: ilaç ABL1 ile PDGFR'yi birden tutuyor, glioma tarafındaki hedef ise PDGFR. PDGFRA geni çoğalması glioblastomanın tanımlı alt gruplarından birinde görülür.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "PDGFRA tümör hücresinin kendi zarında duran bir kinaz; etki için bariyerin arkasına geçmek gerekir, bu yüzden bariyer kapısı açık.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "cdk6",
@@ -108,7 +152,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "Glioblastomada sık bozulan hücre döngüsü yolağının hedeflenebilir ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 çoğalması. Beyne geçen CDK4/6 inhibitörü tasarımı bu ikiliyi hedefler; CDK2 o tasarımda bilerek ANTİ-HEDEF tutulur.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "CDK6 hücre İÇİNDE, bölünme döngüsünü süren bir kinazdır; etki için bariyerin arkasına geçmek gerekir, bu yüzden bariyer kapısı açık.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "cdk4",
@@ -117,7 +165,11 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "Glioblastomada sık bozulan hücre döngüsü yolağının öbür ucu: CDKN2A kaybı / CCND2 ve CDK4-CDK6 çoğalması. CDK4 bu ikilinin GBM'de en sık çoğalan üyesidir.",
-      "uyari": ""
+      "uyari": "",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "CDK4 hücre İÇİNDE, bölünme döngüsünü süren bir kinazdır; etki için bariyerin arkasına geçmek gerekir, bu yüzden bariyer kapısı açık.",
+      "kapi_kaynagi": ""
     },
     {
       "anahtar": "ca9",
@@ -126,7 +178,86 @@
       "rol": "ana",
       "gbm_gerekceli": true,
       "gbm_rolu": "Hipoksi belirteci: glioblastomada CA IX'un yüksek olması kısa sağkalımla ilişkili bulundu. Tümörün oksijensiz kalan bölgelerinde asit dengesini tutan enzim.",
-      "uyari": "Bu hedefte protokol doğrulaması (redocking) geçmedi; aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50."
+      "uyari": "Bu hedefte protokol doğrulaması (redocking) geçmedi; aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50.",
+      "kapi_modu": "bbb",
+      "kapi_adi": "BBB kural kapısı",
+      "kapi_gerekcesi": "CA IX'un katalitik alanı hücre DIŞINDA durur, yani adayın hücre zarını geçmesi gerekmez — ama beyin tümörüne ulaşması için kan-beyin bariyerini yine de geçmesi gerekir; bu yüzden bariyer kapısı açık.",
+      "kapi_kaynagi": ""
     }
-  ]
+  ],
+  "adimlar": [
+    {
+      "no": 0,
+      "ad": "Hazırlık",
+      "nicin": "Gereken programlar ve veri dosyaları indiriliyor. İlk koşumda uzun sürer, sonrakilerde neredeyse hiç sürmez.",
+      "teknik": "kurulum (paketler, AutoDock Vina)",
+      "yuzde": 2
+    },
+    {
+      "no": 1,
+      "ad": "Moleküller hazırlanıyor",
+      "nicin": "Denizel molekül kütüphanesi tek bir düzene sokuluyor (tuz temizliği, yük düzeltmesi) ve hedefe karşı daha önce ölçülmüş moleküller toplanıyor — model bunlardan öğrenecek.",
+      "teknik": "veri hazirligi (ChEMBL egitim verisi + molekullerin)",
+      "yuzde": 12
+    },
+    {
+      "no": 2,
+      "ad": "Beyne geçebilir mi? / İlaç benzerliği",
+      "nicin": "Her moleküle bir KAPI uygulanıyor. Hedef beyinle ilgiliyse molekülün kan-beyin bariyerini geçip geçemeyeceğine bakılır; değilse ağızdan alınan bir ilaca benzeyip benzemediğine. Kapıdan geçemeyen molekül bu koşumun ilerisine gitmez.",
+      "teknik": "on eleme kapisi ve ADMET tanimlayicilari",
+      "yuzde": 28
+    },
+    {
+      "no": 3,
+      "ad": "Hedefe uyanlar tahmin ediliyor",
+      "nicin": "Bir yapay öğrenme modeli, ölçülmüş moleküllerden öğrendiğiyle kalan moleküllerin hedefe bağlanma ihtimalini tahmin ediyor. En umut verici dilim bir sonraki adıma geçer; bu adım ucuz, sonraki pahalı.",
+      "teknik": "makine ogrenmesi sirlamasi (D-MPNN)",
+      "yuzde": 45
+    },
+    {
+      "no": 4,
+      "ad": "Hedefe yerleştirme",
+      "nicin": "Her aday molekül, hedef proteinin cebine binlerce farklı duruşta deneniyor ve en düşük enerjili yerleşimi bulunuyor. Koşumun en uzun süren adımı budur.",
+      "teknik": "redocking dogrulamasi + yerlestirme (EN UZUN ADIM)",
+      "yuzde": 55
+    },
+    {
+      "no": 5,
+      "ad": "Yerleşimler yeniden puanlanıyor",
+      "nicin": "Bulunan yerleşimler ikinci bir yöntemle yeniden puanlanıyor ve molekülün proteine hangi noktalardan tutunduğu çıkarılıyor. Bu adım ekran kartı gerektirir; yoksa atlanır ve bu açıkça yazılır.",
+      "teknik": "PLIP etkilesim analizi (+ GPU varsa CNN)",
+      "yuzde": 82
+    },
+    {
+      "no": 6,
+      "ad": "Sıralama",
+      "nicin": "Bütün puanlar ortak bir ölçeğe çekilip tek bir sıralama üretiliyor. Tek bir yöntemin yanılmasına karşı birden fazla puan birlikte kullanılır.",
+      "teknik": "konsensus siralama",
+      "yuzde": 90
+    },
+    {
+      "no": 7,
+      "ad": "Sonuç sayfası yazılıyor",
+      "nicin": "Koşumun sonucu tek bir sayfa olarak yazılıyor: hangi moleküller, hangi sırayla, neye göre — ve nelerin yapılamadığı.",
+      "teknik": "sonuc sayfasi",
+      "yuzde": 95
+    }
+  ],
+  "tahmin": {
+    "yerlestirme_sn_ligand": 87.5,
+    "yerlestirme_olcum_notu": "10 Aralık 2026, i7-5500U / 4 mantıksal çekirdek, WSL1, exhaustiveness 16, 4 paralel iş. Colab'da ÖLÇÜLMEDİ.",
+    "kapi_gecme_orani": {
+      "bbb": 63.3,
+      "lipinski": 79.9,
+      "veber": 73.9
+    },
+    "en_cok_molekul": 1000,
+    "en_az_molekul": 5,
+    "yerlestirmeye_giden": {
+      "oran": 0.1,
+      "en_az": 20,
+      "en_cok": 200,
+      "hepsini_yerlestir_siniri": 50
+    }
+  }
 }

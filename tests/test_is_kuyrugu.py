@@ -20,6 +20,7 @@ DAGITILMADI.
 """
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -167,8 +168,20 @@ ok("sayfa: Colab baglantisi rel=noopener tasiyor",
    or re.search(r'rel="noopener noreferrer"', html) is not None)
 ok("sayfa: innerHTML KULLANILMIYOR (isciden gelen metin textContent ile)",
    "innerHTML" not in hjs and "outerHTML" not in hjs and "insertAdjacentHTML" not in hjs)
+# A57: sayfa artik IKI statik dosya daha okuyor -- hazir deneme kutuphanesi.
+# Denetimin ASIL amaci degismedi: anahtar ya da molekul bir ADRESE ya da bir
+# istek govdesine KOYULMASIN. Asagidaki iki `fetch` yalnizca AYNI SITEDEN
+# sabit dosya INDIRIYOR; hicbir sey gondermiyor. Istisnalar tek tek yaziliyor,
+# cunku "fetch serbest" demek denetimi tamamen kaldirmak olurdu.
+_fetchsiz = re.sub(r'fetch\("hesapla-hedefler\.json"\)', "", hjs)
+_fetchsiz = re.sub(r'fetch\(`ornek_kutuphaneler/deneme_\$\{n\}_molekul\.csv`\)',
+                   "", _fetchsiz)
 ok("sayfa: anahtar fetch govdesine/URL'ye koyulmuyor",
-   "fetch(" not in re.sub(r'fetch\("hesapla-hedefler\.json"\)', "", hjs))
+   "fetch(" not in _fetchsiz,
+   [s for s in _fetchsiz.split("\n") if "fetch(" in s][:2])
+ok("sayfa: deneme kutuphanesi AYNI SITEDEN, sabit bir yoldan okunuyor",
+   "ornek_kutuphaneler/deneme_" in hjs and "https://" not in
+   hjs[max(0, hjs.find("ornek_kutuphaneler")) - 120:hjs.find("ornek_kutuphaneler")])
 ok("sayfa: eval/new Function yok", "eval(" not in hjs and "new Function" not in hjs)
 # A56 (23 Aralik 2026): BU DENETIM TERSINE DONDU, bilerek. Eskiden sayfa
 # ana sayfadan BAGLANMIYORDU ve denetim bunu koruyordu: "uctan uca
@@ -208,6 +221,102 @@ guncel = (KOK / "docs/hesapla-hedefler.json").read_text(encoding="utf-8")
 ok("hedef listesi katalogla GUNCEL (src/hesapla_hedef_listesi.py --yaz)",
    r.returncode == 0 and r_cikti.strip() == guncel.strip(), r_hata[-200:])
 
+print("D2) A57: dosya yukleme, hazir kutuphane, 'Ne olacak?', adim listesi")
+_hd = oku("docs/hesapla-dosya.js")
+_hh = oku("docs/hesapla.html")
+# --- dosya okuma: AYRI dosya, ag yok, anahtar yok ------------------------
+ok("dosya okuyucu AYRI dosyada (anahtari tutan koddan ayrilmis)",
+   "hesapla-dosya.js" in hjs and "dosyayi_oku" in _hd)
+ok("dosya okuyucu AG ISTEGI yapmiyor",
+   "fetch(" not in _hd and "XMLHttpRequest" not in _hd)
+# "anahtar" kelimesi dosyanin BASINDAKI aciklamada geciyor ("anahtara
+# dokunmaz" diye); denetim kodu ariyor, metni degil: sifre modulu ice
+# aktarilmiyor ve YORUM OLMAYAN hicbir satirda anahtar gecmiyor.
+_hd_kod = [l for l in _hd.split("\n") if not l.strip().startswith("//")]
+ok("dosya okuyucu anahtara/sifreye dokunmuyor",
+   "hesapla-sifre" not in _hd
+   and not [l for l in _hd_kod if "anahtar" in l.lower()],
+   [l.strip()[:70] for l in _hd_kod if "anahtar" in l.lower()][:2])
+ok("dosya okuyucu DOM'a yazmiyor (yalnizca metin cozuyor)",
+   "document." not in _hd)
+for _b in ("csv", "tsv", "sdf", "smi", "txt", "gz", "zip"):
+    ok(f"dosya okuyucu {_b} biciminden haberdar", _b in _hd)
+# NOT: sayfada bu cumlenin ortasinda <em> etiketi var, bu yuzden tek parca
+# aranmiyor; iki parcasi da ayri ayri aranıyor.
+ok("SDF SINIRI sayfada ACIKCA yaziyor (atom blogu okunamaz)",
+   "atom" in _hh and "okuyamaz" in _hh and "RDKit" in _hh and "SDF" in _hh)
+ok("SDF'te SMILES alani yoksa SESSIZ kalmiyor, sebebini soyluyor",
+   "SMILES alanı yok" in _hd or "hiç veri alanı yok" in _hd)
+ok("sikistirilmis dosya acilamazsa acik hata veriyor",
+   "DecompressionStream yok" in _hd)
+ok("ZIP'te bilinmeyen sikistirma yontemi SESSIZCE yutulmuyor",
+   "bilinmeyen bir yöntemle" in _hd)
+ok("dosya boyutuna ust sinir var", "EN_BUYUK_DOSYA" in _hd)
+# --- hazir deneme kutuphanesi --------------------------------------------
+import json as _json  # noqa: E402
+_ok_kok = KOK / "ornek_kutuphaneler"
+_ok_docs = KOK / "docs" / "ornek_kutuphaneler"
+ok("deneme kutuphaneleri docs/ altina kopyalandi", _ok_docs.is_dir())
+_fark = [f.name for f in sorted(_ok_kok.glob("*"))
+         if f.is_file() and f.suffix in (".csv", ".json")
+         and (not (_ok_docs / f.name).exists()
+              or (_ok_docs / f.name).read_bytes() != f.read_bytes())]
+ok("docs/ kopyasi kaynakla BAYT BAYT ayni (src/hesapla_hedef_listesi.py --yaz)",
+   not _fark, _fark)
+ok("sayfa deneme kutuphanesini sunuyor", 'id="ornek"' in _hh)
+ok("sayfa CMNPD lisansini yaziyor (CC BY-NC-SA, ticari YASAK)",
+   "CC BY-NC-SA" in _hh and "ticari kullanım yasak" in _hh)
+ok("sayfa KAYNAK.json kunyesine bag veriyor",
+   "ornek_kutuphaneler/KAYNAK.json" in _hh)
+ok("deneme kutuphanesinin SONUC OLMADIGI yaziyor",
+   "bilimsel bir iddia" in _hh and "değildirler" in _hh)
+# --- "Ne olacak?" kutusu ---------------------------------------------------
+_kat = _json.loads((KOK / "docs/hesapla-hedefler.json").read_text(encoding="utf-8"))
+ok("katalogta KAPI bilgisi var (hangi kapi, neden, kaynak)",
+   all(k in _kat["hedefler"][0] for k in
+       ("kapi_modu", "kapi_adi", "kapi_gerekcesi", "kapi_kaynagi")))
+ok("katalogta OLCULEN sabitler var (sure, kapi gecme orani)",
+   isinstance(_kat.get("tahmin"), dict)
+   and _kat["tahmin"].get("yerlestirme_sn_ligand")
+   and _kat["tahmini" if False else "tahmin"].get("kapi_gecme_orani"))
+ok("sure sayisinin NEREDE olculdugu da tasiniyor",
+   "ÖLÇÜLMEDİ" in _kat["tahmin"]["yerlestirme_olcum_notu"])
+ok("sayfada 'Ne olacak?' kutusu var", 'id="ne-olacak"' in _hh)
+# DIKKAT: `.lower()` BURADA KULLANILMAZ. Turkce 'İ' harfinin kucugu
+# Python'da 'i' degil, 'i' + birlesen nokta oluyor; "İlk".lower() ile "ilk"
+# ESIT DEGIL. Bu denetim tam da bu yuzden bir kez yanlis "KALDI" verdi.
+ok("kutu ilk kosumdaki INDIRMEYI yaziyor (A29)",
+   "lk koşumda indirme" in hjs and "gigabayt" in hjs)
+ok("kutu Colab'in neyi GARANTI ETMEDIGINI yaziyor (A40 madde 6)",
+   "garanti etmiyor" in hjs and "yarıda kalır" in hjs)
+ok("kutu yan hedef KAPALIYKEN 'yan etkisi yok demek degildir' diyor",
+   "yan etkisi yok" in hjs and "demek değildir" in hjs)
+ok("kutu olculen kapi gecme oranini KULLANIYOR (elle yazmiyor)",
+   "kapi_gecme_orani" in hjs and "%63" not in hjs)
+ok("prova ayarinda SURE UYDURULMUYOR",
+   "hiç ölçülmedi" in hjs and "sayı vermiyoruz" in hjs)
+# --- adim listesi ----------------------------------------------------------
+# NOT: listenin iscinin GERCEK asamalariyla ayni oldugu E bolumunde
+# denetleniyor; `is_isci` modulu orada ice aktariliyor.
+ok("katalogta sade adim listesi var", isinstance(_kat.get("adimlar"), list)
+   and len(_kat["adimlar"]) >= 8)
+ok("her adimin sade adi VE nicini var",
+   all(a["ad"].strip() and a["nicin"].strip() for a in _kat["adimlar"]))
+ok("teknik ad SILINMEDI (gunlukte/ayrintida duruyor)",
+   all(a["teknik"].strip() for a in _kat["adimlar"]))
+ok("sayfa adim listesini ciziyor", 'id="adim-listesi"' in _hh
+   and "adim_listesini_ciz" in hjs)
+ok("adim adlari DUZGUN TURKCE (diakritikli)",
+   any("ğ" in a["ad"] or "ş" in a["ad"] or "İ" in a["ad"] or "ı" in a["ad"]
+       for a in _kat["adimlar"]))
+# --- derinlik (hizli / tam) ------------------------------------------------
+ok("sayfada derinlik secimi var", 'name="kip"' in _hh)
+ok("sayfa derinligi ISE koyuyor", "hizli_mod: kip_hizli_mi()" in hjs)
+ok("sayfa provanin BILIMSEL SIRALAMA OLMADIGINI yaziyor",
+   "bilimsel bir sıralama" in _hh)
+ok("sayfa Gradio'daki 'hizli/tam'in BASKA sey oldugunu soyluyor",
+   "sunucu kuyruğu" in _hh)
+
 print("E) Colab iscisi (src/is_isci.py)")
 import importlib  # noqa: E402
 
@@ -219,6 +328,9 @@ except Exception as e:  # noqa: BLE001
     ISCI_OK = False
 
 if ISCI_OK:
+    ok("sayfanin adim listesi iscinin GERCEK asamalariyla ayni (A57)",
+       [a["no"] for a in _kat["adimlar"]] == [a[0] for a in W.ASAMALAR],
+       f"{[a['no'] for a in _kat['adimlar']]} vs {[a[0] for a in W.ASAMALAR]}")
     KAT = ["egfr", "vegfr2", "ache", "maob", "ca9"]
 
     def dogrula(**ek):
@@ -424,12 +536,23 @@ else:
             ok("sayfanin urettigi eslestirme dizesini PYTHON de ayni kuruyor",
                P.eslestirme_dizesi(kod, anahtar) == b["eslestirme"], b["eslestirme"])
 
+            # KUSUR (A57, 23 Aralik 2026): burada cocugun ciktisi utf-8
+            # diye COZULUYORDU, ama Windows'ta Python yonlendirilmis
+            # stdout'a KONSOL kod sayfasiyla (cp1254) yazar. Isciye ASCII
+            # DISI tek bir karakter (uzun tire) girince cozme patladi,
+            # `r.stdout` None oldu ve test "NoneType is not a container"
+            # diye coktu -- yani asil hatayi degil, cozme hatasini gosterdi.
+            # Iki yerden birden kapatildi: cocuga PYTHONIOENCODING veriliyor
+            # ve cozulemeyen bayt dusurulmek yerine isaretleniyor.
+            _ortam = dict(os.environ, PYTHONIOENCODING="utf-8")
+
             def isciyi_kostur(*ek):
                 r = subprocess.run(
                     [sys.executable, "-u", str(KOK / "src/is_isci.py"),
                      "--eslestirme", b["eslestirme"], "--sunucu", adres,
                      "--kok", str(GECICI / "kosum"), "--kaynak", str(KOK), *ek],
-                    capture_output=True, text=True, encoding="utf-8", timeout=300)
+                    capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", env=_ortam, timeout=300)
                 return r
 
             r = isciyi_kostur("--yalniz-dogrula")
@@ -589,4 +712,11 @@ else:
         ok("iptal edilince asama durduruluyor", False, f"AsamaHatasi: {e}")
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
+# KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
+# yaziyordu. `tests/hepsini_kostur.py` ise "GECEN: n   KALAN: m" ariyor, bu
+# yuzden suite "gecti" diye gorunuyor ama denetimleri TOPLAMA HIC
+# GIRMIYORDU -- yani tam paketin "N denetim" sayisi bu dosyanin (bugun 142)
+# denetimini saymiyordu. Alttaki satir onu duzeltiyor; ustteki satir eski
+# ciktiya aliskin gozler icin duruyor.
+print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(1 if KALAN else 0)

@@ -663,6 +663,16 @@ HEPSINI_YERLESTIR_SINIRI = 50
 # tahmini göstermek için; hesabı etkilemez. Donanım değişirse güncelle.
 YERLESTIRME_SANIYE_PER_LIGAND = 87.5
 
+# Kapidan GECEN molekul orani (%) -- OLCULDU (18 Aralik 2026), tahmin degil:
+# CMNPD birlesik kutuphanesinin tamaminda (4268 okunabilir molekul) her
+# kural TEK BASINA kosturuldu. Olcumun tam dokumu `src/filtreler.py`
+# basindaki tabloda duruyor; buraya SAYI olarak cikarildi, cunku ayni
+# oranlar arayuzde, `docs/hesapla.html` sayfasinda ve hedef kataloguyla
+# birlikte uc ayri yerde gosteriliyor ve elle yazilmis uc kopya
+# AYRISABILIRDI (A48'in dersi). Donanimla degil kutuphaneyle ilgilidir:
+# kutuphane degisirse yeniden olculmeli.
+KAPI_GECME_ORANI = {"bbb": 63.3, "lipinski": 79.9, "veber": 73.9}
+
 # ---------------------------------------------------------------------------
 # YERLEŞTİRME BÜTÇESİ — çok kullanıcılı sunucuda yükü paylaştırmak
 # ---------------------------------------------------------------------------

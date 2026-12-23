@@ -2408,7 +2408,69 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
-### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — AÇIK, kod oturumu bekliyor (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
+### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — KISMEN YAPILDI: (1)(2)(3) BİTTİ, (4)(5)(6) AÇIK (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
+
+**ARAT'IN KARARLARI (23 Aralık, soruldu ve cevaplandı):**
+* **Kapsam:** önce *"1-2-3 (sayfa işleri)"* — dosya yükleme + hazır
+  kütüphane, "Ne olacak?" kutusu, adım adım sade izleme. Bunlar iş biçimini
+  değiştirmeyen, tamamı tarayıcı tarafındaki işlerdi; **yapıldı** (aşağıda).
+* **İki açık satır:** *"Hızlı/Tam kip kalsın, çalışma alanı gerekmesin."*
+  Çalışma alanı (çok kullanıcı) bu yoldan **çıkarıldı** — her iş zaten
+  kullanıcının kendi Colab'ında koşuyor, paylaşılan bir sunucu yok.
+
+**(1)(2)(3) NE YAPILDI — 23 Aralık 2026**
+* **Dosyadan yükleme** (`docs/hesapla-dosya.js`, yeni): `.smi`, `.txt`,
+  `.csv`, `.tsv`, `.sdf` ve bunların `.gz` / `.zip` sıkıştırılmışı. ZIP
+  okuyucu elle yazıldı (merkezi dizin + `DecompressionStream`), dış
+  kütüphane eklenmedi. Modül bilerek **ayrı**: ağ isteği yapmaz, anahtara
+  dokunmaz, ekrana yazmaz — testler bunu denetliyor.
+  **SDF SINIRI, SAKLANMIYOR:** tarayıcıda RDKit yok, bu yüzden SDF'in
+  *atom bloğu* okunamıyor; yalnızca *veri alanlarındaki* hazır SMILES
+  okunuyor. Alan yoksa sayfa sebebini açıkça söylüyor.
+* **Hazır deneme kütüphanesi:** `ornek_kutuphaneler/` içindekiler
+  `docs/ornek_kutuphaneler/` altına kopyalandı (GitHub Pages yalnızca
+  `docs/`i yayınlıyor, CSP de `connect-src 'self'` diyor). Kopya **elle
+  tutulmuyor**: `src/hesapla_hedef_listesi.py --yaz` kopyalıyor, test bayt
+  bayt karşılaştırıyor. **LİSANS:** CMNPD verisi CC BY-NC-SA 4.0, ticari
+  kullanım yasak; sayfa bunu ve `KAYNAK.json` künyesini gösteriyor.
+* **Atlanan satırların NEDENİ:** eskiden yalnızca ilki görünüyordu, şimdi
+  hepsi açılır bir listede satır numarasıyla duruyor.
+* **"Ne olacak?" kutusu:** hangi kapı ve **neden** (katalogdan, gerekçesiyle
+  ve kaynağıyla), ölçülen geçme oranına göre kaç molekülün eleneceği,
+  tahmini süre ve bu sürenin **nerede ölçüldüğü**, hiçbir molekülü
+  kaybetmeyen etiketler, ilk koşumdaki indirme (A29), Colab'ın neyi garanti
+  etmediği (A40 madde 6), yan hedef taraması kapalıysa bunun "yan etkisi
+  yok" demek olmadığı. Sayılar **elle yazılmadı**: `config.py`'den
+  (`KAPI_GECME_ORANI`, `YERLESTIRME_SANIYE_PER_LIGAND`) katalog JSON'una,
+  oradan sayfaya geliyor.
+* **Adım adım sade izleme:** sade adım tablosu `app/arayuz.py` içinden
+  `src/sade_adimlar.py`'ye taşındı (orada olduğu için yalnızca Gradio
+  görüyordu) ve düzgün Türkçeye çevrildi; katalog JSON'una yazılıyor; sayfa
+  sekiz adımı baştan gösteriyor, biteni ✓, çalışanı ▶ ile işaretliyor.
+  Numaralar ve teknik adlar **silinmedi**, "Teknik ayrıntı" satırında.
+  Test, listenin işçinin gerçek `ASAMALAR` tablosuyla aynı olduğunu
+  denetliyor.
+* **Derinlik (hızlı/tam) sayfaya geldi ve ANLAMI DEĞİŞTİ.** Gradio'da
+  "Hızlı/Tam" *sunucu kuyruğuyla* ilgiliydi; paylaşılan sunucu kalmadığı
+  için burada **kısa prova / tam koşum** demek. Bir KUSUR da buradan çıktı:
+  derinlik yalnızca defterdeki kutudaydı ve **varsayılanı `True`** idi —
+  yani sayfadan iş bırakan herkes, haberi olmadan bir **prova**
+  koşturuyordu (exhaustiveness 4, model 5 tur, kütüphane 300 moleküle
+  kırpık). Artık sayfa söylüyor, sayfa kazanıyor, çelişirse uyarı yazılıyor
+  ve prova koşumunda özete "bu bilimsel bir sıralama değildir" uyarısı
+  giriyor. İş biçimine `hizli_mod` eklendi; **sürüm artmadı**, çünkü alan
+  isteğe bağlı (gerekçesi `sunucu/IS_BICIMI.md`'de).
+* **ÖLÇÜLEN:** sayfa gerçek bir tarayıcıda açıldı ve denendi — hazır
+  kütüphane (50 molekül), `.zip` ve `.gz` içinden CSV, SMILES alanı olmayan
+  SDF'in açık hata mesajı, bozuk satırların listesi, "Ne olacak?" kutusunun
+  iki kipteki metni ve adım listesinin ✓/▶ işaretleri. **ÖLÇÜLMEYEN:** bu
+  yol hâlâ gerçek Cloudflare'a ve gerçek Colab'a karşı denenmedi; sunucu
+  dağıtılmadığı için iş bırakma adımı çalışmıyor.
+  **Tam paket:** 31 süit, **3163 denetim**, hepsi geçti, atlanan yok.
+
+**KALAN (4)(5)(6) — hâlâ açık.** Aşağıdaki tablolarda "YOK" yazan ve
+yukarıda sayılmayan her satır duruyor. Bunların çoğu iş biçiminin ve
+`src/is_isci.py`'nin genişlemesini ister.
 
 **Şikâyet (Arat):** A56 ile Gradio kullanıcı yolundan kalktı, ama aylardır
 arayüze ve gradio.live deneyimine yapılan geliştirmeler yeni sayfaya
@@ -2431,10 +2493,10 @@ Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
 **1. Molekül girişi (A33 madde 2: "dosya yükle / yapıştır / hazır kütüphane")**
 | Özellik (Gradio'da vardı) | Yeni sayfada |
 |---|---|
-| Molekül DOSYASI yükleme: SDF, CSV, TSV, SMI, TXT, sıkıştırılmış (.gz, .zip) | **YOK** (yalnızca metin kutusu) |
-| Hazır denizel örnek kütüphane ("Hazır deneme kütüphanesi", örnek seç, "Bunu kullan") | **YOK** |
-| Kaç molekül geldiği ve hangi kipe düştüğünün sade cümleyle yazılması; dosya sınırı metni | Kısmen (yalnızca sayaç) |
-| Geçersiz satırların nedeninin gösterilmesi | Kısmen (biçim; asıl doğrulama işçide ve ancak iş bittikten sonra görünür) |
+| Molekül DOSYASI yükleme: SDF, CSV, TSV, SMI, TXT, sıkıştırılmış (.gz, .zip) | **GELDİ** (23 Ara; SDF'te yalnızca SMILES *alanı* okunur, atom bloğu okunamaz — sayfa söylüyor) |
+| Hazır denizel örnek kütüphane ("Hazır deneme kütüphanesi", örnek seç, "Bunu kullan") | **GELDİ** (23 Ara; 10/50/250/1000, CMNPD lisansı sayfada) |
+| Kaç molekül geldiği ve hangi kipe düştüğünün sade cümleyle yazılması; dosya sınırı metni | **GELDİ** (23 Ara; sayaç + dosya durumu + "Ne olacak?" kutusunda kaç tanesinin eleneceği) |
+| Geçersiz satırların nedeninin gösterilmesi | **GELDİ** (23 Ara; her satır numarasıyla açılır listede. Asıl RDKit doğrulaması hâlâ işçide ve iş bitince görünür) |
 
 **2. Hedef (A33 madde 1, A27, A49)**
 | Özellik | Yeni sayfada |
@@ -2451,22 +2513,22 @@ Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
 **3. Başlamadan önce ve ayarlar**
 | Özellik | Yeni sayfada |
 |---|---|
-| **"Ne olacak?" kutusu** (A33 madde 3): tahmini süre, ilk kurulumda inecek veri (A29), hangi kapı çalışacak ve neden, kaç molekül elenebilir/etiketlenir | **YOK** |
+| **"Ne olacak?" kutusu** (A33 madde 3): tahmini süre, ilk kurulumda inecek veri (A29), hangi kapı çalışacak ve neden, kaç molekül elenebilir/etiketlenir | **GELDİ** (23 Ara; sayılar config'den tek kaynakla) |
 | Bilimsel ayarlar: eşik, en iyi N, süre sınırı, kural/eğitim/konformer onay kutuları | **YOK** (işçiye gidecek alan da yok) |
 | "Koşu hangi adımlardan geçecek?" ve "Tek tek adım seç" (ileri düzey) | **YOK** |
-| Hızlı / Tam kip | Colab'da anlamsız olabilir (sunucu bütçesi yok); **Arat karar versin** |
-| Kısa prova ("duman testi") | **YOK** |
+| Hızlı / Tam kip | **GELDİ** (23 Ara, Arat "kalsın" dedi). Anlamı değişti: paylaşılan sunucu olmadığı için artık **kısa prova / tam koşum** |
+| Kısa prova ("duman testi") | **GELDİ** (23 Ara; yukarıdaki "Hızlı" tam olarak budur) |
 | "Kaldığı yerden devam et" | **YOK** (A40'ın özü) |
-| Çalışma alanı (çok kullanıcı) | Gerekmeyebilir: her iş kendi Colab'ında. **Arat karar versin** |
+| Çalışma alanı (çok kullanıcı) | **GEREKMİYOR** (23 Ara, Arat'ın kararı): her iş zaten kendi Colab'ında, paylaşılan sunucu yok |
 
 **4. İzleme**
 | Özellik | Yeni sayfada |
 |---|---|
-| Sade adlı adım listesi ("Beyne geçebilir mi?", "Hedefe yerleştirme"…) ve her adımın altında 1-2 cümle açıklama (A33 madde 5) | **YOK** (yalnızca tek çubuk ve tek mesaj) |
+| Sade adlı adım listesi ("Beyne geçebilir mi?", "Hedefe yerleştirme"…) ve her adımın altında 1-2 cümle açıklama (A33 madde 5) | **GELDİ** (23 Ara; sekiz adım, biten ✓ çalışan ▶, teknik ad da duruyor) |
 | Hatırlatma kartı (`hatirlatma_karti`) | **YOK** |
 | Teknik günlük ve doğrulama satırları (kapalı bölümde) | **YOK** |
 | Durdur | VAR (İptal) |
-| GPU yok uyarısı arayüzün en üstünde | Yalnızca defterde, sayfada **YOK** |
+| GPU yok uyarısı arayüzün en üstünde | Hâlâ yalnızca defterde. (Sayfa GPU'yu göremez: ekran kartını işçi, Colab'da bulur — bu satır ancak işçinin ilk ilerleme notuyla gelebilir.) |
 
 **5. Sonuçlar**
 | Özellik | Yeni sayfada |
@@ -3991,3 +4053,4 @@ girmez (kural 7).
 - 23 Aralık 2026 — **A54 AÇILDI VE KAPANDI: A43'ün test süiti Windows'ta yarım koşuyordu.** Lisans incelemesi için tam paket koşturulunca, bir saat önce `main`'e inen `test_is_kuyrugu.py` çöktü (kusur bende değil, `552c421`'de; doğrulandı). İki kusur: (1) `await import(path.join(...))` Windows'ta `C:\...`'yı adres şeması sanıyor, bu yüzden **81 Node denetimi ve D bölümünün tamamı bu makinede hiç koşmamıştı** — D, şifrelemenin can damarı: Python'un şifrelediğini tarayıcı çözebiliyor mu. `pathToFileURL(...).href` ile açıldı, 81/81 geçti (A43'ün şifrelemesi sağlammış, görünmezmiş). (2) `-I` ortam değişkenlerini yoksaydığı için çocuk süreç cp1254 yazıyor, test utf-8 okuyor; betiğin bastığı uzun tire (`—`, 0x97) okuma iş parçacığını öldürüyor, `r.stdout` `None` kalıyor ve `AttributeError` bütün süiti düşürüyordu — `-X utf8` (bayrak, ortam değişkeni değil) ile düzeldi. Ders: "ATLANDI" yazan bir denetim geçen bir denetim değildir; atlama hata kadar görünür olmalı.
 - 23 Aralık 2026 — **A43 BİTTİ (dağıtım hariç): Colab işçisi yazıldı ve Sonnet'in yazdığı gözden geçirildi.** Yeni: `src/is_isci.py` (işçi döngüsü) ve `notebooks/A43_ISCI.ipynb` (eşleştirme dizesini forma değil `getpass` ile sorar; form alanı defteri kaydeden kullanıcının anahtarını da kaydederdi). Doğrulama izin listesiyle: hedef **yalnızca katalog anahtarı** (dosya yolu ve `CHEMBL279/4ASD` kısa biçimi reddediliyor), SMILES RDKit'le gerçekten okunuyor, ad temizleniyor, geçmeyen **sessizce düşmüyor** — nedeniyle özete yazılıyor; özette her girdi ligandı için tam olarak bir satır var. **Sekiz kusur bulundu ve düzeltildi.** En ağırı: 90 MB'lık sonuç `request.arrayBuffer()` ile belleğe okunuyordu, oysa Worker'ın sınırı 128 MB — 90 MB'lık tavan kâğıt üzerinde vardı, **pratikte kullanılamazdı**; gövde artık R2'ye akıtılıyor ve boyut `content-length`'ten, gövdeye dokunmadan denetleniyor. İkincisi: A43'ün 93 denetimlik Node süiti Windows'ta ilk satırda çöküyordu (`import("C:\\...")` dosya URL'si değil), yani **hiç koşmamıştı**. Üçüncüsü: `tests/test_is_kuyrugu.py` tam paketi `UnicodeDecodeError` ile çökertiyordu (alt süreç `-I` ile koştuğu için `PYTHONUTF8` yok sayılıyordu) — **bunu başka bir oturum yakaladı ve haber verdi**, ölçümü doğrulandı. Ayrıca: yoklamaya 5 saniyelik oran sınırı (2 saniyede bir yoklayan tek işçi günde 43 200 istek eder, bütçe bütün kullanıcılarla paylaşılıyor), sayfanın hedef listesi boş gelince çökmesi, `/v1/durum`'un tavanı elle yazması, elle yazımda `l`/`O` karışması (Crockford eşlemesi), sayfa yoklamasının hiç yavaşlamaması. **HKDF'e geçilmedi, bilerek** — gerekçe `sunucu/IS_BICIMI.md`'de yazılı. Yeni ölçüm aleti: `sunucu/test/yerel_sunucu.mjs` Worker'ı **gerçek bir HTTP sunucusu** olarak kaldırıyor ve Python işçisi ona karşı koşuyor; sayfa → sunucu → işçi → sunucu → sayfa turunun tamamı gerçek bir TCP bağlantısı üzerinden ölçülüyor (gerçek Cloudflare değil: D1 yerine bellekte SQLite, R2 yerine Map). Node 93 + `test_is_kuyrugu.py` 99 denetim. **Dağıtılmadı; gerçek tarayıcıda, gerçek Cloudflare'da ve gerçek Colab'da denenmedi** — sayfa hâlâ ÖNİZLEME diyor ve neyin denenmediğini tek tek yazıyor. Kalanlar Arat'ta: `A43_KALAN_ISLER.md`. Yeni madde **A55** (eski `/v1/oturum` ucundaki `parca_yaz` da 90 MB'ı belleğe okuyor; o uç **canlı** olduğu için dokunulmadı). Karar bekliyor: sayfa 1000 moleküle izin veriyor ama bir koşumda en fazla 200 ligand işleniyor — sayfa mı insin, işçi mi kalan partileri koştursun? **Numara notu:** bu oturum dal uzerinde calisirken baska bir oturum A54 numarasini kullandi (Windows'ta yarim kosan suit), bu yuzden benim yeni maddem **A55** oldu. Yukaridaki 2. ve 3. kusuru o oturum **bagimsiz olarak** ayni gun buldu ve A54 diye kapatti; ayni duzeltme iki ayri dalda yazildi. Birlestirmede benim surumum kaldi (ustkume: ayni duzeltme + is.js sabitleri + 99 denetimlik yeni bolumler), yani A54'un duzeltmesi KAYBOLMADI, ayni islev duruyor. Birlesme sonrasi tam paket: **31 suit, 3032 denetim, hepsi gecti, atlanan yok.**
 - 23 Aralık 2026 — **A56 KAPANDI: ana yol artık site + kullanıcının kendi Colab'ı; Gradio arayüzü kullanıcı yolundan kalktı.** Arat iki kararı da açıkça verdi: *"Gradio arayüzü tamamen kalksın"* ve *"ana sayfadan `hesapla.html`'e bağlantı, Colab'da uçtan uca deneme yapılmadan konsun"* — ikincisi maddenin kendi önerisinin tersiydi, yapıldı. `BASLA.ipynb` artık işçi defteri (`A43_ISCI.ipynb` silindi, atıflar çevrildi); ana sayfadaki düğme `hesapla.html`'e gidiyor; kapaktaki yoklama, çerçeve ve cansız örnek görünüm silindi (gömülecek arayüz kalmadı, ikisi de yanlış şeyi gösteriyordu); `docs/index.html` üreticiden yeniden üretildi; `BASLAT.py`'de `share=True` artık `--paylas` istiyor. `app/arayuz.py` **silinmedi**: A56'nın kendi 3. maddesi kendi bilgisayarında çalıştırmayı (A32) ikinci sıraya koyuyor ve o yol bu arayüzü kullanıyor — arayüz hiçbir kullanıcı yolunda açılmıyor, dosyaların silinmesi ayrı bir karar. Beş süitte denetimler **bilerek** değiştirildi, gerekçeleri testlerin içinde yazılı. **ÖLÇÜLMEDİ:** gerçek Cloudflare, gerçek tarayıcı, gerçek Colab — hiçbiri; sunucu dağıtılmadığı için bu yol bugün çalışmıyor ve iki sayfa da bunu açıkça yazıyor. Tam paket A56 sonrası bir kez koştu: **31 süit, 3021 denetim, hepsi geçti, atlanan yok.**
+- 23 Aralık 2026 — **A57'nin ilk üçü yapıldı (dosya yükleme + hazır kütüphane, "Ne olacak?" kutusu, adım adım sade izleme); (4)(5)(6) açık kaldı.** Arat kapsamı kendisi seçti ("1-2-3 sayfa işleri") ve iki açık satırı da cevapladı ("Hızlı/Tam kip kalsın, çalışma alanı gerekmesin"). Yeni dosya: `docs/hesapla-dosya.js` (CSV/TSV/SDF/SMI + .gz/.zip; ZIP okuyucu elle yazıldı, dış kütüphane yok; ağ isteği yapmıyor, anahtara dokunmuyor). Sade adım tablosu `app/arayuz.py`'den `src/sade_adimlar.py`'ye taşındı ve düzgün Türkçeye çevrildi. Ölçülen sayılar tek kaynaktan geliyor: `config.KAPI_GECME_ORANI` ve `YERLESTIRME_SANIYE_PER_LIGAND` → katalog JSON'u → sayfa. **Yolda bir KUSUR bulundu ve kapandı:** derinlik yalnızca defterdeki kutudaydı ve varsayılanı "hızlı"ydı, yani sayfadan iş bırakan herkes haberi olmadan bir prova koşturuyordu; artık sayfa söylüyor ve prova koşumunda "bu bilimsel bir sıralama değildir" uyarısı özete giriyor. Testte de bir kusur kapandı: işçinin çıktısı utf-8 diye çözülüyordu ama Windows'ta çocuk süreç konsol kod sayfasıyla yazıyor — ASCII dışı tek bir karakter testi "NoneType" hatasıyla düşürüyordu. **ÖLÇÜLEN:** sayfa gerçek tarayıcıda denendi (zip, gz, alansız SDF, hazır kütüphane, kutu, adım listesi). **ÖLÇÜLMEYEN:** gerçek Cloudflare ve gerçek Colab — hâlâ hiçbiri. Tam paket bir kez koştu: **31 süit, 3163 denetim, hepsi geçti.** Sayının 3021'den sıçramasının bir kısmı da bir ölçüm kusurunun kapanması: `test_is_kuyrugu.py` özetini koşucunun beklediği biçimde yazmadığı için o süitin denetimleri toplama hiç girmiyordu.

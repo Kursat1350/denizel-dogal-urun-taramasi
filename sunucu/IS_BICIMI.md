@@ -59,8 +59,11 @@ günde 43 200 istek eder. Bu bir fatura deliği değil (Worker/D1'de sınır
 aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 
 ## Düz metin şemaları (şifrelenmeden önce)
-* girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...]}`
-  (`null` = varsayılan, `[]` = yan tarama KAPALI)
+* girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...],
+  hizli_mod: true|false|yok}`
+  (`yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI)
+  (`hizli_mod`: `true` = kısa prova, `false` = tam koşum, **alan yoksa**
+  işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
 * ilerleme: `{asama, asama_adi, yuzde, mesaj}`
 * ozet: `{adaylar:[...], uyarilar:[...]}`; sonuc: zip.
 
@@ -72,6 +75,15 @@ bir adresi okuması demek olurdu), `smiles` RDKit'le gerçekten okunur, `ad`
 dosya adına girdiği için temizlenir, `yan_hedefler` yine katalog
 anahtarlarıdır. Geçersizler **nedeniyle** raporlanır (`ozet.uyarilar`),
 sessizce düşmez.
+
+`hizli_mod` **neden sürümü artırmadı** (A57): alan *isteğe bağlı* eklendi.
+Bu alanı bilmeyen eski bir işçi onu görmezden gelir ve kendi varsayılanıyla
+koşar; bu alanı bilen yeni bir işçi, alanı taşımayan eski bir işte
+defterdeki kutuya düşer. İki yönde de kırılma yok, bu yüzden `surum`
+1 kaldı. Doğrulama **katı**: yalnızca `true`/`false` kabul edilir; bir dize
+ya da sayı gelirse sessizce "hızlı" sayılmaz, **reddedilir** ve kullanıcıya
+uyarı olarak yazılır. Sayfa ile defter çelişirse **sayfanın** dediği
+uygulanır (koşumu kuran kişi sayfada kuruyor) ve bu da uyarıya geçer.
 
 İşçi: `src/is_isci.py`, Colab defteri `notebooks/BASLA.ipynb`,
 şifreleme `src/is_sifre.py`.

@@ -58,6 +58,7 @@ import hedefler as HED  # noqa: E402
 import is_yoneticisi as IY  # noqa: E402
 import onbellek as OB
 import hiz_kaydi as HK  # noqa: E402
+from sade_adimlar import SADE_ADIMLAR  # noqa: E402
 import temizlik as TEM  # noqa: E402
 import hata_bildirimi as HB  # noqa: E402
 import sonuclar as SON  # noqa: E402
@@ -614,50 +615,6 @@ def butce_cumlesi() -> str:
             f"beklersin.")
 
 
-# ---------------------------------------------------------------------------
-# A33: SADE ADIM ADLARI
-#
-# Boru hattinin asamalari kodda 0-7 diye numarali ve teknik adli. Bu
-# numaralar BIR YERDE kalmali (gunluk, defter, hata ayiklama), ama ana
-# ekranda duran kisi icin hicbir sey ifade etmiyorlar: "AŞAMA 3:
-# D-MPNN" cumlesi kullaniciya ne yapildigini soylemiyor.
-#
-# Bu tablo numarayi SILMIYOR, yanina sade bir ad ve bir gerekce koyuyor.
-# Numara yalnizca "Gelismis" bolumunde ve gunlukte gorunur.
-# ---------------------------------------------------------------------------
-SADE_ADIMLAR: dict = {
-    0: ("Hazirlik",
-        "Gereken programlar ve veri dosyalari indiriliyor. Ilk kosumda uzun "
-        "surer, sonrakilerde neredeyse hic surmez."),
-    1: ("Molekuller hazirlaniyor",
-        "Denizel molekul kutuphanesi tek bir duzene sokuluyor (tuz temizligi, "
-        "yuk duzeltmesi) ve hedefe karsi daha once olculmus molekuller "
-        "toplaniyor — model bunlardan ogrenecek."),
-    2: ("Beyne gecebilir mi? / Ilac benzerligi",
-        "Her molekule bir KAPI uygulaniyor. Hedef beyinle ilgiliyse molekulun "
-        "kan-beyin bariyerini gecip gecemeyecegine bakilir; degilse agizdan "
-        "alinan bir ilaca benzeyip benzemedigine. Kapidan gecemeyen molekul "
-        "bu kosumun ilerisine gitmez."),
-    3: ("Hedefe uyanlar tahmin ediliyor",
-        "Bir yapay ogrenme modeli, olculmus molekullerden ogrendigiyle kalan "
-        "molekullerin hedefe baglanma ihtimalini tahmin ediyor. En umut "
-        "verici dilim bir sonraki adima gecer; bu adim ucuz, sonraki pahali."),
-    4: ("Hedefe yerlestirme",
-        "Her aday molekul, hedef proteinin cebine binlerce farkli duruşta "
-        "deneniyor ve en dusuk enerjili yerlesimi bulunuyor. Kosumun en uzun "
-        "suren adimi budur."),
-    5: ("Yerlesimler yeniden puanlaniyor",
-        "Bulunan yerlesimler ikinci bir yontemle yeniden puanlaniyor ve "
-        "molekulun proteine hangi noktalardan tutundugu cikariliyor. Bu adim "
-        "ekran karti gerektirir; yoksa atlanir ve bu acikca yazilir."),
-    6: ("Siralama",
-        "Butun puanlar ortak bir olcege cekilip tek bir siralama uretiliyor. "
-        "Tek bir yontemin yanilmasina karsi birden fazla puan birlikte "
-        "kullanilir."),
-    7: ("Sonuc sayfasi yaziliyor",
-        "Kosumun sonucu tek bir sayfa olarak yaziliyor: hangi molekuller, "
-        "hangi sirayla, neye gore — ve nelerin yapilamadigi."),
-}
 
 
 def sade_ad(asama) -> str:

@@ -4,6 +4,7 @@
 // sonuc ozeti isciden gelir ve ne icerdigine guvenilmez.
 import * as S from "./hesapla-sifre.js";
 import { Is, sunucu_adresi } from "./hesapla-istemci.js";
+import { dosyayi_oku, csv_oku } from "./hesapla-dosya.js";
 
 const SUNUCU = sunucu_adresi(location.search);
 const is = new Is(SUNUCU);
@@ -14,6 +15,9 @@ const YOKLAMA_EN_COK_MS = 120000;  // hicbir sey degismiyorsa 2 dakikaya kadar y
 const ISCI_CANLI_SN = 120;
 
 let hedefler = [];
+let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
+let tahmin = null;            // olculen sure/eleme sabitleri (A57)
+let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
 let aktif = null;             // {kod, anahtar}
 let zamanlayici = null;
 let son_kunye = null;
@@ -41,6 +45,11 @@ async function hedefleri_yukle() {
   if (!y.ok) throw new Error("Hedef listesi yüklenemedi.");
   const d = await y.json();
   hedefler = d.hedefler;
+  // A57: adim listesi ve olculen sabitler de ayni dosyadan geliyor. YOKSA
+  // sayfa yine calisir, yalnizca "Ne olacak?" kutusu ve adim listesi
+  // gorunmez -- eski bir dosyayla acilsa diye sessizce cokmuyoruz.
+  adimlar = Array.isArray(d.adimlar) ? d.adimlar : [];
+  tahmin = d.tahmin || null;
   const sec = $("hedef");
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
@@ -53,7 +62,7 @@ async function hedefleri_yukle() {
   // Varsayilan anahtar listede yoksa tarayici `value`yi bosa cevirir; o
   // zaman ilk secenege dus, yoksa hicbir hedef secili olmaz.
   if (!sec.value) sec.selectedIndex = 0;
-  sec.addEventListener("change", hedef_bilgisi);
+  sec.addEventListener("change", () => { hedef_bilgisi(); ne_olacak_yenile(); });
   hedef_bilgisi();
   const yl = $("yan-liste");
   for (const h of hedefler.filter((x) => x.rol === "yan")) {
@@ -109,8 +118,209 @@ function sayac_guncelle() {
   const { ligandlar, sorunlar } = molekulleri_ayikla($("molekuller").value);
   let m = `${ligandlar.length} molekül. En fazla ${EN_COK_MOLEKUL}. # ile başlayan satırlar atlanır.`;
   if (ligandlar.length > EN_COK_MOLEKUL) m += " SINIR AŞILDI.";
-  if (sorunlar.length) m += ` ${sorunlar.length} satır biçim hatalı (ilki: ${sorunlar[0]})`;
+  if (sorunlar.length) m += ` ${sorunlar.length} satır biçim hatalı — aşağıda tek tek yazılı.`;
   $("molekul-sayac").textContent = m;
+  sorunlari_goster(sorunlar);
+  ne_olacak_yenile();
+}
+
+// A57 madde 1: "Gecersiz satirlarin NEDENI gosterilsin". Eskiden yalnizca
+// ILKI goruluyordu ve sayfa "3 satir bicim hatali" deyip biraktigi icin
+// kullanici hangi satirlari duzeltecegini bilmiyordu.
+function sorunlari_goster(sorunlar) {
+  son_sorunlar = sorunlar;
+  const kutu = $("sorun-kutu");
+  const liste = $("sorun-liste");
+  liste.textContent = "";
+  if (!sorunlar.length) { kutu.classList.add("gizli"); return; }
+  $("sorun-basligi").textContent =
+    `${sorunlar.length} satır atlandı — neden? (aç)`;
+  for (const t of sorunlar.slice(0, 200)) {
+    const li = document.createElement("li");
+    li.textContent = t;
+    liste.appendChild(li);
+  }
+  if (sorunlar.length > 200) {
+    const li = document.createElement("li");
+    li.textContent = `… ve ${sorunlar.length - 200} satır daha (ilk 200'ü gösteriliyor).`;
+    liste.appendChild(li);
+  }
+  kutu.classList.remove("gizli");
+}
+
+// --- dosyadan yukleme ------------------------------------------------------
+async function dosya_secildi(olay) {
+  const dosya = olay.target.files && olay.target.files[0];
+  if (!dosya) return;
+  const d = $("dosya-durum");
+  d.textContent = `"${dosya.name}" okunuyor…`;
+  try {
+    const { metin, sayi, not } = await dosyayi_oku(dosya);
+    if (!sayi) {
+      d.textContent = `"${dosya.name}" okundu ama hiç molekül çıkmadı. ${not}`;
+      return;
+    }
+    $("molekuller").value = metin;
+    sayac_guncelle();
+    d.textContent = `"${dosya.name}": ${sayi} molekül okundu ve aşağıdaki kutuya yazıldı. ` +
+      `${not} Dosyanın kendisi hiçbir yere gitmedi.` +
+      (sayi > EN_COK_MOLEKUL
+        ? ` DİKKAT: üst sınır ${EN_COK_MOLEKUL}; fazlasını kutudan silmen gerekiyor.` : "");
+  } catch (e) {
+    d.textContent = `"${dosya.name}" okunamadı: ${(e && e.message) || e}`;
+  }
+}
+
+// --- hazir deneme kutuphanesi ----------------------------------------------
+async function ornegi_kullan() {
+  const n = $("ornek").value;
+  const d = $("dosya-durum");
+  if (!n) { d.textContent = "Önce listeden bir büyüklük seç."; return; }
+  d.textContent = `${n} moleküllük deneme kütüphanesi indiriliyor…`;
+  try {
+    // Ayni siteden duran sabit bir dosya; anahtar ya da molekul BU ADRESE
+    // GITMIYOR, yalnizca geliyor.
+    const y = await fetch(`ornek_kutuphaneler/deneme_${n}_molekul.csv`);
+    if (!y.ok) throw new Error(`Dosya alınamadı (HTTP ${y.status}).`);
+    const { kayitlar, not } = csv_oku(await y.text());
+    if (!kayitlar.length) throw new Error(not);
+    $("molekuller").value = kayitlar
+      .map((k) => (k.ad ? `${k.smiles} ${k.ad}` : k.smiles)).join("\n");
+    sayac_guncelle();
+    d.textContent = `Hazır kütüphane yüklendi: ${kayitlar.length} molekül (CMNPD, ` +
+      `CC BY-NC-SA 4.0 — ticari kullanım yasak). Bunlar bir sonuç değil, deneme verisidir.`;
+  } catch (e) {
+    d.textContent = "Hazır kütüphane yüklenemedi: " + anlasilir(e);
+  }
+}
+
+// --- "Ne olacak?" kutusu (A33 adim 3 / A57) --------------------------------
+function kip_hizli_mi() {
+  const r = document.querySelector('input[name="kip"]:checked');
+  return !r || r.value !== "tam";
+}
+
+function sure_cumlesi(gecen) {
+  if (!tahmin || !tahmin.yerlestirme_sn_ligand) {
+    return "**Tahmini süre:** ölçüm yok, bu yüzden süre yazmıyoruz.";
+  }
+  if (kip_hizli_mi()) {
+    return "**Tahmini süre:** prova (hızlı) ayarında yerleştirmenin ne kadar sürdüğü " +
+      "**hiç ölçülmedi**, bu yüzden sayı vermiyoruz. Elimizdeki tek ölçüm tam ayara ait. " +
+      "Prova tam koşumdan kısadır, ama ne kadar kısa olduğunu bilmiyoruz.";
+  }
+  const sn = gecen * tahmin.yerlestirme_sn_ligand;
+  const dk = Math.round(sn / 60);
+  const metin = dk >= 120 ? `~${(dk / 60).toFixed(1)} saat` : `~${dk} dakika`;
+  return `**Tahmini süre:** yerleştirme adımı ${metin} sürebilir ` +
+    `(${gecen} molekül × ligand başına ${tahmin.yerlestirme_sn_ligand} s). ` +
+    "Öteki adımlar bunun üstüne biner. " +
+    `**Bu sayı başka bir makinede ölçüldü** — ${tahmin.yerlestirme_olcum_notu} ` +
+    "Colab'ın sana vereceği makine daha hızlı ya da daha yavaş olabilir.";
+}
+
+// Metinler **kalin** isaretiyle yaziliyor; bu fonksiyon onlari DOM
+// dugumune ceviriyor. NEDEN boyle: bu sayfada sifreleme anahtari duruyor,
+// bu yuzden ekrana yazilan her metin textContent ile yaziliyor; HTML
+// dizesini dogrudan DOM'a yazan yollar bu dosyada bilerek HIC gecmiyor
+// (tests/test_is_kuyrugu.py bunu denetliyor, bu satir dahil).
+// HTML dizesi kurup kacirmak da ise yarardi, ama o zaman "kacirmayi
+// unutmak" diye bir hata turu dogardi; boyle oyle bir hata YOK.
+function kalinli_paragraf(metin) {
+  // YALNIZCA ** taniniyor. Tek yildiz (italik) BILEREK yok: iki ayri isaret
+  // olsaydi biri unutulup ekranda ham yildiz gorunurdu -- bir kez goruldu.
+  const el = document.createElement("p");
+  String(metin).split("**").forEach((parca, i) => {
+    if (!parca) return;
+    if (i % 2) {
+      const b = document.createElement("b");
+      b.textContent = parca;
+      el.appendChild(b);
+    } else {
+      el.appendChild(document.createTextNode(parca));
+    }
+  });
+  return el;
+}
+
+function ne_olacak_yenile() {
+  const kutu = $("ne-olacak");
+  if (!kutu) return;
+  // Baslik disindaki her sey yeniden yaziliyor.
+  while (kutu.children.length > 1) kutu.removeChild(kutu.lastChild);
+  const h = hedefler.find((x) => x.anahtar === $("hedef").value);
+  const { ligandlar } = molekulleri_ayikla($("molekuller").value);
+  const n = ligandlar.length;
+  const parca = [];
+
+  if (!n) {
+    parca.push("**Henüz molekül girmedin.** Molekülleri girince burada bu koşumun " +
+               "kaç molekülle, hangi kapıyla ve yaklaşık ne kadar süreceği yazacak.");
+  }
+
+  // 1) Kapi: hangisi, NEDEN, ve olculen gecme orani.
+  if (h) {
+    const oran = (tahmin && tahmin.kapi_gecme_orani) || {};
+    let kapi;
+    if (h.kapi_modu === "bbb") {
+      kapi = `**Hangi kapı çalışacak:** ${h.kapi_adi}. ` +
+        `**${h.ad}** beyinle ilgili bir hedef olduğu için moleküllerin kan-beyin ` +
+        "bariyerini geçip geçemediğine bakılacak; geçemeyenler elenir. Ölçülen kütüphanede " +
+        `bu kapıdan moleküllerin yaklaşık **%${oran.bbb ?? "?"}**'ü geçiyor.`;
+    } else {
+      kapi = `**Hangi kapı çalışacak:** ${h.kapi_adi}. ` +
+        `**${h.ad}** beyin dışı bir hedef olduğu için kan-beyin bariyeri elemesi ` +
+        "UYGULANMAZ — beyne geçmeyen bir molekül bu hedef için kusurlu değildir. Onun yerine " +
+        "ağızdan alınan ilaçlara benzerlik aranıyor; ölçülen kütüphanede Lipinski'den " +
+        `**%${oran.lipinski ?? "?"}**, Veber'den **%${oran.veber ?? "?"}** geçiyor.`;
+    }
+    kapi += ` **Neden bu kapı:** ${h.kapi_gerekcesi}`;
+    if (h.kapi_kaynagi) kapi += ` **Kaynak:** ${h.kapi_kaynagi}`;
+    parca.push(kapi);
+  }
+
+  // 2) Kac molekul elenebilir, kac tanesi yerlestirmeye gider.
+  if (n && h) {
+    const oran = (tahmin && tahmin.kapi_gecme_orani) || {};
+    const yuzde = h.kapi_modu === "bbb" ? oran.bbb : oran.lipinski;
+    const gecen = yuzde ? Math.max(1, Math.round((n * yuzde) / 100)) : n;
+    parca.push(`**Kaç molekülle başlıyorsun:** ${n}. Ölçülen orana göre kapıdan kabaca ` +
+      `**${gecen}** tanesi geçer, **${n - gecen}** tanesi burada elenir. Bu bir ` +
+      "**tahmin**: senin moleküllerin ölçülen kütüphaneden farklı davranabilir. " +
+      "Kapıdan geçenlerin **hepsi** yerleştirilir — bu yolda üst dilim seçilmez, " +
+      "çünkü burada istenen eleme değil kontroldür.");
+    parca.push(sure_cumlesi(gecen));
+  } else if (h) {
+    parca.push(sure_cumlesi(0));
+  }
+
+  // 3) Hicbir molekulu KAYBETMEYEN olcumler.
+  parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** PAINS, Brenk, QED, " +
+    "sentezlenebilirlik ve doğal ürün benzerliği her molekül için hesaplanır ama " +
+    "**eleme yapmaz**: yalnızca sonuç tablosunda etiket olarak görünür, kararı sen verirsin.");
+
+  // 4) Ilk kosumda inecek veri (A29).
+  parca.push("**İlk koşumda indirme:** gereken programlar ve veri dosyaları Colab'a ilk kez " +
+    "**birkaç gigabayt** olarak iner ve internet hızına göre uzun sürebilir. Colab oturumu " +
+    "kapanırsa bu indirme **baştan** yapılır: oturum kalıcı değildir.");
+
+  // 5) Colab'in ne GARANTI ETMEDIGI (A40 madde 6).
+  parca.push("**Ücretsiz Colab ne garanti etmiyor:** oturum süresi, verilen makine ve ekran " +
+    "kartı garanti değildir; Google oturumu istediği an kapatabilir. Oturum kapanırsa iş " +
+    "**yarıda kalır** ve defteri yeniden çalıştırmak işi **baştan** koşturur — " +
+    "kaldığı yerden devam yoktur. Sekmeyi kapatma, bilgisayarını uyutma.");
+
+  // 6) Yan hedef taramasinin suresi.
+  const yan = yan_hedefler_degeri();
+  if (Array.isArray(yan) && yan.length) {
+    parca.push(`**Yan hedef taraması:** ${yan.length} ek hedef seçtin. Her ek hedef taramayı ` +
+      "yaklaşık yarım saat uzatır (yerelde ölçülen değer; Colab'da ölçülmedi).");
+  } else if (Array.isArray(yan)) {
+    parca.push("**Yan hedef taraması KAPALI.** Bu **“yan etkisi yok” demek değildir**: " +
+      "yan etkilere hiç bakılmayacak ve sonuç sayfası bunu yazacak.");
+  }
+
+  for (const t of parca) kutu.appendChild(kalinli_paragraf(t));
 }
 
 function yan_hedefler_degeri() {
@@ -137,6 +347,13 @@ async function olustur() {
     j = await is.ac();
     await is.girdi_yaz(j.kod, j.anahtar, {
       surum: 1, hedef: $("hedef").value, ligandlar, yan_hedefler: yan,
+      // A57: derinlik artik SAYFADAN geliyor. Eskiden yalnizca defterdeki
+      // form kutusunda vardi ve VARSAYILANI "hizli" idi: yani sayfadan is
+      // birakan herkes, haberi olmadan bir PROVA kosturuyordu. Alan yeni
+      // oldugu icin surum artmadi -- eski bir isci bu alani gormezden gelir
+      // (kendi varsayilanini kullanir), yeni isci eski bir iste alani
+      // bulamazsa yine defterin kutusuna duser.
+      hizli_mod: kip_hizli_mi(),
       olusturma: new Date().toISOString(),
     });
   } catch (e) {
@@ -187,6 +404,7 @@ async function yokla() {
     $("ilerleme-mesaj").textContent = p
       ? `${p.asama != null ? "Aşama " + p.asama + ": " : ""}${p.mesaj || ""}`
       : (k.ilerleme_hatasi ? "İlerleme çözülemedi: " + k.ilerleme_hatasi : "");
+    adim_listesini_ciz(p && Number.isFinite(p.asama) ? p.asama : null);
     if (k.durum === "bitti") await sonucu_goster();
     if (["bitti", "hata", "iptal"].includes(k.durum)) return;   // yoklamayi durdur
   } catch (e) {
@@ -207,6 +425,39 @@ async function yokla() {
   }
   son_imza = imza;
   zamanlayici = setTimeout(yokla, document.hidden ? yoklama_ms * 4 : yoklama_ms);
+}
+
+// --- adim listesi (A33 adim 5 / A57) --------------------------------------
+// Eskiden ilerleme TEK CUBUK ve TEK SATIRDI; isci her asamada adini da
+// gonderiyordu ama sayfa onu kullanmiyordu. Simdi butun adimlar bastan
+// gorunuyor: kullanici daha ilk ekranda neyin olacagini biliyor ve "simdi
+// hangisindeyim" sorusunun cevabi ekranda duruyor.
+export function adim_listesini_ciz(simdiki) {
+  const ol = $("adim-listesi");
+  if (!ol || !adimlar.length) return;
+  if (ol.dataset.kuruldu !== "1") {
+    ol.textContent = "";
+    for (const a of adimlar) {
+      const li = document.createElement("li");
+      li.dataset.no = String(a.no);
+      li.appendChild(document.createTextNode(a.ad));
+      const n = document.createElement("span");
+      n.className = "nicin";
+      n.textContent = a.nicin;
+      li.appendChild(n);
+      const t = document.createElement("span");
+      t.className = "nicin teknik";
+      t.textContent = `Teknik ayrıntı: aşama ${a.no} — ${a.teknik}`;
+      li.appendChild(t);
+      ol.appendChild(li);
+    }
+    ol.dataset.kuruldu = "1";
+  }
+  for (const li of ol.children) {
+    const no = Number(li.dataset.no);
+    li.classList.toggle("simdi", simdiki != null && no === simdiki);
+    li.classList.toggle("biten", simdiki != null && no < simdiki);
+  }
 }
 
 async function sonucu_goster() {
@@ -270,6 +521,15 @@ async function sil_ve_kapat() {
 // --- baslangic -------------------------------------------------------------
 async function basla() {
   $("molekuller").addEventListener("input", sayac_guncelle);
+  $("dosya").addEventListener("change", dosya_secildi);
+  $("ornek-kullan").addEventListener("click", ornegi_kullan);
+  for (const r of document.querySelectorAll('input[name="kip"]')) {
+    r.addEventListener("change", ne_olacak_yenile);
+  }
+  for (const r of document.querySelectorAll('input[name="yan"]')) {
+    r.addEventListener("change", ne_olacak_yenile);
+  }
+  $("yan-liste").addEventListener("change", ne_olacak_yenile);
   $("olustur").addEventListener("click", olustur);
   $("yenile").addEventListener("click", () => { yoklama_ms = YOKLAMA_MS; yokla(); });
   $("iptal").addEventListener("click", iptal_et);
@@ -280,6 +540,8 @@ async function basla() {
     catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }
   });
   try { await hedefleri_yukle(); } catch (e) { hata_goster(anlasilir(e)); }
+  ne_olacak_yenile();
+  adim_listesini_ciz(null);
   // Adreste eslestirme dizesi varsa dogrudan ilerleme ekranina don.
   if (location.hash.length > 1) {
     try {
