@@ -389,5 +389,16 @@ EKLENMEYENLER = {
                    "etiketi var — ama YALNIZCA inhibisyon (ilaç-ilaç "
                    "etkileşimi); molekülün o enzimde YIKILIP yıkılmadığı "
                    "(substrat olması) hâlâ ölçülmüyor. "
+                   "TOKSİSİTENİN İKİ UCU da 23 Aralık 2026'da EKLENDİ: "
+                   "karaciğer hasarı (DILI) ve mutasyon riski (Ames). "
+                   "İkisinin de kendi sınırı var: DILI yalnızca 475 "
+                   "molekülle eğitildi (projenin kendi 500 ölçütünün "
+                   "altında) ve etiketi insandaki bildirimlerden geliyor, "
+                   "yani hiç denenmemiş bir molekülde 'bildirilmemiş' "
+                   "demek 'güvenli' demek değildir; Ames ise bakteride "
+                   "mutasyon ölçer, insanda kanser yapıp yapmadığını "
+                   "SÖYLEMEZ. Toksisitenin kalanı (kalp dışı organ "
+                   "toksisitesi, üreme toksisitesi, uzun süreli maruziyet) "
+                   "hâlâ YOK. "
                    "Harici CSV ile verilebilir: --external-admet.",
 }

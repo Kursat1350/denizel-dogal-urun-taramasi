@@ -187,14 +187,28 @@ def _parmak_bbb() -> Dict[str, Any]:
 
 
 def _yollar_admet_etiket() -> List[Path]:
-    return [config.INTERIM_DIR / "pgp_training_set.csv",
-            config.INTERIM_DIR / "pgp_source.json",
-            config.MODELS_DIR / "pgp_rf.joblib",
-            config.MODELS_DIR / "pgp_model_card.json",
-            config.INTERIM_DIR / "herg_training_set.csv",
-            config.INTERIM_DIR / "herg_source.json",
-            config.MODELS_DIR / "herg_rf.joblib",
-            config.MODELS_DIR / "herg_model_card.json"]
+    """Paylasilan onbellege girecek dosyalar: HER uc nokta icin dort tane.
+
+    BU LISTE ELLE YAZILIYORDU ve yalnizca pgp ile herg'i sayiyordu. Bes
+    CYP450 eklendiginde (23 Aralik 2026) sonuc sessiz ve pahali oldu: yeni
+    modeller onbellege hic KONULMADI, dolayisiyla her hedef alaninda
+    BASTAN egitildiler. Olculen bedel: asama 2 hedef basina ~16 dakika,
+    bes hedef icin ~80 dakika -- hepsi ayni bes modeli tekrar tekrar
+    egitmek icin. Hicbir hata mesaji cikmadi, cunku eksik onbellek bir
+    hata degil, yalnizca yavaslik olarak gorunuyor.
+
+    Artik liste HEDEFLER'den ureriliyor: yeni bir uc nokta eklemek icin
+    burada yapilacak is YOK.
+    """
+    import admet_modelleri as AM
+
+    yollar: List[Path] = []
+    for ad in sorted(AM.HEDEFLER):
+        yollar += [config.INTERIM_DIR / f"{ad}_training_set.csv",
+                   config.INTERIM_DIR / f"{ad}_source.json",
+                   config.MODELS_DIR / f"{ad}_rf.joblib",
+                   config.MODELS_DIR / f"{ad}_model_card.json"]
+    return yollar
 
 
 def _parmak_admet_etiket() -> Dict[str, Any]:
@@ -203,8 +217,33 @@ def _parmak_admet_etiket() -> Dict[str, Any]:
     # eğitilen model VEGFR2 alanında da geçerli ve hedefler ARASINDA
     # paylaşılıyor. Eşik parmak izine giriyor: eşik değişirse etiketlerin
     # anlamı değişir, o yüzden eski önbellek kullanılmamalı.
+    # KAYNAK PARMAK IZE GIRER: bir uc noktanin ChEMBL hedefi ya da veri
+    # kumesi adresi degisirse etiketlerin anlami degisir, o yuzden eski
+    # onbellek kullanilmamali. Her uc nokta kendi kaynagini bildiriyor --
+    # ChEMBL olanlar hedef kimligini, derleme olanlar (DILI, Ames) indirme
+    # adresini. Burada "chembl" alanini herkeste varmis gibi okumak,
+    # derleme uc noktalari eklenince COKERDI.
     import admet_modelleri as AM
-    return {"hedefler": {a: AM.HEDEFLER[a]["chembl"] for a in sorted(AM.HEDEFLER)},
+
+    def _kaynak(a: str) -> Any:
+        h = AM.HEDEFLER[a]
+        if AM.kaynak_turu(a) == AM.KAYNAK_VERI_KUMESI:
+            return list(h["veri_url"])
+        return h["chembl"]
+
+    return {"hedefler": {a: _kaynak(a) for a in sorted(AM.HEDEFLER)},
+            # MODEL KARTININ BICIMI degisince BUNU ARTIR. Genel
+            # ONBELLEK_SURUMU'nu artirmak da ise yarardi ama o BUTUN
+            # girdileri dusurur (konformerler, BBB, yerlestirme hazirligi) --
+            # kart bicimi degistigi icin saatlerce 3B konformer yeniden
+            # uretmek gereksiz. Bu alan yalnizca ADMET etiket girdisini
+            # dusuruyor.
+            #   2 = ROC-AUC %95 guven araligi eklendi (23 Aralik 2026).
+            #       Artirmasaydim yedi eski kart araliksiz kalirdi ve okuyan
+            #       araligi olan 0,914 ile araligi olmayan 0,885'i ayni
+            #       guvenilirlikte sanirdi -- tam da araligin onlemek icin
+            #       eklendigi sey.
+            "kart_surumu": 2,
             "esik_um": AM.ESIK_UM,
             "sklearn": _surum("scikit-learn"),
             "rdkit": _surum("rdkit")}
@@ -336,7 +375,7 @@ GRUPLAR: Dict[str, Dict[str, Any]] = {
     # kutuya duserdi. Boyle bir durumda onbellek hic kullanilmaz.
     "admet_etiket": {"yollar": _yollar_admet_etiket,
                      "parmak": _parmak_admet_etiket, "asama": 2,
-                     "aciklama": "ADMET etiket modelleri (A22 P-gp, A23 hERG, A2 CYP450)",
+                     "aciklama": "ADMET etiket modelleri (A22 P-gp, A23 hERG, A2 CYP450 + DILI/Ames)",
                      "hedeften_bagimsiz": True},
     "model": {"yollar": _yollar_model, "parmak": _parmak_model,
               "asama": 3, "aciklama": "chemprop bolmesi + egitilmis model",

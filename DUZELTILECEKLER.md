@@ -82,6 +82,33 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   olma ayrı bir deney türüdür (metabolik kararlılık) ve ChEMBL'in bu
   sorgusunda yoktur. Kolon adlarında bu yüzden "inhibisyonu" yazıyor.
   Yani A2'nin metabolizma başlığındaki iki sorudan **biri** cevaplandı.
+- **TOKSİSİTE ("T") EKLENDİ (23 Aralık 2026):** iki uç nokta.
+  **DILI** (karaciğer hasarı) — TDC derlemesi, kaynağı ABD FDA Ulusal
+  Toksikolojik Araştırma Merkezi; 469 molekül, test ROC-AUC 0,914.
+  **Ames** (mutasyon riski) — TDC derlemesi; 6 994 molekül, test ROC-AUC
+  0,857.
+  **YENİ BİR VERİ YOLU AÇILDI.** Bu ikisi ChEMBL'de bir protein hedefine
+  karşılık gelmiyor, çünkü ölçülen şey bir proteine bağlanma değil,
+  molekülün bütün organizmada yaptığı şey. Deney zaten "evet/hayır" diye
+  bitiyor, yani etiket HAZIR geliyor ve **hiçbir eşik uygulanmıyor**.
+  Model kartına bu yüzden `esik_um: null` yazılıyor; olmayan bir
+  sözleşmeyi 10 µM yazarak varmış gibi göstermek, bu projenin reddettiği
+  tek şey. Veri Harvard Dataverse'te duruyor ama indirme ucu bu ağdan
+  403 dönüyor (ölçüldü); scikit-fingerprints ekibinin Hugging Face aynası
+  kullanılıyor ve ayna doğrulandı (DILI 475, Ames 7 255 — TDC'nin
+  söylediği sayılarla birebir).
+  **GÜVEN ARALIĞI EKLENDİ, çünkü gerekti.** DILI'nin sınav kümesi 94
+  molekül ve ROC-AUC'nin %95 aralığı **0,849–0,965** çıktı (genişlik
+  0,12): yani "0,9137" rakamının son iki hanesi anlamsız. Ames'te sınav
+  kümesi 1 399 ve aralık 0,838–0,876 (genişlik 0,04), orada sayı
+  gerçekten dar. Aralığı yazmadan ikisini yan yana koymak, okuyana aynı
+  güvenilirlikteymiş gibi gösterirdi. Artık **dokuz uç noktanın hepsinde**
+  model kartında `test_roc_auc_95_aralik` var.
+  **KAPSAM SINIRLARI (ikisi de sayfada yazılı):** DILI etiketi insandaki
+  bildirimlerden geliyor, yani yalnızca piyasaya çıkmış ilaçlar için
+  bilinebilir — hiç denenmemiş bir molekülde "hasar bildirilmemiş" demek
+  **"güvenli" demek değildir**. Ames bakteride mutasyon ölçer, insanda
+  kanser yapıp yapmadığını **söylemez**; bir ilk elemedir, son söz değil.
 - **AÇIK KALAN KISIM:** ADMET'in A/D/E harfleri ve T'nin kalanı — emilim
   (HIA, Caco-2, logS), dağılım (plazma proteinine bağlanma, dağılım hacmi),
   atılım (klerens, yarı ömür), toksisite (DILI, Ames). Bunlar CYP'ler gibi
@@ -1822,30 +1849,72 @@ geçici dizin olmalı; kökte oluştuysa paket bir kez argv[2]=depo kökü ile
 koşmuş demektir. Artığın kendisi zararsız, ama paketin kökü kirletebilmesi
 ayrı bir kusur; **A46** olarak açıldı.
 
+### A48 — ADMET etiket metinlerinde Türkçe harfler yok
+
+**Ne görülüyor.** Sitedeki molekül başına etiketler şöyle çıkıyor:
+`Karaciger hasari (DILI): uyari yok (olasilik 0.20) -- MODELIN EGITIM
+KIMYASININ DISINDA ...`. Türkçe harfler (ğ, ı, ü, ö, ş, ç) hiç yok.
+Sayfanın geri kalanı ("Konsensüs Z", "kilit rezidü", bütün yöntem metni)
+düzgün Türkçe yazılıyor, yani fark göze batıyor.
+
+**Nereden geliyor.** `admet_modelleri.py` içindeki `etiket_metni()` ve
+`HEDEFLER` sözlüğündeki `kisa` adlar. Bu dosyanın o bölümü baştan beri
+ASCII yazılmış.
+
+**Neden bugün düzeltilmedi.** 23 Aralık'ta DILI eklenirken `kisa` adı
+"Karaciğer hasarı (DILI)" diye Türkçe yazıldı ve koşuldu. Sonuç yarı
+Türkçe bir cümle oldu: *"Karaciğer hasarı (DILI): uyari yok (olasilik
+0.20)"*. Tek bir alanı düzeltmek işe yaramıyor; cümlenin tamamı
+("uyari yok", "sinirda", "olasilik", "MODELIN EGITIM KIMYASININ DISINDA",
+"guvence degildir") birlikte düzeltilmeli. Bu da dokuz uç noktayı, birkaç
+test süitini (bu metinleri arayan denetimler var) ve sayfa metnini birden
+ilgilendiriyor. Tutarlılık bozulmasın diye ad ASCII'ye geri alındı.
+
+**Yapılacak iş.** `etiket_metni()` ve dokuz `kisa` adı birlikte Türkçe
+harflerle yazmak, bu metinleri arayan testleri güncellemek, beş hedefin
+aşama 2 + 6 + 7'sini yeniden koşturmak (modeller önbellekte, yaklaşık 10
+dakika).
+
+**Durum:** AÇIK.
+
 ### A47 — ADMET etiket modelleri alan başına kopyalanıyor, aşama 2 yavaşladı
 
-**Ne ölçüldü.** Beş CYP450 modeli eklenince aşama 2, hedef başına ~16
-dakikaya çıktı (beş hedef için toplam ~80 dakika). Sebep ölçüldü: yedi
-model dosyası birlikte ~390 MB tutuyor ve paylaşılan önbellek bunları her
-hedefin kendi `models/` klasörüne kopyalıyor; sonra hepsi belleğe
-yükleniyor. Yani iş iki kere pahalı: diske yazma ve belleğe okuma.
+**TEŞHİS DÜZELTİLDİ (23 Aralık 2026, aynı gün).** Burada önce "modeller
+her alana kopyalanıyor" yazmıştım. **Yanlıştı.** Gerçek sebep bulundu:
+`onbellek.py` içindeki `_yollar_admet_etiket()` fonksiyonu, paylaşılan
+önbelleğe konulacak dosyaları **elle sayıyordu ve yalnızca P-gp ile
+hERG'i içeriyordu.** Beş CYP modeli bu listeye hiç girmedi, dolayısıyla
+paylaşılan önbelleğe **hiç konulmadı** ve her hedef alanında **baştan
+eğitildi**. Ölçülen bedel: aşama 2 hedef başına ~16 dakika, beş hedef
+için ~80 dakika — hepsi aynı beş modeli tekrar tekrar eğitmek için.
+Hiçbir hata mesajı çıkmadı, çünkü eksik önbellek bir hata değil, yalnızca
+yavaşlık olarak görünüyor.
+
+**KANIT (sonradan ölçüldü).** Paylaşılan önbelleğin kendi girdilerine
+bakıldı: eski girdi **8 dosya** taşıyordu, yani yalnızca P-gp ve hERG'in
+dörder dosyası. Düzeltmeden sonra üretilen girdiler **36 dosya** taşıyor
+(dokuz uç nokta × 4). Yani beş CYP modelinin önbelleğe hiç girmediği
+tahmin değil, dosya sayısıyla görülen bir şey.
+
+Bu, bir gün önce aşama 2, 6 ve 7'de düzelttiğim **aynı kusur sınıfının
+altıncı örneğiydi**: elle yazılmış uç nokta listesi. O gün beşini
+bulmuştum, bunu atlamıştım. Liste artık `HEDEFLER`'den üretiliyor ve
+test paketi her uç nokta için dört dosyanın listede olmasını denetliyor.
+
+**TEMİZ SINAV YAPILDI.** Bütün model dosyaları silindi ve önbellek
+girdileri boşaltıldı. EGFR dokuz modeli baştan eğitti: **8 dakika**
+(09:15–09:23). Sonra VEGFR2'nin de yerel modelleri silinmiş haldeyken
+aşama 2'si koşuldu ve dokuzunun hepsi paylaşılan önbellekten geldi:
+**72 saniye**. Düzeltmeden önce bu dokuzdan yalnızca ikisi (P-gp ve hERG)
+önbellekten gelebiliyordu; kalan yedisi her hedefte baştan eğitilirdi.
+
+**Durum:** KAPANDI. Modellerin ~390 MB tutması ayrı bir konu olarak
+duruyor ama artık bir kez eğitilip paylaşıldıkları için acil değil.
 
 **Neden önemli.** Dışarıdan gelen biri boru hattını baştan koşturmak
 isterse yalnızca bu aşama için bir buçuk saatini veriyor ve diskte ~2 GB
 yer açması gerekiyor. Model dosyaları `.gitignore`'da, depoya girmiyor —
 yani kimse hazır indiremiyor, herkes kendi bilgisayarında üretiyor.
-
-**Nasıl düzeltilebilir (biri seçilecek).**
-1. Ormanları küçültmek: ağaç sayısı ve derinlik kısılır. Dosya küçülür,
-   ama model değişir; ROC-AUC yeniden ölçülmeli ve kartlara yazılmalı.
-2. Tek yerden okumak: modeller alan başına kopyalanmak yerine paylaşılan
-   önbellekten doğrudan açılır. Dosya boyutu aynı kalır, kopyalama
-   kalkar.
-3. Modeli hiç saklamamak: yalnızca 201 molekülün tahmini ve yakınlığı
-   saklanır. En ucuzu, ama yeni bir molekül denemek isteyen baştan
-   eğitmek zorunda kalır — `KENDI_MOLEKULUNU_DENE` defterini bozar.
-
-**Durum:** AÇIK. Ölçüm yapıldı, karar verilmedi.
 
 ### A46. TEST PAKETİ DEPO KÖKÜNÜ KİRLETEBİLİYOR
 
@@ -2576,3 +2645,4 @@ girmez (kural 7).
   aşama 4 tablosu 10 Aralık'tan kalma). Gerçekten yerleştirilmeleri için
   EGFR aşama 4'ünün yeniden koşması gerekir; **yapılmadı**, saatler sürer.
 - 23 Aralık 2026 — **A2'nin metabolizma (M) harfi KAPANDI.** Beş CYP450 enzimi (3A4, 2D6, 2C9, 2C19, 1A2) için ChEMBL tabanlı inhibisyon etiket modeli eklendi; test ROC-AUC 0,789–0,880. Eleme yok: beş hedefte de kapıdan geçen molekül sayısı ve yayınlanan bütün sayısal alanlar değişmedi (ölçüldü). Aşama 2, 6 ve 7 beş hedefte yeniden koştu, site yenilendi. Elle yazılan uç nokta adları tek kaynağa (`admet_modelleri.HEDEFLER`) bağlandı — eskisi yeni uç noktaları sessizce dışarıda bırakıyordu. Yeni madde: **A47** (modellerin ~390 MB tutup her alana kopyalanması, aşama 2'nin hedef başına ~16 dakikaya çıkması).
+- 23 Aralık 2026 — **A2'nin toksisite (T) harfi EKLENDİ.** DILI (karaciğer hasarı, 469 molekül, ROC-AUC 0,914) ve Ames (mutasyon riski, 6 994 molekül, ROC-AUC 0,857). Makineye ikinci bir veri yolu açıldı: bu uç noktalarda ChEMBL protein hedefi yok ve etiket deneyden ikili geldiği için HİÇBİR EŞİK uygulanmıyor (kartta `esik_um: null`). Eleme yok: beş hedefte de kapıdan geçen molekül sayısı değişmedi. Dokuz uç noktanın hepsine **ROC-AUC %95 güven aralığı** eklendi — DILI'nin aralığı 0,849–0,965 (genişlik 0,12) çıktı, yani tek başına '0,9137' yazmak sahte kesinlikmiş. Yol üstünde **A47 kapandı** (önbellek dosya listesi elle yazılıyordu, beş CYP modeli paylaşılan önbelleğe hiç girmiyordu; ölçüldü: eski girdi 8 dosya, yenisi 36) ve **A48 açıldı** (etiket metinlerinde Türkçe harf yok).

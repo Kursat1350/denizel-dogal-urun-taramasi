@@ -429,6 +429,107 @@ ok("kapaliyken sonuc cikarilamayacagi soyleniyor",
 ok("kapaliyken esik/basari metni YAZILMIYOR (olmayan sey anlatilmaz)",
    "SÖZLEŞMEDİR" not in MK and "0.8846" not in MK)
 
+# ===========================================================================
+# A2'nin "T" harfi: TOKSISITE (DILI, Ames) — IKINCI VERI YOLU
+#
+# Bu uc noktalar ChEMBL'de bir protein hedefine KARSILIK GELMIYOR: etiket
+# deneyin kendisinden ikili geliyor. Asagidaki denetimler iki seyi kilitliyor:
+#   (1) olmayan bir esigin VARMIS GIBI yazilmamasi,
+#   (2) uc nokta listelerinin bir daha ELLE yazilmamasi.
+# Ikincisi bos bir titizlik degil: elle yazilmis bir liste yuzunden bes CYP
+# modeli paylasilan onbellege HIC konulmadi ve her hedefte bastan egitildi
+# (olculdu: hedef basina ~16 dakika). Hicbir hata mesaji cikmamisti.
+# ===========================================================================
+import admet_modelleri as _AMT                                   # noqa: E402
+
+ok("dokuz uc nokta var", len(_AMT.HEDEFLER) == 9, str(sorted(_AMT.HEDEFLER)))
+ok("DILI ve Ames HEDEFLER'de",
+   {"dili", "ames"} <= set(_AMT.HEDEFLER))
+ok("ikisi de derleme yolundan",
+   _AMT.kaynak_turu("dili") == _AMT.KAYNAK_VERI_KUMESI
+   and _AMT.kaynak_turu("ames") == _AMT.KAYNAK_VERI_KUMESI)
+ok("alan yazmayan uc nokta ChEMBL sayiliyor (geriye donuk uyum)",
+   _AMT.kaynak_turu("pgp") == _AMT.KAYNAK_CHEMBL
+   and "kaynak_turu" not in _AMT.HEDEFLER["pgp"])
+
+for _ad in ("dili", "ames"):
+    _h = _AMT.HEDEFLER[_ad]
+    ok(f"{_ad}: veri adresi, kolon adlari ve kaynak yazili",
+       bool(_h.get("veri_url")) and _h.get("smiles_kolonu")
+       and _h.get("etiket_kolonu") and _h.get("veri_kaynagi"))
+    ok(f"{_ad}: etiketin NE ANLAMA GELDIGI yazili",
+       "1 =" in _h.get("etiket_anlami", "") and "0 =" in _h.get("etiket_anlami", ""))
+    ok(f"{_ad}: ChEMBL alanlari YOK (olmayan hedef uydurulmuyor)",
+       "chembl" not in _h and "uniprot" not in _h)
+    ok(f"{_ad}: esik notu 'ESIK YOK' diyor",
+       "ESIK YOK" in _h["esik_notu"], _h["esik_notu"][:60])
+
+# DILI'nin kendi sinirini SOYLEMESI: 475 molekul, projenin kendi 500
+# olcutunun altinda. Bunu gizlemek, zayif bir modeli saglammis gibi gostermek
+# olurdu.
+ok("DILI kucuk veri uyarisi esik notunda",
+   "475" in _AMT.HEDEFLER["dili"]["esik_notu"]
+   and "ALTINDA" in _AMT.HEDEFLER["dili"]["esik_notu"])
+ok("DILI 'hasar bildirilmemis' = 'guvenli' DEGIL diyor",
+   "guvenli" in _AMT.HEDEFLER["dili"]["esik_notu"])
+ok("Ames bakteri/insan ayrimini soyluyor",
+   "BAKTERIDE" in _AMT.HEDEFLER["ames"]["esik_notu"]
+   and "kanser" in _AMT.HEDEFLER["ames"]["esik_notu"])
+
+# Veri inmezse SESSIZCE bos donmemeli: bos egitim seti "model egitildi ama
+# hicbir sey ogrenmedi" demektir.
+ok("butun adresler duserse HATA veriliyor (sessizce bos donmuyor)",
+   "raise RuntimeError" in AM_KAYNAK.split("def veri_kumesi_indir")[1]
+   .split("def ")[0])
+
+# Celiskili etiket: ayni molekule iki farkli cevap verilmisse hangisini
+# sectigimizi sessizce yapmak olcumu bozar.
+_derleme_govde = AM_KAYNAK.split("def _veri_seti_derleme")[1].split("\ndef ")[0]
+ok("celiskili etiketli gruplar olculuyor ve BILDIRILIYOR",
+   "C.warn" in _derleme_govde and "celiskili" in _derleme_govde)
+ok("atilan tekrar sayisi da kayda geciyor",
+   "tekrar_eden_atilan" in _derleme_govde)
+
+# Model karti: derleme yolunda esik YAZILMAMALI.
+_kart_govde = AM_KAYNAK.split("def egit(")[1]
+ok("kart esik alanlarini kaynak turune gore yaziyor",
+   "KAYNAK_CHEMBL else" in _kart_govde)
+ok("derleme yolunda esik_um None",
+   '"esik_um": None' in _kart_govde)
+
+# Guven araligi: tek bir ROC-AUC sayisi kucuk kumede savrulur.
+ok("ROC-AUC guven araligi hesaplaniyor",
+   "_roc_auc_guven_araligi" in AM_KAYNAK
+   and '"test_roc_auc_95_aralik"' in AM_KAYNAK)
+ok("aralik hesaplanamazsa None donuyor (uydurma aralik yok)",
+   "return None" in AM_KAYNAK.split("def _roc_auc_guven_araligi")[1]
+   .split("\ndef ")[0])
+ok("aralik tohumlu, yani tekrarlanabilir",
+   "config.RANDOM_SEED" in AM_KAYNAK.split("def _roc_auc_guven_araligi")[1]
+   .split("\ndef ")[0])
+
+# ONBELLEK: dosya listesi ARTIK ELLE YAZILMIYOR.
+import onbellek as _OB                                           # noqa: E402
+
+_yollar = [y.name for y in _OB._yollar_admet_etiket()]
+ok("onbellek listesi her uc nokta icin dort dosya uretiyor",
+   len(_yollar) == 4 * len(_AMT.HEDEFLER), f"{len(_yollar)} dosya")
+for _ad in sorted(_AMT.HEDEFLER):
+    ok(f"onbellek {_ad} modelini de tasiyor",
+       f"{_ad}_rf.joblib" in _yollar and f"{_ad}_model_card.json" in _yollar)
+ok("onbellek listesi HEDEFLER'den ureriliyor (elle yazilmis ad yok)",
+   "HEDEFLER" in ONBELLEK.split("def _yollar_admet_etiket")[1].split("\ndef ")[0])
+
+# Parmak izi: veri adresi degisirse eski onbellek kullanilmamali.
+_parmak = _OB._parmak_admet_etiket()
+ok("parmak izinde butun uc noktalar var",
+   set(_parmak["hedefler"]) == set(_AMT.HEDEFLER))
+ok("derleme uc noktasinin parmak izi VERI ADRESINI tasiyor",
+   any("huggingface" in str(v) for v in _parmak["hedefler"].values()))
+ok("ChEMBL uc noktasinin parmak izi hedef kimligini tasiyor",
+   _parmak["hedefler"]["pgp"] == "CHEMBL4302")
+
+
 print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 sys.exit(0 if KALAN == 0 else 1)

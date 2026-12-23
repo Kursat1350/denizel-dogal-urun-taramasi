@@ -1,6 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""admet_modelleri.py — P-gp (A22) ve hERG (A23) için eğitilmiş ETİKET modelleri.
+"""admet_modelleri.py — ADMET ETİKET modelleri (hiçbiri ELEME yapmaz).
+
+Dokuz uç nokta: P-gp (A22), hERG (A23), beş CYP450 enzimi, karaciğer
+hasarı (DILI) ve mutasyon riski (Ames) — son yedisi A2.
+
+İKİ VERİ YOLU VAR, ve farkları önemli:
+
+  * ChEMBL yolu (P-gp, hERG, beş CYP): ChEMBL'de bir PROTEİN HEDEFİ var.
+    IC50 kayıtları indiriliyor ve 10 µM eşiğiyle etiketleniyor. Buradaki
+    eşik bir SÖZLEŞME, ölçüm değil — aşağıdaki "dürüst hikâye" bölümüne bak.
+
+  * Derleme yolu (DILI, Ames): ortada bir protein yok, çünkü ölçülen şey
+    molekülün bütün bir organizmada yaptığı şey — karaciğeri hırpalaması,
+    bakteride mutasyon yapması. Bu deneyler zaten "evet/hayır" diye
+    bitiyor, yani etiket HAZIR geliyor ve biz hiçbir eşik uygulamıyoruz.
+    Model kartına bu yüzden eşik YAZILMIYOR: olmayan bir sözleşmeyi varmış
+    gibi göstermek, bu projenin reddettiği tek şey.
+
+Yeni bir uç nokta eklemek için yapılacak iş, aşağıdaki HEDEFLER sözlüğüne
+tek bir girdi yazmaktır. Aşama 2, 6, 7, önbellek ve testler bu sözlükten
+okuyor; hiçbirinde elle yazılmış uç nokta listesi kalmadı.
 
 NE İŞE YARIYOR
 ==============
@@ -107,6 +127,30 @@ SINIR_UST_UM = ESIK_UM * 2
 # Egitim seti bundan kucukse model kartina ve ekrana UYARI yazilir
 # (BBB ile ayni esik: config.BBB_MIN_TRAIN_ROWS).
 EN_AZ_SATIR = 500
+
+# Uc noktanin verisi NEREDEN geliyor. Iki tur var:
+#
+#   "chembl"       -> ChEMBL'de bir PROTEIN HEDEFI var; IC50 kayitlari
+#                     indirilip ESIK_UM (10 uM) sozlesmesiyle etiketleniyor.
+#                     P-gp, hERG ve bes CYP450 boyle.
+#
+#   "veri_kumesi"  -> ChEMBL'de karsiligi olan bir protein hedefi YOK, cunku
+#                     olculen sey bir proteine baglanma degil, molekulun
+#                     butun bir organizmada ya da hastada yaptigi sey
+#                     (karaciger hasari, mutasyon). Bu uc noktalarda etiket
+#                     ZATEN IKILI olarak geliyor: deneyin kendisi "evet/hayir"
+#                     diye bitmis. O yuzden burada 10 uM esigi YOKTUR ve
+#                     model kartina esik yazilmaz -- olmayan bir sozlesmeyi
+#                     varmis gibi gostermek, bu projenin reddettigi sey.
+#
+# Alani olmayan girdi "chembl" sayilir (geriye donuk uyum).
+KAYNAK_CHEMBL = "chembl"
+KAYNAK_VERI_KUMESI = "veri_kumesi"
+
+
+def kaynak_turu(ad: str) -> str:
+    return HEDEFLER[ad].get("kaynak_turu", KAYNAK_CHEMBL)
+
 
 HEDEFLER: Dict[str, Dict[str, Any]] = {
     "pgp": {
@@ -246,6 +290,92 @@ HEDEFLER: Dict[str, Dict[str, Any]] = {
             "siniflandirmasinda yerlesik varsayilan; yetkili bir esik "
             "degil, bir sozlesme."),
     },
+    # ------------------------------------------------------------------
+    # A2'nin "T" harfi: TOKSISITE. Iki uc nokta (23 Aralik 2026).
+    #
+    # BUNLAR NEDEN ONCEKILERDEN FARKLI: P-gp, hERG ve bes CYP, ChEMBL'de
+    # bir PROTEINE baglanmayi olcuyordu; o yuzden "IC50 10 uM'nin altinda
+    # mi" diye bir esik koymak gerekiyordu. DILI ve Ames oyle degil:
+    #   - DILI, bir ilacin INSANDA karaciger hasari yapip yapmadigi;
+    #     kaynagi ABD FDA'nin Ulusal Toksikolojik Arastirma Merkezi.
+    #   - Ames, molekulun bakteride MUTASYON yapip yapmadigi; standart bir
+    #     laboratuvar testi (Salmonella geri mutasyon deneyi).
+    # Ikisinde de deney zaten "evet/hayir" diye bitiyor. Etiket hazir
+    # geliyor, biz bir esik UYDURMUYORUZ. Model kartinda bu yuzden
+    # "esik_um" alani YOK: olmayan bir sozlesmeyi yazmak yaniltici olurdu.
+    #
+    # VERI KAYNAGI: Therapeutics Data Commons (TDC) derlemeleri. TDC'nin
+    # kendi dosyalari Harvard Dataverse'te duruyor ama indirme ucu bu agdan
+    # 403 donuyor (olculdu, 23 Aralik 2026); o yuzden scikit-fingerprints
+    # ekibinin Hugging Face'teki AYNASI kullaniliyor. Ayna dogrulandi:
+    # DILI'de 475 molekul (TDC'nin soyledigi sayi birebir), Ames'te 7278
+    # satir eksi 23 tekrar = 7255 (yine birebir). Ames'teki 23 tekrarin
+    # HICBIRI celiskili etiketli degil (olculdu), yani tekrarlari atmak
+    # bilgi kaybettirmiyor -- BBB veri setinin aksine (bkz. A44).
+    #
+    # URL'ler neden config.py'de degil: bir uc noktayi eklemek icin tek bir
+    # yere tek bir girdi yazmak yetsin diye. B3DB_URLS config.py'de duruyor
+    # cunku o, HEDEFLER makinesinden onceki tek seferlik bir yukleyici.
+    #
+    # ELEME YOK: bu kolonlar da yalnizca ETIKET.
+    # ------------------------------------------------------------------
+    "dili": {
+        "kaynak_turu": KAYNAK_VERI_KUMESI,
+        "hedef_adi": "Drug-Induced Liver Injury (DILI)",
+        "kisa": "Karaciger hasari (DILI)",
+        # TURKCE HARF YOK, bilerek: bu ad molekul basina uretilen
+        # etiket cumlesinin ICINDE geciyor ("... : uyari yok
+        # (olasilik 0.20)") ve o cumlenin tamami Turkce harfsiz.
+        # Yalnizca adi duzeltmek yari Turkce bir cumle birakirdi.
+        # Butun etiket metninin Turkcelestirilmesi A48 maddesi.
+        "soru": ("Molekul karacigeri hirpalayabilir mi? Ilac gelistirmede "
+                 "projelerin en sik durma sebeplerinden biri budur ve "
+                 "beyne ulasmak icin verilen yuksek dozlarda onem kazanir."),
+        "madde": "A2",
+        "veri_url": [
+            "https://huggingface.co/datasets/scikit-fingerprints/TDC_dili/"
+            "resolve/main/tdc_dili.csv",
+        ],
+        "smiles_kolonu": "SMILES",
+        "etiket_kolonu": "Y",
+        "veri_kaynagi": ("TDC 'DILI' derlemesi (Xu ve ark. 2015; ABD FDA "
+                         "Ulusal Toksikolojik Arastirma Merkezi verisi), "
+                         "scikit-fingerprints'in Hugging Face aynasindan"),
+        "etiket_anlami": "1 = karaciger hasari bildirilmis, 0 = bildirilmemis",
+        "esik_notu": (
+            "ESIK YOK: etiket deneyin kendisinden IKILI olarak geliyor, bir "
+            "derisim esigiyle uretilmiyor. ASIL SINIR BASKA: bu derlemede "
+            "yalnizca 475 molekul var -- projenin kendi 'en az 500 satir' "
+            "olcutunun ALTINDA. Model kartinda bu yuzden ZAYIF uyarisi "
+            "duruyor. Ayrica etiket INSANDAKI bildirimlerden geliyor, yani "
+            "yalnizca piyasaya cikmis ilaclar icin bilinebilir; hic "
+            "denenmemis bir molekulde 'hasar bildirilmemis' demek, 'guvenli' "
+            "demek DEGILDIR."),
+    },
+    "ames": {
+        "kaynak_turu": KAYNAK_VERI_KUMESI,
+        "hedef_adi": "Ames mutagenicity (Salmonella reverse mutation assay)",
+        "kisa": "Mutasyon riski (Ames)",
+        "soru": ("Molekul DNA'da mutasyon yapabilir mi? Ames testi bu sorunun "
+                 "standart ilk elemesidir ve duzenleyici dosyalarda istenir."),
+        "madde": "A2",
+        "veri_url": [
+            "https://huggingface.co/datasets/scikit-fingerprints/TDC_ames/"
+            "resolve/main/tdc_ames.csv",
+        ],
+        "smiles_kolonu": "SMILES",
+        "etiket_kolonu": "Y",
+        "veri_kaynagi": ("TDC 'AMES' derlemesi (Xu ve ark. 2012 Ames "
+                         "mutajenisite derlemesi), scikit-fingerprints'in "
+                         "Hugging Face aynasindan"),
+        "etiket_anlami": "1 = Ames testinde mutajen, 0 = mutajen degil",
+        "esik_notu": (
+            "ESIK YOK: etiket deneyin kendisinden IKILI olarak geliyor. "
+            "KAPSAM: Ames testi BAKTERIDE mutasyon olcer; insanda kanser "
+            "yapip yapmadigini SOYLEMEZ. Mutajen cikmayan bir molekul "
+            "kanserojen olabilir, tersi de olabilir. Test bir ilk elemedir, "
+            "son soz degil."),
+    },
 }
 
 
@@ -370,6 +500,127 @@ def etiketle(satirlar: List[dict]) -> Tuple[List[dict], Dict[str, int]]:
     return cikti, sayac
 
 
+def veri_kumesi_indir(ad: str) -> Tuple[List[dict], Dict[str, Any]]:
+    """Hazir ikili etiketli bir derlemeyi indir (DILI, Ames).
+
+    ChEMBL yolundan FARKI: burada bir esik UYGULANMIYOR, cunku etiket
+    deneyin kendisinden ikili geliyor. Tek yaptigimiz SMILES ve etiket
+    kolonunu okumak.
+
+    Birden cok URL verilirse sirayla denenir (B3DB'deki gibi: bir ayna
+    duserse is durmasin). Hicbiri olmazsa hata, cunku sessizce bos veri
+    donmek "model egitildi ama hicbir sey ogrenmedi" demek olur.
+    """
+    import csv
+    import io
+
+    h = HEDEFLER[ad]
+    smi_k, et_k = h["smiles_kolonu"], h["etiket_kolonu"]
+    hatalar: List[str] = []
+    for url in h["veri_url"]:
+        try:
+            ham = C.fetch_text(url)
+        except Exception as exc:                       # noqa: BLE001
+            hatalar.append(f"{url}: {type(exc).__name__}: {exc}")
+            print(f"    [uyari] {h['kisa']} verisi indirilemedi: {url}")
+            continue
+        okuyucu = csv.DictReader(io.StringIO(ham))
+        basliklar = okuyucu.fieldnames or []
+        if smi_k not in basliklar or et_k not in basliklar:
+            hatalar.append(f"{url}: beklenen kolonlar yok "
+                           f"(bulunan: {basliklar})")
+            continue
+        satirlar: List[dict] = []
+        sayac = {"kayit": 0, "etiketsiz": 0, "smiles_yok": 0}
+        for s in okuyucu:
+            sayac["kayit"] += 1
+            smi = (s.get(smi_k) or "").strip()
+            if not smi:
+                sayac["smiles_yok"] += 1
+                continue
+            try:
+                etiket = int(float(str(s.get(et_k)).strip()))
+            except (TypeError, ValueError):
+                sayac["etiketsiz"] += 1
+                continue
+            if etiket not in (0, 1):
+                sayac["etiketsiz"] += 1
+                continue
+            satirlar.append({"raw_smiles": smi, "label": etiket})
+        if satirlar:
+            C.check(f"{h['kisa']} derleme kaydi", sayac["kayit"])
+            sayac["url"] = url
+            return satirlar, sayac
+        hatalar.append(f"{url}: okunabilir satir cikmadi")
+
+    raise RuntimeError(
+        f"{h['kisa']} icin egitim verisi indirilemedi ({h['madde']}). "
+        "Internet yoksa ya da ayna tasindiysa bu olur. Denenenler: "
+        + " | ".join(hatalar))
+
+
+def _veri_seti_derleme(ad: str, onbellek: Path, bilgi_yolu: Path):
+    """Derleme yolunun veri seti kurucusu (DILI, Ames).
+
+    TEKRAR EDEN MOLEKULLER: ayni SMILES birden cok kez geciyorsa teki
+    tutulur. Bunu yapmadan once CELISKI var mi diye BAKILIR: ayni molekule
+    iki farkli etiket verilmisse, hangisini sectigimiz modeli degistirir ve
+    bunu sessizce yapmak olcumu bozar. Celiskili grup varsa HEPSI atilir ve
+    sayisi model kartina yazilir -- tahmin yurutup birini secmektense,
+    bilinmeyeni bilinmeyen olarak birakmak dogru olan.
+    (Olculdu: Ames'te 23 tekrar var ve HICBIRI celiskili degil; DILI'de
+    tekrar yok. Yani bu kod su an hicbir sey atmiyor, ama veri degisirse
+    sessiz kalmayacak.)
+    """
+    import pandas as pd
+
+    h = HEDEFLER[ad]
+    satirlar, sayac = veri_kumesi_indir(ad)
+    df = pd.DataFrame(satirlar)
+    df["smiles"] = df["raw_smiles"].map(C.standardize_smiles)
+    gecersiz = int(df["smiles"].isna().sum())
+    df = df[df["smiles"].notna()]
+
+    grup = df.groupby("smiles")["label"].nunique()
+    celiskili_smiles = set(grup[grup > 1].index)
+    celiskili_molekul = int(df["smiles"].isin(celiskili_smiles).sum())
+    if celiskili_smiles:
+        C.warn(f"{h['kisa']}: ayni molekule farkli etiket veren "
+               f"{len(celiskili_smiles)} grup ({celiskili_molekul} satir) "
+               f"ATILDI; hangisinin dogru oldugu bu veriden bilinemiyor.")
+        df = df[~df["smiles"].isin(celiskili_smiles)]
+    tekrar = int(df["smiles"].duplicated().sum())
+    df = df.drop_duplicates("smiles")
+    df = df[["smiles", "label"]].reset_index(drop=True)
+
+    bilgi = {
+        "source": h["veri_kaynagi"],
+        "hedef_adi": h["hedef_adi"],
+        # Protein hedefi YOK: bu uc noktalar bir proteine baglanmayi degil,
+        # molekulun butun organizmada yaptigini olcuyor.
+        "uniprot": None,
+        "sorgu": sayac.get("url"),
+        "etiket_anlami": h["etiket_anlami"],
+        "esik_notu": h["esik_notu"],
+        "ham_kayit": sayac["kayit"],
+        "birim_disi_atilan": 0,     # derlemede birim yok: etiket hazir ikili
+        "smilessiz_atilan": sayac["smiles_yok"],
+        "etiketlenemeyen_molekul": sayac["etiketsiz"],
+        "celiskili_etiketli_atilan_grup": len(celiskili_smiles),
+        "celiskili_etiketli_atilan_molekul": celiskili_molekul,
+        "tekrar_eden_atilan": tekrar,
+        "gecersiz_smiles": gecersiz,
+        "molekul": int(len(df)),
+        "aktif": int(df["label"].sum()),
+        "inaktif": int((1 - df["label"]).sum()),
+    }
+    config.INTERIM_DIR.mkdir(parents=True, exist_ok=True)
+    df.to_csv(onbellek, index=False)
+    bilgi_yolu.write_text(json.dumps(bilgi, indent=2, ensure_ascii=False),
+                          encoding="utf-8")
+    return df, bilgi
+
+
 def veri_seti(ad: str, force: bool = False):
     """Etiketli egitim setini getir (onbellekli)."""
     import pandas as pd
@@ -380,6 +631,9 @@ def veri_seti(ad: str, force: bool = False):
     if onbellek.exists() and bilgi_yolu.exists() and not force:
         bilgi = json.loads(bilgi_yolu.read_text(encoding="utf-8"))
         return pd.read_csv(onbellek), bilgi
+
+    if kaynak_turu(ad) == KAYNAK_VERI_KUMESI:
+        return _veri_seti_derleme(ad, onbellek, bilgi_yolu)
 
     satirlar = aktiviteleri_indir(h["chembl"])
     etiketli, sayac = etiketle(satirlar)
@@ -421,6 +675,39 @@ def veri_seti(ad: str, force: bool = False):
 # ---------------------------------------------------------------------------
 # 2) EGITIM — BBB ile AYNI tarif
 # ---------------------------------------------------------------------------
+def _roc_auc_guven_araligi(y_test, olasilik, yineleme: int = 2000
+                           ) -> Optional[List[float]]:
+    """ROC-AUC'nin %95 onyukleme (bootstrap) araligi.
+
+    Sinav kumesinden yerine koyarak ornek cekilir ve her seferinde ROC-AUC
+    yeniden hesaplanir; sonucun %2,5 ve %97,5 yuzdelikleri aralik olur.
+    Tek bir sayi "model ne kadar iyi" sorusuna cevap vermez; kucuk kumede
+    o sayi savrulur ve aralik bunu gorunur kilar.
+
+    Tek sinifli ornekler atlanir (ROC-AUC tanimsiz olurdu). Aralik
+    hesaplanamazsa None doner -- uydurma bir aralik yazmaktansa bos
+    birakmak dogru.
+    """
+    import numpy as np
+    from sklearn.metrics import roc_auc_score
+
+    y = np.asarray(y_test)
+    p = np.asarray(olasilik)
+    if len(y) < 10 or len(set(y.tolist())) < 2:
+        return None
+    rng = np.random.default_rng(config.RANDOM_SEED)
+    degerler: List[float] = []
+    for _ in range(yineleme):
+        i = rng.integers(0, len(y), len(y))
+        if len(set(y[i].tolist())) < 2:
+            continue
+        degerler.append(float(roc_auc_score(y[i], p[i])))
+    if len(degerler) < yineleme // 2:
+        return None
+    alt, ust = np.percentile(degerler, [2.5, 97.5])
+    return [round(float(alt), 3), round(float(ust), 3)]
+
+
 def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     import joblib
     from sklearn.ensemble import RandomForestClassifier
@@ -474,12 +761,26 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "hedef_adi": bilgi["hedef_adi"],
         "uniprot": bilgi["uniprot"],
         "sorgu": bilgi["sorgu"],
-        "esik_um": ESIK_UM,
+        # ESIK ALANLARI yalnizca ChEMBL yolunda yazilir. Derleme yolunda
+        # (DILI, Ames) etiket deneyden IKILI geliyor, uygulanmis bir derisim
+        # esigi YOK; "esik_um: 10" yazmak olmayan bir sozlesmeyi varmis gibi
+        # gostermek olurdu. Onun yerine etiketin ne anlama geldigi yaziliyor.
+        **({"esik_um": ESIK_UM,
+            "esik_uyarisi": ("Bu esik bir SOZLESME, olcum degil; tek bir "
+                             "yetkili esik yoktur. Sinira yakin molekuller "
+                             "ayrica isaretlenir."),
+            "sinir_bandi_um": [SINIR_ALT_UM, SINIR_UST_UM]}
+           if kaynak_turu(ad) == KAYNAK_CHEMBL else
+           {"esik_um": None,
+            "esik_uyarisi": ("Bu uc noktada derisim esigi UYGULANMADI: etiket "
+                             "deneyin kendisinden ikili geliyor."),
+            "etiket_anlami": bilgi.get("etiket_anlami"),
+            "celiskili_etiketli_atilan_grup": bilgi.get(
+                "celiskili_etiketli_atilan_grup"),
+            "celiskili_etiketli_atilan_molekul": bilgi.get(
+                "celiskili_etiketli_atilan_molekul"),
+            "tekrar_eden_atilan": bilgi.get("tekrar_eden_atilan")}),
         "esik_notu": bilgi["esik_notu"],
-        "esik_uyarisi": ("Bu esik bir SOZLESME, olcum degil; tek bir yetkili "
-                         "esik yoktur. Sinira yakin moleküller ayrica "
-                         "isaretlenir."),
-        "sinir_bandi_um": [SINIR_ALT_UM, SINIR_UST_UM],
         "n_total": int(len(df)),
         "n_train": len(tr), "n_test": len(te),
         "n_aktif": bilgi["aktif"], "n_inaktif": bilgi["inaktif"],
@@ -489,6 +790,14 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "model": ("RandomForestClassifier(n_estimators=500, "
                   "class_weight=balanced)"),
         "test_roc_auc": round(float(roc_auc_score(y[te], p)), 4),
+        # GUVEN ARALIGI (23 Aralik 2026'da eklendi). Neden: ROC-AUC'yi dort
+        # haneyle yazmak, kucuk bir sinav kumesinde olcumun TASIYAMAYACAGI
+        # bir kesinlik iddiasidir. Olculdu: DILI'nin sinav kumesi 94 molekul
+        # ve araligi 0,849-0,969 -- yani 0,9137 rakaminin son iki hanesi
+        # anlamsiz. Ames'te sinav kumesi 1399 ve aralik 0,838-0,876, yani
+        # orada sayi gercekten dar. Araligi yazmadan ikisini yan yana
+        # koymak, okuyana ayni guvenilirlikteymis gibi gosterirdi.
+        "test_roc_auc_95_aralik": _roc_auc_guven_araligi(y[te], p),
         "test_accuracy": round(float(accuracy_score(y[te], tahmin_sinif)), 4),
         "test_balanced_accuracy": round(
             float(balanced_accuracy_score(y[te], tahmin_sinif)), 4),
@@ -519,7 +828,10 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     joblib.dump(clf, m_yol)
     k_yol.write_text(json.dumps(kart, indent=2, ensure_ascii=False),
                      encoding="utf-8")
-    C.check(f"{h['kisa']} test ROC-AUC (iskelet bolme)", kart["test_roc_auc"],
+    _ar = kart.get("test_roc_auc_95_aralik")
+    _ar_metni = f" (%95: {_ar[0]:.3f}-{_ar[1]:.3f})" if _ar else ""
+    C.check(f"{h['kisa']} test ROC-AUC (iskelet bolme)",
+            f"{kart['test_roc_auc']}{_ar_metni}",
             ok=kart["test_roc_auc"] >= 0.70)
     C.check(f"{h['kisa']} test dengeli dogruluk",
             kart["test_balanced_accuracy"])
@@ -659,7 +971,7 @@ def etiket_metni(ad: str, olasilik: float,
 def main(argv=None) -> int:
     import argparse
     a = argparse.ArgumentParser(
-        description="P-gp (A22) ve hERG (A23) etiket modellerini egit.")
+        description="ADMET etiket modellerini egit (P-gp, hERG, bes CYP450, DILI, Ames). Hicbiri ELEME yapmaz.")
     a.add_argument("--hedef", choices=sorted(HEDEFLER) + ["hepsi"],
                    default="hepsi")
     a.add_argument("--force", action="store_true",

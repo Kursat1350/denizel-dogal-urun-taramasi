@@ -3742,3 +3742,108 @@ başına ~16 dakikaya çıktı (beş hedef ≈ 80 dakika); önceden çok daha
 kısaydı. Model dosyaları `.gitignore`'da, depoya girmiyor. Bu maliyet
 A47 olarak ayrı açıldı: ağaç sayısı/derinliği kısılabilir ya da modeller
 alan başına kopyalanmak yerine tek yerden okunabilir.
+
+### 2.38 A2'NİN "T" HARFİ: TOKSİSİTE, VE BİR ÖNBELLEK KUSURU (23 Aralık 2026)
+
+Arat "toksisiteyi ekle" dedi. İki uç nokta eklendi: **DILI** (karaciğer
+hasarı) ve **Ames** (mutasyon riski).
+
+**Bunlar öncekilerden yapısal olarak farklı, ve fark önemli.** P-gp, hERG
+ve beş CYP, ChEMBL'de bir PROTEİNE bağlanmayı ölçüyordu; orada "IC50 10
+µM'nin altında mı" diye bir eşik koymak gerekiyordu. DILI ve Ames öyle
+değil:
+
+  - **DILI**, bir ilacın İNSANDA karaciğer hasarı yapıp yapmadığı. Kaynak
+    ABD FDA'nın Ulusal Toksikolojik Araştırma Merkezi verisi.
+  - **Ames**, molekülün bakteride MUTASYON yapıp yapmadığı. Standart bir
+    laboratuvar testi (Salmonella geri mutasyon deneyi).
+
+İkisinde de deney zaten "evet/hayır" diye bitiyor. Etiket hazır geliyor ve
+**biz hiçbir eşik uydurmuyoruz**. Model kartında bu yüzden `esik_um: null`
+yazıyor. Oraya alışkanlıkla 10 µM yazmak, olmayan bir sözleşmeyi varmış
+gibi göstermek olurdu — bu projenin reddettiği tek şey.
+
+Makineye bu yüzden **ikinci bir veri yolu** açıldı. `HEDEFLER` sözlüğündeki
+her girdi artık `kaynak_turu` taşıyabiliyor: `chembl` (eski yol, alan
+yazılmayan girdilerde varsayılan) ya da `veri_kumesi` (yeni yol). Yeni yol
+bir CSV adresi, SMILES kolonu ve etiket kolonu alıyor; gerisi — eğitim,
+uygulanabilirlik, etiket metni — zaten geneldi ve hiç değişmedi.
+
+**VERİ NEREDEN GELDİ.** Therapeutics Data Commons (TDC) derlemeleri. TDC'nin
+kendi dosyaları Harvard Dataverse'te duruyor ama indirme ucu bu ağdan **403
+dönüyor** (ölçüldü). O yüzden scikit-fingerprints ekibinin Hugging Face
+aynası kullanıldı. Ayna körü körüne kabul edilmedi, **doğrulandı**: DILI'de
+475 molekül (TDC'nin söylediği sayı birebir), Ames'te 7 278 satır eksi 23
+tekrar = 7 255 (yine birebir). Ames'teki 23 tekrarın **hiçbiri çelişkili
+etiketli değil** — yani tekrarları atmak bilgi kaybettirmiyor; BBB veri
+setinin aksine (orada 131 grup çelişkiliydi, bkz. A44).
+
+**HİÇBİR MOLEKÜL SESSİZCE KAYBOLMADI — muhasebesi tutuldu.** DILI: 475 =
+469 eğitim + 1 tekrar + 5 okunamayan SMILES. Ames: 7 278 = 6 994 + 23
+tekrar + 261 okunamayan. Her sayı model kartında yazıyor. Ayrıca yeni kodda
+bir güvenlik var: aynı moleküle iki farklı etiket verilmişse o grubun
+TAMAMI atılıyor ve sayısı bildiriliyor — tahmin yürütüp birini seçmektense
+bilinmeyeni bilinmeyen bırakmak doğru olan. (Şu an hiçbir şey atmıyor, ama
+veri değişirse sessiz kalmayacak.)
+
+**GÜVEN ARALIĞI EKLENDİ, çünkü gerekti.** DILI'nin ROC-AUC'si 0,9137 çıktı
+ve bu ilk bakışta çok iyi görünüyor. Ama sınav kümesi yalnızca **94
+molekül**. Ölçtüm: %95 aralığı **0,849–0,965**, yani genişlik 0,12 — o
+rakamın son iki hanesi anlamsız. Ames'te sınav kümesi 1 399 ve aralık
+0,838–0,876, genişlik 0,04; orada sayı gerçekten dar. İkisini aralıksız
+yan yana koymak, okuyana aynı güvenilirlikteymiş gibi gösterirdi. Artık
+**dokuz uç noktanın hepsinde** kartta `test_roc_auc_95_aralik` var ve
+ekranda ROC-AUC'nin yanında görünüyor. Hesap tohumlu, yani tekrarlanabilir.
+
+**KAPSAM SINIRLARI, ikisi de sayfada yazılı.** DILI etiketi insandaki
+bildirimlerden geliyor; bu da demek ki yalnızca piyasaya çıkmış ilaçlar
+için bilinebilir. Hiç denenmemiş bir deniz molekülünde "hasar
+bildirilmemiş" çıkması **"güvenli" demek değildir** — kimse bakmamış
+demektir. Ames ise bakteride mutasyon ölçer; insanda kanser yapıp
+yapmadığını **söylemez**. Mutajen çıkmayan bir molekül kanserojen olabilir,
+tersi de. Test bir ilk elemedir, son söz değil.
+
+**YOL ÜSTÜNDE BİR KUSUR BULUNDU: beş CYP modeli önbelleğe hiç girmemiş.**
+Bir gün önce aşama 2, 6 ve 7'de "elle yazılmış uç nokta listesi" kusurunu
+beş yerde düzeltmiştim. **Altıncısını atlamışım.** `onbellek.py` içindeki
+`_yollar_admet_etiket()`, paylaşılan önbelleğe konulacak dosyaları elle
+sayıyordu ve **yalnızca P-gp ile hERG'i içeriyordu**. Beş CYP modeli bu
+listeye hiç girmedi, dolayısıyla paylaşılan önbelleğe **hiç konulmadı** ve
+her hedef alanında **baştan eğitildi**. Ölçülen bedel: aşama 2 hedef başına
+~16 dakika, beş hedef için ~80 dakika — hepsi aynı beş modeli tekrar tekrar
+eğitmek için. **Hiçbir hata mesajı çıkmadı**, çünkü eksik önbellek bir hata
+değil, yalnızca yavaşlık olarak görünüyor. Bir önceki oturumda bu yavaşlığı
+"modeller her alana kopyalanıyor" diye teşhis edip A47'ye öyle yazmıştım;
+o teşhis yanlıştı ve madde düzeltildi.
+
+Liste artık `HEDEFLER`'den üretiliyor. Test paketi de artık her uç nokta
+için dört dosyanın önbellek listesinde olmasını tek tek denetliyor, yani
+onuncu uç nokta eklendiğinde aynı şey sessizce tekrarlanamaz.
+
+**Kanıt, ve neyin ölçülmediği.** Paylaşılan önbelleğin girdilerine
+bakıldı: eski girdi 8 dosya taşıyordu (yalnızca P-gp ve hERG), düzeltmeden
+sonrakiler 36 taşıyor (dokuz uç nokta × 4). Yani kusur tahmin değil,
+dosya sayısıyla görülen bir şey. **Ama** bu düzeltmenin aşama 2'yi ne
+kadar hızlandırdığını ayrı bir deneyle ölçmedim: bugünkü koşumlar hedef
+başına ~70 saniye sürdü, ancak bu hız büyük ölçüde modellerin dünkü
+koşumdan zaten her alanda duruyor olmasından geliyor. "80 dakika 7
+dakikaya indi" diye bir ölçüm YOK ve öyle yazmak yanlış olurdu.
+
+**BİR ŞEY DENENDİ VE GERİ ALINDI (not düşülüyor ki tekrar denenmesin).**
+DILI'nin sayfada görünen adını Türkçe harflerle yazdım: "Karaciğer hasarı
+(DILI)". Koşturunca sonuç yarı Türkçe bir cümle oldu — *"Karaciğer hasarı
+(DILI): uyari yok (olasilik 0.20)"* — çünkü molekül başına üretilen etiket
+cümlesinin tamamı ("uyari yok", "olasilik", "MODELIN EGITIM KIMYASININ
+DISINDA") baştan beri Türkçe harfsiz yazılmış. Tek bir alanı düzeltmek
+işe yaramıyor; cümlenin tamamı birlikte düzeltilmeli ve bu dokuz uç
+noktayı, bu metinleri arayan test süitlerini ve sayfa metnini birden
+ilgilendiriyor. Ad ASCII'ye geri alındı ve iş **A48** olarak açıldı.
+
+**ÖNBELLEK DÜZELTMESİ SONUNDA ÖLÇÜLDÜ.** Yukarıda "ölçmedim" diye not
+düşmüştüm; sonradan temiz bir sınav çıktı. Bütün modeller silindikten ve
+önbellek girdileri boşaltıldıktan sonra EGFR dokuz modeli baştan eğitti:
+**8 dakika** (09:15–09:23). Ardından VEGFR2'nin de yerel modelleri
+silinmiş haldeyken aşama 2'si koşuldu ve dokuzunun hepsi paylaşılan
+önbellekten geldi: **72 saniye**. Düzeltmeden önce bu dokuzdan yalnızca
+ikisi (P-gp ve hERG) önbellekten gelebiliyordu, kalan yedisi her hedefte
+baştan eğitilirdi.
