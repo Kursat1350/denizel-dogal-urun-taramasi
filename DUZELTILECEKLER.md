@@ -705,6 +705,8 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   YOK. **AÇIK KALAN:** `ca2` ve `ca9`'u Colab'da GNINA ile redocking'e sokup
   sapmayı ölçmek. Bu ölçüm YAPILMADI; GNINA'nın çinkoyu iyi puanlayacağı
   tahmin, ölçüm değil. GNINA'nın bu iki hedefte bir kez de geçmemesi mümkün.
+  **Ölçüm hazırlandı (23 Aralık):** `A50_EVDE_YAPILACAK.md` + `olcumler/a50_gnina_redock.py`
+  (betik KOŞMADI, yalnızca söz dizimi denetlendi). Arat evde koşturacak.
   Seçenek 2 (Vina ayarı) ve 4 (katalogtan çıkarma) seçilmedi.
 - **Nereden çıktı:** A28'in redocking doğrulaması (23 Aralık 2026). Yeni
   eklenen `ca9` geçmeyince karşılaştırma için `ca2` de koşuldu.
