@@ -4,6 +4,31 @@ Bu dosya Arat içindir: yeni bir KOD oturumu açıp "A43_KALAN_ISLER.md dosyası
 oku ve kalanları yap" demen yeter. Kod oturumuna not: önce CLAUDE.md'deki
 başlangıç adımlarını yap, sonra bu dosyayı oku.
 
+## Önemli: A43'ün mevcut kısmını SONNET yazdı, Opus ile çalışılacak
+Zaten yazılanlar (aşağıdaki liste) Sonnet modeliyle yazıldı ve hiçbir kısmı
+gerçek ortamda denenmedi. Arat bu işin devamını Opus ile yapacak. Opus'tan
+beklenen: önce var olanı BAĞIMSIZ gözle gözden geçirmek, eksik veya zayıf
+bulduğunu geliştirmek, sonra aşağıdaki yapılacaklara geçmek. Gözden geçirirken
+özellikle şuralara bak (Sonnet'in zayıf kalmış olabileceği yerler):
+* **Şifreleme:** `docs/hesapla-sifre.js` ve `src/is_sifre.py`. Belirteç/anahtar
+  türetme (SHA-256 ile etiketli türetme yerine HKDF daha standarttır; bilerek
+  mi seçildi, değiştirilmeli mi?), AAD kullanımı, IV üretimi, sabit zamanlı
+  karşılaştırma (`esit_mi`), base32 kodlama uç durumları. Kriptografik tasarımı
+  tarayıcıda ve Python'da ayrı ayrı yeniden doğrula.
+* **Worker (`sunucu/src/is.js`, `index.js`):** yetki matrisi, iptal edilmiş işin
+  dirilmemesi, sayaç tutarlılığı (R2 başarılı / D1 düştü durumu), istek
+  boyutu kontrolünün gövdeyi belleğe okumadan yapılıp yapılmadığı, CORS ve
+  OPTIONS davranışı, yoklama sıklığına karşı oran sınırı yok.
+* **Sayfa (`docs/hesapla.html`, `hesapla.js`):** hiç gerçek tarayıcıda
+  açılmadı. Erişilebilirlik, mobil görünüm, hata mesajları, tablo çok genişse
+  taşma, uzun işlerde yoklama davranışı, adres parçasındaki anahtarın tarayıcı
+  geçmişine yazılması (belirtilmiş ama azaltılabilir mi?).
+* **Testler:** sahte D1/R2 gerçek Cloudflare'ı taklit eder ama aynı değildir.
+  Testlerin yanlış güven vermediğinden emin ol; mümkünse gerçek `wrangler dev`.
+* **Sadelik:** Arat yazılımcı değil; kodda ve belgede gereksiz karmaşıklık
+  varsa sadeleştir, ama yaptığın her değişikliği sade Türkçeyle, hiçbir kısmı
+  atlamadan anlat.
+
 ## Zaten yapılan (commit 29fa365) — YENİDEN YAZMA
 * Worker uçları: `sunucu/src/is.js`, şema `sunucu/semalar/002_is_kuyrugu.sql`,
   CORS izin listesi `sunucu/src/index.js` içinde.

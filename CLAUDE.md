@@ -23,6 +23,16 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
    kalıcı izni var: commit ve push için sormaya gerek yok). Bulut oturumunda
    push engellidir ("Cowork blocked"); orada yapma, kullanıcıya söyle.
 
+## Oturum türleri (Arat'ın kuralı, 23 Aralık)
+
+- **Kodlama KOD oturumlarında yapılır.** Karar ve konuşma, düz (sohbet)
+  oturumlarında yapılır.
+- Düz oturumda kod yazma işi çıkarsa: başlama. Arat'a "bunu kod oturumunda
+  yaptıralım mı?" de ve yapılacakları bir `.md` dosyasına yaz (örnek:
+  `A43_KALAN_ISLER.md`); kod oturumu onu okuyup yapar.
+- Bu bir kod oturumuysa: karar gerektiren bir şey çıkarsa kararı Arat'a
+  bırak, düz oturumda konuşulmasını söyle; kendin karar verme.
+
 ## Arat'ın kararları (kısa)
 
 - Amaç: glioblastoma için çalışan bir araç. Başka hastalık niyeti yok.
