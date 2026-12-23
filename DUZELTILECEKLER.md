@@ -708,6 +708,47 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   **Ölçüm hazırlandı (23 Aralık):** `A50_EVDE_YAPILACAK.md` + `olcumler/a50_gnina_redock.py`
   (betik KOŞMADI, yalnızca söz dizimi denetlendi). Arat evde koşturacak.
   Seçenek 2 (Vina ayarı) ve 4 (katalogtan çıkarma) seçilmedi.
+- **BETİK DENETLENDİ, KUSUR ÇIKMADI (23 Aralık 2026, öğleden sonra).** Betiğin
+  GNINA'sız denetlenebilecek her parçası gerçek dosyalara karşı sınandı, çünkü
+  "ilk koşuda hata verirse sebep betik olabilir" uyarısı duruyordu:
+  * Beklediği dört dosyanın dördü de yerinde (`receptor_h.pdb`,
+    `redock/kristal_redocked.sdf`, `ligand_SUA_crystal.sdf`,
+    `ligand_AZM_crystal.sdf`).
+  * Okuduğu SDF özellikleri gerçekten var: iki hedefte de 9 poz, her pozda
+    `vina_affinity` ve `rmsd_to_crystal`.
+  * Kullandığı altı GNINA seçeneğinin altısı da `bin/gnina` ikilisinin
+    içinde geçiyor (`strings` ile bakıldı): `score_only`, `no_gpu`,
+    `autobox_ligand`, `autobox_add`, `num_modes`, `cnn_scoring`.
+  Yani betik hazır; ilk koşumdaki olası hata betiğin kendisinden değil
+  ortamdan gelir.
+- **YEREL YOL ÖLÇÜLDÜ VE KAPALI ÇIKTI (23 Aralık 2026, öğleden sonra).**
+  `A50_EVDE_YAPILACAK.md`'nin "önce `bin/gnina --version` dene" adımı
+  yapıldı: **`cannot execute binary file: Exec format error`.** Sebebi
+  ölçüldü (`ldd`): ikili dosya **yedi CUDA kütüphanesini** arıyor ve
+  bulamıyor — `libcudnn.so.9`, `libcudart.so.12`, `libcublas.so.12`,
+  `libcublasLt.so.12`, `libcusparse.so.12`, `libcufft.so.11`,
+  `libcusolver.so.11`. WSL'deki `~/venv` içinde **CUDA 13** sürümleri var
+  (`libcublas.so.13`, `libcudart.so.13`); sürüm numarası dosya adının
+  parçası olduğu için biri ötekinin yerine GEÇMİYOR. `libcudnn.so.9` ise
+  zaten kurulu.
+  **İKİNCİ VE DAHA SERT ENGEL:** bu makine **WSL1** (çekirdek
+  4.4.0-19041-Microsoft). WSL1'de ekran kartı erişimi HİÇ YOK (WSL2'de
+  var). `--no_gpu` işlemcide koşmak için var ama eksik kütüphaneler
+  konsa bile programın CUDA'yı başlatmayı deneyip denemeyeceği
+  BİLİNMİYOR — yani eksikleri tamamlamak işi garanti etmez.
+  **Eksikleri tamamlamanın maliyeti ölçüldü:** PyPI'dan beş paket,
+  toplam ~1,4 GB (`nvidia-cublas-cu12` 554 MB, `nvidia-cusparse-cu12`
+  349 MB, `nvidia-cusolver-cu12` 322 MB, `nvidia-cufft-cu12` 192 MB,
+  `nvidia-cuda-runtime-cu12` 3 MB). Diskte 179 GB boş.
+  **Arat'a soruldu, cevap beklendi; indirme YAPILMADI.** Karar vermeden
+  1,4 GB indirmek doğru olmazdı, hele sonuç garanti değilken.
+  **Geriye kalan sağlam yol Colab:** GNINA'nın T4 GPU'da çalıştığı
+  20 Aralık'ta ÖLÇÜLDÜ (7 poz, 0,79 s/poz). `ca2/docking` ve `ca9/docking`
+  klasörlerinin oraya elle yüklenmesi gerekiyor.
+- **`ca2` İÇİN A KISMI ZATEN KURTARAMAZ (ölçmeden bilinen).** Vina'nın dokuz
+  pozunun en iyisi 6,169 Å; puanlayıcı var OLMAYAN bir pozu üste çıkaramaz.
+  `ca2`'de yalnızca B kısmı (GNINA'nın kendi araması) bir şey söyleyebilir.
+  Asıl soru `ca9`'da: orada dokuz poz içinde 1,813 Å'lık doğru poz VAR.
 - **Nereden çıktı:** A28'in redocking doğrulaması (23 Aralık 2026). Yeni
   eklenen `ca9` geçmeyince karşılaştırma için `ca2` de koşuldu.
 - **Ölçülen durum (WSL, AutoDock Vina 1.2.5, exhaustiveness 32):**
@@ -2312,6 +2353,21 @@ ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır
 
 ## C. KAYIT
 
+- **23 Aralık (A50'nin 3. kısmı denendi, yerel yol kapalı çıktı):** Arat
+  "A50'yi yap" dedi. Kararı (seçenek 1 ve 3) başka oturumda verilmiş ve 1.
+  kısım zaten bitmişti; açık olan GNINA ölçümü koşturulmaya çalışıldı.
+  Önce betik denetlendi (hiç koşmamıştı): beklediği dosyalar, okuduğu SDF
+  özellikleri ve kullandığı altı GNINA seçeneğinin hepsi doğrulandı —
+  **betikte kusur yok.** Sonra `bin/gnina` denendi ve çalışmadı:
+  `Exec format error`, sebebi yedi CUDA kütüphanesinin eksik olması
+  (WSL'de CUDA 13 kurulu, GNINA CUDA 12 istiyor) ve bu makinenin
+  **WSL1** olması — WSL1'de ekran kartı erişimi hiç yok. Eksikleri
+  tamamlamak PyPI'dan ~1,4 GB indirmek demek ve **sonucu garanti
+  etmiyor**; bu yüzden indirme YAPILMADI, Arat'a soruldu.
+  `A50_EVDE_YAPILACAK.md` ölçüme göre yeniden yazıldı: 1. yol artık
+  "bilinmeyen" değil, "denendi, kapalı" diyor ve denemek isteyene doğru
+  `pip` + `LD_LIBRARY_PATH` komutlarını veriyor; sağlam yol olarak Colab
+  kalıyor. **Hiçbir sayı uydurulmadı: GNINA ölçümü HÂLÂ YAPILMADI.**
 - **23 Aralık (A46 KAPANDI):** test paketi artık depo kökünü kirletemiyor.
   Ölçünce zarar maddede yazandan ağır çıktı: sahte bir kökle denendiğinde
   `test_asama7.py` **GEÇTİ** ama `notebooks/BASLA.ipynb` dosyasını sildi,

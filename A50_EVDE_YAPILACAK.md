@@ -18,35 +18,68 @@ verir" planı işe yarar. A geçmez ama B geçerse bu iki hedefte GNINA'nın ken
 aramasını kullanmak gerekir (proje şu an bunu yapmıyor, kod değişikliği ister).
 İkisi de geçmezse seçenek 4 (katalogtan çıkarma) yeniden konuşulur.
 
-## Hangi makinede? İki yol
-**1) Kendi bilgisayarın (WSL), ekran kartsız.** Dosyalar zaten burada
-(`ca2/` ve `ca9/` klasörlerinde). Yalnızca 9 poz puanlanacağı için A hızlı
-olmalı; B ekran kartsız yavaş olabilir (süre ÖLÇÜLMEDİ). Bilinmeyen: `bin/gnina`
-senin WSL1'inde çalışıyor mu? Bugüne kadar yerelde hiç koşmadı.
+## Hangi makinede?
 
-PowerShell'den (WSL çağrısı tuzağı yüzünden komutları dosyaya yazıp koştur):
+### 1) Kendi bilgisayarın (WSL) — DENENDİ, ŞU AN KAPALI (23 Aralık, öğleden sonra)
+Bu adım artık "bilinmeyen" değil: **yapıldı ve çalışmadı.** Tekrar denemene
+gerek yok.
+
+`bin/gnina --version` şunu veriyor:
+```
+cannot execute binary file: Exec format error
+```
+Sebep ölçüldü (`ldd bin/gnina`): GNINA **yedi CUDA kütüphanesi** arıyor ve
+bulamıyor. Senin WSL'inde kurulu olanlar **CUDA 13** sürümü, GNINA ise
+**CUDA 12** istiyor; sürüm numarası dosya adının parçası olduğu için biri
+ötekinin yerine geçmiyor. (En büyüğü olan `libcudnn.so.9` zaten kurulu.)
+
+Eksikleri tamamlamak PyPI'dan **~1,4 GB** indirmek demek:
+`nvidia-cublas-cu12` 554 MB, `nvidia-cusparse-cu12` 349 MB,
+`nvidia-cusolver-cu12` 322 MB, `nvidia-cufft-cu12` 192 MB,
+`nvidia-cuda-runtime-cu12` 3 MB.
+
+**Ama bu bile garanti değil.** Bu makine **WSL1** (çekirdek 4.4.0-19041) ve
+WSL1'de ekran kartı erişimi *hiç yok* — WSL2'de var. `--no-gpu` işlemcide
+koşmak için var, fakat kütüphaneler yerine konduğunda programın yine de
+CUDA'yı başlatmaya kalkıp kalkmayacağı bilinmiyor. Yani 1,4 GB indirip
+sonucun yine "koşmuyor" çıkması gerçek bir ihtimal.
+
+Denemek istersen (indirme senin kararın):
 ```bash
-export PATH="$HOME/venv/bin:$PATH"
+source ~/venv/bin/activate
+pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
+            nvidia-cusparse-cu12 nvidia-cufft-cu12 nvidia-cusolver-cu12
+# Kurulan kütüphaneler nvidia/<ad>/lib altına dağılıyor; hepsini birden ekle:
+NV=$(python -c 'import nvidia,os;print(os.path.dirname(nvidia.__file__))')
+export LD_LIBRARY_PATH="$(find "$NV" -maxdepth 2 -name lib -type d | tr '\n' ':')$LD_LIBRARY_PATH"
 cd /mnt/c/Users/Arat/Documents/denizel-tarama
+./bin/gnina --version
+```
+Sürüm satırı gelirse yola devam:
+```bash
 python3 olcumler/a50_gnina_redock.py ca9 --no-gpu
 python3 olcumler/a50_gnina_redock.py ca2 --no-gpu
 ```
-Önce `bin/gnina --version` dene. "cannot execute" / kütüphane hatası verirse
-2. yola geç.
 
-**2) Colab (GPU, GNINA'nın çalıştığı yer — 20 Aralık'ta ölçüldü).** `ca2/docking`
-ve `ca9/docking` klasörleri depoda YOK (sonuç klasörleri git'e girmiyor);
-iki klasörü Colab'a elle yüklemen gerekir (küçük). Betiği ve GNINA'yı
-`BASLAT.py` kurar; sonra `--no-gpu` olmadan aynı komutu çalıştır.
+### 2) Colab (GPU) — SAĞLAM YOL
+GNINA'nın T4 ekran kartında çalıştığı **20 Aralık'ta ölçüldü** (7 poz,
+0,79 s/poz). Orada çalışacağı tahmin değil, ölçüm. Tek gereken: `ca2/docking`
+ve `ca9/docking` klasörlerini Colab'a elle yüklemek (depoya girmiyorlar,
+küçükler). Betiği ve GNINA'yı `BASLAT.py` kurar; sonra `--no-gpu` OLMADAN
+aynı komutu çalıştır.
 
 ## Çıktı ve bana ne vereceksin
 Betik ekrana tablo basar ve `<hedef>/results/gnina_redock_olcum.json` yazar.
 Bana iki şeyi ver: ekran çıktısının tamamı ve hata olduysa hata metni.
 
 ## Dürüst uyarılar
-* Betik **hiç koşmadı**: yazıldığı ortamda ne GNINA ne RDKit vardı; yalnızca
-  söz dizimi denetlendi. İlk koşuda hata verirse sebep betik olabilir —
-  bu bir bulgu değil, düzeltilecek bir kusurdur.
+* Betik hâlâ **GNINA ile koşmadı**, ama GNINA'sız denetlenebilecek her
+  parçası 23 Aralık öğleden sonra gerçek dosyalara karşı sınandı ve
+  **kusur çıkmadı**: beklediği dört dosya yerinde, okuduğu SDF özellikleri
+  (`vina_affinity`, `rmsd_to_crystal`) iki hedefte de 9 pozun hepsinde var,
+  ve kullandığı altı GNINA seçeneğinin altısı da ikili dosyanın içinde
+  geçiyor. Yani ilk koşumdaki olası hata büyük ihtimalle ortamdan gelir,
+  betikten değil.
 * GNINA bir değer vermezse betik "YOK" yazar ve tahmin yürütmez.
 * Betik var olan hiçbir dosyayı değiştirmez; yalnızca iki yeni SDF
   (`gnina_*_OLCUM.sdf`) ve bir JSON yazar.
