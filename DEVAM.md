@@ -28,8 +28,8 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, **3168 denetim**, hepsi geçiyor
-(24 Aralık, A58'in kod tarafından sonra tam koşum; atlanan süit yok).
+**koştu**, sonuçlar yayında. 31 test süiti, **3204 denetim**, hepsi geçiyor
+(24 Aralık, A57'nin (4)'ünden sonra tam koşum; atlanan süit yok).
 Sayının 3021'den 3163'e çıkmasının iki sebebi var: A57 yeni denetimler
 ekledi, **ve** `test_is_kuyrugu.py`'nin 142 denetimi artık toplama giriyor
 — özet satırını koşucunun beklediği biçimde yazmadığı için o süite ait
@@ -95,9 +95,11 @@ Sonnet'in yazdığında **sekiz kusur** bulundu ve düzeltildi; en ağırı,
 üzerinde vardı, kullanılamazdı) — gövde artık R2'ye akıtılıyor. İkincisi,
 A43'ün Node süitinin Windows'ta **hiç koşmamış** olmasıydı. Sunucu 24
 Aralık'ta gerçek Cloudflare'a dağıtıldı ve işçinin isteği gerçek sunucuyu
-geçti (§2.50); **gerçek tarayıcıya ve gerçek Colab'a karşı hâlâ
-denenmedi**, sayfa bu yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek
-tek yazıyor. Uçtan uca deneme Arat'ta: `A43_KALAN_ISLER.md`.
+geçti (§2.50). Sayfanın **sonuç ekranı** 24 Aralık'ta gerçek bir tarayıcıda,
+gerçek EGFR çıktılarından kurulmuş bir paketle ölçüldü (§2.51).
+**Gerçek Colab'da koşan gerçek bir işçiye karşı hâlâ denenmedi**, sayfa bu
+yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek tek yazıyor. Uçtan uca
+deneme Arat'ta: `A43_KALAN_ISLER.md`.
 **Düzeltilen gerçek kusur:** 42 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri).
 
@@ -4941,3 +4943,79 @@ bırakmak, eşleştirme dizesini gerçek Colab'a yapıştırmak, taramanın koş
 sonucun sayfaya dönmesi. Bu ölçüm yalnızca **işin alınma tarafının**
 Cloudflare'ı geçtiğini gösteriyor, taramanın koştuğunu değil. Sayfalardaki
 ÖNİZLEME uyarıları bu yüzden **kaldırılmadı**.
+
+### 2.51 SONUÇ EKRANI: SAYFA ARTIK TAM RAPORU GÖSTERİYOR (A57/4, 24 Aralık 2026)
+
+Bugüne kadar iş bitince sayfada tek bir tablo ve bir "indir" düğmesi
+vardı. Oysa işçinin bıraktığı zip zaten her şeyi taşıyordu — rapor sayfası,
+grafikler, bütün tablolar — kimse göstermiyordu.
+
+**En önemli karar: sonuçtan da KOD değil VERİ alıyoruz.**
+Pakette aşama 7'nin ürettiği `site/index.html` hazır duruyor. Onu bir
+çerçeveye (iframe) koymak en kolay yoldu ve **seçilmedi**:
+
+1. O HTML sunucudan geliyor. Şifreli geliyor ve anahtarı yalnızca kullanıcı
+   biliyor, ama eşleştirme dizesini ele geçiren biri sonuç blobunu
+   *değiştirebilir*. O zaman `onkosilico.me` adresinin altında, sayfanın
+   ortasında, başkasının yazdığı bir HTML çalışırdı.
+2. Betiksiz (sandbox) göstermek de çözüm değil: o sayfanın tablosunu
+   JavaScript çiziyor, yani betiksiz çerçevede tablo **boş** çıkardı. Boş
+   tablo bu projede daha önce üç kez "sonuç yok" diye okundu (kusur 35).
+
+Bunun yerine sayfa raporu **kendi koduyla**, paketteki `site/veri.json`'dan
+çiziyor. Bu, A43'ün *"işe KOD değil VERİ gider"* ilkesinin ters yönü:
+sonuçtan da kod değil veri alıyoruz. Kaybedilen bilgi yok — `veri.json`
+39 sütunu ve tam künyeyi zaten taşıyor.
+
+**Ekranda ne var:** "Bu koşum nasıl yapıldı" künye tablosu (hedef, ön eleme
+kapısı ve *neden o kapı*, kütüphane sayıları, redocking — atlandıysa
+"protokol doğrulanmadı" diye —, referans ilaç, ML modeli, GNINA atlandıysa
+sebebi, sıralama ölçütü, konsensüs bileşenleri, yan hedef taraması ve BBB
+model künyesi: kaynak, molekül sayısı, bölme biçimi, ROC-AUC, eşik);
+39 sütunlu aday tablosu (★ referanstan iyi bağlanan, ⚠ yan hedef uyarısı;
+üç süzgeç: yalnızca referanstan iyiler / yan etki uyarılılarını gizle /
+arama); paketteki bütün grafikler; `results/*.csv` için tablo seçici.
+
+**Yeni dosya:** `docs/hesapla-sonuc.js` — paketi açıp veriye çeviren saf
+modül: ağ isteği yapmaz, anahtara dokunmaz, DOM'a yazmaz. Çizim
+`hesapla.js`'de ve her metin `textContent` ile yazılıyor.
+`docs/hesapla-dosya.js`'deki ZIP okuyucu ikiye bölündü (`zip_dizini` +
+`zip_ver`) ve yeni modül onu kullanıyor: ikinci bir ZIP okuyucu yazsaydık
+biri sessizce eskirdi (A48'in dersi).
+
+**CSP değişti:** `img-src blob:` eklendi — grafikler blob adresinden
+görünüyor, `default-src 'none'` onları da engelliyordu. `data:` bilerek
+verilmedi; `frame-src` hiç verilmedi, çünkü çerçeveye bir şey konmuyor.
+
+**ÖLÇÜLDÜ — gerçek tarayıcıda, gerçek bir paketle.** Yerel Worker + işçi
+taklidi + **gerçek EGFR çıktıları** (766 KB: `site/veri.json`, 10 grafik,
+2 tablo). Künye 14 satır; aday tablosu 21 satır × 40 sütun; "yalnızca
+referanstan iyiler" süzgeci 21 → 5 (★ işaretleriyle tutarlı); arama
+"CMNPD" → 20, "erlotinib" → 1, SMILES parçası → 11; 10 grafiğin hepsi
+gerçekten yüklendi; tırnaklı SMILES (`C(=O),N`) bozulmadan okundu; CSP
+denemesinde blob resim geçti, dış adres ve `data:` engellendi; konsolda
+yeni hata yok.
+
+**Bakarak bulunan iki kusur, düzeltildi.** Birincisi: 40 sütunlu tablo
+sayfa genişliğine sıkışıyor, başlıklar harf harf alt alta diziliyor ve
+tablo okunmuyordu. Hiçbir şey çökmediği için **yalnızca bakarak** görülür;
+`white-space:nowrap` + yatay kaydırma ile düzeldi (tablo 1161 px'den
+8779 px'e çıktı). İkincisi: süzgeç ayraçları (`·`) sarınca kendi satırlarına
+düşüp boş nokta gibi görünüyordu.
+
+**NE ÖLÇÜLMEDİ:** gerçek Colab'da koşan gerçek bir işçinin bıraktığı paket.
+Buradaki paket gerçek EGFR çıktılarından elle kuruldu; tarama koşmadı.
+Uçtan uca deneme hâlâ yapılmadı, ÖNİZLEME uyarıları duruyor.
+
+**A57/4'ten geriye kalan: 3B poz görüntüleyici.** Bu yalnızca sayfa işi
+değil — en iyi pozlar sonuç paketine hiç girmiyor (`src/is_isci.py`,
+`PAKET_KLASORLERI = ("site", "results", "logs", "figures")`; `docking/`
+yok). Önce işçinin o üç küçük dosyayı (en iyi pozlar SDF, yerleştirme
+kutusu, temizlenmiş reseptör) pakete koyması, sonra sayfaya bir
+görüntüleyici gerekir; paket büyür. Karar Arat'ta.
+
+**Yeni ölçüm aleti:** `sunucu/test/sonuc_paketi.test.mjs` — elle bir ZIP
+kurup `paketi_ac`'ı gerçekten koşturuyor (19 denetim). Metin araması
+yapmıyor: "paketten gelen HTML geri dönmüyor" denetimi çıktının
+*kendisine* bakıyor, kodun yorumuna değil (kusur 16'nın dersi).
+`tests/test_is_kuyrugu.py` 147 → 183 denetim.

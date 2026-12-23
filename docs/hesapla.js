@@ -5,6 +5,7 @@
 import * as S from "./hesapla-sifre.js";
 import { Is, sunucu_adresi } from "./hesapla-istemci.js";
 import { dosyayi_oku, csv_oku } from "./hesapla-dosya.js";
+import { paketi_ac, tabloyu_coz, EN_COK_SATIR } from "./hesapla-sonuc.js";
 
 const SUNUCU = sunucu_adresi(location.search);
 const is = new Is(SUNUCU);
@@ -483,10 +484,200 @@ async function sonucu_goster() {
     } else {
       $("sonuc-not").textContent = "İşçi özet bırakmadı.";
     }
-    if (son_kunye.sonuc_boyut > 0) $("indir").classList.remove("gizli");
+    if (son_kunye.sonuc_boyut > 0) {
+      $("indir").classList.remove("gizli");
+      $("raporu-ac").classList.remove("gizli");
+    }
     $("sonuc-karti").dataset.yuklendi = "1";
   } catch (e) {
     $("sonuc-not").textContent = "Sonuç çözülemedi: " + anlasilir(e);
+  }
+}
+
+// --- tam rapor (A57 madde 4) ----------------------------------------------
+// Paketteki HTML CALISTIRILMIYOR; her sey site/veri.json'dan, bu sayfanin
+// kendi koduyla ciziliyor. Gerekcesi hesapla-sonuc.js'in basinda yazili.
+
+let paket = null;             // acilmis sonuc paketi
+let figur_urlleri = [];       // temizlenecek blob: adresleri
+
+/** Hucre ekle. HER zaman textContent: pakette ne gelirse gelsin HTML olmaz. */
+function hucre(satir, deger, etiket = "td") {
+  const h = document.createElement(etiket);
+  h.textContent = deger === null || deger === undefined || deger === "" ? "—" : String(deger);
+  satir.appendChild(h);
+  return h;
+}
+
+function tabloyu_bosalt(t) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+}
+
+/** Kunye: "bu kosum nasil yapildi". Yalnizca DOLU alanlar yaziliyor. */
+function kunyeyi_ciz(k) {
+  const t = $("kunye-tablo");
+  tabloyu_bosalt(t);
+  const bk = k.bbb_kart || {};
+  const satirlar = [
+    ["Hedef", k.hedef],
+    ["Tarih", k.tarih],
+    ["Ön eleme kapısı", k.kapi_adi],
+    ["Bu kapı neden", k.kapi_gerekce],
+    ["Kapının kaynağı", k.kapi_kaynak],
+    ["Aday seçimi", k.secim_kipi
+      ? `${k.secim_kipi} kipi — yerleştirilebilir havuz ${k.yerlestirilebilir_havuz ?? "?"}, ` +
+        `sınır ${k.hepsini_yerlestir_siniri ?? "?"}`
+      : null],
+    ["Kütüphane", k.kutuphane_molekulu ? `${k.kutuphane_molekulu} molekül okundu, ` +
+      `${k.taranan_molekul ?? "?"} tarandı, ${k.docking_yapilan ?? "?"} yerleştirildi` : null],
+    ["Redocking (protokol doğrulaması)", k.redock_atlandi ? "ATLANDI — protokol doğrulanmadı"
+      : (k.redock_rmsd != null
+        ? `${k.redock_rmsd} Å — ${k.redock_gecti ? "GEÇTİ" : "GEÇMEDİ"} (eşik ${k.redock_esik ?? "?"} Å)`
+        : null)],
+    ["Referans ilaç", k.referans && k.referans.ad
+      ? `${k.referans.ad}${k.referans.vina != null ? ` — ${k.referans.vina} kcal/mol` : ""}` +
+        `${k.referans.ustunde != null ? `; eşiği geçen aday: ${k.referans.ustunde}` : ""}`
+      : "yok — bu koşumda mutlak kıyas noktası verilmedi"],
+    ["ML modeli", k.model_motoru],
+    ["CNN yeniden skorlama", k.gnina_kullanildi ? "yapıldı"
+      : `YAPILMADI${k.gnina_atlanma_sebebi ? " — " + k.gnina_atlanma_sebebi : ""}`],
+    ["Sıralama ölçütü", k.siralama_olcutu],
+    ["Konsensüs", k.konsensus_durumu === "hesaplanamaz"
+      ? "HESAPLANAMAZ — molekül sayısı göreli skor için yetmiyor"
+      : k.konsensus_bilesen_metni],
+    ["Yan etki taraması", k.yan_hedef && k.yan_hedef.bakilan && k.yan_hedef.bakilan.length
+      ? k.yan_hedef.bakilan.join(", ")
+      : "bakılmadı — bu, yan etkisi yok demek DEĞİLDİR"],
+    ["BBB modeli", bk.test_roc_auc != null
+      ? `${bk.source || "?"}, ${bk.n_total ?? "?"} molekül, bölme: ${bk.split || "?"}, ` +
+        `ROC-AUC ${bk.test_roc_auc}, eşik p ≥ ${bk.threshold ?? "?"} (eşik bir SÖZLEŞME, ölçüm değil)`
+      : "künye yok — doğru söz 'bilinmiyor'dur"],
+    ["Ligand kaynağı", k.ligand_kaynagi],
+  ];
+  for (const [ad, deger] of satirlar) {
+    if (deger === null || deger === undefined || deger === "") continue;
+    const s = t.insertRow();
+    hucre(s, ad, "th");
+    hucre(s, deger);
+  }
+}
+
+/** Aday tablosu: veri.json'un kendi kolon tanimlariyla. */
+function adaylari_ciz() {
+  const v = paket && paket.veri;
+  if (!v) return;
+  const t = $("aday-tablo");
+  tabloyu_bosalt(t);
+  const kolonlar = Array.isArray(v.kolonlar) && v.kolonlar.length
+    ? v.kolonlar : Object.keys(v.satirlar[0] || {}).map((a) => ({ anahtar: a, baslik: a }));
+
+  const q = $("ara-aday").value.trim().toLowerCase();
+  let satirlar = v.satirlar.slice();
+  if (q) {
+    satirlar = satirlar.filter((r) => ["ligand_id", "source_name", "scaffold", "smiles"]
+      .some((a) => r[a] && String(r[a]).toLowerCase().includes(q)));
+  }
+  // Yon KRITIK: Vina'da daha negatif = daha iyi, ref_delta = aday - referans,
+  // yani NEGATIF olan iyidir. Ters yazilsa butun tablo tersine doner ve
+  // hicbir sey cokmedigi icin kimse fark etmez.
+  if ($("suz-ref").checked) {
+    satirlar = satirlar.filter((r) => typeof r.ref_delta === "number" && r.ref_delta < 0);
+  }
+  if ($("suz-yan").checked) satirlar = satirlar.filter((r) => !r.yan_hedef_liste);
+
+  const bas = t.createTHead().insertRow();
+  hucre(bas, "", "th");
+  for (const k of kolonlar) hucre(bas, k.baslik || k.anahtar, "th");
+  const g = t.createTBody();
+  for (const r of satirlar.slice(0, EN_COK_SATIR)) {
+    const s = g.insertRow();
+    const isaret = (typeof r.ref_delta === "number" && r.ref_delta < 0 ? "★" : "") +
+                   (r.yan_hedef_liste ? "⚠" : "");
+    hucre(s, isaret || "");
+    for (const k of kolonlar) hucre(s, r[k.anahtar]);
+  }
+  const kesik = satirlar.length > EN_COK_SATIR
+    ? ` (ilk ${EN_COK_SATIR} tanesi çizildi; tamamı indirilen pakette)` : "";
+  $("aday-sayi").textContent =
+    `${satirlar.length} / ${v.n ?? v.satirlar.length} molekül${kesik}`;
+}
+
+function figurleri_ciz() {
+  const yer = $("figurler");
+  while (yer.firstChild) yer.removeChild(yer.firstChild);
+  for (const f of paket.figurler) {
+    const url = URL.createObjectURL(new Blob([f.bayt], { type: "image/png" }));
+    figur_urlleri.push(url);
+    const sekil = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = f.ad.replace(/\.png$/i, "").replace(/_/g, " ");
+    img.loading = "lazy";
+    img.style.maxWidth = "100%";
+    const alt = document.createElement("figcaption");
+    alt.textContent = img.alt;
+    sekil.appendChild(img); sekil.appendChild(alt);
+    yer.appendChild(sekil);
+  }
+}
+
+async function ham_tabloyu_goster(ad) {
+  const t = $("ham-tablo");
+  tabloyu_bosalt(t);
+  if (!ad) { $("ham-not").textContent = ""; return; }
+  try {
+    const d = await tabloyu_coz(paket, ad);
+    const bas = t.createTHead().insertRow();
+    for (const b of d.basliklar) hucre(bas, b, "th");
+    const g = t.createTBody();
+    for (const r of d.satirlar) {
+      const s = g.insertRow();
+      for (let i = 0; i < d.basliklar.length; i++) hucre(s, r[i]);
+    }
+    $("ham-not").textContent = d.toplam > d.satirlar.length
+      ? `${d.toplam} satırın ilk ${d.satirlar.length} tanesi gösteriliyor; tamamı indirilen pakette.`
+      : `${d.toplam} satır.`;
+  } catch (e) {
+    $("ham-not").textContent = "Tablo okunamadı: " + anlasilir(e);
+  }
+}
+
+/** Grafiklerin blob: adreslerini birak. Cagrilmazsa her acilista bellekte
+ *  bir kopya daha birikir (tarayici bunlari sayfa kapanana kadar tutar). */
+function figurleri_birak() {
+  for (const u of figur_urlleri) URL.revokeObjectURL(u);
+  figur_urlleri = [];
+}
+
+async function raporu_ac() {
+  $("rapor-durum").textContent = "Sonuç paketi indiriliyor ve açılıyor…";
+  figurleri_birak();
+  try {
+    const bayt = await is.sonuc_oku(aktif.kod, aktif.anahtar);
+    paket = await paketi_ac(bayt);
+    $("rapor-karti").classList.remove("gizli");
+    // Eksikler GIZLENMIYOR: pakette olmayan sey adiyla yaziliyor, cunku
+    // "gosterilmedi" ile "pakette yok" ayri seylerdir.
+    $("rapor-eksik").textContent = paket.eksikler.length
+      ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
+    if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
+    if (paket.veri) adaylari_ciz();
+    figurleri_ciz();
+    const sec = $("tablo-sec");
+    while (sec.firstChild) sec.removeChild(sec.firstChild);
+    const bos = document.createElement("option");
+    bos.value = ""; bos.textContent = "— tablo seç —";
+    sec.appendChild(bos);
+    for (const t of paket.tablolar) {
+      const o = document.createElement("option");
+      o.value = t.ad; o.textContent = t.ad;
+      sec.appendChild(o);
+    }
+    $("rapor-durum").textContent =
+      `Paket açıldı: ${paket.dosyalar.length} dosya, ${paket.figurler.length} grafik, ` +
+      `${paket.tablolar.length} ham tablo. Hiçbir şey sunucuya gitmedi; paket senin tarayıcında açıldı.`;
+  } catch (e) {
+    $("rapor-durum").textContent = "Rapor açılamadı: " + anlasilir(e);
   }
 }
 
@@ -535,6 +726,13 @@ async function basla() {
   $("iptal").addEventListener("click", iptal_et);
   $("sil").addEventListener("click", sil_ve_kapat);
   $("indir").addEventListener("click", indir);
+  $("raporu-ac").addEventListener("click", raporu_ac);
+  // Suzgecler aday tablosunu yeniden cizer; paket zaten acik, yeniden
+  // indirilmez.
+  $("suz-ref").addEventListener("change", adaylari_ciz);
+  $("suz-yan").addEventListener("change", adaylari_ciz);
+  $("ara-aday").addEventListener("input", adaylari_ciz);
+  $("tablo-sec").addEventListener("change", (e) => ham_tabloyu_goster(e.target.value));
   $("kopyala").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("dize").textContent); $("kopyala").textContent = "Kopyalandı"; }
     catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }

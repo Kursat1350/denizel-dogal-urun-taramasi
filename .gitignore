@@ -93,3 +93,8 @@ sunucu/package-lock.json
 # HESAP KIMLIGI VE E-POSTA VAR -- depo herkese acik, asla girmemeli.
 # Bir kez sahneye girmisti; dagitim sirasinda yakalandi.
 .wrangler/
+
+# Claude Code'un calisma dizini. ICINDE DEPONUN TAM BIR KOPYASI (worktree)
+# olusabiliyor; yanlislikla commit edilirse depo kendi kendini iceren bir
+# hale gelir. 24 Aralik 2026'da fark edildi ve yoksayma listesine kondu.
+.claude/

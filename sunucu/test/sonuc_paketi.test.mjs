@@ -1,0 +1,194 @@
+// Sonuc paketi okuyucusunun DENEMESI (DUZELTILECEKLER A57 madde 4).
+//
+// Metin aramasi yapmiyor: gercek bir ZIP kuruyor (hem saklanmis hem
+// deflate'li girdiyle), `paketi_ac`i KOSTURUYOR ve ne dondurdugune bakiyor.
+// Kusur 16'nin dersi: "su cagri kodda yok" diye metin arayan bir denetim
+// kendi yorumunu bulur; davranisi olcmek gerekir.
+
+import { deflateRawSync } from "node:zlib";
+import { paketi_ac, csv_satirlari, EN_COK_SATIR }
+  from "../../docs/hesapla-sonuc.js";
+
+let gecen = 0, kalan = 0;
+function ok(ad, kosul, ek = "") {
+  if (kosul) { gecen++; console.log(`  [OK]   ${ad}`); }
+  else { kalan++; console.log(`  [HATA] ${ad}${ek ? "  -> " + ek : ""}`); }
+}
+
+// --- elle ZIP kurucu -------------------------------------------------------
+// `docs/hesapla-dosya.js` ZIP'i merkezi dizinden okuyor; buradaki kurucu da
+// gercek bir ZIP'in yapisini (yerel baslik + merkezi dizin + EOCD) birebir
+// kuruyor, yoksa denemenin bir anlami olmazdi.
+function crc32(b) {
+  let c, t = [];
+  for (let n = 0; n < 256; n++) {
+    c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  let r = 0xffffffff;
+  for (const x of b) r = t[(r ^ x) & 0xff] ^ (r >>> 8);
+  return (r ^ 0xffffffff) >>> 0;
+}
+
+function zip_kur(dosyalar) {
+  const parcalar = [], dizin = [];
+  let yer = 0;
+  for (const [ad, icerik, sikistir] of dosyalar) {
+    const ham = Buffer.from(icerik);
+    const govde = sikistir ? deflateRawSync(ham) : ham;
+    const adb = Buffer.from(ad, "utf-8");
+    const yerel = Buffer.alloc(30);
+    yerel.writeUInt32LE(0x04034b50, 0);
+    yerel.writeUInt16LE(20, 4);
+    yerel.writeUInt16LE(sikistir ? 8 : 0, 8);
+    yerel.writeUInt32LE(crc32(ham), 14);
+    yerel.writeUInt32LE(govde.length, 18);
+    yerel.writeUInt32LE(ham.length, 22);
+    yerel.writeUInt16LE(adb.length, 26);
+    parcalar.push(yerel, adb, govde);
+    const m = Buffer.alloc(46);
+    m.writeUInt32LE(0x02014b50, 0);
+    m.writeUInt16LE(20, 4); m.writeUInt16LE(20, 6);
+    m.writeUInt16LE(sikistir ? 8 : 0, 10);
+    m.writeUInt32LE(crc32(ham), 16);
+    m.writeUInt32LE(govde.length, 20);
+    m.writeUInt32LE(ham.length, 24);
+    m.writeUInt16LE(adb.length, 28);
+    m.writeUInt32LE(yer, 42);
+    dizin.push(m, adb);
+    yer += yerel.length + adb.length + govde.length;
+  }
+  const dizin_b = Buffer.concat(dizin);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(dosyalar.length, 8);
+  eocd.writeUInt16LE(dosyalar.length, 10);
+  eocd.writeUInt32LE(dizin_b.length, 12);
+  eocd.writeUInt32LE(yer, 16);
+  return new Uint8Array(Buffer.concat([...parcalar, dizin_b, eocd]));
+}
+
+// --- ornek paket: gercek kosumun biraktiginin kucugu -----------------------
+const VERI = {
+  kunye: {
+    hedef: "insan EGFR kinaz alani", tarih: "2026-12-24 10:00 UTC",
+    kapi_adi: "BBB kural kapisi", kapi_gerekce: "tumor beyinde",
+    redock_rmsd: 1.48, redock_gecti: true, redock_esik: 2.0,
+    gnina_kullanildi: false, gnina_atlanma_sebebi: "GPU yok",
+    referans: { ad: "erlotinib", vina: -8.1, ustunde: 2 },
+    yan_hedef: { bakilan: ["her2", "vegfr2"] },
+    bbb_kart: { source: "B3DB", n_total: 7592, split: "scaffold",
+                test_roc_auc: 0.9191, threshold: 0.5 },
+  },
+  kolonlar: [
+    { anahtar: "consensus_rank", baslik: "sira" },
+    { anahtar: "ligand_id", baslik: "kimlik" },
+    { anahtar: "vina_affinity", baslik: "Vina" },
+    { anahtar: "ref_delta", baslik: "referans farki" },
+    { anahtar: "yan_hedef_liste", baslik: "yan hedef" },
+    { anahtar: "durum", baslik: "durum" },
+  ],
+  satirlar: [
+    { consensus_rank: 1, ligand_id: "CMNPD-1", vina_affinity: -9.4,
+      ref_delta: -1.3, yan_hedef_liste: null, durum: "siralandi" },
+    { consensus_rank: 2, ligand_id: "CMNPD-2", vina_affinity: -7.2,
+      ref_delta: 0.9, yan_hedef_liste: "her2", durum: "siralandi" },
+    { consensus_rank: null, ligand_id: "CMNPD-3", vina_affinity: null,
+      ref_delta: null, yan_hedef_liste: null, durum: "BBB kapisinda elendi" },
+  ],
+  n: 3,
+};
+
+const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+const CSV = 'ligand_id,smiles,not\nA,"C(=O),N",iki virgullu\nB,CCO,sade\n';
+
+const paket_bayt = zip_kur([
+  ["site/", "", false],
+  ["site/veri.json", JSON.stringify(VERI), true],
+  ["site/index.html", "<h1>rapor</h1><script>window.kotu=1</script>", true],
+  ["site/figures/02_bbb_funnel.png", PNG, false],
+  ["site/figures/01_huni.png", PNG, false],
+  ["results/consensus_ranking.csv", CSV, true],
+  ["results/tum_ligandlar_durum.csv", "ligand_id,durum\nA,oldu\n", true],
+  ["logs/03_model.log", "gunluk", true],
+  ["docking/olmamali.pdbqt", "x", false],
+]);
+
+console.log("A) Sonuc paketi okuyucusu");
+const p = await paketi_ac(paket_bayt);
+
+ok("paket acildi, kunye okundu", p.veri && p.veri.kunye &&
+   p.veri.kunye.hedef === "insan EGFR kinaz alani");
+ok("aday satirlari geldi (elenen molekul dahil)",
+   p.veri.satirlar.length === 3 &&
+   p.veri.satirlar[2].durum === "BBB kapisinda elendi");
+ok("kolon tanimlari geldi", p.veri.kolonlar.length === 6);
+
+// Grafikler: ADIYLA ve SIRALI gelmeli; `site/` oneki duslmeli.
+ok("grafikler bulundu ve siralandi",
+   p.figurler.length === 2 && p.figurler[0].ad === "01_huni.png" &&
+   p.figurler[1].ad === "02_bbb_funnel.png",
+   JSON.stringify(p.figurler.map((f) => f.ad)));
+ok("grafigin baytlari gercekten PNG",
+   p.figurler[0].bayt[0] === 0x89 && p.figurler[0].bayt[1] === 0x50);
+
+ok("ham tablolar listelendi (yalnizca results/*.csv)",
+   p.tablolar.length === 2 &&
+   p.tablolar.map((t) => t.ad).join(",") ===
+     "consensus_ranking.csv,tum_ligandlar_durum.csv",
+   JSON.stringify(p.tablolar.map((t) => t.ad)));
+
+// EN ONEMLI DENETIM: paketteki HTML hicbir yerde geri verilmiyor.
+// Verilseydi sayfada bir cerceveye konabilir, oradan da betik calisabilirdi.
+const cikti_metni = JSON.stringify({
+  veri: p.veri, figurler: p.figurler.map((f) => f.ad),
+  tablolar: p.tablolar.map((t) => t.ad), eksikler: p.eksikler,
+});
+ok("paketteki HTML geri DONDURULMUYOR (cerceveye konacak bir sey yok)",
+   !cikti_metni.includes("<h1>") && !cikti_metni.includes("window.kotu"));
+ok("site/index.html yalnizca dosya LISTESINDE gorunuyor",
+   p.dosyalar.includes("site/index.html"));
+
+// Tembel cozme: tablo ancak istenince okunuyor, ve dogru okunuyor.
+const t = await (await import("../../docs/hesapla-sonuc.js"))
+  .tabloyu_coz(p, "consensus_ranking.csv");
+ok("secilen tablo cozuldu", t.basliklar.join("|") === "ligand_id|smiles|not");
+ok("TIRNAKLI alandaki virgul tabloyu kaydirmiyor (SMILES)",
+   t.satirlar[0][1] === "C(=O),N", JSON.stringify(t.satirlar[0]));
+ok("satir sayisi dogru", t.toplam === 2 && t.satirlar.length === 2);
+
+// Eksikler sessiz gecilmiyor.
+const bos = await paketi_ac(zip_kur([["logs/x.log", "y", true]]));
+ok("veri.json yoksa SEBEBI yaziliyor",
+   bos.veri === null && bos.eksikler.some((e) => e.includes("site/veri.json")),
+   JSON.stringify(bos.eksikler));
+ok("grafik yoksa SOYLENIYOR", bos.eksikler.some((e) => e.includes("grafik")));
+ok("ham tablo yoksa SOYLENIYOR", bos.eksikler.some((e) => e.includes("ham tablo")));
+
+const bozuk = await paketi_ac(zip_kur([["site/veri.json", "{bu json degil", true]]));
+ok("bozuk veri.json SESSIZCE yutulmuyor",
+   bozuk.veri === null && bozuk.eksikler.some((e) => e.includes("okunamad")),
+   JSON.stringify(bozuk.eksikler));
+
+const satirsiz = await paketi_ac(zip_kur([["site/veri.json", '{"kunye":{}}', true]]));
+ok('"satirlar" listesi yoksa tablo cizilmiyor ve sebebi yaziliyor',
+   satirsiz.veri === null &&
+   satirsiz.eksikler.some((e) => e.includes("satırlar")),
+   JSON.stringify(satirsiz.eksikler));
+
+// Satir tavani: asilirsa KESILDIGI soylenmeli.
+const cok = "a,b\n" + Array.from({ length: EN_COK_SATIR + 7 },
+                                 (_, i) => `${i},x`).join("\n") + "\n";
+const d = csv_satirlari(cok);
+ok("satir tavani uygulaniyor", d.satirlar.length === EN_COK_SATIR);
+ok("tavan asilinca TOPLAM satir sayisi yine biliniyor",
+   d.toplam === EN_COK_SATIR + 7, String(d.toplam));
+
+// Sekme ile ayrilmis dosya (TSV) da okunabilmeli.
+const tsv = csv_satirlari("a\tb\tc\n1\t2\t3\n");
+ok("sekmeyle ayrilmis tablo da okunuyor",
+   tsv.basliklar.length === 3 && tsv.satirlar[0][2] === "3");
+
+console.log(`\n${gecen + kalan} denetim, ${kalan} basarisiz`);
+process.exit(kalan ? 1 : 0);

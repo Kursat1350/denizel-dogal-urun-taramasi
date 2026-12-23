@@ -317,6 +317,99 @@ ok("sayfa provanin BILIMSEL SIRALAMA OLMADIGINI yaziyor",
 ok("sayfa Gradio'daki 'hizli/tam'in BASKA sey oldugunu soyluyor",
    "sunucu kuyruğu" in _hh)
 
+print("D3) A57 madde 4: sonuc ekrani (rapor, grafikler, tablo seciciler)")
+_hs = oku("docs/hesapla-sonuc.js")
+# --- EN ONEMLI KARAR: paketten gelen HTML CALISTIRILMIYOR ----------------
+# Sonuc paketinde asama 7'nin urettigi `site/index.html` hazir duruyor. Onu
+# bir cerceveye koymak en kolay yoldu; secilmedi, cunku o HTML sunucudan
+# geliyor ve esleştirme dizesini ele geciren biri sonuc blobunu
+# degistirebilir. Asagidaki denetimler bu kararin KODDA durdugunu olcuyor.
+ok("sayfa paketten gelen HTML'i cerceveye KOYMUYOR",
+   "<iframe" not in _hh and "iframe" not in hjs and "srcdoc" not in hjs,
+   [l.strip()[:60] for l in (hjs + _hh).split("\n") if "iframe" in l][:2])
+ok("sayfa paketten gelen HTML'i innerHTML ile YAZMIYOR",
+   "innerHTML" not in hjs,
+   [l.strip()[:70] for l in hjs.split("\n") if "innerHTML" in l][:2])
+ok("rapor site/veri.json'dan (VERIDEN) ciziliyor, HTML'den degil",
+   "site/veri.json" in _hs and "veri.json" in _hs)
+ok("bu karar GEREKCESIYLE yazili (sonraki oturum geri almasin)",
+   "SONUCTAN DA KOD DEGIL VERI" in _hs and "kusur 35" in _hs)
+# --- modul sinirlari: sonuc okuyucu da SAF ---------------------------------
+ok("sonuc okuyucu AG ISTEGI yapmiyor",
+   "fetch(" not in _hs and "XMLHttpRequest" not in _hs)
+_hs_kod = [l for l in _hs.split("\n")
+           if not l.strip().startswith(("//", "*", "/*"))]
+ok("sonuc okuyucu anahtara/sifreye dokunmuyor",
+   "hesapla-sifre" not in _hs
+   and not [l for l in _hs_kod if "anahtar" in l.lower()],
+   [l.strip()[:70] for l in _hs_kod if "anahtar" in l.lower()][:2])
+ok("sonuc okuyucu DOM'a yazmiyor (cizim sayfada)", "document." not in _hs)
+ok("ZIP okuyucu TEK: sonuc modulu dosya modulunden aliyor (A48 dersi)",
+   "zip_dizini" in _hs and "zip_dizini" in _hd and "from \"./hesapla-dosya.js\"" in _hs)
+# --- CSP: grafikler icin blob: acildi, baskasi acilmadi -------------------
+_csp = [l for l in _hh.split("\n") if "Content-Security-Policy" in l]
+ok("CSP satiri bulundu", len(_csp) == 1, str(len(_csp)))
+if _csp:
+    ok("CSP grafikler icin img-src blob: veriyor", "img-src blob:" in _csp[0])
+    ok("CSP disaridan resim ADRESINE izin VERMIYOR (yalnizca blob:)",
+       "img-src blob:;" in _csp[0] or "img-src blob:\"" in _csp[0], _csp[0][:200])
+    ok("CSP cerceveye (frame-src) izin VERMIYOR",
+       "frame-src" not in _csp[0] and "child-src" not in _csp[0])
+    ok("CSP hala disaridan BETIK almiyor",
+       "script-src 'self'" in _csp[0] and "unsafe-eval" not in _csp[0])
+# --- ekranda ne var -------------------------------------------------------
+for _e, _ad in (("rapor-karti", "rapor karti"), ("kunye-tablo", "kunye tablosu"),
+                ("aday-tablo", "aday tablosu"), ("figurler", "grafikler"),
+                ("tablo-sec", "ham tablo secici"), ("ham-tablo", "ham tablo"),
+                ("suz-ref", "referans suzgeci"), ("suz-yan", "yan hedef suzgeci")):
+    ok(f"sayfada {_ad} var", f'id="{_e}"' in _hh)
+ok("rapor dugmesi sonuc gelince gorunuyor",
+   'id="raporu-ac"' in _hh and 'raporu-ac").classList.remove' in hjs)
+# --- yon hatasi: ref_delta NEGATIF olan iyidir ----------------------------
+# Ters yazilsaydi tablo tersine donerdi ve hicbir sey cokmezdi.
+ok("referans suzgeci DOGRU yonde (ref_delta < 0 iyidir)",
+   "r.ref_delta < 0" in hjs and "ref_delta > 0" not in hjs)
+ok("yonun NEDEN boyle oldugu yazili", "daha negatif" in hjs)
+# --- durustluk: eksik olan SOYLENIYOR -------------------------------------
+ok("pakette olmayan sey SESSIZ gecilmiyor",
+   "eksikler" in _hs and "eksikler" in hjs)
+ok("kesilen satir sayisi SOYLENIYOR (eksik tablo tam gibi gorunmesin)",
+   "tanesi gösteriliyor" in hjs or "tanesi gösteriliyor" in _hs)
+ok("yan hedef taramasinin YOKLUGU 'yan etki yok' diye okunmuyor",
+   "yok demek DEĞİLDİR" in hjs)
+ok("BBB esiginin bir SOZLESME oldugu yaziliyor", "SÖZLEŞME" in hjs)
+ok("redocking ATLANDIYSA protokolun dogrulanmadigi yaziliyor",
+   "protokol doğrulanmadı" in hjs)
+ok("grafiklerin blob adresleri birakiliyor (bellek sizmasin)",
+   "revokeObjectURL" in hjs and "figurleri_birak" in hjs)
+# --- GERCEK TARAYICIDA GORULUP DUZELTILENLER (24 Aralik) ------------------
+# Aday tablosunda 40 sutun var. Varsayilan davranisla tarayici tabloyu
+# sayfa genisligine SIKISTIRIYOR ve basliklar harf harf alt alta diziliyor:
+# tablo okunmuyordu. Hicbir sey cokmedigi icin yalnizca BAKARAK gorulur.
+ok("genis tablo sikisip okunmaz hale gelmiyor (yatay kaydirma)",
+   "#aday-tablo th, #aday-tablo td" in _hh and "white-space:nowrap" in _hh)
+ok("tablo sarmalayicisi yatay kaydiriyor", ".tablo-kaydir { overflow-x:auto; }" in _hh)
+ok("cok uzun SMILES tabloyu ekran disina itmiyor",
+   "text-overflow:ellipsis" in _hh)
+ok("suzgecler tek satirda akiyor (ayrac alt satira dusmuyor)",
+   ".suzgecler { display:flex" in _hh and "&nbsp;·&nbsp;" not in _hh)
+# --- Node denemesi: paketi GERCEKTEN acip olcuyor -------------------------
+if not node:
+    print("  [ATLANDI] node yok: sonuc paketi okuyucusunun DENEMESI KOSMADI "
+          "(bu 'gecti' DEGILDIR)")
+else:
+    _r = subprocess.run([node, "--no-warnings",
+                         str(KOK / "sunucu/test/sonuc_paketi.test.mjs")],
+                        capture_output=True, text=True, encoding="utf-8",
+                        timeout=300)
+    _son = _r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else ""
+    _m = re.search(r"(\d+) denetim, (\d+) basarisiz", _son)
+    ok("sonuc paketi denemesi bitti", bool(_m), (_r.stderr or _r.stdout)[-400:])
+    if _m:
+        ok(f"sonuc paketi denemesi: {_m.group(1)} denetimin hepsi gecti",
+           _r.returncode == 0 and _m.group(2) == "0" and int(_m.group(1)) >= 19,
+           "\n".join(l for l in _r.stdout.splitlines() if "[HATA]" in l)[:600])
+
 print("E) Colab iscisi (src/is_isci.py)")
 import importlib  # noqa: E402
 

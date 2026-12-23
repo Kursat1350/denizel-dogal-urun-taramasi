@@ -152,9 +152,16 @@ async function akisi_coz(bayt, bicim) {
 }
 
 // ZIP: yalnizca okumak icin gereken kadari. Merkezi dizini SONDAN bulur
-// (EOCD), ilk UYGUN girdiyi alir. Desteklenen yontem: 0 (saklanmis) ve
-// 8 (deflate). Baskasi gelirse sessizce bos donmek yerine SOYLER.
-async function zip_ac(bayt) {
+// (EOCD). Desteklenen yontem: 0 (saklanmis) ve 8 (deflate). Baskasi
+// gelirse sessizce bos donmek yerine SOYLER.
+//
+// Iki parcali: once DIZIN okunur, sonra istenen girdi COZULUR. Boyle
+// bolundu cunku iki ayri is ayni ZIP'i okuyor: molekul yukleme (ilk uygun
+// dosyayi alir) ve sonuc paketi (adiyla bircok dosya ister, A57/4).
+// Ikinci bir ZIP okuyucu yazmak, birinin sessizce eskimesi demekti.
+
+/** ZIP'in merkezi dizinini oku. Doner: [{ad, yontem, sikisik, yerel}]. */
+export function zip_dizini(bayt) {
   const g = new DataView(bayt.buffer, bayt.byteOffset, bayt.byteLength);
   let eocd = -1;
   for (let i = bayt.length - 22; i >= 0 && i >= bayt.length - 22 - 65535; i--) {
@@ -176,14 +183,12 @@ async function zip_ac(bayt) {
     girdiler.push({ ad, yontem, sikisik, yerel });
     yer += 46 + ad_n + ek_n + yorum_n;
   }
-  const uygun = girdiler.filter((e) =>
-    !e.ad.endsWith("/") && !e.ad.startsWith("__MACOSX/") &&
-    /\.(smi|txt|csv|tsv|sdf|gz)$/i.test(e.ad));
-  if (!uygun.length) {
-    throw new Error("ZIP içinde okunabilir bir molekül dosyası yok. İçindekiler: " +
-                    girdiler.map((e) => e.ad).join(", "));
-  }
-  const e = uygun[0];
+  return girdiler;
+}
+
+/** Dizinden gelen bir girdiyi coz. `.gz` ise ikinci kez acilir. */
+export async function zip_ver(bayt, e) {
+  const g = new DataView(bayt.buffer, bayt.byteOffset, bayt.byteLength);
   if (g.getUint32(e.yerel, true) !== 0x04034b50) throw new Error("ZIP girdisi bozuk.");
   const ad_n = g.getUint16(e.yerel + 26, true);
   const ek_n = g.getUint16(e.yerel + 28, true);
@@ -194,7 +199,21 @@ async function zip_ac(bayt) {
   else if (e.yontem === 8) icerik = await akisi_coz(ham, "deflate-raw");
   else throw new Error(`ZIP'teki "${e.ad}" bilinmeyen bir yöntemle sıkıştırılmış (${e.yontem}).`);
   if (/\.gz$/i.test(e.ad)) icerik = await akisi_coz(icerik, "gzip");
-  return { ad: e.ad.replace(/\.gz$/i, ""), bayt: icerik, cokluk: uygun.length };
+  return icerik;
+}
+
+async function zip_ac(bayt) {
+  const girdiler = zip_dizini(bayt);
+  const uygun = girdiler.filter((e) =>
+    !e.ad.endsWith("/") && !e.ad.startsWith("__MACOSX/") &&
+    /\.(smi|txt|csv|tsv|sdf|gz)$/i.test(e.ad));
+  if (!uygun.length) {
+    throw new Error("ZIP içinde okunabilir bir molekül dosyası yok. İçindekiler: " +
+                    girdiler.map((e) => e.ad).join(", "));
+  }
+  const e = uygun[0];
+  return { ad: e.ad.replace(/\.gz$/i, ""), bayt: await zip_ver(bayt, e),
+           cokluk: uygun.length };
 }
 
 // --- disa acilan tek kapi --------------------------------------------------

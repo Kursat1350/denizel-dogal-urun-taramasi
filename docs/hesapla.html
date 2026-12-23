@@ -8,7 +8,13 @@
      betik, CDN, satir ici betik yok) ve yalnizca OnkoSilico sunucusuna ya da
      yerel adrese baglanir. Sifreleme anahtari bu sayfada duruyor; bu yuzden
      sayfaya baska bir kaynaktan kod girememesi onemli. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
+<!-- img-src blob: — A57/4. Sonuc paketindeki grafikler (PNG) blob: URL
+     olarak gosteriliyor; `default-src 'none'` onlari da engelliyordu.
+     `blob:` yalnizca BU sayfanin kendi urettigi baytlardir, disaridan
+     adres degil: bir resim adresi uzerinden veri sizdirilamaz. `data:`
+     BILEREK verilmedi, gerek yok. `frame-src` de verilmedi: paketten
+     gelen HTML hicbir cerceveye konmuyor (gerekcesi hesapla-sonuc.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
 <title>OnkoSilico — kendi Colab'ında tara (önizleme)</title>
 <style>
 :root { color-scheme: light dark; }
@@ -46,6 +52,25 @@ code.dize { display:block; padding:.6rem; border-radius:.4rem; background:#eef0f
 table { border-collapse:collapse; width:100%; font-size:.9rem; }
 th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; overflow-wrap:anywhere; }
 .tablo-kaydir { overflow-x:auto; }
+/* GENIS TABLOLAR (A57/4). Aday tablosunda 40 sutun var. Varsayilan
+   davranisla tarayici tabloyu sayfa genisligine SIKISTIRIYOR: basliklar
+   harf harf alt alta diziliyor ve tablo okunmaz oluyor (gercek tarayicida
+   gorulup duzeltildi, 24 Aralik). Hucreler sarilmayinca tablo tasiyor ve
+   `.tablo-kaydir` yatay kaydirma veriyor -- istenen de buydu. */
+#aday-tablo th, #aday-tablo td,
+#ham-tablo th, #ham-tablo td,
+#sonuc-tablo th, #sonuc-tablo td { white-space:nowrap; overflow-wrap:normal; }
+#aday-tablo, #ham-tablo, #sonuc-tablo { width:auto; min-width:100%; }
+/* SMILES cok uzun olabiliyor: tabloyu tek basina ekran disina itmesin. */
+#aday-tablo td { max-width:22rem; overflow:hidden; text-overflow:ellipsis; }
+/* Suzgecler yan yana aksin; dar ekranda alt alta gecsinler. Ayrac
+   karakteri kullanilmadi: sarinca kendi satirina dusup bos bir nokta
+   gibi goruluyordu (gercek tarayicida gorulup duzeltildi). */
+.suzgecler { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; align-items:center; }
+.suzgecler label { display:inline-flex; align-items:center; gap:.3rem; }
+#figurler figure { margin:1rem 0; }
+#figurler figcaption { font-size:.85rem; color:#666; }
+@media (prefers-color-scheme: dark){ #figurler figcaption{color:#9a9aa2} }
 fieldset { border:1px solid #d9d9de; border-radius:.4rem; margin:.4rem 0; }
 fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem 0; }
 input[type=file] { width:100%; font:inherit; padding:.4rem; border-radius:.4rem;
@@ -244,6 +269,39 @@ ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666
     <div class="tablo-kaydir"><table id="sonuc-tablo"></table></div>
     <p class="ipucu" id="sonuc-not"></p>
     <button id="indir" class="gizli">Sonuç paketini indir (şifresi çözülür)</button>
+    <button id="raporu-ac" class="gizli">Tam raporu burada aç (künye, grafikler, tablolar)</button>
+    <p class="ipucu" id="rapor-durum" aria-live="polite"></p>
+  </div>
+
+  <!-- A57/4: tam rapor. Sayfa bunu kendi koduyla, paketteki
+       site/veri.json'dan ciziyor; paketten gelen HTML CALISTIRILMIYOR
+       (gerekcesi hesapla-sonuc.js'in basinda). -->
+  <div class="kart gizli" id="rapor-karti">
+    <h2>Tam rapor</h2>
+    <p class="ipucu" id="rapor-eksik"></p>
+
+    <h3>Bu koşum nasıl yapıldı</h3>
+    <div class="tablo-kaydir"><table id="kunye-tablo"></table></div>
+
+    <h3>Adaylar</h3>
+    <p class="ipucu suzgecler">
+      <label><input type="checkbox" id="suz-ref"> Yalnızca referans ilaçtan iyi bağlananlar</label>
+      <label><input type="checkbox" id="suz-yan"> Yan etki uyarısı olanları gizle</label>
+      <label>Ara: <input type="search" id="ara-aday" placeholder="kimlik, iskelet, SMILES"></label>
+    </p>
+    <p class="ipucu" id="aday-sayi"></p>
+    <div class="tablo-kaydir"><table id="aday-tablo"></table></div>
+    <p class="ipucu">Hiçbir satır silinmez: elenen molekül de, yolda düşen molekül de
+    tabloda <strong>nedeniyle</strong> durur. ⚠ yan etki uyarısı, ★ referans ilaçtan iyi.</p>
+
+    <h3>Grafikler</h3>
+    <div id="figurler"></div>
+
+    <h3>Ham tablolar</h3>
+    <p class="ipucu">Aşamaların bıraktığı tabloların tamamı. Seç, altında görünsün.</p>
+    <select id="tablo-sec"></select>
+    <p class="ipucu" id="ham-not"></p>
+    <div class="tablo-kaydir"><table id="ham-tablo"></table></div>
   </div>
 </div>
 

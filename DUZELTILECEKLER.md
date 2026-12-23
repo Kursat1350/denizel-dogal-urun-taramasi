@@ -2408,7 +2408,7 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
-### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — KISMEN YAPILDI: (1)(2)(3) BİTTİ, (4)(5)(6) AÇIK (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
+### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — KISMEN YAPILDI: (1)(2)(3)(4) BİTTİ, (5)(6) AÇIK (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
 
 **ARAT'IN KARARLARI (23 Aralık, soruldu ve cevaplandı):**
 * **Kapsam:** önce *"1-2-3 (sayfa işleri)"* — dosya yükleme + hazır
@@ -2533,18 +2533,100 @@ Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
 **5. Sonuçlar**
 | Özellik | Yeni sayfada |
 |---|---|
-| Aşama durum tablosu | **YOK** |
-| Tablo seçici (ilk 10 öncü aday, öteki tablolar) | **YOK** (tek tablo, `adaylar` ilk 50 satır) |
-| Tablo sütunları: `bbb_prob`, `bbb_yakinlik` (A44), `key_residue_hits`, `smiles`… | Belirsiz: gösterilen sütunlar `ozet.adaylar`'ın anahtarlarından gelir; hangi sütunlar işçiden çıkıyor DENETLENMEDİ |
-| Sonuç paketi (tablolar, pozlar, rapor) indirme | Kısmen (tek zip, içeriği denetlenmedi) |
-| **Devam paketi** (sonuç + ara dosyalar) indirme/yükleme; **devam kodu** ile sunucuya bırakıp getirme/silme (A40) | **YOK**. Colab oturumu kapanırsa yarım iş KAYBOLUR |
+| Aşama durum tablosu | **YOK** (ilerleme çubuğu ve adım listesi var; aşama aşama "şu bitti/şu kaldı" tablosu yok) |
+| Tablo seçici (ilk 10 öncü aday, öteki tablolar) | ~~YOK~~ **VAR** (24 Aralık): paketteki `results/*.csv`'lerin hepsi açılır listede |
+| Tablo sütunları: `bbb_prob`, `bbb_yakinlik` (A44), `key_residue_hits`, `smiles`… | ~~Belirsiz~~ **ÖLÇÜLDÜ, VAR** (24 Aralık): 39 sütunun hepsi, `site/veri.json`'un kendi Türkçe başlıklarıyla |
+| Sonuç paketi (tablolar, pozlar, rapor) indirme | ~~Kısmen~~ **İçeriği ÖLÇÜLDÜ** (24 Aralık): `site/`, `results/`, `logs/`, `figures/` — pozlar (`docking/`) pakette YOK |
+| **Devam paketi** (sonuç + ara dosyalar) indirme/yükleme; **devam kodu** ile sunucuya bırakıp getirme/silme (A40) | **YOK**. Colab oturumu kapanırsa yarım iş KAYBOLUR — madde (5), açık |
 | Kısmi sonuç indirme; kendiliğinden indirme | **YOK** |
-| İlk 10 adayın rapor metni | **YOK** |
-| "Sonuç sayfam" (kendi `index.html`'ini görme/indirme) | **YOK** |
-| **3B poz görüntüleyici** (en iyi poz + kilit cep rezidüleri) | **YOK** |
-| **Çapraz hedef:** polifarmakoloji kesişimi, yan hedef (off-target) işaretli adaylar | **YOK** (yan hedef TARANIR ama sonucu gösteren ekran yok) |
-| **Grafikler** sekmesi | **YOK** |
-| "Nasıl çalışıyor" sekmesi ve model durumu (BBB künyesi: kaynak, eğitim seti, başarı, A44) | **YOK** |
+| İlk 10 adayın rapor metni | ~~YOK~~ **KISMEN VAR** (24 Aralık): tablo ilk 10'u sıralı gösteriyor ve ★ ile referanstan iyi olanları işaretliyor; düzyazı rapor metni yok |
+| "Sonuç sayfam" (kendi `index.html`'ini görme/indirme) | ~~YOK~~ **VAR, ama BAŞKA BİÇİMDE** (24 Aralık): paketteki HTML gösterilmiyor, sayfa raporu `site/veri.json`'dan KENDİ koduyla çiziyor — gerekçe aşağıda |
+| **3B poz görüntüleyici** (en iyi poz + kilit cep rezidüleri) | **YOK** — ve yalnızca sayfa işi değil: pozlar sonuç paketine hiç girmiyor (`PAKET_KLASORLERI`'nde `docking/` yok), önce işçinin değişmesi gerekir |
+| **Çapraz hedef:** polifarmakoloji kesişimi, yan hedef (off-target) işaretli adaylar | ~~YOK~~ **VAR** (24 Aralık): ⚠ işareti, "yan etki uyarısı olanları gizle" süzgeci, künyede hangi yan hedeflere bakıldığı |
+| **Grafikler** sekmesi | ~~YOK~~ **VAR** (24 Aralık): paketteki `site/figures/*.png`'lerin hepsi |
+| "Nasıl çalışıyor" sekmesi ve model durumu (BBB künyesi: kaynak, eğitim seti, başarı, A44) | ~~YOK~~ **VAR** (24 Aralık): "Bu koşum nasıl yapıldı" künye tablosunda — BBB modelinin kaynağı, eğitim seti, bölme biçimi, ROC-AUC ve eşiği; ayrıca redocking, referans ilaç, konsensüs bileşenleri, GNINA atlandıysa sebebi |
+
+**(4) NE YAPILDI — 24 Aralık 2026 (sonuç ekranı)**
+
+**En önemli karar: sonuçtan da KOD değil VERİ alıyoruz.**
+Sonuç paketinde aşama 7'nin ürettiği `site/index.html` hazır duruyor:
+yöntem metni, model künyeleri, ligand defteri, grafikler — hepsi içinde.
+Onu bir çerçeveye (iframe) koymak en kolay yoldu ve **seçilmedi**. İki
+sebep:
+
+1. O HTML **sunucudan geliyor**. Şifreli geliyor ve anahtarı yalnızca
+   kullanıcı biliyor, ama eşleştirme dizesini ele geçiren biri sonuç
+   blobunu *değiştirebilir*. O zaman `onkosilico.me` adresinin altında,
+   sayfanın ortasında, başkasının yazdığı bir HTML çalışırdı.
+2. Betiksiz (sandbox) göstermek de işe yaramıyor: o sayfanın tablosunu
+   JavaScript çiziyor, yani betiksiz çerçevede tablo **boş** çıkardı. Boş
+   tablo bu projede daha önce üç kez "sonuç yok" diye okundu (kusur 35).
+
+Bunun yerine sayfa raporu **kendi koduyla**, paketteki `site/veri.json`'dan
+yeniden çiziyor. Bu, A43'ün *"işe KOD değil VERİ gider"* ilkesinin ters
+yönü. Kaybedilen bilgi yok: `veri.json` 39 sütunu ve tam künyeyi (BBB model
+kartı, ADMET kartları, referans ilaç, yan hedef, seçim kipi, redocking,
+konsensüs bileşenleri) zaten taşıyor.
+
+**Ekranda ne var:**
+* **"Bu koşum nasıl yapıldı"** künye tablosu: hedef, ön eleme kapısı ve
+  *neden o kapı*, kütüphane sayıları, redocking (atlandıysa "protokol
+  doğrulanmadı" diye), referans ilaç, ML modeli, GNINA atlandıysa sebebi,
+  sıralama ölçütü, konsensüs bileşenleri, yan hedef taraması, BBB model
+  künyesi (kaynak, molekül sayısı, bölme biçimi, ROC-AUC, eşik).
+* **Aday tablosu:** 39 sütunun hepsi, `veri.json`'un kendi Türkçe
+  başlıklarıyla. ★ = referans ilaçtan iyi bağlanan, ⚠ = yan hedef uyarısı.
+  Üç süzgeç: yalnızca referanstan iyiler, yan etki uyarılılarını gizle,
+  arama (kimlik/iskelet/SMILES).
+* **Grafikler:** paketteki `site/figures/*.png`'lerin hepsi.
+* **Ham tablolar:** `results/*.csv`'lerin hepsi, açılır listeden seçilir.
+
+**Yeni dosya:** `docs/hesapla-sonuc.js` — paketi açıp veriye çeviren saf
+modül (ağ isteği yapmaz, anahtara dokunmaz, DOM'a yazmaz; çizim
+`hesapla.js`'de ve her metin `textContent` ile yazılıyor).
+`docs/hesapla-dosya.js`'deki ZIP okuyucu ikiye bölündü (`zip_dizini` +
+`zip_ver`) ve yeni modül **onu kullanıyor**: ikinci bir ZIP okuyucu
+yazsaydık biri sessizce eskirdi (A48'in dersi).
+
+**CSP değişti:** `img-src blob:` eklendi — grafikler blob adresinden
+görünüyor, `default-src 'none'` onları da engelliyordu. `data:` bilerek
+verilmedi, `frame-src` hiç verilmedi (çerçeveye bir şey konmuyor).
+
+**ÖLÇÜLENLER (24 Aralık).** Bu sefer gerçek bir tarayıcıda gerçek bir
+sonuç paketiyle ölçüldü — yerel Worker + işçi taklidi + **gerçek EGFR
+çıktıları** (766 KB'lık paket: `site/veri.json`, 10 grafik, 2 tablo):
+
+| Ne | Sonuç |
+|---|---|
+| Künye tablosu | 14 satır çizildi |
+| Aday tablosu | 21 satır × 40 sütun, Türkçe başlıklarla |
+| "Yalnızca referanstan iyiler" süzgeci | 21 → 5 satır; ★ işaretleriyle tutarlı |
+| Arama | "CMNPD" → 20, "erlotinib" → 1, SMILES parçası → 11 |
+| Grafikler | 10 PNG, hepsi gerçekten yüklendi (1330×554 vb.) |
+| Ham tablo seçici | 2 tablo; tırnaklı SMILES (`C(=O),N`) bozulmadan okundu |
+| CSP | `blob:` resim YÜKLENDİ; dış adres ve `data:` ENGELLENDİ |
+| Tarayıcı konsolu | yeni hata yok |
+
+**Bakarak bulunan iki kusur, düzeltildi:**
+1. **40 sütunlu tablo okunmuyordu.** Tarayıcı tabloyu sayfa genişliğine
+   sıkıştırıyor, başlıklar harf harf alt alta diziliyordu. Hiçbir şey
+   çökmediği için yalnızca *bakarak* görülür. `white-space:nowrap` +
+   yatay kaydırma ile düzeldi (tablo 1161 px'den 8779 px'e çıktı, sarmalayıcı
+   kaydırıyor).
+2. Süzgeç ayraçları (`·`) sarınca kendi satırlarına düşüp boş nokta gibi
+   görünüyordu; ayraçlar kaldırıldı, süzgeçler `flex` ile dizildi.
+
+**NE ÖLÇÜLMEDİ:** gerçek Colab'da koşan gerçek bir işçinin bıraktığı paket.
+Buradaki paket gerçek EGFR çıktılarından elle kuruldu; tarama koşmadı.
+Uçtan uca deneme hâlâ yapılmadı, ÖNİZLEME uyarıları duruyor.
+
+**(4)'ten GERİYE KALAN:** 3B poz görüntüleyici. Bu yalnızca sayfa işi
+değil: en iyi pozlar (`docking/`) sonuç paketine hiç girmiyor
+(`src/is_isci.py`, `PAKET_KLASORLERI = ("site", "results", "logs",
+"figures")`). Önce işçinin o üç küçük dosyayı (en iyi pozlar SDF,
+yerleştirme kutusu, temizlenmiş reseptör) pakete koyması, sonra sayfaya
+bir görüntüleyici gerekir. Paket büyür. **Arat'a sorulacak** (düz
+oturumda): poz görüntüleyici gelsin mi, paketin büyümesi pahasına?
 
 **Kapsam notu:** bu liste Gradio'daki HER bileşeni kapsıyor; hepsinin geri
 gelmesi gerekmeyebilir (örn. çalışma alanı, hızlı/tam kip sunucu bütçesine
@@ -3764,6 +3846,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A57'nin (4)'ü yapıldı: sonuç ekranı.** Sayfa artık sonuç paketini açıp tam raporu gösteriyor: künye tablosu (ön eleme kapısı ve *neden o kapı*, redocking, referans ilaç, konsensüs bileşenleri, GNINA atlandıysa sebebi, BBB model künyesi — kaynak, eğitim seti, bölme, ROC-AUC, eşik), 39 sütunlu aday tablosu (★ referanstan iyi, ⚠ yan hedef uyarısı; üç süzgeç), paketteki bütün grafikler, `results/*.csv` için tablo seçici. **En önemli karar:** pakette hazır duran `site/index.html` BİR ÇERÇEVEYE KONMADI — o HTML sunucudan geliyor ve eşleştirme dizesini ele geçiren biri onu değiştirebilirdi; betiksiz göstermek de işe yaramıyordu, çünkü o sayfanın tablosunu JavaScript çiziyor ve tablo boş çıkardı (kusur 35'in tekrarı olurdu). Bunun yerine sayfa raporu `site/veri.json`'dan **kendi koduyla** çiziyor: A43'ün "işe kod değil veri gider" ilkesinin ters yönü. Yeni dosya `docs/hesapla-sonuc.js` (saf: ağ yok, anahtar yok, DOM yok); `hesapla-dosya.js`'deki ZIP okuyucu ikiye bölünüp paylaşıldı, ikinci bir kopya yazılmadı (A48). CSP'ye `img-src blob:` eklendi. **ÖLÇÜLDÜ, gerçek tarayıcıda, gerçek EGFR çıktılarından kurulmuş 766 KB'lık bir paketle:** 14 satır künye, 21×40 tablo, süzgeç 21→5, arama 20/1/11, 10 grafiğin hepsi yüklendi, tırnaklı SMILES bozulmadan okundu, blob resim geçti — dış adres ve `data:` engellendi, konsolda yeni hata yok. **Bakarak iki kusur bulundu ve düzeltildi:** 40 sütunlu tablo sayfaya sıkışıp başlıkları harf harf alt alta diziyordu (hiçbir şey çökmüyordu, yalnızca bakınca görülüyordu) ve süzgeç ayraçları kendi satırlarına düşüyordu. **ÖLÇÜLMEDİ:** gerçek Colab'da koşan gerçek bir işçinin paketi — uçtan uca deneme hâlâ yapılmadı, ÖNİZLEME uyarıları duruyor. **(4)'ten kalan:** 3B poz görüntüleyici; pozlar sonuç paketine hiç girmiyor (`PAKET_KLASORLERI`'nde `docking/` yok), yani önce işçi değişmeli — **Arat'a soru**. `test_is_kuyrugu.py` 147 → 183 denetim; yeni Node denemesi `sunucu/test/sonuc_paketi.test.mjs` (19 denetim).
 - 24 Aralık 2026 — **A58 KAPANDI:** Arat dağıtımı yaptı (şema 002 + `wrangler deploy`, sürüm `54abe2e6`); `/v1/durum` artık `is_kuyrugu` döndürüyor (`sifreli: true`). Kusur 41 **varsayım değilmiş, ölçüldü:** aynı uca kimliksiz istek **403**, `OnkoSilico/1` ile **200**. İşçinin kendi kodu gerçek sunucuya karşı koştu (olmayan iş kodu; sunucuda hiçbir şey oluşmadı, R2'ye tek bayt yazılmadı) ve **404 "Bu iş kodu bulunamadı"** aldı — yani istek Cloudflare'ı geçti. Düzeltme olmasaydı işçi Colab'da ilk istekte 403 alıp işi hiç bulamayacaktı. **Uçtan uca deneme hâlâ YAPILMADI** (tarayıcıdan iş bırak → Colab'da koş → sonuç dönsün); ÖNİZLEME uyarıları kalıyor.
 - 24 Aralık 2026 — **A58'in KOD TARAFI YAPILDI:** işçinin (`src/is_isci.py`) her isteğine kimlik başlığı kondu; değer eski istemciden (`sunucu_istemci.ISTEMCI_KIMLIGI`) okunuyor, ikinci bir kopya yazılmadı. `tests/test_is_kuyrugu.py`'ye 5 denetim: `urlopen` değiştirilip isteğin kendisi yakalanıyor (metin araması değil), süit 142 → 147. `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklendi. **403'ün gerçekten gittiği ÖLÇÜLMEDİ:** yerel taklitte Cloudflare'ın bot denetimi yok, bunu yalnızca gerçek dağıtım gösterir. **1. madde (şema 002 + deploy) hâlâ Arat'ta.**
 - 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
