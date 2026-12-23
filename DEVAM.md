@@ -4332,3 +4332,18 @@ geçen bir denetim gibi görünür.)
 `tests/test_ornek_kutuphane.py` de 4 denetim büyüdü (künyedeki lisans
 alanları) ve eskimiş docstring'i düzeltildi: "CMNPD'nin yeniden dağıtım
 koşulu doğrulanmadı" diyordu, artık doğrulanmış durumda.
+
+Tam paket: **30 süit, 2 892 kontrol, 0 başarısız.** (Bu iş sırasında
+`main`'e başka bir oturum A46 ve A50'yi işlemişti; rebase edildi, iki
+oturumun da kaydı korundu — çakışma yalnızca ikimizin de aynı yere not
+yazmasındandı ve ikisi de tutuldu. A46 yeni bir süit getirdiği için
+toplam 29 → 30 oldu.)
+
+**A42 İKİNCİ KEZ GÖRÜLDÜ, burada.** Rebase sonrası ilk tam koşum
+`2891 gecti, 1 kaldi` dedi; hemen sonraki temiz geçti ve **günlükler yine
+üzerine yazıldı**, yani kanıt 21 Aralık'taki gibi yine kayboldu.
+Ardından günlükler saklanarak iki koşum daha yapıldı, ikisi de temiz.
+Tek yeni bilgi eleyici: başarısız koşumda **toplam denetim sayısı aynıydı**
+(2891 + 1 = 2892), yani bir süit çökmedi ya da yarıda kalmadı — o olsaydı
+toplam düşerdi. Kalan şey **tek bir denetim**. Bu, "zaman aşımı bir süiti
+düşürdü" açıklamasını zayıflatıyor. A42 kapatılmadı; üstü de örtülmedi.

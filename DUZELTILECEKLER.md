@@ -1926,6 +1926,22 @@ yazmak yerine** koşum başına ayrı bir klasöre (zaman damgalı) yazsın; o
 zaman böyle bir olay sonradan incelenebilir. Ayrıca süit N kez arka arkaya
 koşturulup kararsız denetim aranabilir.
 
+**İKİNCİ KEZ GÖRÜLDÜ — 23 Aralık 2026 (A34/A35 işinin sonunda).** Rebase
+sonrası ilk tam süit koşumu `tekil kontrol: 2891 gecti, 1 kaldi /
+suite: 29 gecti, 1 basarisiz` dedi. Hemen sonraki koşum **temiz** geçti
+(2892 / 0, 30 süit) ve **günlükler yine üzerine yazıldı** — yani kanıt
+yine kayboldu, 21 Aralık'takiyle birebir aynı biçimde. Ardından günlükler
+saklanarak **iki tam koşum daha** yapıldı, ikisi de 2892 / 0.
+**Bu, maddenin "yapılması gereken" kısmının neden gerçekten gerekli
+olduğunun kanıtı:** günlükler üzerine yazıldığı sürece bu kusur hiçbir
+zaman teşhis edilemeyecek. İki olayda da aynı şey oldu, ikisinde de
+suçlu bilinmiyor.
+Yeni bilgi (küçük ama eleyici): başarısız koşumda **toplam denetim sayısı
+aynıydı** (2891 + 1 = 2892). Yani bir süit çökmedi ya da yarıda kalmadı
+— o olsaydı toplam düşerdi. **Tek bir denetim geçerken kalmaya döndü.**
+Bu, "zaman aşımı bir süiti düşürdü" açıklamasını zayıflatıyor ve asıl
+adayın zamana/sıraya duyarlı tek bir `ok(...)` satırı olduğunu söylüyor.
+
 ### A43. ANA SİTEDE ARAYÜZ, KULLANICININ KENDİ COLAB'I ARKADA — ORTA (Arat'ın fikri, 22 Aralık 2026)
 
 **Fikir (Arat):** Kullanıcı arayüzü Gradio'da değil ana sitede (onkosilico.me)
@@ -2656,6 +2672,11 @@ ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır
   görüşmesi (Arat'ın kendi hesabı/randevusu), CMNPD'ye mektup, ve yeni
   açılan **A51** — CMNPD ile ChEMBL'in iki "aynı lisans" koşulu aynı
   sayfada çakışıyor, bu kod yazarak çözülmez.
+  **A42 ikinci kez görüldü** (ayrıntı maddesinde): tam süit bir kez
+  "1 kaldi" dedi, sonraki koşum temiz geçti ve günlükler yine üzerine
+  yazıldı. Üstü örtülmedi; yeni ve eleyici tek bilgi, başarısız koşumda
+  toplam denetim sayısının aynı kalmış olması (yani bir süit çökmedi,
+  tek bir denetim kaldı). Tam paket: 30 süit, 2 892 denetim.
 
 - **23 Aralık (A48 KAPANDI):** ADMET etiketleri artık Türkçe harflerle
   yazılıyor. İş maddenin yazdığından genişti: sayfada görünen 31 alan
