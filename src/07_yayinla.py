@@ -144,6 +144,11 @@ KOLONLAR = [
     ("gnina_CNNscore", "CNNscore", 3),
     ("gnina_CNNaffinity", "CNNaffinity", 2),
     ("bbb_prob", "BBB olasılık", 2),
+    # A44: BBB modeline yakinlik, molekul BASINA. P-gp/hERG'de bu kolon
+    # vardi, BBB'de yoktu; oysa BBB ELEME yapiyor. Dusuk deger "model bu
+    # molekule benzer bir sey gormemis" demek, yani sagdaki olasilik bir
+    # tahmin degil bir EKSTRAPOLASYON.
+    ("bbb_yakinlik", "BBB modeline yakınlık", 2),
     # ADMET ETIKETLERI (A22 P-gp, A23 hERG, A2 bes CYP). Satirlar
     # SILINMEZ: bu sayilarin hicbiri molekul elemedi, adaylar bunlara
     # bakilmadan siralandi. Liste yukarida tek kaynaktan uretiliyor;
@@ -424,6 +429,16 @@ def koken_bilgisi() -> Dict[str, Any]:
         "kapi_modu": config.KAPI_MODU,
         "kapi_adi": config.kapi_adi(),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        # BBB MODEL KUNYESI (A44). Asama 2 bunu ozetine yaziyordu ama
+        # asama 7 HIC OKUMUYORDU: sitede yalnizca "BBB olasilik" sayisi
+        # goruluyor, o sayinin hangi veriyle egitilmis bir modelden
+        # geldigi, ne kadar isabetli oldugu ve hangi esikle kullanildigi
+        # gorunmuyordu. Ustelik P-gp ve hERG bunlari YAZIYOR -- ve BBB bu
+        # projede ELEME yapan tek ADMET olcutu, yani en agir sorumlulugu
+        # tasiyan sayi en az seffaf olandi (kural 7: her esik ve filtre
+        # kaynakli olmali).
+        "bbb_kart": s2.get("bbb_model_card") or {},
+        "bbb_uygulanabilirlik": s2.get("bbb_uygulanabilirlik") or {},
         # Filtre kunyesi ASAMA 2'nin ozetinden geliyor: sayfa, o kosumda
         # GERCEKTEN calisan filtreleri yaziyor, kodun bugunku halini
         # degil. Eski bir kosumun sayfasi yeniden uretilirse o kosumun
@@ -643,6 +658,103 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             "seçicilik deneyle ölçülür. Vina skorları farklı reseptörler "
             "arasında doğrudan kıyaslanamadığı için ölçüt mutlak kcal/mol "
             "değil, her hedefin KENDİ referansına göre farktır.")
+    # -------------------------------------------------------------------
+    # BBB MODELININ KUNYESI (A44)
+    #
+    # Burasi A44'un istedigi yer. Sayfada "BBB olasilik" diye bir sayi
+    # vardi ve o sayinin NEREDEN geldigi hicbir yerde yazmiyordu. Ustelik
+    # BBB bu projede ELEME yapan tek ADMET olcutu: P-gp ve hERG yalnizca
+    # etiket basiyor, BBB molekul duSURUYOR. Yani en agir sorumlulugu
+    # tasiyan sayi, en az seffaf olandi.
+    #
+    # HICBIR SAYI SABIT YAZILMIYOR: hepsi bu kosumun kendi model kartindan
+    # ve kendi olcumunden geliyor. Kart yoksa bu bolum HIC YAZILMAZ --
+    # bos bir kunyeden daha dogrusu, kunyenin olmadigini soylemektir.
+    # -------------------------------------------------------------------
+    _bk = k.get("bbb_kart") or {}
+    _bu = k.get("bbb_uygulanabilirlik") or {}
+    if k.get("bbb_uygulandi") and _bk:
+        _bc = _bk.get("celiski") or {}
+        _esik_b = _bk.get("threshold", config.BBB_PROB_THRESHOLD)
+        satirlar.append(
+            "BBB MODELİ (bu koşumda ELEME YAPAN ölçüt) — kaynak "
+            f"{_bk.get('source', '?')}; {_bk.get('n_total', '?')} molekülle "
+            f"eğitildi ({_bk.get('n_train', '?')} eğitim / "
+            f"{_bk.get('n_test', '?')} test), bölme "
+            f"{_bk.get('split', '?')}, girdi {_bk.get('features', '?')}. "
+            f"Ölçülen başarı: test ROC-AUC {_bk.get('test_roc_auc', '?')}, "
+            f"dengeli doğruluk {_bk.get('test_balanced_accuracy', '?')}, "
+            f"MCC {_bk.get('test_mcc', '?')}. Eleme eşiği p ≥ {_esik_b} ve "
+            "bu eşik bir SÖZLEŞMEDİR, bir ölçüm değil: 0,50 yazı-tura "
+            "noktasıdır, deneyle bulunmuş bir sınır değil. Eşik değişirse "
+            "elenen molekül kümesi de değişir."
+            + (f" UYARI: {_bk['warning']}." if _bk.get("warning") else ""))
+        # TAVAN: %91'lik bir skoru dogru okuyabilmek icin sart. Celiskili
+        # satirlar skoru SISIRMEZ, dusururler; bu yuzden "tavan" bir
+        # mazeret degil, olcunun kendisinin siniri.
+        if _bc.get("tavan_dogruluk") is not None:
+            satirlar.append(
+                "BBB VERİSİNİN SINIRI — eğitim verisinde aynı girdi satırına "
+                f"düşüp ZIT etiket taşıyan {_bc.get('n_celiskili_molekul', '?')}"
+                f" / {_bk.get('n_total', '?')} molekül var "
+                f"(%{_bc.get('yuzde_celiskili', '?')}; "
+                f"{_bc.get('n_celiskili_grup', '?')} grup). Sebebi: "
+                f"{_bc.get('sebep', '?')}. Bu bir ölçüm hatası değil, bir "
+                "TEMSİL eksikliğidir: modelin girdisi, veri kaynağının "
+                "anlamlı saydığı bir bilgiyi görmüyor. Etkisi ters yöndedir "
+                "— bu satırlar başarıyı şişirmez, DÜŞÜRÜR: aynı girdiye zıt "
+                "iki doğru cevap varsa model ikisini birden bilemez. "
+                f"Test setinde kaçınılmaz yanlış: "
+                f"{_bc.get('test_kacinilmaz_yanlis', '?')} molekül, yani "
+                "model ne kadar iyi olursa olsun bu test setinde "
+                f"ulaşabileceği en yüksek doğruluk "
+                f"%{round(100.0 * float(_bc['tavan_dogruluk']), 2)}. "
+                "Yukarıdaki ROC-AUC bu tavanın altında okunmalıdır.")
+        # UYGULANABILIRLIK: molekul basina kolon tabloda; burada ozeti.
+        if _bu.get("n_molekul"):
+            _bn = _bu["n_molekul"]
+            _bd = _bu.get("n_egitim_disinda") or 0
+            satirlar.append(
+                "BBB MODELİNİN KAPSAMI — bu kütüphane modelin eğitim "
+                f"kimyasıyla aynı şey değil: {_bd} / {_bn} molekül "
+                f"(%{round(100.0 * _bd / _bn) if _bn else 0}) eğitim "
+                "setindeki en benzer moleküle "
+                f"{_bu.get('uzak_esigi', '?')}'den uzak. Yakınlık ortancası "
+                f"{_bu.get('yakinlik_ortanca', '?')}; kütüphanenin en yakın "
+                f"molekülü {_bu.get('yakinlik_en_yuksek', '?')}. Yani "
+                "kütüphanenin KÜÇÜK bir kısmı gerçekten bu modelin "
+                "kimyasına yakın, çoğu değil; uzak moleküller için BBB "
+                "olasılığı bir tahmin değil bir EKSTRAPOLASYONDUR. Her "
+                "adayın kendi yakınlığı tabloda 'BBB modeline yakınlık' "
+                "kolonunda yazıyor — bu ayrım molekül başına görünmeli, "
+                "çünkü tek bir genel cümle hepsine aynı güveni verirdi.")
+        # KONTROL: olculerek bulundu ki pozitif kontrol B3DB'nin ICINDE.
+        # Bunun soylenmesi SART, cunku referans esigi kontrolden
+        # hesaplaniyor: okuyan, kontrolun BBB olasiligini adaylarinkiyle
+        # ayni turden bir tahmin sanmamali.
+        _ky = _bu.get("kontrol_yakinlik")
+        if _ky is not None and float(_ky) >= 0.99:
+            satirlar.append(
+                "POZİTİF KONTROLÜN BBB SAYISI BİR TAHMİN DEĞİL — bu "
+                f"koşumun kontrolü ({k.get('kontrol_adi', '?')}) BBB "
+                "modelinin eğitim verisinin İÇİNDE: eğitim setindeki en "
+                f"benzer moleküle yakınlığı {_ky}, yani birebir aynısı "
+                "orada duruyor. Onaylı bir ilaç olduğu için beklenen bir "
+                "durum, ama sonucu şu: kontrolün BBB olasılığı modelin "
+                "EZBERİNDEN gelebilir, adaylarınki ise ezberden gelemez. "
+                "Tablodaki BBB sayıları bu yüzden kontrol ile adaylar "
+                "arasında doğrudan kıyaslanmamalıdır. Docking ve konsensüs "
+                "tarafındaki referans karşılaştırması bundan etkilenmez: "
+                "orada ölçülen şey bağlanma, BBB değil.")
+    elif k.get("bbb_uygulandi") and not _bk:
+        # Kusur 31'in dersi: "olculmedi" ile "temiz" ayni sey degil.
+        satirlar.append(
+            "BBB MODELİ — bu koşumun özetinde BBB model künyesi YOK, yani "
+            "modelin kaynağı ve ölçülen başarısı bu sayfadan "
+            "doğrulanamıyor. Tablodaki BBB olasılığı bu yüzden kaynaksızdır; "
+            "'model iyi' ya da 'model kötü' denemez, doğru söz "
+            "'bilinmiyor'dur.")
+
     # -------------------------------------------------------------------
     # P-gp (A22) ve hERG (A23) ETIKETLERI
     #

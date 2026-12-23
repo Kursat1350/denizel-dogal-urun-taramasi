@@ -571,6 +571,24 @@ BBBP_FALLBACK_URL = (
 # Eğitim seti bundan küçükse model kartına ve ekrana UYARI yazılır
 BBB_MIN_TRAIN_ROWS = 500
 
+# BBB MODEL KARTININ SURUMU (A44, 23 Aralik 2026).
+#
+# Kart, modelin kaynagini / bolmesini / olculen basarisini YAZAN dosya ve
+# EGITIM ANINDA yaziliyor; sonra diskte kaliyor. Karta yeni bir alan
+# eklemek (ya da bir metnini duzeltmek) tek basina hicbir seyi
+# degistirmez: `train_bbb_model` diskte model+kart gorunce erken doner ve
+# sayfa eski karti yazmaya devam eder. Ayni tuzak ADMET etiket
+# kartlarinda ayni gun IKI kez isirdi (A48); oradaki cozumun aynisi:
+# surum KARTIN ICINDE duruyor, tutmuyorsa model yeniden egitiliyor.
+#
+# Burada duruyor cunku IKI yerden okunuyor: 02_bbb_admet.py (karti yazan)
+# ve onbellek.py (paylasilan onbellegin parmak izi). Iki yerde ayri sayi
+# dursaydi biri artirilip oteki unutulurdu ve "onbellek yenilendi ama
+# kart eski" hali geri gelirdi.
+#   1 = ilk surum (ortulu; bu alani TASIMAYAN her kart 1 sayilir)
+#   2 = uygulanabilirlik + celiskili satir / tavan olcumu eklendi (A44)
+BBB_KART_SURUMU = 2
+
 # ---------------------------------------------------------------------------
 # ADMET ETİKET MODELLERİ — P-gp (A22) ve hERG (A23)
 # ---------------------------------------------------------------------------

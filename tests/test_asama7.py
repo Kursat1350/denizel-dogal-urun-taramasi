@@ -965,5 +965,127 @@ ko("arayuzde kosulsuz '10-20 dk' vaadi kalmadi",
    "(10-20 dk)" not in _ar)
 ko("arayuz kurulum uyarisini basiyor", "kurulum_uyarisi()" in _ar)
 
+# ---------------------------------------------------------------------
+# A44: BBB MODELININ KUNYESI SAYFADA YAZIYOR MU
+#
+# Eskiden sayfada yalnizca "BBB olasilik" sayisi vardi; o sayinin hangi
+# veriyle egitilmis bir modelden geldigi, ne kadar isabetli oldugu ve
+# hangi esikle kullanildigi HICBIR YERDE yazmiyordu. Ustelik P-gp ve hERG
+# bunlari yaziyordu -- ve BBB bu projede ELEME yapan tek ADMET olcutu.
+#
+# Testin sayilari FIKSTURDEN geliyor, gercek kosumdan degil: amac
+# "sayfa 0,9125 yaziyor mu" degil, "sayfa KENDI kosumunun kartini mi
+# yaziyor" sorusu. Sabit sayi aransaydi, model degisince test yanlis
+# yerde kirmizi yanardi.
+# ---------------------------------------------------------------------
+print("\n== A44: BBB model kunyesi sayfada ==")
+# Sonuc tablosu testin onceki bir kisminda SILINIYOR (csv.unlink()).
+# Yeniden kuruluyor, yoksa asama 7 "tablo yok" deyip hic calismaz ve
+# asagidaki kontroller ESKI index.html'i okur -- yani sessizce yalan
+# soylerdi. Tabloda bbb_yakinlik kolonu da var: kolonun sayfaya cikmasi
+# icin veride bulunmasi gerekiyor.
+csv.write_text(
+    "consensus_rank,ligand_id,source_name,consensus_z,chemprop_pred,"
+    "vina_affinity,gnina_CNNscore,MW,bbb_prob,bbb_yakinlik,scaffold,"
+    "smiles,is_control\n"
+    "1,CMNPD1,Alfa,2.51,7.42,-9.81,,412.5,0.71,0.18,c1ccccc1,CCO,0\n"
+    "2,CMNPD2,Beta,1.80,6.90,-9.10,,380.1,0.44,0.80,c1ccncc1,CC(=O)O,0\n"
+    "3,CMNPD3,Gama,0.90,6.10,-8.44,,350.0,0.33,,c1ccsc1,C#N,0\n",
+    encoding="utf-8")
+_bbb_ozet = config.LOG_DIR / "02_bbb_admet_summary.json"
+_fikstur = {
+    "bbb_model_card": {
+        "kart_surumu": 2,
+        "source": "SAHTE-B3DB (test)",
+        "n_total": 7742, "n_train": 6193, "n_test": 1549,
+        "split": "scaffold (Bemis-Murcko), 80/20",
+        "features": "Morgan count FP (r=2, 2048) + 8 tanimlayici",
+        "test_roc_auc": 0.8811, "test_balanced_accuracy": 0.8012,
+        "test_mcc": 0.6033, "threshold": 0.5,
+        "celiski": {
+            "n_celiskili_grup": 131, "n_celiskili_molekul": 429,
+            "yuzde_celiskili": 5.54, "test_kacinilmaz_yanlis": 45,
+            "tavan_dogruluk": 0.9709,
+            "sebep": "stereoizomerler ayni girdiye dusuyor",
+        },
+    },
+    "bbb_uygulanabilirlik": {
+        "n_molekul": 200, "n_kutuphane": 199, "n_egitim_disinda": 150,
+        "yakinlik_ortanca": 0.21, "yakinlik_en_yuksek": 0.80,
+        # Olculerek bulundu: pozitif kontrol (onayli ilac) B3DB'nin
+        # icinde, yakinligi 1,0. Kutuphanenin tavani ise 0,80.
+        "kontrol_yakinlik": 1.0,
+        "uzak_esigi": 0.3,
+    },
+}
+_bbb_ozet.write_text(json.dumps(_fikstur), encoding="utf-8")
+try:
+    _rb = _yayinla()
+    ko("BBB kunyesiyle 07_yayinla rc=0", _rb.returncode == 0,
+       (_rb.stdout[-400:] + _rb.stderr[-400:]))
+    _hb = idx.read_text(encoding="utf-8")
+    # 1) Kunye: kaynak + bolme + olculen basari + esik
+    ko("sayfa BBB modelinin KAYNAGINI yaziyor", "SAHTE-B3DB (test)" in _hb)
+    ko("sayfa BBB egitim/test bolmesini yaziyor",
+       "6193" in _hb and "1549" in _hb)
+    ko("sayfa BBB test ROC-AUC'sini yaziyor (fiksturden)", "0.8811" in _hb)
+    ko("sayfa BBB dengeli dogrulugunu ve MCC'sini yaziyor",
+       "0.8012" in _hb and "0.6033" in _hb)
+    ko("sayfa BBB'nin ELEME yaptigini soyluyor",
+       "ELEME YAPAN" in _hb)
+    ko("sayfa BBB esiginin SOZLESME oldugunu soyluyor",
+       "SÖZLEŞMEDİR" in _hb)
+    # 2) Tavan: %91'lik bir skoru dogru okumak icin sart
+    ko("sayfa celiskili satir sayisini yaziyor", "429" in _hb)
+    ko("sayfa ULASILABILIR EN IYI dogrulugu (tavan) yaziyor",
+       "97.09" in _hb or "%97,09" in _hb, "tavan yazmiyor")
+    ko("sayfa celiskinin skoru DUSURDUGUNU soyluyor (sismedigini)",
+       "DÜŞÜRÜR" in _hb)
+    # 3) Uygulanabilirlik: molekul basina kolon + ozet
+    ko("sayfa kac molekulun egitim kimyasi DISINDA oldugunu yaziyor",
+       "150 / 200" in _hb)
+    ko("sayfa yakinlik ortancasini yaziyor", "0.21" in _hb)
+    ko("sayfa EKSTRAPOLASYON kelimesini kullaniyor",
+       "EKSTRAPOLASYON" in _hb)
+    ko("tabloda 'BBB modeline yakinlik' kolonu var",
+       "BBB modeline yakınlık" in _hb)
+    ko("sayfa KUTUPHANENIN en yakinini yaziyor (kontrolu degil)",
+       "kütüphanenin en yakın" in _hb and "0.8" in _hb)
+    # Kontrol egitim verisinin icindeyse sayfa bunu SOYLEMELI: referans
+    # esigi kontrolden hesaplaniyor, okuyan iki sayiyi ayni turden
+    # sanmamali.
+    ko("sayfa kontrolun BBB sayisinin TAHMIN OLMADIGINI soyluyor",
+       "BİR TAHMİN DEĞİL" in _hb)
+    ko("sayfa kontrolun EZBERDEN gelebilecegini soyluyor",
+       "EZBERİNDEN" in _hb)
+    ko("sayfa docking referansinin bundan ETKILENMEDIGINI soyluyor",
+       "orada ölçülen şey bağlanma" in _hb)
+    # 4) DURUSTLUK: kart YOKSA sayfa bunu soylemeli ("olculmedi" != "temiz")
+    _bbb_ozet.unlink()
+    _rb2 = _yayinla()
+    _hb2 = idx.read_text(encoding="utf-8")
+    ko("kart yoksa sayfa KUNYE YOK diyor",
+       "BBB model künyesi YOK" in _hb2)
+    # Tek tirnak HTML'de &#x27; olarak kaciyor; metin oyle araniyor.
+    ko("kart yoksa sayfa 'bilinmiyor' diyor, 'model iyi' demiyor",
+       "bilinmiyor&#x27;dur" in _hb2 or "'bilinmiyor'dur" in _hb2)
+    ko("kart yoksa eski kunye cumlesi SIZMIYOR",
+       "SAHTE-B3DB (test)" not in _hb2)
+finally:
+    if _bbb_ozet.exists():
+        _bbb_ozet.unlink()
+
+# A44: kartin ESKIMESI yakalaniyor mu (A48'in ayni tuzagi).
+_b2 = (SRC / "02_bbb_admet.py").read_text(encoding="utf-8")
+ko("BBB karti kendi surumunu TASIYOR",
+   '"kart_surumu": int(config.BBB_KART_SURUMU)' in _b2)
+ko("BBB egitiminin erken donusu surum denetimiyle KORUNUYOR",
+   "if _kart_guncel(card):" in _b2)
+ko("eski BBB karti SESSIZCE kullanilmiyor",
+   "BBB model karti ESKI" in _b2)
+_ob = (SRC / "onbellek.py").read_text(encoding="utf-8")
+ko("paylasilan onbellek de ayni surumu okuyor",
+   '"kart_surumu": int(config.BBB_KART_SURUMU)' in _ob)
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

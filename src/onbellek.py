@@ -181,7 +181,12 @@ def _parmak_bbb() -> Dict[str, Any]:
     # HEDEF YOK: BBB modeli kan-beyin bariyerini öğreniyor, proteini değil.
     # Bu yüzden EGFR için eğitilen model VEGFR2 alanında da geçerli ve
     # girdi farklı hedefler arasında da paylaşılıyor.
+    # kart_surumu PARMAK IZINDE (A44): kart metni/alanlari degisince
+    # paylasilan onbellekteki ESKI kart da gecersiz olmali. Sayi elle
+    # yazilmiyor, config'ten geliyor -- iki yerde ayri dursaydi biri
+    # artirilip oteki unutulurdu (A48'in dersi).
     return {"kaynaklar": list(config.B3DB_URLS),
+            "kart_surumu": int(config.BBB_KART_SURUMU),
             "sklearn": _surum("scikit-learn"),
             "rdkit": _surum("rdkit")}
 

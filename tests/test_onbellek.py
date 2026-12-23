@@ -378,6 +378,27 @@ ok("bbb parmak alanlarinda hedef/chembl kimligi gecmiyor",
    str(sorted(O.parmak_alanlari("bbb"))))
 alan("alan17")
 config.hedef_sec("vegfr2")
+# A44: BBB model KARTININ surumu parmak izinde. Kart metni/alanlari
+# degisince paylasilan onbellekteki eski kart da gecersiz olmali; yoksa
+# "onbellek yenilendi ama kart eski" hali geri gelir (A48 bunu iki kez
+# yasadi). Sayi iki yerde ayri yazilmasin diye config'ten geliyor.
+ok("bbb parmak izinde kart_surumu var",
+   "kart_surumu" in O.parmak_alanlari("bbb"),
+   str(sorted(O.parmak_alanlari("bbb"))))
+ok("bbb kart_surumu config'ten geliyor (elle yazilmamis)",
+   O.parmak_alanlari("bbb").get("kart_surumu") == int(config.BBB_KART_SURUMU),
+   str(O.parmak_alanlari("bbb").get("kart_surumu")))
+_p_bbb_once = O.parmak("bbb")
+_eski_surum = config.BBB_KART_SURUMU
+try:
+    config.BBB_KART_SURUMU = _eski_surum + 1
+    ok("kart surumu artinca bbb parmak izi DEGISIYOR",
+       O.parmak("bbb") != _p_bbb_once)
+finally:
+    config.BBB_KART_SURUMU = _eski_surum
+ok("surum geri alininca parmak izi de geri geliyor",
+   O.parmak("bbb") == _p_bbb_once)
+
 kb = O.getir("bbb")
 ok("EGFR alaninda egitilen BBB modeli VEGFR2 alaninda kullanilabiliyor",
    kb is not None and (config.MODELS_DIR / "bbb_rf.joblib").is_file(),

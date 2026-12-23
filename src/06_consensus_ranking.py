@@ -80,7 +80,13 @@ _ETIKET_KOLONLARI = [f"{_a}_{_k}" for _a in _ETIKET_ADLARI
 REPORT_COLS = [
     "consensus_rank", "ligand_id", "source_name", "smiles",
     "chemprop_pred", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
-    "bbb_composite", "bbb_prob", "cns_mpo4_norm", "MW", "cLogP", "TPSA",
+    # bbb_yakinlik (A44): BBB modelinin bu molekule ne kadar yakin bir sey
+    # gordugu. P-gp/hERG'de bu kolon bastan beri tasiniyordu; BBB'de
+    # YOKTU -- oysa BBB bu projede ELEME yapan tek ADMET olcutu. Kolon
+    # burada olmazsa sayfaya hic ulasmaz, yani A44'un istedigi "molekul
+    # basina yakinlik" sessizce bos cikardi.
+    "bbb_composite", "bbb_prob", "bbb_yakinlik", "cns_mpo4_norm",
+    "MW", "cLogP", "TPSA",
     # P-gp (A22) ve hERG (A23) ETIKETLERI. HICBIRI ELEMEZ (bkz. A2-T).
     # `*_yakinlik` ZORUNLU: modelin bu molekule ne kadar yakin bir sey
     # gordugu. Olculdu ki deniz dogal urunleri ChEMBL'in sentetik
@@ -183,6 +189,8 @@ def load_tables() -> pd.DataFrame:
     if admet.exists():
         a = pd.read_csv(admet)
         keep = [c for c in ("cmnpd_id", "source_name", "bbb_composite", "bbb_prob",
+                            # A44: yakinlik da ASAMA 2'den buraya tasiniyor
+                            "bbb_yakinlik",
                             "cns_mpo4_norm", "MW", "cLogP", "TPSA", "HBD", "HBA",
                             "RotB", "QED", "lipinski_violations", "pains",
                             # ETIKET FILTRELERI (ELEMEZ) -- aday basina

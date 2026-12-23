@@ -33,14 +33,20 @@ TABLOLAR: Dict[str, Tuple[Path, str, List[str]]] = {
         config.RESULTS_DIR / "top10_lead_candidates.csv",
         "AŞAMA 6 cikisi — konsensus siralamasinin tepesi. Nihai liste budur.",
         ["consensus_rank", "ligand_id", "consensus_z", "chemprop_pred",
+         # bbb_yakinlik (A44): BBB olasiligi TEK BASINA gosterilmiyor.
+         # Dusuk yakinlik, o olasiligin bir tahmin degil bir
+         # EKSTRAPOLASYON oldugu anlamina geliyor. Sitede yazdigi halde
+         # burada yazmasaydi, Arat disaridan bakan bir kullanicidan DAHA
+         # AZ sey gorurdu (A18: herkes ayni deneyimi yasar).
          "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity", "bbb_prob",
-         "MW", "TPSA", "key_residue_hits", "smiles"],
+         "bbb_yakinlik", "MW", "TPSA", "key_residue_hits", "smiles"],
     ),
     "Tum konsensus siralamasi": (
         config.RESULTS_DIR / "consensus_ranking.csv",
         "Docking'i tamamlanan her ligand, konsensus skoruna gore sirali.",
         ["consensus_rank", "ligand_id", "consensus_z", "components_used",
-         "chemprop_pred", "vina_affinity", "gnina_CNNscore", "bbb_prob", "MW"],
+         "chemprop_pred", "vina_affinity", "gnina_CNNscore", "bbb_prob",
+         "bbb_yakinlik", "MW"],
     ),
     "Docking sonuclari": (
         config.RESULTS_DIR / "docking_results.csv",

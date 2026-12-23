@@ -2598,7 +2598,90 @@ Bunun ROC-AUC'yi yükseltmesi beklenmez — tavanı kaldırır, gürültüyü az
 yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_features`
 ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
 
+**Durum: KAPANDI (23 Aralık 2026).** Üç iş de yapıldı, bir de ölçerken yeni
+bir şey bulundu.
+
+**(a) Künye artık sitede.** Aşama 7 `bbb_model_card`'ı okumuyordu; şimdi
+okuyor. Sayfada BBB modelinin kaynağı (B3DB), eğitim/test bölmesi
+(6 193 / 1 549), bölme türü (iskelet, 80/20), girdisi ve **ölçülen başarısı**
+(ROC-AUC 0,9125, dengeli doğruluk 0,8221, MCC 0,6428) yazıyor; eşiğin
+(p ≥ 0,50) bir ölçüm değil **sözleşme** olduğu da. Hiçbir sayı sabit
+yazılmadı: hepsi o koşumun kendi kartından geliyor. Kart yoksa sayfa bunu
+söylüyor ("BBB model künyesi YOK ... doğru söz 'bilinmiyor'dur") — boş bir
+künye yazmaktansa künyenin olmadığını söylemek.
+
+**(b) %97,09 tavanı artık her koşumda ölçülüyor.** Yukarıdaki çelişki
+ölçümü tek seferlikti ve depoda değildi; şimdi `_celiski_olc()` olarak boru
+hattının içinde ve her eğitimde yeniden hesaplanıyor (satırlar haslenerek
+gruplanıyor; `np.unique(axis=0)` 7 742 × 2 056'lık matriste gereksiz
+pahalı). **Dokuz sayının dokuzu da yukarıdaki ölçümle birebir tuttu:**
+benzersiz girdi 3 975, çakışan 5 250 (%67,81), çelişkili 131 grup / 429
+molekül (%5,54), testte çelişkili 123, kaçınılmaz yanlış 45, tavan 0,9709.
+Sayfa bunu yazıyor ve çelişkinin skoru **şişirmediğini, düşürdüğünü**
+söylüyor.
+
+**(c) Molekül başına yakınlık kolonu eklendi.** `bbb_yakinlik`, P-gp/hERG'in
+kullandığı aynı makineden (`admet_modelleri.uygulanabilirlik`) geliyor; BBB
+eğitim seti zaten `bbb_training_set.csv` adıyla duruyordu, paylaşılan
+önbellekte de o dosya var. Kolon aşama 2 → 6 → 7 boyunca taşınıyor
+(iki listeye de eklenmesi gerekti, yoksa sayfaya hiç ulaşmıyordu) ve
+arayüzün iki görünümünde de yazıyor (A18: Arat dışarıdan bakandan az şey
+görmemeli). Ölçülen: **166 / 201 molekül (%83) eğitim setine 0,3'ten uzak,
+yakınlık ortancası 0,224.**
+
+**(d) ÖLÇERKEN BULUNAN YENİ ŞEY: pozitif kontrol BBB eğitim verisinin
+İÇİNDE.** İlk koşumda kütüphanenin en yakın molekülü **1,0** çıktı; oysa bu
+maddenin kendi ölçümü 0,80 diyordu. Bakıldı: 1,0 olan tek molekül
+**Erlotinib, yani pozitif kontrol** — onaylı bir ilaç olduğu için B3DB'nin
+içinde. Kütüphanenin gerçek tavanı 0,80 (CMNPD4192), yani maddedeki sayı
+doğruymuş; benim özetim kontrolü kütüphaneye karıştırıyordu. İki sonucu
+oldu:
+1. Özet artık en yükseği **yalnızca kütüphaneden** hesaplıyor, kontrolü ayrı
+   alanda tutuyor.
+2. Sayfaya yeni bir paragraf eklendi: **kontrolün BBB olasılığı bir tahmin
+   değildir**, modelin ezberinden gelebilir; adaylarınki gelemez. Bu yüzden
+   tablodaki BBB sayıları kontrol ile adaylar arasında doğrudan
+   kıyaslanmamalı. Docking/konsensüs tarafındaki referans karşılaştırması
+   bundan etkilenmiyor — orada ölçülen şey bağlanma, BBB değil.
+
+**(e) A48'in tuzağı burada da vardı ve kapatıldı.** `train_bbb_model` de
+diskte model+kart görünce kartın güncelliğini sormadan erken dönüyordu;
+yani karta eklediğim alanlar hiç görünmeyecekti. `config.BBB_KART_SURUMU`
+tek kaynak oldu (hem kartın içinde, hem paylaşılan önbelleğin parmak
+izinde), kart eskiyse model sessizce kullanılmak yerine yeniden eğitiliyor.
+
+**Ölçülen sonuç: hiçbir eski sayı değişmedi.** BBB modeli yeniden eğitildi
+ve kartın bütün sayıları birebir aynı çıktı (ROC-AUC 0,9125, doğruluk
+0,8199, dengeli 0,8221, MCC 0,6428, 7 742 / 6 193 / 1 549). Beş hedefin
+`veri.json` dosyalarında ortak kolon tanımlarının **hiçbiri** değişmedi,
+silinen kolon yok, 21 molekül satırının **hiçbir alanı** değişmedi;
+eklenen tek şey `bbb_yakinlik`.
+
+**ÖNERİ hâlâ AÇIK ve bilerek yapılmadı:** `load_bbb_dataset()`'te çelişkili
+grupları birleştirme/atma adımı. Karar verilmemişti; bu iş yalnızca durumu
+**görünür** kıldı, veriyi değiştirmedi. Tavanı kaldırmak isteyen için ölçüm
+artık hazır.
+
+**Testler:** `test_asama7.py` 273 kontrol (23'ü yeni: künyenin dört
+paragrafı, fikstürden gelen sayılar, kart yoksa dürüstlük cümlesi, kontrol
+paragrafı, sürüm denetimi), `test_onbellek.py` 144 (4 yeni: parmak izinde
+kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit,
+**2 846 kontrol, 0 başarısız.**
+
 ## C. KAYIT
+
+- **23 Aralık (A44 KAPANDI):** BBB modelinin kaynağı, bölmesi ve ölçülen
+  başarısı artık SİTEDE yazıyor; çelişkili satırların getirdiği %97,09
+  tavanı her koşumda yeniden ölçülüyor (dokuz sayının dokuzu da daha önceki
+  tek seferlik ölçümle birebir tuttu); molekül başına `bbb_yakinlik` kolonu
+  aşama 2'den sayfaya kadar taşınıyor (166/201 molekül eğitim setine 0,3'ten
+  uzak). Ölçerken yeni bir şey bulundu: **pozitif kontrol (Erlotinib) BBB
+  eğitim verisinin içinde** — yakınlığı 1,0. Kütüphanenin gerçek tavanı 0,80.
+  Artık en yüksek yakınlık yalnızca kütüphaneden hesaplanıyor ve sayfa
+  kontrolün BBB sayısının bir tahmin değil ezber olabileceğini söylüyor.
+  A48'in kart eskimesi tuzağı BBB kartında da vardı, aynı şekilde kapatıldı.
+  Hiçbir eski sayı değişmedi. `load_bbb_dataset()` çelişki ayıklama önerisi
+  bilerek YAPILMADI: karar verilmemişti.
 
 - **23 Aralık (A50 ÖLÇÜLDÜ: `ca9` kurtuldu, `ca2` kurtulmadı):** Arat "yap"
   dedi, 1,4 GB CUDA 12 kütüphanesi kuruldu ve GNINA bu bilgisayarda,

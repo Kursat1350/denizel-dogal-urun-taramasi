@@ -4347,3 +4347,96 @@ Tek yeni bilgi eleyici: başarısız koşumda **toplam denetim sayısı aynıyd�
 (2891 + 1 = 2892), yani bir süit çökmedi ya da yarıda kalmadı — o olsaydı
 toplam düşerdi. Kalan şey **tek bir denetim**. Bu, "zaman aşımı bir süiti
 düşürdü" açıklamasını zayıflatıyor. A42 kapatılmadı; üstü de örtülmedi.
+### 2.44 A44 KAPANDI: BBB MODELİNİN KÜNYESİ ARTIK SİTEDE (23 Aralık 2026)
+
+**Sorun neydi.** Sitedeki tabloda "BBB olasılık" diye bir sayı vardı ve o
+sayının nereden geldiği **hiçbir yerde yazmıyordu**: hangi veriyle eğitilmiş
+bir modelden geliyor, ne kadar isabetli, hangi eşikle kullanılıyor. Aşama 2
+bu künyeyi (`bbb_model_card`) kendi özetine yazıyordu ama **aşama 7 onu hiç
+okumuyordu.** Üstelik P-gp ve hERG kendi kaynağını, eşiğini ve ölçülen
+başarısını sitede yazıyordu — ve BBB bu projede **eleme yapan tek ADMET
+ölçütü**. Yani en ağır sorumluluğu taşıyan sayı, en az şeffaf olandı.
+
+**(a) Künye.** Sayfa artık şunu yazıyor: kaynak B3DB, 7 742 molekülle
+eğitildi (6 193 eğitim / 1 549 test), bölme iskelet (Bemis-Murcko) 80/20,
+girdi Morgan sayım parmak izi + 8 tanımlayıcı, ölçülen başarı ROC-AUC
+0,9125 / dengeli doğruluk 0,8221 / MCC 0,6428, eleme eşiği p ≥ 0,50 ve bu
+eşik bir **sözleşme**, bir ölçüm değil (0,50 yazı-tura noktasıdır). Hiçbir
+sayı sabit yazılmadı; hepsi o koşumun kendi kartından geliyor. Kart yoksa
+sayfa bunu söylüyor: "BBB model künyesi YOK... doğru söz 'bilinmiyor'dur."
+
+**(b) %97,09 tavanı artık boru hattının içinde.** A44 açılırken ölçülen
+çelişki (B3DB stereoizomerleri ayrı satır sayıyor, Morgan parmak izi onları
+ayırt edemiyor) tek seferlik bir betikle hesaplanmış ve depoya alınmamıştı.
+Şimdi `_celiski_olc()` olarak eğitimin içinde ve **her koşumda yeniden**
+hesaplanıyor. Satırlar haslenerek gruplanıyor; `np.unique(axis=0)` 7 742 ×
+2 056'lık matriste gereksiz pahalı olurdu.
+
+Dokuz sayının dokuzu da eski ölçümle **birebir tuttu**: benzersiz girdi
+3 975, çakışan 5 250 (%67,81), çelişkili 131 grup / 429 molekül (%5,54),
+testte çelişkili 123, kaçınılmaz yanlış 45, tavan 0,9709. İki ayrı yoldan
+aynı sayıya varmak, ikisinin de doğru olduğunun kanıtı.
+
+Sayfa bunu yazarken yönü de söylüyor: çelişkili satırlar başarıyı
+**şişirmez, DÜŞÜRÜR** — aynı girdiye zıt iki doğru cevap varsa model ikisini
+birden bilemez. Yani "tavan" bir mazeret değil, ölçünün kendi sınırı:
+%91'lik bir skoru %100'e giden yolun ortası sanmamak için gerekiyor.
+
+**(c) Molekül başına yakınlık kolonu.** `bbb_yakinlik`, P-gp/hERG'in
+kullandığı **aynı** makineden geliyor (`admet_modelleri.uygulanabilirlik`):
+BBB eğitim seti zaten `bbb_training_set.csv` adıyla duruyordu ve paylaşılan
+önbellekte de o dosya var, yani yeni bir makine yazmak gerekmedi. Kolonun
+sayfaya ulaşması için aşama 6'da **iki ayrı listeye** eklenmesi gerekti
+(rapor kolonları + aşama 2'den taşınan kolonlar); biri eksik kalsaydı kolon
+sessizce boş çıkardı. Arayüzün iki görünümünde de yazıyor — A18: Arat
+dışarıdan bakan bir kullanıcıdan az şey görmemeli.
+
+Ölçülen: **166 / 201 molekül (%83) eğitim setindeki en benzer moleküle
+0,3'ten uzak; yakınlık ortancası 0,224.**
+
+**(d) ÖLÇERKEN BULUNAN YENİ ŞEY: pozitif kontrol BBB eğitim verisinin
+İÇİNDE.** İlk koşumda "kütüphanenin en yakın molekülü" **1,0** çıktı. Oysa
+A44'ün kendi ölçümü 0,80 diyordu, ve küçük bir kümede daha yüksek bir tavan
+çıkması tuhaftı; bakmadan geçmedim. Sebep: 1,0 olan tek molekül
+**Erlotinib, yani pozitif kontrol.** Onaylı bir ilaç olduğu için B3DB'nin
+içinde duruyor. Kütüphanenin gerçek tavanı 0,80 (CMNPD4192) — maddedeki
+sayı doğruymuş, benim özetim kontrolü kütüphaneye karıştırıyordu.
+
+İki sonucu oldu:
+1. Özet en yükseği artık **yalnızca kütüphane molekülleri** üzerinden
+   hesaplıyor; kontrolün kendi yakınlığı ayrı bir alanda duruyor.
+2. Sayfaya yeni bir paragraf eklendi: **kontrolün BBB olasılığı bir tahmin
+   değildir** — modelin ezberinden gelebilir, adaylarınki gelemez. Bu yüzden
+   tablodaki BBB sayıları kontrol ile adaylar arasında doğrudan
+   kıyaslanmamalı. Docking ve konsensüs tarafındaki referans
+   karşılaştırması bundan etkilenmiyor: orada ölçülen şey bağlanma, BBB
+   değil. Bu cümle önemli, çünkü referans eşiği kontrolden hesaplanıyor.
+
+**(e) A48'in tuzağı BBB kartında da vardı.** `train_bbb_model` de diskte
+model+kart görünce kartın güncel olup olmadığını sormadan erken dönüyordu.
+Yani karta eklediğim alanlar (çelişki ölçümü, sürüm) hiç görünmeyecekti —
+A48'de aynı şey iki kez başıma geldi. `config.BBB_KART_SURUMU` tek kaynak
+oldu: hem kartın içinde duruyor, hem paylaşılan önbelleğin parmak izinde.
+Kart eskiyse model sessizce kullanılmıyor, uyarı verilip yeniden eğitiliyor.
+
+**Ölçülen sonuç: hiçbir eski sayı değişmedi.**
+- BBB modeli baştan eğitildi, kartın bütün sayıları birebir aynı: ROC-AUC
+  0,9125, doğruluk 0,8199, dengeli doğruluk 0,8221, MCC 0,6428,
+  7 742 / 6 193 / 1 549.
+- Beş hedefin `veri.json` dosyalarında ortak kolon tanımlarının hiçbiri
+  değişmedi, silinen kolon yok. 21 molekül satırının **hiçbir alanı**
+  değişmedi; eklenen tek alan `bbb_yakinlik` (21 satırın 21'inde dolu).
+
+**Bilerek YAPILMAYAN şey.** Maddedeki "ÖNERİ (karar verilmedi)" —
+`load_bbb_dataset()`'te çelişkili grupları birleştiren/atan bir adım — bu
+işte yapılmadı. Karar verilmemişti ve veriyi değiştirmek ölçüm sonuçlarını
+da değiştirirdi. Bu iş yalnızca durumu **görünür** kıldı. Tavanı kaldırmak
+isteyen için ölçüm artık hazır ve her koşumda yeniden hesaplanıyor.
+
+**Testler.** `test_asama7.py` 273 kontrol (23'ü yeni): dört paragrafın
+varlığı, sayıların **fikstürden** gelmesi (sabit site sayısı aranmıyor —
+model değişince test yanlış yerde kırmızı yanmasın diye), kart yokken
+dürüstlük cümlesi, kontrol paragrafı, kart sürümünün denetlenmesi.
+`test_onbellek.py` 144 kontrol (4 yeni): parmak izinde kart sürümü, sürüm
+artınca parmak izinin değişmesi, geri alınınca eski haline dönmesi.
+Tam paket: 29 süit, **2 846 kontrol, 0 başarısız.**

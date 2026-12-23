@@ -171,6 +171,87 @@ def load_bbb_dataset() -> Tuple[pd.DataFrame, str]:
     return frame, source or "bilinmiyor"
 
 
+def _kart_guncel(kart: Dict[str, Any]) -> bool:
+    """Diskteki BBB karti BUGUNKU surumle mi yazilmis? (A44/A48)
+
+    Alani OLMAYAN kart 1 sayiliyor: surum alani 23 Aralik 2026'da eklendi.
+    "Yok" ile "guncel" ayni sayilsaydi eski kartlar sonsuza kadar guncel
+    gorunurdu -- duzeltmenin onlemek icin kondugu seyin ta kendisi.
+    """
+    try:
+        return int(kart.get("kart_surumu", 1)) == int(config.BBB_KART_SURUMU)
+    except (TypeError, ValueError):
+        return False
+
+
+def _celiski_olc(X, y, test_idx) -> Dict[str, Any]:
+    """Ayni girdi satirina dusup ZIT etiket tasiyan molekulleri say.
+
+    NEDEN OLCULUYOR (A44, 23 Aralik 2026). B3DB stereoizomerleri ve E/Z
+    izomerlerini ayri satir sayip farkli BBB etiketi veriyor; modelin
+    girdisi (Morgan sayim parmak izi, kiralite kapali) ise bunlari ayirt
+    edemiyor. Yani ayni girdiye zit iki dogru cevap var. Bu bir olcum
+    hatasi degil, bir TEMSIL eksikligi: modelin girdisi, veri kaynaginin
+    anlamli saydigi bir bilgiyi gormuyor.
+
+    ETKI TERS YONDE: celiskili satirlar skoru SISIRMEZ, dusururler --
+    model ikisini birden dogru bilemez. Bu yuzden burada hesaplanan sey
+    bir "tavan": model ne kadar iyi olursa olsun test setinde asamayacagi
+    dogruluk. Sayfanin bu tavani yazmasi gerekiyor, yoksa okuyan %91'lik
+    bir skoru %100'e giden yolun ortasi sanir.
+
+    Satirlar HASLENEREK gruplaniyor (np.unique(axis=0) degil): 7 742 x
+    2 056'lik matriste satir siralamak gereksiz pahali, hash O(n).
+    """
+    import hashlib
+    from collections import defaultdict
+
+    gruplar: Dict[bytes, list] = defaultdict(list)
+    for i in range(X.shape[0]):
+        anahtar = hashlib.blake2b(X[i].tobytes(), digest_size=16).digest()
+        gruplar[anahtar].append(i)
+
+    test_kume = set(int(i) for i in test_idx)
+    n_cakisan = n_celiskili_molekul = n_celiskili_grup = 0
+    test_celiskili = test_kacinilmaz = 0
+    for uyeler in gruplar.values():
+        if len(uyeler) > 1:
+            n_cakisan += len(uyeler)
+        etiketler = [int(y[i]) for i in uyeler]
+        if len(set(etiketler)) < 2:
+            continue
+        n_celiskili_grup += 1
+        n_celiskili_molekul += len(uyeler)
+        # Tavan YALNIZCA test setinden hesaplaniyor: ROC-AUC de orada
+        # olculuyor, ikisi ayni kumeden konusmali.
+        t_uyeler = [i for i in uyeler if i in test_kume]
+        if len(t_uyeler) > 1:
+            t_etiket = [int(y[i]) for i in t_uyeler]
+            if len(set(t_etiket)) > 1:
+                test_celiskili += len(t_uyeler)
+                # En iyi model her grupta COGUNLUGU secer; azinlik
+                # kacinilmaz yanlistir.
+                test_kacinilmaz += min(t_etiket.count(0), t_etiket.count(1))
+    n = int(X.shape[0])
+    n_test = len(test_kume)
+    return {
+        "n_benzersiz_girdi": len(gruplar),
+        "n_cakisan": n_cakisan,
+        "yuzde_cakisan": round(100.0 * n_cakisan / n, 2) if n else None,
+        "n_celiskili_grup": n_celiskili_grup,
+        "n_celiskili_molekul": n_celiskili_molekul,
+        "yuzde_celiskili": (round(100.0 * n_celiskili_molekul / n, 2)
+                            if n else None),
+        "test_celiskili": test_celiskili,
+        "test_kacinilmaz_yanlis": test_kacinilmaz,
+        "tavan_dogruluk": (round(1.0 - test_kacinilmaz / n_test, 4)
+                           if n_test else None),
+        "sebep": ("B3DB stereoizomerleri ve E/Z izomerlerini ayri satir "
+                  "sayiyor; Morgan parmak izi (kiralite kapali) onlari "
+                  "ayirt edemiyor"),
+    }
+
+
 def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     import joblib
     from sklearn.ensemble import RandomForestClassifier
@@ -179,10 +260,16 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
 
     if BBB_MODEL_PATH.exists() and BBB_CARD_PATH.exists() and not force:
         card = json.loads(BBB_CARD_PATH.read_text(encoding="utf-8"))
-        print("    (onbellek) egitilmis BBB modeli yuklendi")
-        C.check("BBB egitim kaynagi", card.get("source"))
-        C.check("BBB test ROC-AUC (iskelet bolme)", card.get("test_roc_auc"))
-        return joblib.load(BBB_MODEL_PATH), card
+        if _kart_guncel(card):
+            print("    (onbellek) egitilmis BBB modeli yuklendi")
+            C.check("BBB egitim kaynagi", card.get("source"))
+            C.check("BBB test ROC-AUC (iskelet bolme)",
+                    card.get("test_roc_auc"))
+            return joblib.load(BBB_MODEL_PATH), card
+        # SESSIZCE kullanmak yasak: eski kart sayfaya eksik kunye yazar.
+        C.warn(f"BBB model karti ESKI (surum "
+               f"{card.get('kart_surumu', 1)}, beklenen "
+               f"{config.BBB_KART_SURUMU}); model YENIDEN egitiliyor.")
 
     data, source = load_bbb_dataset()
     C.check("BBB egitim veri seti", source)
@@ -211,7 +298,9 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     clf.fit(X[tr], y[tr])
     p = clf.predict_proba(X[te])[:, 1]
     pred = (p >= 0.5).astype(int)
+    celiski = _celiski_olc(X, y, te)
     card = {
+        "kart_surumu": int(config.BBB_KART_SURUMU),
         "source": source,
         "n_total": int(len(data)),
         "n_train": len(tr), "n_test": len(te),
@@ -224,6 +313,9 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "test_mcc": round(float(matthews_corrcoef(y[te], pred)), 4),
         "n_invalid_smiles": len(bad),
         "threshold": config.BBB_PROB_THRESHOLD,
+        # CELISKI ve TAVAN: sayfanin %91'lik skoru dogru okuyabilmesi icin
+        # gereken baglam. HER KOSUMDA yeniden olculuyor, sabit yazilmiyor.
+        "celiski": celiski,
         "warning": (None if len(data) >= config.BBB_MIN_TRAIN_ROWS else
                     f"egitim seti kucuk ({len(data)} molekul) - model zayif"),
     }
@@ -233,6 +325,11 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
             ok=card["test_roc_auc"] >= 0.70)
     C.check("BBB test dengeli dogruluk", card["test_balanced_accuracy"])
     C.check("BBB test MCC", card["test_mcc"])
+    C.check("BBB ayni girdiye ZIT etiket tasiyan molekul",
+            f"{celiski['n_celiskili_molekul']} / {len(data)} "
+            f"(%{celiski['yuzde_celiskili']})")
+    C.check("BBB test setinde ulasilabilir en iyi dogruluk (TAVAN)",
+            celiski["tavan_dogruluk"])
     C.check("model kaydedildi", BBB_MODEL_PATH.name)
     return clf, card
 
@@ -494,6 +591,7 @@ def main() -> None:
               "hedefi degil; BBB gecirgenligi bu hedef icin eleme olcutu "
               "degil)")
     bbb_card: Dict[str, Any] = {}
+    bbb_uygulanabilirlik: Dict[str, Any] = {}
     if use_ml:
         C.step("2) Acik kaynakli BBB gecirgenlik modeli (B3DB/BBBP + RF)")
         # PAYLASILAN ONBELLEK — bu grup HEDEFTEN TAMAMEN BAGIMSIZ. Model
@@ -513,12 +611,73 @@ def main() -> None:
             C.check("BBB olasiligi hesaplanan molekul", int(df["bbb_prob"].notna().sum()))
             C.check(f"BBB+ tahmini (p>={args.prob_threshold})",
                     int((df["bbb_prob"] >= args.prob_threshold).sum()))
+            # UYGULANABILIRLIK (A44). P-gp ve hERG'de molekul basina
+            # "modelin egitim setindeki en yakin komsusu" yaziliyordu, BBB'de
+            # yazmiyordu -- oysa BBB bu projede ELEME yapan tek ADMET
+            # olcutu, yani daha agir bir sorumluluk tasiyor ve daha az
+            # seffafti. Olculdu (23 Aralik): kutuphanenin BBB egitim setine
+            # yakinlik TAVANI 0,80 (P-gp/hERG'de 0,46), yani kutuphanenin
+            # KUCUK bir kismi gercekten bu modelin kimyasina yakin. O ayrim
+            # molekul basina gorunmeli; tek bir genel cumle yetmez.
+            #
+            # Hazir makine kullaniliyor: AM.uygulanabilirlik egitim setini
+            # `<INTERIM>/<ad>_training_set.csv` dosyasindan okuyor ve BBB
+            # egitim seti zaten tam o adla duruyor (bbb_training_set.csv),
+            # paylasilan onbellekte de o dosya var.
+            try:
+                import admet_modelleri as _AMB
+                _by = _AMB.uygulanabilirlik("bbb", df["smiles"].tolist())
+                df["bbb_yakinlik"] = _by
+                _buzak = int((_by < _AMB.UZAK_TANIMOTO).sum())
+                # KONTROL AYRI SAYILIYOR (23 Aralik 2026'da olculerek
+                # bulundu). Pozitif kontrol (Erlotinib gibi onayli bir
+                # ilac) B3DB'nin ICINDE: yakinligi tam 1,0 cikiyor. Bu sayi
+                # "kutuphanenin en yakin molekulu" diye yazilsaydi
+                # kutuphaneyi modelin kimyasina oldugundan cok daha yakin
+                # gosterirdi -- kutuphanenin gercek tavani 0,80. Dahasi,
+                # kontrolun BBB olasiligi bir TAHMIN degil: model o
+                # molekulu egitimde gormus olabilir. Referans esigi
+                # kontrolden hesaplandigi icin bunun soylenmesi gerekiyor.
+                _ktrl = df["is_control"].astype(bool).to_numpy()
+                _kutuphane = _by[~_ktrl]
+                _kontrol_y = _by[_ktrl]
+                bbb_uygulanabilirlik = {
+                    "n_molekul": int(len(df)),
+                    "n_kutuphane": int((~_ktrl).sum()),
+                    "n_egitim_disinda": _buzak,
+                    "yakinlik_ortanca": round(float(np.nanmedian(_by)), 3),
+                    # EN YUKSEK: yalnizca kutuphane molekulleri.
+                    "yakinlik_en_yuksek": (
+                        round(float(np.nanmax(_kutuphane)), 3)
+                        if len(_kutuphane) else None),
+                    "kontrol_yakinlik": (
+                        round(float(np.nanmax(_kontrol_y)), 3)
+                        if len(_kontrol_y) else None),
+                    "uzak_esigi": _AMB.UZAK_TANIMOTO,
+                }
+                C.check("BBB egitim kimyasinin DISINDA kalan molekul",
+                        f"{_buzak} / {len(df)}")
+                C.check("BBB yakinlik (ortanca / kutuphanenin en yakini)",
+                        f"{bbb_uygulanabilirlik['yakinlik_ortanca']} / "
+                        f"{bbb_uygulanabilirlik['yakinlik_en_yuksek']}")
+                if bbb_uygulanabilirlik["kontrol_yakinlik"] is not None:
+                    C.check("pozitif kontrolun BBB egitim setine yakinligi",
+                            bbb_uygulanabilirlik["kontrol_yakinlik"],
+                            ok=bbb_uygulanabilirlik["kontrol_yakinlik"] < 0.99)
+            except Exception as _exc:  # noqa: BLE001
+                # Sessiz gecmek YASAK: bos kolon "model yakin" diye
+                # okunur. Olculemediyse oyle yazilir.
+                C.warn(f"BBB uygulanabilirligi olculemedi: {_exc}")
+                df["bbb_yakinlik"] = np.nan
         except Exception as exc:  # noqa: BLE001
             print(f"    [UYARI] ML BBB modeli kullanilamadi: {exc}")
             print("    -> yalnizca kural tabanli eleme ile devam ediliyor")
             use_ml = False
     if not use_ml:
         df["bbb_prob"] = np.nan
+        # Kolon HER KOSUMDA var: eksik kolon, asagi akista sessizce
+        # "yakinlik sorulmadi" ile "yakinlik dusuk"u ayni gosterir.
+        df["bbb_yakinlik"] = np.nan
 
     # -----------------------------------------------------------------
     # P-gp (A22) ve hERG (A23) ETIKETLERI
@@ -806,6 +965,10 @@ def main() -> None:
         "n_filtreden_gecen": int((df["pass_mode"] == "filtre").sum()),
         "n_tamamlama": int((df["pass_mode"] == "tamamlama").sum()),
         "bbb_model_card": bbb_card,
+        # Molekul basina olculen yakinligin ozeti. ASAMA 7 bunu okuyup
+        # sayfaya yaziyor; sabit sayi yok, kutuphane degisirse bu da
+        # degisir.
+        "bbb_uygulanabilirlik": bbb_uygulanabilirlik,
         # P-gp (A22) ve hERG (A23) ETIKET modelleri. Hem kunye (kaynak,
         # esik, esigin nereden geldigi, olculen basari) hem de BU KOSUMDA
         # olculen sayilar yaziliyor; site ikisini de buradan okuyor.
