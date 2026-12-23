@@ -2408,57 +2408,55 @@ tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
 **Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
 `sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
-### A56. ANA YOL COLAB + SİTE OLSUN; gradio.live artık varsayılan değil — AÇIK, kod oturumu bekliyor (23 Aralık 2026, Arat'ın kararı) — YÜKSEK
-
-**Arat'ın kararı (23 Aralık akşamı, düz oturumda):**
-1. **Ana yol** (dış kullanıcının siteye ilk girip kullanacağı ve kullanmasını
-   istediğimiz yol): **onkosilico.me sayfası + kullanıcının KENDİ Colab'ı**
-   (A43). Kullanıcı her şeyi sitede yapar; Colab arkada yalnızca işçidir.
-2. **gradio.live artık varsayılan olmayacak.** `notebooks/BASLA.ipynb` bugün
-   hâlâ eski yolu açıyor (gradio.live); işçi defterinin (`A43_ISCI.ipynb`)
-   yerini alacak.
-3. **İkinci seçenek: Arat'ın kendi bilgisayarında çalıştırma (A32).** Başka
-   makine olmadığı için şimdilik **kapalı**; ama tasarımda ikinci sırada yeri
-   olacak. (Anlayış: sitede ikinci seçenek olarak "şimdilik kapalı" görünür;
-   Arat farklıysa söylesin.)
-
-**Henüz karar verilmeyenler (kod oturumu Arat'a SORSUN, kendi seçmesin):**
-* Gradio arayüzü (`app/arayuz.py`) tamamen kalksın mı, "gelişmiş" yedek mi
-  olsun? (Kod silinmesin; kendi bilgisayar yolu da onu kullanıyor.)
-* `hesapla.html`'e ana sayfadan bağlantı, Colab'da uçtan uca deneme
-  yapılmadan konsun mu? (Önerim: önce deneme.)
-
-**Kod oturumu için yapılacaklar (sırayla):**
-1. **Önce sıra uyarısı:** Worker + şema 002 DAĞITILMADI (Arat'ın
-   `wrangler login`'i). Dağıtılmadan canlı bağlantıları değiştirme: ana yol
-   çalışmaz, kullanıcı çıkmaza girer. Dağıtım sonrası yapılacak adımları
-   hazırla, bağlantıları o zaman çevir.
-2. `notebooks/BASLA.ipynb`: gradio.live açan akışı kaldır, işçi akışını koy
-   (ya da `A43_ISCI.ipynb` içeriğiyle değiştir). Aynı yönlendirme
-   `DEFTERDEN_KOSTUR.ipynb`, `COLAB_BASLAT.py`, `KENDI_MOLEKULUNU_DENE.ipynb`,
-   `README.md` (65. satır dolayı) ve `DEVAM.md` içinde de geçiyor; hepsini tara.
-3. Siteyi üreten betik (`src/07_yayinla.py` vb.): "Colab'da aç" düğmeleri artık
-   `hesapla.html` sayfasına gitsin. Üretilmiş `docs/*.html` dosyalarını elle
-   düzenleme, üreticiyi düzelt.
-4. `hesapla.html`: "önizleme / işçi yok" uyarısını gerçeğe göre güncelle;
-   "kendi bilgisayarımda" seçeneğini ikinci sırada ve "şimdilik kapalı" olarak
-   göster.
-5. `tests/test_is_kuyrugu.py` bir denetimle "hesapla.html ana sayfadan
-   bağlanmıyor" diyor; bağlantı konunca o denetimi BİLEREK değiştir.
-6. `GIZLILIK.md` ve `DEVAM.md` (A32/A36/A38 ilişkileri) yeni ana yola göre
-   güncellensin. A36 ("eskiden olduğu gibi gradio.live") bu kararla yerini
-   A43'e bırakıyor; notu işle.
-7. Bitince bu maddeyi B bölümüne taşı, C. KAYIT'a satır ekle.
-
-**Arat'ın yapacakları (kod oturumu yapamaz):** Worker dağıtımı (`wrangler`),
-`A43_ISCI.ipynb`'nin gerçek Colab'da denenmesi, `hesapla.html`'in gerçek
-tarayıcıda denenmesi.
-
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
 `DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
 tarihle eklenir.
+
+- **A56 (23 Aralık 2026, KAPANDI): ANA YOL artık site + kullanıcının kendi
+  Colab'ı; Gradio arayüzü kullanıcı yolundan KALKTI.** Arat'ın iki açık
+  kararı da bu oturumda geldi: *"Gradio arayüzü tamamen kalksın"* ve *"ana
+  sayfadan `hesapla.html`'e bağlantı, Colab'da uçtan uca deneme yapılmadan
+  konsun."* İkincisi maddenin kendi önerisinin (**önce deneme**) tersiydi;
+  Arat tekrar edince yapıldı ve riski yazıldı.
+  **Yapılanlar:** (1) `notebooks/BASLA.ipynb` artık **işçi defteri** —
+  eskiden `BASLAT.py`'yi indirip Gradio'yu `gradio.live` tüneliyle
+  açıyordu, şimdi sitede bırakılan şifreli işi alıp kullanıcının kendi
+  Colab'ında koşturuyor; eşleştirme dizesini forma değil `getpass` ile
+  soruyor. `A43_ISCI.ipynb` **silindi** (aynı işi yapan iki defter
+  ayrışırdı); bütün atıflar `BASLA.ipynb`'ye çevrildi. (2) Kapak üreticisi
+  (`src/kapak.py`) baştan yazıldı: ana sayfadaki düğme **aynı sitedeki**
+  `hesapla.html`'e gidiyor, "kendi bilgisayarında çalıştır" (A32) **ikinci
+  seçenek** olarak görünüyor ama açıkça *"şimdilik kapalı"* diyor.
+  Yoklama (`sunucu.json` → Gradio'yu çerçeveye gömme) ve **cansız örnek
+  görünüm** silindi: gömülecek arayüz kalmadığı için ikisi de artık yanlış
+  şeyi gösteriyordu. `docs/index.html` **üreticiden yeniden üretildi**, elle
+  düzenlenmedi. (3) `BASLAT.py`'de `share=True` **varsayılan olmaktan
+  çıktı**: dışarı açan tünel artık `--paylas` istiyor, yoksa arayüz
+  yalnızca o bilgisayarda açılıyor. (4) `hesapla.html`, README, ARAYUZ.md,
+  GIZLILIK.md, DEVAM.md ve üç ileri düzey defter yeni ana yola göre
+  güncellendi.
+  **DOKUNULMAYAN, bilerek:** `app/arayuz.py` ve ona bağlı dosyalar
+  **silinmedi.** Arat "tamamen kalksın" dedi; bunu *kullanıcı yolundan*
+  kalkması diye uyguladım, çünkü A56'nın kendi 3. maddesi kendi
+  bilgisayarında çalıştırmayı (A32) tasarımda **ikinci sıraya** koyuyor ve o
+  yol tam olarak bu arayüzü kullanıyor — dosyaları silmek, aynı maddenin
+  ikinci seçeneğini de silmek olurdu. Arayüz artık hiçbir kullanıcı yolunda
+  açılmıyor. Dosyaların da gitmesi isteniyorsa bu ayrı bir karardır.
+  **Değiştirilen denetimler (hepsi bilerek, gerekçesi testin içinde yazılı):**
+  `test_is_kuyrugu.py`'deki *"ana sayfadan bağlanmıyor"* denetimi tersine
+  döndü; `test_tek_sayfa.py`'nin 9/9b/9d bölümleri (üç hal, çerçeve, yoklama,
+  örnek görünüm) yeni söze göre yeniden yazıldı; `test_asama7.py`'nin defter
+  denetimleri (`--arayuz`, Drive kutusu, 404 metni) işçi defterinin gerçek
+  sözüyle değişti; `test_hiz_kaydi.py` artık "Drive varsayılanı kapalı"
+  yerine **"Drive'a bağlanma yolu bile yok"** diyor; `test_kapak.py` ana
+  düğmenin `hesapla.html`'e gittiğini denetliyor.
+  **ÖLÇÜLMEDİ:** bu yol gerçek Cloudflare'a, gerçek tarayıcıya ve gerçek
+  Colab'a karşı **hâlâ denenmedi**; sunucu tarafı dağıtılmadığı için bugün
+  **çalışmıyor**. Ana sayfa ve `hesapla.html` bunu açıkça yazıyor
+  ("ÖNİZLEME — bu yol henüz uçtan uca denenmedi"). Dağıtım ve uçtan uca
+  deneme Arat'ta: `A43_KALAN_ISLER.md`.
 
 - **A52 (23 Aralık 2026, KAPANDI): `braf` ve `parp1` bariyer kapısı
   kapalıydı ama hedefleri hücrenin İÇİNDE.** A3 çalışılırken 14 hedefin
@@ -3906,3 +3904,4 @@ girmez (kural 7).
 - 23 Aralık 2026 — **lisans suitinin kendi incelemesi: üç sahte denetim bulundu ve düzeltildi.** `/code-review ultra` çalışmadı (5 saatlik kullanım sınırı), inceleme elle yapıldı. Dün yazılan `tests/test_lisans.py` 80/80 geçiyordu ama: (a) NOTICE'te CMNPD ile B3DB'nin lisansları **takas edilince de geçiyordu**, yani "CMNPD: CC0 1.0 (yasak yok)" yazsa bile yeşil yanıyordu — adı ve lisansı aynı satırda aramıyordu; (b) "KAYNAK.json üreteçten geliyor" denetimi **dairesel**di, diske elle "999999 molekül, uydurma-dosya.sdf" yazılınca geçiyordu; (c) asıl A48 denetimi **kendi kendini kapatabiliyordu** — altbilgiye masum bir 4. paragraf eklenince 10 denetim sessizce yok oluyordu (80 → 71) ve tek hata satırı "4 paragraf" diyerek kişiyi korumayı kalıcı kapatmaya davet ediyordu. Üçü de iddia edilerek değil, bilerek bozulup **ölçülerek** bulundu (6 deney, deponun sıyırma klasöründeki kopyası üzerinde). Yol üstünde: hiç çalışmayan bir `hasattr(OK, "KLASOR")` dalı kaldırıldı (modülde o sabit yok; biri adı değiştirse test görel yola düşüp başka dosyayı denetleyecekti) ve kapak sayfası da artık birebir denetleniyor. Yanlış alarm elendi: `docs/<hedef>/index.html`'lerde lisans yok ama onlar 13 satırlık yönlendirme sayfaları, veri taşımıyorlar. Suit 80 → **88** denetim. Ayrıca başkasının "A44: sayfalar yeniden üretildi" commit'inden sonra dünkü lisans altbilgisinin sağ çıktığı doğrulandı.
 - 23 Aralık 2026 — **A54 AÇILDI VE KAPANDI: A43'ün test süiti Windows'ta yarım koşuyordu.** Lisans incelemesi için tam paket koşturulunca, bir saat önce `main`'e inen `test_is_kuyrugu.py` çöktü (kusur bende değil, `552c421`'de; doğrulandı). İki kusur: (1) `await import(path.join(...))` Windows'ta `C:\...`'yı adres şeması sanıyor, bu yüzden **81 Node denetimi ve D bölümünün tamamı bu makinede hiç koşmamıştı** — D, şifrelemenin can damarı: Python'un şifrelediğini tarayıcı çözebiliyor mu. `pathToFileURL(...).href` ile açıldı, 81/81 geçti (A43'ün şifrelemesi sağlammış, görünmezmiş). (2) `-I` ortam değişkenlerini yoksaydığı için çocuk süreç cp1254 yazıyor, test utf-8 okuyor; betiğin bastığı uzun tire (`—`, 0x97) okuma iş parçacığını öldürüyor, `r.stdout` `None` kalıyor ve `AttributeError` bütün süiti düşürüyordu — `-X utf8` (bayrak, ortam değişkeni değil) ile düzeldi. Ders: "ATLANDI" yazan bir denetim geçen bir denetim değildir; atlama hata kadar görünür olmalı.
 - 23 Aralık 2026 — **A43 BİTTİ (dağıtım hariç): Colab işçisi yazıldı ve Sonnet'in yazdığı gözden geçirildi.** Yeni: `src/is_isci.py` (işçi döngüsü) ve `notebooks/A43_ISCI.ipynb` (eşleştirme dizesini forma değil `getpass` ile sorar; form alanı defteri kaydeden kullanıcının anahtarını da kaydederdi). Doğrulama izin listesiyle: hedef **yalnızca katalog anahtarı** (dosya yolu ve `CHEMBL279/4ASD` kısa biçimi reddediliyor), SMILES RDKit'le gerçekten okunuyor, ad temizleniyor, geçmeyen **sessizce düşmüyor** — nedeniyle özete yazılıyor; özette her girdi ligandı için tam olarak bir satır var. **Sekiz kusur bulundu ve düzeltildi.** En ağırı: 90 MB'lık sonuç `request.arrayBuffer()` ile belleğe okunuyordu, oysa Worker'ın sınırı 128 MB — 90 MB'lık tavan kâğıt üzerinde vardı, **pratikte kullanılamazdı**; gövde artık R2'ye akıtılıyor ve boyut `content-length`'ten, gövdeye dokunmadan denetleniyor. İkincisi: A43'ün 93 denetimlik Node süiti Windows'ta ilk satırda çöküyordu (`import("C:\\...")` dosya URL'si değil), yani **hiç koşmamıştı**. Üçüncüsü: `tests/test_is_kuyrugu.py` tam paketi `UnicodeDecodeError` ile çökertiyordu (alt süreç `-I` ile koştuğu için `PYTHONUTF8` yok sayılıyordu) — **bunu başka bir oturum yakaladı ve haber verdi**, ölçümü doğrulandı. Ayrıca: yoklamaya 5 saniyelik oran sınırı (2 saniyede bir yoklayan tek işçi günde 43 200 istek eder, bütçe bütün kullanıcılarla paylaşılıyor), sayfanın hedef listesi boş gelince çökmesi, `/v1/durum`'un tavanı elle yazması, elle yazımda `l`/`O` karışması (Crockford eşlemesi), sayfa yoklamasının hiç yavaşlamaması. **HKDF'e geçilmedi, bilerek** — gerekçe `sunucu/IS_BICIMI.md`'de yazılı. Yeni ölçüm aleti: `sunucu/test/yerel_sunucu.mjs` Worker'ı **gerçek bir HTTP sunucusu** olarak kaldırıyor ve Python işçisi ona karşı koşuyor; sayfa → sunucu → işçi → sunucu → sayfa turunun tamamı gerçek bir TCP bağlantısı üzerinden ölçülüyor (gerçek Cloudflare değil: D1 yerine bellekte SQLite, R2 yerine Map). Node 93 + `test_is_kuyrugu.py` 99 denetim. **Dağıtılmadı; gerçek tarayıcıda, gerçek Cloudflare'da ve gerçek Colab'da denenmedi** — sayfa hâlâ ÖNİZLEME diyor ve neyin denenmediğini tek tek yazıyor. Kalanlar Arat'ta: `A43_KALAN_ISLER.md`. Yeni madde **A55** (eski `/v1/oturum` ucundaki `parca_yaz` da 90 MB'ı belleğe okuyor; o uç **canlı** olduğu için dokunulmadı). Karar bekliyor: sayfa 1000 moleküle izin veriyor ama bir koşumda en fazla 200 ligand işleniyor — sayfa mı insin, işçi mi kalan partileri koştursun? **Numara notu:** bu oturum dal uzerinde calisirken baska bir oturum A54 numarasini kullandi (Windows'ta yarim kosan suit), bu yuzden benim yeni maddem **A55** oldu. Yukaridaki 2. ve 3. kusuru o oturum **bagimsiz olarak** ayni gun buldu ve A54 diye kapatti; ayni duzeltme iki ayri dalda yazildi. Birlestirmede benim surumum kaldi (ustkume: ayni duzeltme + is.js sabitleri + 99 denetimlik yeni bolumler), yani A54'un duzeltmesi KAYBOLMADI, ayni islev duruyor. Birlesme sonrasi tam paket: **31 suit, 3032 denetim, hepsi gecti, atlanan yok.**
+- 23 Aralık 2026 — **A56 KAPANDI: ana yol artık site + kullanıcının kendi Colab'ı; Gradio arayüzü kullanıcı yolundan kalktı.** Arat iki kararı da açıkça verdi: *"Gradio arayüzü tamamen kalksın"* ve *"ana sayfadan `hesapla.html`'e bağlantı, Colab'da uçtan uca deneme yapılmadan konsun"* — ikincisi maddenin kendi önerisinin tersiydi, yapıldı. `BASLA.ipynb` artık işçi defteri (`A43_ISCI.ipynb` silindi, atıflar çevrildi); ana sayfadaki düğme `hesapla.html`'e gidiyor; kapaktaki yoklama, çerçeve ve cansız örnek görünüm silindi (gömülecek arayüz kalmadı, ikisi de yanlış şeyi gösteriyordu); `docs/index.html` üreticiden yeniden üretildi; `BASLAT.py`'de `share=True` artık `--paylas` istiyor. `app/arayuz.py` **silinmedi**: A56'nın kendi 3. maddesi kendi bilgisayarında çalıştırmayı (A32) ikinci sıraya koyuyor ve o yol bu arayüzü kullanıyor — arayüz hiçbir kullanıcı yolunda açılmıyor, dosyaların silinmesi ayrı bir karar. Beş süitte denetimler **bilerek** değiştirildi, gerekçeleri testlerin içinde yazılı. **ÖLÇÜLMEDİ:** gerçek Cloudflare, gerçek tarayıcı, gerçek Colab — hiçbiri; sunucu dağıtılmadığı için bu yol bugün çalışmıyor ve iki sayfa da bunu açıkça yazıyor. Tam paket A56 sonrası bir kez koştu: **31 süit, 3021 denetim, hepsi geçti, atlanan yok.**

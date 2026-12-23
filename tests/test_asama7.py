@@ -322,6 +322,14 @@ for dal, nb in (("..", "notebooks/x.ipynb"), ("main", "../gizli.ipynb"),
     except ValueError:
         ko(f"gecersiz dal/notebook reddedildi: {dal!r} {nb!r}", True)
 ko("baglanti yoksa serit BOS string", y7.colab_blogu(None) == "")
+# A56: seridin ANA dugmesi artik sitenin kendi sayfasina gidiyor, dogrudan
+# Colab'a degil. Defter baglantisi ikincil olarak duruyor.
+_serit = y7.colab_blogu(baglanti)
+ko("serit ANA dugmesi hesapla.html'e gidiyor",
+   'href="../hesapla.html"' in _serit, _serit[:120])
+ko("serit defter baglantisini da tasiyor", baglanti in _serit)
+ko("serit ONIZLEME oldugunu yaziyor",
+   "ÖNİZLEME" in _serit and "denenmedi" in _serit)
 
 # --- gercek kosum: serit sayfaya girdi mi
 # KUSUR (19 Aralik 2026, Arat'in Colab'inda patladi): asama 7 depo adini
@@ -580,7 +588,16 @@ if _basla.exists():
     ko("DEPO satiri AŞAMA 7'nin aradigi bicimde",
        any(s.startswith(config.COLAB_NOTEBOOK_ANAHTAR)
            for h in _kod for s in h["source"]))
-    ko("defter baslaticiyi cagiriyor (is tek yerde)", "BASLAT.py" in _kodmetni)
+    # A56 (23 Aralik 2026, Arat'in karari): ANA YOL artik site + kullanicinin
+    # kendi Colab'i. Bu defter eskiden BASLAT.py'yi cagirip Gradio arayuzunu
+    # gradio.live tuneliyle aciyordu; Arat "Gradio arayuzu tamamen kalksin"
+    # dedi. Defter simdi ISCI: sitede birakilan sifreli isi alip kosturuyor.
+    # "Is tek yerde" sarti DEGISMEDI, yeri degisti: src/is_isci.py.
+    ko("defter isciyi cagiriyor (is tek yerde)", "is_isci.py" in _kodmetni)
+    ko("defter GRADIO ACMIYOR (A56: ana yol site)",
+       "gradio" not in _kodmetni.lower() and "share=True" not in _kodmetni)
+    ko("defter eslestirme dizesini GIZLI kutuda soruyor (anahtar deftere "
+       "kaydedilmesin)", "getpass" in _kodmetni)
 
 # --- TESLIM EDILEN DEFTERLERDE GERCEK DEPO ADI YAZIYOR MU? --------------
 # KUSUR (19 Aralik 2026): depoda duran defterlerde "baska/depo" yaziyordu
@@ -617,31 +634,41 @@ for _ad in sorted((SRC.parent / "notebooks").glob("*.ipynb")):
 # Ilk hatada kullaniciya "birkac dakika sonra tekrar dene" deniyordu; depo
 # adi yanlis oldugu icin tekrar denemek hicbir zaman ise yaramayacakti.
 if _basla.exists():
-    ko("404 ayri ele aliniyor", "404" in _kodmetni)
-    ko("hata denenen adresi yaziyor", "Denenen adres" in _kodmetni)
-    ko("404'te 'tekrar dene' denmiyor, DEPO satiri gosteriliyor",
-       "DEPO satirina" in _kodmetni)
-    ko("arayuz kipi veriliyor", "--arayuz" in _kodmetni)
-    # Drive VARSAYILAN OLARAK sorulmaz (A38 madde 5): defterde drive.mount
-    # cagrisi hic olmamali, kalicilik yalnizca kullanicinin kutusuna bagli.
-    ko("defter kendisi Drive baglamiyor",
+    # A56 (23 Aralik 2026): DEFTERIN ISI DEGISTI, bu yuzden sozu de
+    # degisti ve asagidaki denetimler BILEREK yeniden yazildi.
+    #   ESKI: defter BASLAT.py'yi urllib ile indirip Gradio arayuzunu
+    #   gradio.live tuneliyle aciyordu; "sonuclarimi_kaydet" kutusu ve
+    #   "--kalici" kipi vardi.
+    #   YENI: defter ISCI. Kodu `git clone` ile GitHub'dan aliyor, sitede
+    #   birakilan sifreli isi aliyor, kullanicinin kendi Colab'inda
+    #   kosturuyor. Drive'a dokunma YOLU BILE yok.
+    ko("kod GitHub'dan KLONLANIYOR (isle kod gelmez)",
+       "git" in _kodmetni and "clone" in _kodmetni)
+    ko("klonlama basarisiz olursa ne yapmali yaziyor",
+       "Depo adi ve dal dogru mu" in _kodmetni)
+    ko("isci cagriliyor (arayuz DEGIL)",
+       "is_isci.py" in _kodmetni and "--arayuz" not in _kodmetni)
+    ko("GRADIO ACILMIYOR",
+       "gradio" not in _kodmetni.lower() and "share=True" not in _kodmetni)
+    # Drive'a dokunulmuyor: artik bir kutu bile yok, baglanma YOLU yok.
+    ko("defter Drive baglamiyor (yol bile yok)",
        "drive.mount" not in _kodmetni
-       and "google.colab import drive" not in _kodmetni)
-    ko("kalicilik kutusu var", "sonuclarimi_kaydet" in _kodmetni)
-    ko("kutu VARSAYILAN OLARAK kapali",
-       "sonuclarimi_kaydet = False" in _kodmetni)
-    ko("kutu isaretliyse kalici kip veriliyor", "--kalici" in _kodmetni)
-    # Gecici kipin BEDELI defterde yaziyor: kullanici saatler suren bir isin
-    # oturumla birlikte silinecegini SONRADAN ogrenmesin.
-    ko("gecici kipte verinin silinecegi yaziyor", "silinir" in _tum.lower())
+       and "google.colab" not in _kodmetni)
+    ko("eslestirme dizesi GIZLI kutuda soruluyor", "getpass" in _kodmetni)
+    ko("anahtar ekrana basilmiyor (komutta yildizlaniyor)",
+       '"***"' in _kodmetni or "'***'" in _kodmetni)
+    # Oturum kapanmasinin BEDELI defterde yaziyor.
+    ko("oturum kapanirsa isin yarida kalacagi yaziyor",
+       "YARIDA" in _tum or "yarıda" in _tum)
+    ko("buradaki kopyanin silinecegi yaziyor", "silinir" in _tum.lower())
     ko("yapistirilacak kod olmadigi yaziyor",
        "yapıştırman gerekmiyor" in _tum or "yapistirman gerekmiyor" in _tum)
     ko("ileri duzey defterlere yol gosteriliyor",
        "KENDI_MOLEKULUNU_DENE" in _tum and "OnkoSilico_Colab" in _tum)
-    # Indirme basarisiz olursa Python dokumu degil "sunu yap" cumlesi (A38/8).
-    ko("indirme hatasinda ne yapmali yaziyor", "NE YAPMALISIN" in _kodmetni)
-    ko("hucre durdurulursa baglantinin kapandigi yaziyor",
+    ko("hucre durdurulursa isin durdugu yaziyor",
        "durdurursan" in _tum)
+    # DURUSTLUK: bu yol gercek ortamda hic denenmedi, defter bunu saklamiyor.
+    ko("uctan uca denenmedigi defterde yaziyor", "denenmedi" in _tum)
 
 # ------------------- 07: notebook guncellemesi SATIR SONUNU KORUYOR
 print("\n== 07_yayinla: notebook yazilirken satir sonu korunuyor ==")

@@ -73,7 +73,7 @@ dosya adına girdiği için temizlenir, `yan_hedefler` yine katalog
 anahtarlarıdır. Geçersizler **nedeniyle** raporlanır (`ozet.uyarilar`),
 sessizce düşmez.
 
-İşçi: `src/is_isci.py`, Colab defteri `notebooks/A43_ISCI.ipynb`,
+İşçi: `src/is_isci.py`, Colab defteri `notebooks/BASLA.ipynb`,
 şifreleme `src/is_sifre.py`.
 
 Özette **her girdi ligandı için tam olarak bir satır** vardır

@@ -272,82 +272,60 @@ else:
     print("  [ATLANDI] docs/index.html yok")
 
 # ===========================================================================
-baslik("9) Siteyle hesaplama arayuzunun birlesmesi (A33 3. parca + A32)")
-# Arat'in SON karari (18 Aralik aksam): sistem kapaliyken BEKLEME SIRASI
-# YOK, tek secenek Colab, "kendi bilgisayarinda calistir" SUNULMAZ ve
-# hicbir kullanici molekulu saklanmaz. Bunlarin hepsi tek bir HTML
-# metni; testsiz kalirsa bir sonraki duzenlemede sessizce geri gelir.
+baslik("9) ANA YOL: site + kullanicinin kendi Colab'i (A56)")
+# A56 (23 Aralik 2026, Arat'in karari) bu bolumun SOZUNU degistirdi; eski
+# denetimler eski sozu olcuyordu, bu yuzden BILEREK degistirildi.
+#   ESKI SOZ (18 Aralik): sayfanin uc hali var; "acik" halde Arat'in kendi
+#   bilgisayarindaki GRADIO arayuzu cerceve icinde gomulu; "kapali" halde
+#   TEK secenek Colab ve "kendi bilgisayarinda calistir" HIC SUNULMUYOR.
+#   YENI SOZ (23 Aralik): ANA YOL = bu sitede kurulan tarama + kullanicinin
+#   KENDI Colab'i (A43). Gradio arayuzu kullanici yolundan TAMAMEN kalkti,
+#   yani gomulecek bir sey yok; yoklama ve ornek gorunum da kalkti.
+#   "Kendi bilgisayarinda calistir" IKINCI SECENEK olarak GORUNUYOR ama
+#   acikca "simdilik kapali" yaziyor.
 _hb = kapak.hesapla_blogu()
-ko("kutu sayfada var", 'id="hesapla-kutu"' in _hb)
-ko("uc halin ucu de sayfada", all(
-    f'id="hesapla-{h}"' in _hb for h in ("durum", "acik", "kapali")))
-# JS hic calismazsa (JavaScript kapali) GORUNEN hal KAPALI olmali:
-# ziyaretci en kotu durumda dogru mesaji gorur, bos kutu degil.
-ko("JavaScript yoksa gorunen hal KAPALI",
-   'id="hesapla-kapali">' in _hb
-   and 'id="hesapla-acik" hidden' in _hb
-   and 'id="hesapla-durum" hidden' in _hb)
-ko("Arat'in kapali mesaji birebir yaziyor",
-   "Sistem şu an kapalı" in _hb
-   and "sistem açıldığında molekülünüzü yükleyebilirsiniz" in _hb)
-ko("kapaliyken Colab sunuluyor", 'id="hesapla-bag"' in _hb)
-ko("'kendi bilgisayarinda calistir' SUNULMUYOR",
-   "kendi bilgisayarında çalıştır" not in _hb.lower()
-   and "kendi bilgisayarinda calistir" not in _hb.lower())
-ko("sira / bekleme yeri / takip kodu VAAT EDILMIYOR",
-   "Sıra yok" in _hb and "takip kodu yok" in _hb)
-# Metin HTML icinde satirlara bolundugu icin bosluklar onemsizlestiriliyor;
-# olctugumuz sey CUMLENIN kendisi, nerede satir atladigi degil.
 _hb_tek = re.sub(r"\s+", " ", _hb)
-ko("kapaliyken molekulun saklanmadigi yaziliyor",
+ko("kutu sayfada var", 'id="hesapla-kutu"' in _hb)
+# TEK HAL: JavaScript kapali bir tarayicida da AYNI sey goruluyor. Eskiden
+# "hidden" halleri vardi ve dogru halin secimi betige kalmisti.
+ko("gizlenmis hal YOK (JavaScript gerekmiyor)", "hidden" not in _hb)
+ko("ana yol dugmesi AYNI SITEDEKI hesapla.html'e gidiyor",
+   'id="hesapla-bag"' in _hb and 'href="hesapla.html"' in _hb)
+ko("hesaplamanin KULLANICININ KENDI Colab'inda kostugu yaziyor",
+   "kendi Google Colab hesabında" in _hb)
+ko("anahtarin sunucuya gitmedigi yaziyor",
+   "anahtarı sunucuya hiç gitmez" in _hb_tek)
+ko("sira / bekleme yeri / takip kodu VAAT EDILMIYOR",
+   "Sıra yok" in _hb_tek and "takip kodu yok" in _hb_tek)
+ko("molekulun saklanmadigi yaziliyor",
    "hiçbir yere yüklenmez ve hiçbir yerde saklanmaz" in _hb_tek)
-ko("kapali kutuda dosya yukleme ALANI yok", "<input" not in _hb)
-ko("acik halde arayuz AYNI sayfada aciliyor", 'id="hesapla-cerceve"' in _hb)
-ko("acik halde yeni sekme secenegi de var", 'id="hesapla-yeni-sekme"' in _hb)
-# Yoklamanin siniri gizlenmiyor.
-ko("yoklamanin siniri sayfada yaziyor",
-   "hesaplamanın sağlıklı olduğunu" in _hb)
+# DURUSTLUK: bu yol gercek Cloudflare'a, gercek tarayiciya ve gercek
+# Colab'a karsi HIC denenmedi. Sayfa bunu saklamiyor.
+ko("ONIZLEME oldugu ve denenmedigi acikca yaziyor",
+   "ÖNİZLEME" in _hb and "denenmedi" in _hb)
+ko("kutuda dosya yukleme ALANI yok", "<input" not in _hb)
+# GRADIO ARTIK YOK: ne cerceve, ne yoklama, ne cansiz taklit.
+for _olu in ('id="hesapla-cerceve"', 'id="hesapla-acik"',
+             'id="hesapla-yeni-sekme"', 'class="tanitim"'):
+    ko(f"kalkti: {_olu}", _olu not in _hb)
+ko("yoklama betigi bos (gomulecek arayuz kalmadi)", kapak.SUNUCU_JS == "")
+ko("olu cerceve bicimi de kalkti",
+   "hesapla-pencere" not in kapak.CSS_HESAPLA
+   and "tanitim" not in kapak.CSS_HESAPLA)
 
-_js = kapak.SUNUCU_JS
-ko("yoklama sunucu.json'dan okuyor", "'sunucu.json'" in _js)
-ko("adres bossa yoklama HIC yapilmiyor", "if (!adres)" in _js)
-ko("yoklama sunucuda degisiklik gerektirmiyor (no-cors)",
-   "mode: 'no-cors'" in _js)
-ko("yoklamanin zaman siniri var", "AbortController" in _js)
-ko("https disi adres yalnizca yerelde kabul ediliyor",
-   "localhost" in _js and "127\\.0\\.0\\.1" in _js)
-ko("hata durumunda KAPALI'ya dusuluyor", _js.count("kapaliyaDus") >= 4)
-ko("cerceve arayuzu ayni renk kipine zorluyor", "__theme=light" in _js)
-
-baslik("9d) Kapali halde ORNEK GORUNUM (Arat'in istegi, 18 Aralik gece)")
-# Arat: "sistem acik olsun demiyorum ama en azindan arayuz acik olsun,
-# form falan kisimlari gorunsun; benim bilgisayarima bagli olmadigina
-# dair kirmizi bir uyari koy."
-ko("ornek gorunum kapali halin ICINDE", _hb.index('class="tanitim"')
-   > _hb.index('id="hesapla-kapali"'))
-ko("kosede BAGLI DEGIL rozeti var",
-   "BAĞLI DEĞİL" in _hb and 'class="tanitim-rozet"' in _hb)
-ko("calismadigi acikca yaziliyor",
-   "hiçbir düğme bir şey yapmaz" in _hb_tek)
-# EN ONEMLISI: ornek gorunum CANSIZ olmali. Tek bir gercek form ogesi
-# bile kazara bir molekulun yollanmasina yol acabilirdi.
-for _oge in ("<input", "<form", "<button", "<select", "<textarea"):
-    ko(f"ornek gorunumde {_oge}> YOK", _oge not in _hb)
-ko("ornek gorunum ekran okuyuculardan gizli", 'aria-hidden="true"' in _hb)
-ko("tiklamalar olu", "pointer-events:none" in kapak.CSS_HESAPLA)
-
-# Ornek gorunum GERCEK arayuzle ayni adimlari gostermeli. Arayuz
-# degisip burasi kalirsa ziyaretciye yanlis sey gosterilir; bu denetim
-# o sapmayi yakalar.
-_ar_yol = KOK / "app" / "arayuz.py"
-if _ar_yol.exists():
-    _ar_metin = _ar_yol.read_text(encoding="utf-8")
-    _gercek = re.findall(r'gr\.Markdown\("## ([1-6])\. ([^"]+)"\)', _ar_metin)
-    ko("arayuzde alti adim bulundu", len(_gercek) == 6, str(len(_gercek)))
-    for _no, _ad in _gercek:
-        # Arayuz Turkce karaktersiz yaziyor, sayfa yaziyor: yalnizca
-        # numara ve ilk kelime karsilastiriliyor.
-        ko(f"ornek gorunumde {_no}. adim var", f"<h3>{_no}. " in _hb, _ad)
+baslik("9d) IKINCI SECENEK: kendi bilgisayarinda calistir (A32, kapali)")
+# A56'nin 3. maddesi: bu secenek tasarimda IKINCI SIRADA yeri olacak ama
+# bugun kapali. 18 Aralik'ta hic sunulmuyordu; denetim tersine dondu.
+ko("ikinci secenek GORUNUYOR", 'id="hesapla-ikinci"' in _hb)
+ko("basligi kendi bilgisayarini soyluyor",
+   "kendi bilgisayarında çalıştır" in _hb_tek.lower())
+ko("acikca KAPALI yaziyor", "Şimdilik kapalı" in _hb)
+ko("neden kapali oldugu yaziyor (olculmedi)", "ölçülmedi" in _hb)
+# SIRA ONEMLI: ana yol once, ikinci secenek SONRA.
+ko("ana yol ikinci secenekten ONCE geliyor",
+   _hb.index('id="hesapla-bag"') < _hb.index('id="hesapla-ikinci"'))
+ko("ikinci secenekte tiklanacak bir sey YOK (kapali demek)",
+   "<a" not in _hb[_hb.index('id="hesapla-ikinci"'):])
 
 baslik("9e) Kusur 38 — sayfanin ekseni kaymasin")
 ko("tablolar kaydirma kutusunda", 'class="tablo-kaydir"' in kapak._tablo([]))
@@ -405,7 +383,12 @@ if _sj and _sj.exists():
         _m2 = (docs / "index.html").read_text(encoding="utf-8")
         ko("yayindaki sayfada hesapla kutusu var",
            'id="hesapla-kutu"' in _m2)
-        ko("yayindaki sayfa sunucu.json'u okuyor", "sunucu.json" in _m2)
+        # A56: sayfa artik sunucu.json'u OKUMUYOR (yoklanacak bir arayuz
+        # yok). Dosya duruyor: A32 ikinci secenek acilirsa yeniden gerekecek,
+        # ve icine kazara bir makine adresi girmedigi YINE denetleniyor
+        # (yukaridaki "yayindaki adres BOS" satiri).
+        ko("yayindaki sayfa sunucu.json'u ARTIK OKUMUYOR (A56)",
+           "sunucu.json" not in _m2)
 else:
     print("  [ATLANDI] docs/sunucu.json yok")
 

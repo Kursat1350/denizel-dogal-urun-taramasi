@@ -161,7 +161,7 @@ ok("sayfa: 'isci henuz yazilmadi' DEMIYOR (yazildi)",
 ok("sayfa: uctan uca denenmedigini acikca yaziyor",
    "denenmedi" in html and "dağıtılmış" in html)
 ok("sayfa: isci defterine Colab baglantisi var",
-   "colab.research.google.com/github/" in html and "A43_ISCI.ipynb" in html)
+   "colab.research.google.com/github/" in html and "BASLA.ipynb" in html)
 ok("sayfa: Colab baglantisi rel=noopener tasiyor",
    re.search(r'colab\.research[^"]*"[^>]*rel="noopener', html) is not None
    or re.search(r'rel="noopener noreferrer"', html) is not None)
@@ -170,8 +170,17 @@ ok("sayfa: innerHTML KULLANILMIYOR (isciden gelen metin textContent ile)",
 ok("sayfa: anahtar fetch govdesine/URL'ye koyulmuyor",
    "fetch(" not in re.sub(r'fetch\("hesapla-hedefler\.json"\)', "", hjs))
 ok("sayfa: eval/new Function yok", "eval(" not in hjs and "new Function" not in hjs)
-ok("sayfa: ana sayfadan (index.html) baglanmiyor",
-   "hesapla.html" not in oku("docs/index.html"))
+# A56 (23 Aralik 2026): BU DENETIM TERSINE DONDU, bilerek. Eskiden sayfa
+# ana sayfadan BAGLANMIYORDU ve denetim bunu koruyordu: "uctan uca
+# denenmeden baglama" diye. Arat 23 Aralik aksami acikca "ana sayfadan
+# hesapla.html'e baglanti, Colab'da uctan uca deneme yapilmadan konsun"
+# dedi. Karar onun; risk de yazili: sunucu dagitilmadan bu yol calismaz,
+# bu yuzden hem ana sayfa hem hesapla.html "ONIZLEME / denenmedi" diyor.
+_ana = oku("docs/index.html")
+ok("sayfa: ana sayfadan BAGLANIYOR (A56, Arat'in karari)",
+   "hesapla.html" in _ana)
+ok("ana sayfa bu yolun ONIZLEME oldugunu da yaziyor",
+   "ÖNİZLEME" in _ana and "denenmedi" in _ana)
 import subprocess as _sp
 # -X utf8 ZORUNLU, iki sebeple birden:
 #   * Betigin ciktisinda uzun tire (—) ve Turkce harfler var.
@@ -322,9 +331,9 @@ if ISCI_OK:
     ok("isci alt surecleri liste bicimiyle cagiriyor (komut dizesi degil)",
        "subprocess.Popen(komut" in isci_kaynak and "os.system" not in isci_kaynak)
     ok("defter kodu GitHub'dan indiriyor (isle kod gelmez)",
-       "git\", \"clone" in oku("notebooks/A43_ISCI.ipynb").replace("\\\"", "\""))
+       "git\", \"clone" in oku("notebooks/BASLA.ipynb").replace("\\\"", "\""))
     ok("defter eslestirme dizesini FORMA yazmiyor (anahtar kaydedilmesin)",
-       "getpass" in oku("notebooks/A43_ISCI.ipynb"))
+       "getpass" in oku("notebooks/BASLA.ipynb"))
 
     # --- SONUC PAKETI -----------------------------------------------------
     sahte = GECICI / "sahte_hedef"

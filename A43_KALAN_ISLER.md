@@ -12,7 +12,8 @@ yapabileceği bir şey kalmadı.
 * `src/is_isci.py` — işçi. Eşleştirme dizesiyle işi bulur, girdiyi çözer,
   **izin listesine karşı doğrular**, aşamaları koşturur, ilerlemeyi ve
   sonucu şifreli geri bırakır.
-* `notebooks/A43_ISCI.ipynb` — tek hücrelik Colab defteri. Kodu GitHub'dan
+* `notebooks/BASLA.ipynb` — tek hücrelik Colab defteri (A56'dan beri
+  siteden açılan defter budur; eskiden Gradio açıyordu). Kodu GitHub'dan
   klonlar; eşleştirme dizesini **forma değil gizli bir kutuya** sorar
   (`getpass`), çünkü form alanı defteri kaydedince anahtarı da kaydederdi.
 * Doğrulama: `hedef` **yalnızca katalog anahtarı** (dosya yolu ve
@@ -90,7 +91,7 @@ denenmedi; ücretsiz plandaki işlemci süresi de (10 ms) ölçülmedi.
 * `hesapla.html`'i **gerçek tarayıcıda** aç: hedef listesi yükleniyor mu, CSP
   bir şeyi engelliyor mu, şifreleme/eşleştirme/ilerleme/indirme çalışıyor mu.
   (`?sunucu=http://127.0.0.1:8787` yalnızca yerel adres için kabul edilir.)
-* Gerçek bir Colab'da `notebooks/A43_ISCI.ipynb` ile **uçtan uca** bir iş.
+* Gerçek bir Colab'da `notebooks/BASLA.ipynb` ile **uçtan uca** bir iş.
 * Ücretsiz planda CPU süresi ve 90 MB'lık `sonuc` yazımı.
 
 ### 4. Colab deneyleri (hesabın gerekiyor)
@@ -104,10 +105,10 @@ denenmedi; ücretsiz plandaki işlemci süresi de (10 ms) ölçülmedi.
 * **Tam test paketi** bilgisayarda bir kez koşsun: `python tests/hepsini_kostur.py`.
   (Bu oturumda A43 ve sunucu süitleri koştu; tam paket de koştu, aşağıdaki
   KAYIT satırına bak.)
-* İşçi uçtan uca denendikten **sonra** karar: `hesapla.html` ana sayfadan
-  bağlansın mı? (Şu an bağlı değil; `test_is_kuyrugu.py` bunu denetliyor,
-  bağlayınca o denetimi bilerek değiştir.) Sayfa hâlâ "ÖNİZLEME" diyor ve
-  **neyin denenmediğini tek tek yazıyor**.
+* ~~İşçi uçtan uca denendikten sonra karar: `hesapla.html` ana sayfadan
+  bağlansın mı?~~ **KARAR VERİLDİ (A56, 23 Aralık):** Arat "deneme
+  yapılmadan konsun" dedi; bağlantı kondu ve testi tersine çevrildi. Hem
+  ana sayfa hem `hesapla.html` "ÖNİZLEME / denenmedi" diyor.
 * **Karar bekleyen:** sayfa 1000 moleküle izin veriyor ama bir koşumda en
   fazla `config.MAX_LIGAND_PER_KOSUM` (200) ligand işleniyor, kalanı
   kuyruğa yazılıyor. İşçi bunu artık **açıkça söylüyor** ("bu iş ilk partiyi

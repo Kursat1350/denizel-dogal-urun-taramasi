@@ -31,36 +31,46 @@ isteyince B ya da C'ye geç — kod aynı, değişen sadece nerede koştuğu.
 
 ---
 
-## A. Colab — en hızlı yol
+## A. Ana yol — site + kendi Colab'ın (A56, 23 Aralık 2026)
 
-1. Siteden (<https://onkosilico.me>) **Colab'da aç** düğmesine bas; hazır
-   defter (`notebooks/BASLA.ipynb`) açılır. Yapıştırılacak kod yoktur.
-2. Tek hücreyi çalıştır (▶). Hücre ekran kartını kendisi arar, kodu
-   GitHub'dan indirir ve arayüzü açar.
-   * **Google Drive varsayılan olarak İSTENMEZ.** Sonuçların kalıcı olsun
-     istiyorsan hücredeki *"sonuçlarımı kaydet"* kutusunu işaretle; o zaman
-     izin penceresi açılır. İşaretlemezsen hiçbir dosyana dokunulmaz, ama
-     sonuçlar oturum kapanınca silinir (Sonuçlar sekmesindeki **devam
-     paketini** indirip sonra geri yükleyebilirsin).
+> **DEĞİŞTİ.** Bu bölüm eskiden Colab'da bir **Gradio arayüzü** açıp
+> `gradio.live` bağlantısı veriyordu. Arat'ın 23 Aralık kararıyla o yol
+> bırakıldı: arayüz **kullanıcı yolundan tamamen kalktı**, ana yol sitenin
+> kendi sayfası oldu. Aşağıdaki B ve C bölümleri (kendi sunucun / kendi
+> bilgisayarın) aynı arayüzü hâlâ kullanıyor; kod silinmedi.
+
+1. <https://onkosilico.me> sayfasında hedefini seç, moleküllerini gir,
+   **İşi bırak** de. Moleküller **senin tarayıcında** AES-256-GCM ile
+   şifrelenir; şifre anahtarı sunucuya **hiç gitmez**.
+2. Sayfa sana bir **eşleştirme dizesi** verir (`KOD.ANAHTAR`).
+   `notebooks/BASLA.ipynb` defterini aç, **tek hücreyi** çalıştır (▶) ve o
+   dizeyi istenen **gizli kutuya** yapıştır. Hücre kodu GitHub'dan indirir,
+   işi bulur, senin Colab'ında koşturur ve sonucu şifreli geri gönderir.
+   Yapıştırılacak başka kod yoktur.
+   * **ÖNİZLEME:** sunucu tarafı henüz dağıtılmadı; bu yol gerçek
+     Cloudflare'a, gerçek tarayıcıya ve gerçek Colab'a karşı **hiç
+     denenmedi**.
+   * **Google Drive'a HİÇ bağlanılmaz.** İşçi defterinde Drive'a bağlanma
+     yolu bile yok. Sonuçlar bu Colab oturumunda durur ve siteye şifreli
+     gönderilir; oturum kapanınca buradaki kopya silinir. Sonucunu kalıcı
+     istiyorsan sitedeki sayfadan indir.
    * **GPU yoksa** hücre bunu **büyük, çerçeveli ve kırmızı** bir uyarı
      olarak yazar (Colab'da renkli kutu), iki seçenek verir — GPU iste
      (Runtime → Change runtime type), ya da aşama 5'i atla — ve uyarıyı
      arayüz bağlantısının hemen üstünde **bir kez daha** gösterir. Aynı
      uyarı arayüz sayfasının da en üstünde durur. Aşama 1-4 normal
      çalışır; yalnızca aşama 5 (GNINA ile yeniden puanlama) yavaşlar.
-3. Hücre şu satırı basar:
+3. İlerlemeyi **sitedeki sayfadan** izlersin: işçi her aşamada şifreli bir
+   ilerleme notu bırakır, sayfa onu senin tarayıcında çözer. Colab hücresinin
+   altında da aynı günlük akar.
+4. **Hücre çalışır durumda kalmalı** — iş onun içinde koşar. Hücreyi
+   durdurursan işçi de durur ve sayfa "işçiden haber yok" der. İşi iptal
+   etmek istersen sayfadan **İptal** de; işçi kendiliğinden durur.
 
-   ```
-   Running on public URL: https://xxxxxxxx.gradio.live
-   ```
-
-   Bağlantıyı paylaşabilirsin. (Giriş şifresi varsayılan olarak YOKTUR;
-   `ONKO_KULLANICI` ve `ONKO_SIFRE` ikisini birden verirsen sorulur.)
-4. **Hücre çalışır durumda kalmalı** — sunucu onun içinde koşar. Hücreyi
-   durdurursan bağlantı kapanır; tamamlanmış iş Drive'da kalır, kaybolmaz.
-
-Bağlantı ~72 saat geçerlidir. Süresi dolunca hücreyi yeniden çalıştır; yeni
-bir bağlantı üretir (giriş bilgileri aynı kalır).
+**Eşleştirme dizesi bir paroladır:** onu gören herkes içeriği açabilir,
+kaybolursa içeriği kimse geri getiremez. Bu yüzden defter dizeyi forma
+değil **gizli bir kutuya** sorar — form alanı olsaydı defteri kaydettiğinde
+anahtar da kaydedilirdi.
 
 ---
 
@@ -102,8 +112,10 @@ ONKO_ROOT=/veri/OnkoSilico python app/arayuz.py --adres 0.0.0.0
 
 ## Giriş bilgileri (isteğe bağlı)
 
-**Varsayılan: şifre yok.** Colab seçeneğini kullanan herkes kendi çalışma
-ortamında arayüzü açar ve kendi rastgele `gradio.live` bağlantısını alır.
+**Varsayılan: şifre yok.** Bu arayüz artık yalnızca **kendi sunucunda ya da
+kendi bilgisayarında** açılıyor (B ve C bölümleri); A56'dan beri Colab'da
+açılmıyor, yani varsayılan olarak dışarıya kapalıdır — `--paylas`
+vermedikçe yalnızca o makineden erişilir.
 
 Şifre istersen sunucuyu başlatmadan önce **iki** ortam değişkeni ver:
 

@@ -60,13 +60,17 @@
 > kendi hedefini yazma, otomatik ligand seçimi, kapı değişimi, yanlış
 > hedefe koşmayı engelleyen önlemler: **[HEDEFLER.md](HEDEFLER.md)**.
 
-> ### Web arayüzü
-> Siteden **Colab'da aç** düğmesine bas: hazır defter
-> (`notebooks/BASLA.ipynb`) açılır, **tek hücre** çalıştırılır ve bir web
-> adresi üretir; oradan **tuşa basarak** koşturulur. Yapıştırılacak kod,
-> seçilecek zip ve istenen Drive izni yoktur. Canlı günlük, sonuç tabloları, 3B poz
-> görüntüleyici ve indirme aynı sayfadadır. Kalıcı bir adrese almak için
-> (kendi sunucun ya da Hugging Face Space) bkz. **[ARAYUZ.md](ARAYUZ.md)**.
+> ### Ana yol: site + kendi Colab'ın (A56, 23 Aralık 2026)
+> Taramayı <https://onkosilico.me> sayfasında kurarsın (hedef, moleküller,
+> ayarlar); hesaplama **senin kendi Google Colab hesabında** koşar.
+> Molekülün **tarayıcında şifrelenir** ve anahtar sunucuya hiç gitmez.
+> Sayfa sana bir **eşleştirme dizesi** verir; `notebooks/BASLA.ipynb`
+> defterinde **tek hücreyi** çalıştırıp o dizeyi gizli kutuya yapıştırırsın.
+> Yapıştırılacak kod, seçilecek zip ve istenen Drive izni yoktur.
+> **ÖNİZLEME:** sunucu tarafı henüz dağıtılmadı ve bu yol uçtan uca
+> denenmedi. Eski Gradio arayüzü (gradio.live) **artık kullanıcı yolunda
+> değil**; kodu duruyor ama yalnızca kendi bilgisayarında çalıştırma
+> seçeneği içindir (A32, şimdilik kapalı) — bkz. **[ARAYUZ.md](ARAYUZ.md)**.
 
 
 
@@ -177,10 +181,9 @@ Boyutlar: Vina ~4 MB, **GNINA ~1.91 GB** (Drive'da + Colab diskinde birer kopya;
 | `YAYINLA.md` | Tek linkle yayınlama: GitHub Pages + Colab şeridi, 60 saniyelik kontrol listesi |
 | `ornek_kutuphaneler/` | **Hazır deneme kümeleri** (10/50/250/1000 molekül, CMNPD'den; indirme gerekmez) |
 | `BASLAT.py` | **Tek başlatıcı**: kurar ve arayüzü açar (`--kosum`, `--yalniz-kurulum` kipleri de onda) |
-| `notebooks/BASLA.ipynb` | Siteden açılan **tek hücrelik** defter; kodu GitHub'dan indirip `BASLAT.py`'yi çalıştırır |
+| `notebooks/BASLA.ipynb` | Siteden açılan **tek hücrelik** defter; sitede bırakılan şifreli işi alıp kullanıcının kendi Colab'ında koşturur (işçi) |
 | `notebooks/KENDI_MOLEKULUNU_DENE.ipynb` | **İleri düzey:** aşamaları tek tek koşturmak isteyen ziyaretçi için |
 | `notebooks/DEFTERDEN_KOSTUR.ipynb` | **Yedek yol:** web arayüzü açmadan, hücre içinde koşturur; işi aşama 1-4 / 5-7 diye bölüp GPU'yu yalnız gerektiği yerde kullanmayı da anlatır |
-| `notebooks/A43_ISCI.ipynb` | **ÖNİZLEME (dağıtılmadı):** `docs/hesapla.html` sayfasının bıraktığı **şifreli işi** alıp koşturan işçi; eşleştirme dizesini `getpass` ile sorar, kodu GitHub'dan indirir. Sunucu tarafı henüz dağıtılmadığı için bugün çalışmaz — bkz. `A43_KALAN_ISLER.md` |
 | `src/capraz_hedef.py` | **Çapraz hedef:** polifarmakoloji kesişimi + yan hedef (off-target) işaretlemesi (bkz. `ARAYUZ.md`) |
 | `src/run_all.py` | Hepsini sırayla çalıştırır, süreleri raporlar |
 | `app/arayuz.py` · `is_yoneticisi.py` · `sonuclar.py` | Tarayıcı arayüzü (bkz. `ARAYUZ.md`) |

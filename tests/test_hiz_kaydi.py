@@ -243,7 +243,12 @@ kod = "".join("".join(c["source"]) for c in nb["cells"]
               if c["cell_type"] == "code")
 md = "".join("".join(c["source"]) for c in nb["cells"]
              if c["cell_type"] == "markdown")
-ok("varsayilan False", "sonuclarimi_kaydet = False" in kod, kod[:200])
+# A56 (23 Aralik 2026): defter artik ISCI. Eskiden bir "sonuclarimi_kaydet"
+# kutusu vardi ve varsayilani False olmasi onemliydi; isci Drive'a HIC
+# dokunmuyor, yani soz daha da gucluydu artik -- kutu yok, baglanma yolu da
+# yok. Denetim bunu olcuyor: varsayilan degil, HIC.
+ok("Drive'a baglanma YOLU YOK (mount cagrisi hic gecmiyor)",
+   "drive.mount" not in kod and "google.colab" not in kod, kod[:200])
 ok("metinle tutarli ('Drive'a hic baglanilmaz')",
    "hic baglanilmaz" in md or "hiç bağlanılmaz" in md)
 ok("defterde kayitli cikti yok",

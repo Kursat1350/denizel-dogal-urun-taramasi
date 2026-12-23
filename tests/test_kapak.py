@@ -387,14 +387,18 @@ for _bozuk in ("", "https://ornek.com/x", "https://colab.research.google.com/"
     ko(f"bicimsiz adrese dokunulmuyor: {_bozuk[:40]!r}",
        kapak.defteri_guncelle(_bozuk) == _bozuk)
 
-# JavaScript kapaliyken de dugmenin gidecegi bir yer olmali: sayfanin kapali
-# hali "tek secenek Colab" diyor, yani tam o durumda olu bir dugme en kotu
-# yerde olurdu.
+# A56: ANA dugme artik ayni sitedeki hesapla.html'e gidiyor; Colab defteri
+# IKINCIL bir baglanti. Colab adresi bos gelirse o baglanti HIC basilmiyor
+# -- eskiden href="#" yaziliyordu, yani hicbir yere gitmeyen bir baglanti
+# duruyordu. Olmayan baglanti, olu baglantidan iyidir.
 _hb = kapak.hesapla_blogu(_yeni)
-ko("dugmenin adresi HTML'e yaziliyor", f'href="{_yeni}"' in _hb, "")
+ko("ana dugme hesapla.html'e gidiyor", 'href="hesapla.html"' in _hb)
+ko("defter adresi HTML'e yaziliyor", f'href="{_yeni}"' in _hb, "")
 ko("bag yoksa yer tutucu kalmiyor",
-   "__KOLAB_BAG__" not in kapak.hesapla_blogu(""))
-ko("bag yoksa href bos degil", 'href="#"' in kapak.hesapla_blogu(""))
+   "__DEFTER__" not in kapak.hesapla_blogu("")
+   and "__KOLAB_BAG__" not in kapak.hesapla_blogu(""))
+ko("bag yoksa olu baglanti HIC basilmiyor",
+   "hesapla-defter" not in kapak.hesapla_blogu(""))
 _kotu = ('https://colab.research.google.com/github/a"><script>x</script>/'
          'blob/main/x.ipynb')
 ko("adres HTML'e kacirilarak yaziliyor",

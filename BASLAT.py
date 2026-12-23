@@ -554,11 +554,24 @@ def arayuzu_baslat(kod: Path, kok: Path) -> None:
             "ya da ikisini de bos birak (o zaman giris sorulmaz).")
     giris = arayuz.giris_gerekli(arayuz.KULLANICI, arayuz.SIFRE)
 
+    # A56 (23 Aralik 2026, Arat'in karari): gradio.live ARTIK VARSAYILAN
+    # DEGIL. Ana yol onkosilico.me sayfasi + kullanicinin kendi Colab'indaki
+    # isci (`notebooks/BASLA.ipynb`); bu arayuz yalnizca KENDI BILGISAYARINDA
+    # calistirma secenegi icin duruyor (A32, simdilik kapali). Disari acan
+    # paylasim tuneli artik ACIK ISTEK ister: `--paylas`.
+    paylas = "--paylas" in sys.argv
     print("\n" + "=" * 68)
     print("  ARAYUZ ACILIYOR")
-    print("  Asagida 'Running on public URL: https://....gradio.live' diye bir")
-    print("  satir cikacak. ARAYUZU ACMAK ICIN O BAGLANTIYA TIKLA.")
-    print("  Baglanti yaklasik 72 saat gecerli ve paylasilabilir.")
+    if paylas:
+        print("  --paylas verildi: Asagida 'Running on public URL:")
+        print("  https://....gradio.live' diye bir satir cikacak ve ARAYUZ")
+        print("  INTERNETE ACILACAK. Baglanti ~72 saat gecerli ve")
+        print("  paylasilabilir; baglantiyi bilen herkes kosu baslatabilir.")
+    else:
+        print("  Arayuz YALNIZCA BU BILGISAYARDA aciliyor (127.0.0.1).")
+        print("  Disariya acmak istersen --paylas ekle; o zaman gradio.live")
+        print("  tuneli acilir. Bunu bilerek varsayilan YAPMADIK (A56):")
+        print("  ana yol onkosilico.me sayfasi + kendi Colab'indaki isci.")
     print("  Bu hucre CALISIR durumda kalmali: sunucu bu hucrenin icinde kosar.")
     if giris:
         arayuz.giris_yazdir(arayuz.KULLANICI)
@@ -569,7 +582,7 @@ def arayuzu_baslat(kod: Path, kok: Path) -> None:
 
     demo = arayuz.arayuz_kur()
     demo.queue(max_size=32).launch(
-        share=True,
+        share=paylas,
         auth=(arayuz.kimlik_fonksiyonu(arayuz.KULLANICI, arayuz.SIFRE)
               if giris else None),
         auth_message=arayuz.GIRIS_NOTU if giris else None,

@@ -207,216 +207,95 @@ CSS_TEK_KIP = """
 # sifir. Karsiligi: yanitin ICERIGI okunamaz. Yani bu yoklama
 # "o adreste bir sunucu yanit verdi" der; "hesaplama saglikli" DEMEZ.
 # Bu sinir sayfada da yazili, gizlenmiyor.
-SUNUCU_JS = """
-(function () {
-  const kutu = document.getElementById('hesapla-kutu');
-  if (!kutu) return;
-  const durumEl = document.getElementById('hesapla-durum');
-  const acikEl = document.getElementById('hesapla-acik');
-  const kapaliEl = document.getElementById('hesapla-kapali');
-  const cerceveYeri = document.getElementById('hesapla-cerceve');
-  const bagEl = document.getElementById('hesapla-bag');
-
-  function goster(hangi) {
-    durumEl.hidden = (hangi !== 'bakiliyor');
-    acikEl.hidden = (hangi !== 'acik');
-    kapaliEl.hidden = (hangi !== 'kapali');
-  }
-
-  function kapaliyaDus() { goster('kapali'); }
-
-  fetch('sunucu.json', {cache: 'no-store'})
-    .then(y => y.json())
-    .then(ayar => {
-      const adres = (ayar && ayar.adres ? String(ayar.adres) : '').trim();
-      if (ayar && ayar.colab && bagEl) bagEl.href = ayar.colab;
-      // Adres hic verilmemisse yoklama bile yapilmiyor: bos bir adrese
-      // istek atmak, kullaniciyi bekletmekten baska bir sey yapmazdi.
-      if (!adres) { kapaliyaDus(); return; }
-      // Adres ya https olmali, ya da AYNI MAKINEDEKI bir adres
-      // (localhost / 127.0.0.1). Sebep: sayfa https'ten servis edilince
-      // duz http bir adrese istek "karisik icerik" diye tarayici
-      // tarafindan engellenir ve sayfa sebebini hic soylemeden
-      // "kapali" gorunur. Yerel adresler bu kuralin disinda: tarayici
-      // onlari guvenli sayiyor. Bu istisna bilerek var -- Arat
-      // sunucuyu kendi bilgisayarinda calistirip GERCEK siteyle
-      // deneyebilsin diye.
-      const yerel = /^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?(\\/|$)/.test(adres);
-      if (!/^https:\\/\\//.test(adres) && !yerel) {
-        console.warn('sunucu.json adresi https degil ve yerel degil, '
-                     + 'yoklanmadi:', adres);
-        kapaliyaDus(); return;
-      }
-      const sure = Number(ayar.yoklama_ms) > 0 ? Number(ayar.yoklama_ms) : 6000;
-      const kes = new AbortController();
-      const saat = setTimeout(() => kes.abort(), sure);
-      fetch(adres, {mode: 'no-cors', cache: 'no-store', signal: kes.signal})
-        .then(() => {
-          clearTimeout(saat);
-          goster('acik');
-          if (cerceveYeri && !cerceveYeri.firstChild) {
-            const c = document.createElement('iframe');
-            // Arayuzu AYNI renk kipine zorluyoruz. Sebep (ekranda
-            // goruldu): sayfa acik kipte, cerceve icindeki arayuz
-            // tarayicinin karanlik tercihine uyup simsiyah aciliyordu.
-            // Acik bir sayfanin ortasindaki siyah kutu, tam da A33'un
-            // istemedigi sey: "iki ayri dunya" gorunumu. `__theme`
-            // arayuzun kendi destekledigi ayar; kod degismiyor.
-            c.src = adres + (adres.includes('?') ? '&' : '?')
-                    + '__theme=light';
-            c.title = 'OnkoSilico hesaplama arayüzü';
-            c.loading = 'lazy';
-            c.className = 'hesapla-pencere';
-            cerceveYeri.appendChild(c);
-          }
-          const ac = document.getElementById('hesapla-yeni-sekme');
-          if (ac) ac.href = adres;
-        })
-        .catch(() => { clearTimeout(saat); kapaliyaDus(); });
-    })
-    .catch(kapaliyaDus);
-})();
-"""
+# A56: YOKLAMA KALKTI. Bu betik `sunucu.json`daki adresi yokluyor ve
+# ulasilabiliyorsa Gradio arayuzunu sayfaya cerceve icinde gomuyordu.
+# Gradio arayuzu kullanici yolundan tamamen kalktigi icin gomulecek bir sey
+# kalmadi; yoklamayi birakmak, olmayan bir seye bakan olu kodu birakmaktan
+# iyidir. `docs/sunucu.json` dosyasi DURUYOR (A32 ikinci secenek acilirsa
+# yeniden gerekecek) ama sayfa artik onu OKUMUYOR.
+SUNUCU_JS = ""
 
 CSS_HESAPLA = """
 .hesapla { border:1px solid #c9dcf1; background:#eef4fb; border-radius:8px;
            padding:1.1rem 1.2rem; margin:0 0 1.8rem; }
 .hesapla h2 { margin:0 0 .3rem; font-size:1.2rem; }
+.hesapla h3 { margin:0 0 .3rem; font-size:1rem; color:#4a5b6b; }
 .hesapla p { margin:.45rem 0; }
 .hesapla-tus { display:inline-block; background:#1f4e79; color:#fff;
                text-decoration:none; font-weight:600; padding:.6rem 1.1rem;
                border-radius:6px; margin:.5rem .5rem .2rem 0; }
 .hesapla-tus:hover { background:#163a5a; text-decoration:none; }
 .hesapla-tus:focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
-.hesapla-pencere { width:100%; height:820px; border:1px solid #c9dcf1;
-                   border-radius:6px; background:#fff; margin-top:.8rem; }
 .hesapla-kucuk { font-size:.85rem; color:#4a5b6b; }
+/* Ikinci secenek (A32) gorunuyor ama kapali: griye cekiliyor ki ana yolla
+   karistirilmasin. Gizlemiyoruz -- A56 "ikinci sirada yeri olsun" diyor. */
+#hesapla-ikinci { margin-top:1.2rem; padding-top:.9rem;
+                  border-top:1px solid #c9dcf1; color:#5c6b7a; }
+#hesapla-ikinci p { font-size:.9rem; }
 @media print { .hesapla { display:none; } }
-
-/* Kapali haldeki ORNEK GORUNUM. Arat'in istegi (18 Aralik, gece):
-   sistem kapaliyken de ziyaretci arayuzun neye benzedigini gorsun,
-   ama bunun gercek olmadigi kosede KIRMIZI yazsin. Burasi bilerek
-   cansiz: tek bir <input>, <form> ya da <button> yok, oyle ki yanlislikla
-   bir sey yollanmasi MUMKUN degil. Gri ton da bunu anlatiyor. */
-.tanitim { position:relative; margin-top:1.4rem; padding:2.6rem 1.1rem 1.1rem;
-           border:1px dashed #b9c6d4; border-radius:8px; background:#fff; }
-.tanitim-rozet { position:absolute; top:0; right:0;
-                 background:#c0392b; color:#fff; font-size:.72rem;
-                 font-weight:700; letter-spacing:.05em;
-                 padding:.3rem .65rem; border-radius:0 7px 0 7px; }
-.tanitim-ust { margin:0 0 1rem; font-size:.85rem; color:#4a5b6b; }
-.tanitim-icerik { color:#8795a3; pointer-events:none; user-select:none; }
-.tanitim-icerik h3 { font-size:1rem; margin:1.3rem 0 .35rem; color:#5c6b7a; }
-.tanitim-icerik h3:first-child { margin-top:0; }
-.tanitim-icerik p { margin:.3rem 0 .6rem; font-size:.9rem; }
-.tanitim-satir { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center;
-                 margin:.5rem 0 .2rem; }
-.tanitim-secim { flex:1 1 14rem; border:1px solid #d3dbe3; border-radius:5px;
-                 padding:.5rem .7rem; background:#f7f9fb; font-size:.9rem; }
-.tanitim-dugme { border:1px solid #c6d2dd; border-radius:5px;
-                 padding:.5rem .9rem; background:#eef2f6; font-size:.85rem;
-                 font-weight:600; }
-.tanitim-buyuk { flex:1 1 14rem; text-align:center; }
-.tanitim-dur { color:#a86a63; }
-.tanitim-kutu { border:1px dashed #d3dbe3; border-radius:5px; background:#f7f9fb;
-                padding:1.3rem; text-align:center; font-size:.88rem; }
-.tanitim-cubuk { height:9px; border-radius:5px; background:#e6ebf0;
-                 overflow:hidden; margin:.5rem 0 .2rem; }
-.tanitim-cubuk span { display:block; width:38%; height:100%;
-                      background:#b9c6d4; }
 """
 
 
 def hesapla_blogu(colab: str = "") -> str:
     """Sayfanin en ustundeki "kendi molekulunle dene" bolumu.
 
-    Uc hali var ve UCU DE sayfada duruyor; hangisinin gorunecegine
-    tarayici karar veriyor (bkz. SUNUCU_JS). Betik hic calismazsa
-    (JavaScript kapali) gorunen hal KAPALI olur -- yani ziyaretci en
-    kotu durumda "sistem kapali, Colab'i dene" mesajini gorur, bos ya
-    da kirik bir kutu degil.
+    A56 (23 Aralik 2026, Arat'in karari) bu bolumu bastan yazdirdi.
+    ESKIDEN: sayfanin uc hali vardi (bakiliyor / acik / kapali). "Acik"
+    demek, Arat'in kendi bilgisayarinda kosan GRADIO arayuzunun bu sayfaya
+    cerceve icinde gomulmesi demekti; "kapali" halde tek secenek, Gradio'yu
+    kullanicinin kendi Colab'inda acip gradio.live tuneliyle baglanmakti.
+    SIMDI: Arat "Gradio arayuzu tamamen kalksin" dedi ve ANA YOL belirledi
+    -- tarama BU SITEDE kurulur, hesaplama kullanicinin KENDI Colab'inda
+    kosar (A43). Dolayisiyla:
+      * Yoklama (sunucu.json) ve cerceve YOK: gomulecek bir arayuz kalmadi.
+      * Ornek gorunum (cansiz Gradio taklidi) YOK: artik yanlis seyi
+        gosteriyordu.
+      * "Kendi bilgisayarinda calistir" (A32) IKINCI SECENEK olarak
+        GORUNUYOR ama acikca "simdilik kapali" yaziyor. 18 Aralik'ta bu
+        secenek hic sunulmuyordu; A56 yerini ikinci siraya verdi.
+
+    Tek hal kaldi, yani JavaScript kapali bir tarayicida da sayfa AYNI
+    seyi gosteriyor: ana yol calisir, cunku hedefi oldugu sayfa (hesapla.html)
+    ayni sitede duran duz bir sayfa.
     """
-    # Bag YOKSA dugme "#"e degil, deponun kendi sayfasina gider: olu bir
-    # dugme, nereye gidecegini soyleyen bir dugmeden kotudur.
-    _bag = html.escape(colab, quote=True) if colab else "#"
+    # Dugme ANA YOLA gider: ayni sitedeki hesapla.html. Colab adresi ikincil
+    # bir baglanti olarak duruyor (isi koşturacak defter). `colab` bos
+    # gelirse o baglanti HIC basilmiyor: olu bir baglanti, olmayan bir
+    # baglantidan kotudur.
+    _bag = html.escape(colab, quote=True) if colab else ""
+    _defter = (
+        ' İşi senin Colab\'ında koşturacak defteri doğrudan da açabilirsin: '
+        '<a id="hesapla-defter" href="%s" target="_blank" '
+        'rel="noopener noreferrer">işçi defteri</a>.' % _bag) if _bag else ""
     return """
 <div class="hesapla" id="hesapla-kutu">
 <h2>Kendi molekülünle dene</h2>
 
-<p id="hesapla-durum" hidden>Sistemin açık olup olmadığına bakılıyor…</p>
+<p><strong>Ana yol:</strong> taramayı <em>bu sitede</em> kurarsın; hesaplama
+senin <strong>kendi Google Colab hesabında</strong>, kendi ücretsiz kotanla
+koşar. Molekülün <strong>senin tarayıcında şifrelenir</strong> ve şifre
+anahtarı sunucuya hiç gitmez — yani sunucuyu işleten kişi molekülünü
+okuyamaz. Kurulum gerekmez. <strong>Sıra yok, bekleme yeri yok, takip kodu
+yok.</strong></p>
 
-<div id="hesapla-acik" hidden>
-  <p><strong>Sistem açık.</strong> Hesaplama arayüzü aşağıda, bu sayfanın
-  içinde. Hedefini seç, molekülünü ver, ne olacağını oku ve başlat.</p>
-  <p><a class="hesapla-tus" id="hesapla-yeni-sekme" href="#"
-     target="_blank" rel="noopener noreferrer">Yeni sekmede aç</a></p>
-  <div id="hesapla-cerceve"></div>
-  <p class="hesapla-kucuk">Bu sayfa yalnızca &quot;o adreste bir sunucu
-  yanıt verdi mi?&quot; diye bakabiliyor; hesaplamanın sağlıklı olduğunu
-  buradan anlayamaz. Arayüz açılmazsa sistem yeni kapanmış olabilir.</p>
-</div>
+<p><a class="hesapla-tus" id="hesapla-bag"
+   href="hesapla.html">Kendi molekülünü tara &#9655;</a></p>
 
-<div id="hesapla-kapali">
-  <p><strong>Sistem şu an kapalı.</strong> Başka bir zaman yükleme
-  yapabilir ya da sistem açıldığında molekülünüzü yükleyebilirsiniz.</p>
-  <p>Beklemek istemiyorsan tek seçeneğin var: aynı taramayı
-  <strong>kendi Google Colab hesabında</strong>, kendi ücretsiz kotanla
-  koşturabilirsin. Kurulum gerekmez.</p>
-  <p><a class="hesapla-tus" id="hesapla-bag" href="__KOLAB_BAG__"
-     target="_blank"
-     rel="noopener noreferrer">Colab'da aç &#9655;</a></p>
-  <p class="hesapla-kucuk">Sıra yok, bekleme yeri yok, takip kodu yok:
-  sistem kapalıyken molekülün <strong>hiçbir yere yüklenmez ve hiçbir
-  yerde saklanmaz</strong>. Aşağıdaki örnek koşumlar her zaman açık.</p>
+<p class="hesapla-kucuk"><strong>ÖNİZLEME — bu yol henüz uçtan uca
+denenmedi.</strong> Sunucu tarafı dağıtılmadan çalışmaz; açılan sayfa neyin
+denenmediğini tek tek yazıyor. Sen &quot;işi bırak&quot; demeden önce
+molekülün <strong>hiçbir yere yüklenmez ve hiçbir yerde saklanmaz</strong>.__DEFTER__</p>
 
-  <div class="tanitim">
-    <div class="tanitim-rozet">BAĞLI DEĞİL — ÖRNEK GÖRÜNÜM</div>
-    <p class="tanitim-ust">Arayüz sistem açıkken tam olarak böyle
-    görünür. Aşağıdakiler <strong>çalışmıyor</strong>: hiçbir düğme bir
-    şey yapmaz, hiçbir kutu dosya kabul etmez.</p>
-
-    <div class="tanitim-icerik" aria-hidden="true">
-      <h3>1. Hangi hedefe bakalım?</h3>
-      <p>Hedef, tümör hücresinde rol oynayan bir <b>protein</b>dir.
-      Moleküller bu proteine bağlanıp onu durdurabiliyor mu diye
-      bakacağız. Bir hedef seç ve <b>Hedefi uygula</b>'ya bas.</p>
-      <div class="tanitim-satir">
-        <span class="tanitim-secim">egfr — EGFR</span>
-        <span class="tanitim-dugme">Hedefi uygula</span>
-      </div>
-
-      <h3>2. Hangi moleküllere bakalım?</h3>
-      <p>Araç, deniz canlılarından elde edilmiş doğal moleküllerden
-      oluşan bir kütüphaneyi tarar. Burada kendi molekül dosyanı da
-      yükleyebilirsin: SDF, CSV, TSV, SMI.</p>
-      <div class="tanitim-kutu">Dosyanı buraya bırak</div>
-
-      <h3>3. Başlamadan önce: ne olacak?</h3>
-      <p>Koşu başlamadan önce burada şunları okursun: ne kadar sürer,
-      hangi kapı eleyecek, hangi ölçümler yalnızca etiket olarak
-      yazılacak, ne kadar veri inecek ve bütçe sınırın ne.</p>
-
-      <h3>4. Başlat</h3>
-      <div class="tanitim-satir">
-        <span class="tanitim-dugme tanitim-buyuk">&#9654; TARAMAYI
-        BAŞLAT</span>
-        <span class="tanitim-dugme tanitim-dur">&#9632; DURDUR</span>
-      </div>
-
-      <h3>5. Koşuyu izle</h3>
-      <p>Hangi adımda olduğunu sade adıyla yazar; yanında teknik
-      karşılığı da durur. İlerleme çubuğu ve uyarılar burada.</p>
-      <div class="tanitim-cubuk"><span></span></div>
-
-      <h3>6. Sonucunu aç</h3>
-      <p>Koşu bitince sonucun tek bir sayfada toplanır: hangi
-      moleküller, hangi sırayla, neye göre — ve nelerin yapılamadığı.
-      Aynı sayfayı indirip başkasına da gönderebilirsin.</p>
-    </div>
-  </div>
+<div id="hesapla-ikinci">
+  <h3>İkinci seçenek: kendi bilgisayarında çalıştır</h3>
+  <p><strong>Şimdilik kapalı.</strong> Taramayı kendi bilgisayarında
+  koşturmak tasarımda ikinci sırada duruyor, ama bugün <em>açık değil</em>:
+  denenebilecek ikinci bir makine olmadığı için hiç ölçülmedi. Açıldığında
+  burada yazacak. Beklemene gerek yok — yukarıdaki ana yol kendi Colab'ında
+  zaten çalışıyor.</p>
 </div>
 </div>
-""".replace("__KOLAB_BAG__", _bag)
+""".replace("__DEFTER__", _defter)
 
 
 # Tek sayfanin tablo motoru. 07_yayinla'nin sayfa ici JS'iyle AYNI isi

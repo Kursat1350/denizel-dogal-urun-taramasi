@@ -44,7 +44,8 @@ KULLANIM
     python src/is_isci.py --eslestirme "KOD.ANAHTAR"
 
 Secenekler icin: `python src/is_isci.py --yardim`. Colab defteri:
-`notebooks/A43_ISCI.ipynb`. Bicim: `sunucu/IS_BICIMI.md`.
+`notebooks/BASLA.ipynb` (A56'dan beri siteden acilan defter BUDUR).
+Bicim: `sunucu/IS_BICIMI.md`.
 """
 from __future__ import annotations
 

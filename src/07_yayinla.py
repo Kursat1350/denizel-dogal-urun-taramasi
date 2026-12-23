@@ -294,16 +294,29 @@ def colab_blogu(baglanti: Optional[str]) -> str:
     de ziyaretçinin IP'sinin üçüncü tarafa gitmesi. Buton CSS ile çizildi;
     sayfa hâlâ tek dosya ve tamamen çevrimdışı açılabiliyor.
     """
+    # A56 (23 Aralik 2026, Arat'in karari): dugme artik DOGRUDAN Colab'a
+    # degil, SITENIN KENDI sayfasina gidiyor. Sebep: ana yol "sitede kur,
+    # kendi Colab'inda kostur" oldu; ziyaretciyi once deftere atmak, onu
+    # taramayi nereden kuracagini bilmeden Colab'da birakiyordu. Defter
+    # baglantisi ikincil olarak duruyor (isi koşturacak taraf hala o).
+    #
+    # `../hesapla.html`: bu serit <hedef>/sonuc.html icinde, yani bir klasor
+    # derinde duruyor; sayfa docs/ kokunde. Bagin BURADA uretilmesinin
+    # sebebi, uretilmis HTML'i elle duzenlememek (A56 madde 3).
     if not baglanti:
         return ""
     return (
         '<div class="kolab">'
         '<span class="kolab-metin"><b>Kendi molekülünü dene.</b> '
-        'Bu tarama senin SMILES\'inle, Google Colab\'da, '
-        '<b>senin kendi ücretsiz kotanla</b> koşar — bu sayfa hiçbir '
-        'hesaplama yapmaz, sunucusu yoktur.</span>'
-        f'<a class="kolab-tus" href="{_kacir(baglanti)}" target="_blank" '
-        'rel="noopener noreferrer">Colab\'da aç &#9655;</a>'
+        'Bu tarama senin SMILES\'inle, <b>senin kendi ücretsiz Colab '
+        'kotanla</b> koşar — bu sayfa hiçbir hesaplama yapmaz, sunucusu '
+        'yoktur. Taramayı sitede kurarsın, hesap senin Colab\'ında döner. '
+        '<b>ÖNİZLEME:</b> bu yol henüz uçtan uca denenmedi. '
+        f'(İşçi defterini doğrudan açmak istersen: '
+        f'<a href="{_kacir(baglanti)}" target="_blank" '
+        'rel="noopener noreferrer">BASLA.ipynb</a>)</span>'
+        '<a class="kolab-tus" href="../hesapla.html">Kendi molekülünü tara '
+        '&#9655;</a>'
         '</div>')
 
 

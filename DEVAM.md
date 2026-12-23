@@ -28,9 +28,11 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, 3032 denetim, hepsi geçiyor
-(23 Aralık, A43 işçisi + A52/A53/A54 birleşmesinden sonra tam koşum;
-atlanan süit yok).
+**koştu**, sonuçlar yayında. 31 test süiti, 3021 denetim, hepsi geçiyor
+(23 Aralık, A56 sonrası tam koşum; atlanan süit yok). Sayı A43/A54
+birleşmesindeki 3032'den düştü, çünkü A56 ile Gradio arayüzünü ölçen
+denetimler kalktı (üç hal, çerçeve, yoklama, cansız örnek görünüm);
+yerlerine yeni ana yolu ölçen denetimler geldi.
 **Katalog 23 Aralık'ta 10'dan 14 hedefe çıktı (A28):** `pdgfra`, `cdk4`,
 `cdk6`, `ca9` — ABL1/CDK2/CA II'nin glioblastomadaki doğru akrabaları.
 Üçünün redocking'i geçti (0,505 / 1,510 / 1,711 Å); `ca9` **geçmedi**
@@ -48,10 +50,23 @@ Sentry canlı hesaba karşı doğrulandı, Codecov çalışıyor.
 Devam kodu sunucusu (A41) 21 Aralık'ta yazıldı, arayüze bağlandı ve
 **Cloudflare'a dağıtıldı; canlı ve her kullanıcıda açık** (bkz. §2.33 ve
 `sunucu/README.md`).
+**ANA YOL DEĞİŞTİ (A56, 23 Aralık akşamı, Arat'ın kararı):** dış
+kullanıcının geldiği yol artık **onkosilico.me sayfası + kullanıcının kendi
+Colab'ı**. Eski yol (Colab'da **Gradio** arayüzü açıp `gradio.live`
+bağlantısı vermek) **kullanıcı yolundan tamamen kalktı**: `BASLA.ipynb`
+artık işçi defteri, ana sayfadaki düğme `hesapla.html`'e gidiyor, kapaktaki
+yoklama/çerçeve/cansız örnek görünüm silindi ve `BASLAT.py`'de paylaşım
+tüneli artık `--paylas` ister. `app/arayuz.py` **silinmedi**: kendi
+bilgisayarında çalıştırma (A32) tasarımda ikinci sıradadır ve o yol bu
+arayüzü kullanıyor; sitede "şimdilik kapalı" diye görünüyor. Arat ayrıca
+"ana sayfadan `hesapla.html`'e bağlantı, Colab'da uçtan uca deneme
+yapılmadan konsun" dedi; kondu, ve bağlantının olmadığını denetleyen test
+bilerek tersine çevrildi.
+
 **Şifreli iş kuyruğu (A43) 23 Aralık'ta tamamlandı — ama DAĞITILMADI.**
 Sayfa (`docs/hesapla.html`) molekülleri tarayıcıda şifreliyor, Worker
 yalnızca şifreli baytı taşıyor, **Colab işçisi** (`src/is_isci.py` +
-`notebooks/A43_ISCI.ipynb`) işi alıp kullanıcının kendi Colab hesabında
+`notebooks/BASLA.ipynb`) işi alıp kullanıcının kendi Colab hesabında
 koşturuyor; anahtar sunucuya hiç gitmiyor. İşle **kod değil yalnızca veri**
 geliyor: hedef katalog anahtarı olmak zorunda, SMILES RDKit'le okunuyor,
 geçmeyen **sessizce düşmüyor**, nedeniyle özete yazılıyor. Gözden geçirmede

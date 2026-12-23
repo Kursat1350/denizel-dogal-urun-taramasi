@@ -147,10 +147,16 @@ karıştırma.
 * **Senin kendi bilgisayarında şifre yok.** Şifreleme **sunucuya karşıdır**.
   Moleküllerin kendi ekranında ve kendi Colab'ında açık durur; işçi
   (`src/is_isci.py`) her şeyi görür — çünkü o sensin.
-* **İşçi artık var** (`src/is_isci.py` + `notebooks/A43_ISCI.ipynb`): işi
+* **İşçi artık var** (`src/is_isci.py` + `notebooks/BASLA.ipynb`): işi
   alıp **senin kendi Colab hesabında** koşturur. Hesaplama senin kotandan
   gider. **Ama bu yol henüz uçtan uca denenmedi** ve sunucu tarafı
   dağıtılmadan çalışmaz; sayfa bu yüzden hâlâ "önizleme" diyor.
+* **Bu yol artık ANA YOL** (A56, 23 Aralık 2026): ana sayfadan buraya
+  bağlantı var. Eski yol (Colab'da Gradio arayüzü + `gradio.live`
+  bağlantısı) **kullanıcı yolundan kalktı.** Gizlilik açısından fark
+  büyük: `gradio.live` yolunda molekülün **şifresiz** gidiyordu ve
+  bağlantıyı bilen herkes o oturumda koşu başlatabiliyordu; bu yolda
+  içerik tarayıcında şifreleniyor ve anahtar sunucuya hiç gitmiyor.
 * **İşçinin sunucuya yazdıkları da şifrelidir:** ilerleme metni, sonuç
   özeti ve sonuç paketi. Sunucu yalnızca *durum* ve *boyut* görür.
 
