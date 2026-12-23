@@ -3572,3 +3572,34 @@ fark edip durdurdum. Yani A29'un tarif ettiği davranışı, onu düzeltmeye
 çıktı: "hızlı GPU tespiti torch'a dayanmıyor" denetimi düz metin araması
 yapıyordu ve fonksiyonun **kendi açıklamasına** ("torch gerektirmez")
 çarpıyordu — 11 Aralık'taki kusur 16'nın aynısı. AST'ye çevrildi.
+
+#### Yayındaki site yenilendi (23 Aralık 2026)
+
+A31 yalnızca yeni koşumlar için çalışıyordu; yayındaki sayfa hâlâ beş
+hedefin dördü için "Ligand defteri bu koşumda üretilmemiş" diyordu. Beş
+hedefin **aşama 7'si** WSL'de yeniden koşturuldu (aşama 6 koşturulmadı:
+defter bir hesap değil, var olan dosyalardan çıkarılıyor — yani hiçbir
+bilimsel sayı değişmedi, yalnızca sayfa yenilendi). Sonra
+`src/kapak.py --cikti docs --kok docs` ile tek sayfa yeniden üretildi.
+
+**Ölçülen sonuç:** beş hedefin beşinde de defter üretildi, **her birinde
+200 girdi / 200 satır**, değişmez sağlam, hiçbirinde tutarlılık uyarısı
+yok. Sayfada artık 5 "Her ligandın akıbeti" bölümü ve 5 "Hiçbir ligand
+sessizce düşmedi" güvencesi var; "üretilmemiş" cümlesi **sıfır** kez
+geçiyor. Tarayıcıda açılıp gözle de doğrulandı (sebep tablosu, açılır tam
+liste, mutlak kıyas bloğu).
+
+**EGFR'de dikkat çeken sayı, ve dürüstçe ne anlama geldiği:** EGFR
+defterinde 16 ligand `aday_secildi_yerlestirilmedi` durumunda. Bu bir kusur
+değil, **diskteki dosyaların gerçeği**: EGFR'nin aşama 3'ü sonradan
+(daha geniş bir aday kümesiyle) yeniden koşmuş, aşama 4'ün yerleştirme
+tablosu ise 10 Aralık'taki koşumdan kalma. Yani o 16 molekül aday
+seçilmiş ama hiç yerleştirilmemiş. Sayfa bunu artık **gizlemiyor**;
+eskiden aynı 16 molekül "Durum eşlenemedi" diye görünüyordu. Gerçekten
+yerleştirilmeleri için EGFR'nin aşama 4'ünün yeniden koşması gerekir
+(saatler sürer, bu oturumda yapılmadı).
+
+**Not:** `docs/<hedef>/sonuc.html` dosyaları kapak koşmadan önce silindi.
+`yonlendirme_yaz` var olan `sonuc.html`in üzerine yazmıyor (bilerek,
+tekrarlanabilirlik için); silinmeseydi tek sayfaya **eski** gövdeler
+gömülürdü ve hiçbir hata görünmezdi.

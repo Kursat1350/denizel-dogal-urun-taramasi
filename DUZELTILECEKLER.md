@@ -2280,3 +2280,12 @@ girmez (kural 7).
   kök üzerinde aşama 0'ı çağırdım ve kod 1,9 GB'lik GNINA'yı indirmeye
   başladı; durdurdum. A29'un tarif ettiği davranışı onu düzeltirken bizzat
   yaşadım.
+- 23 Aralık (A31'in devamı): **yayındaki site yenilendi.** Beş hedefin
+  aşama 7'si WSL'de yeniden koşturuldu (aşama 6 koşmadı; hiçbir bilimsel
+  sayı değişmedi) ve tek sayfa `kapak.py` ile yeniden üretildi. Beşinde de
+  defter 200 girdi / 200 satır, değişmez sağlam; sayfada "üretilmemiş"
+  cümlesi sıfır kez geçiyor. EGFR'de 16 ligand
+  `aday_secildi_yerlestirilmedi` görünüyor — kusur değil, diskteki
+  dosyaların gerçeği (aşama 3 sonradan daha geniş aday kümesiyle koşmuş,
+  aşama 4 tablosu 10 Aralık'tan kalma). Gerçekten yerleştirilmeleri için
+  EGFR aşama 4'ünün yeniden koşması gerekir; **yapılmadı**, saatler sürer.
