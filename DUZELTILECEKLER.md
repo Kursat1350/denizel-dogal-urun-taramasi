@@ -2927,6 +2927,51 @@ eşleştirme dizesini al; (c) `notebooks/BASLA.ipynb`'yi Colab'da aç, tek hücr
 çalıştır, dizeyi gizli kutuya yapıştır; (d) sayfada ilerleme ve sonuç. Hangi
 adımda takılırsa tam hata mesajını kod oturumuna ver.
 
+### A59. COLAB YOLUNDA KULLANICI ZAHMETİNİ EN AZA İNDİR — AÇIK, kod oturumu bekliyor (24 Aralık 2026, Arat'ın kararı) — YÜKSEK
+
+**Arat'ın kararı (24 Aralık, düz oturumda):** Colab yolunda KALINACAK
+(hesaplamayı siteye/sunucuya taşımak şimdilik yok). **Amaç: kullanıcının işini
+kolaylaştırmak, zorlaştırmak değil.** Bu yüzden şunlar **YAPILMAYACAK**:
+* Kullanıcıdan Google hesabını siteye BAĞLAMASI (OAuth, "Google ile giriş").
+* Drive izni, Drive'da klasör/defter açtırmak veya oluşturmak.
+* Başka hiçbir hesap bağlama / klasör açma zorunluluğu.
+
+**Değişmeyen gerçek (Colab'ın kendi kuralı):** bir defter dışarıdan
+otomatik başlatılamaz; kullanıcı Colab'ı açıp ▶'ya BİR KEZ basmak zorunda.
+Hedef bu iki adımın ötesindeki her sürtünmeyi silmek.
+
+**Bugünkü akış (sürtünme noktaları):** siteden iş bırak → eşleştirme dizesini
+al → Colab defterini elle bul/aç → ▶ → gizli kutuya dizeyi YAPIŞTIR.
+
+**Yapılacaklar (kod oturumu, sırayla; her biri küçük ve ayrı ölçülsün):**
+1. **"Colab'ı aç" düğmesi dizeyi panoya KOPYALASIN.** Sayfadaki tek düğme
+   hem dizeyi kopyalar hem defteri yeni sekmede açar; kullanıcı Colab'da
+   yalnızca ▶'ya basıp **Ctrl+V** yapar. (Hesap yok, izin yok. Pano erişimi
+   kullanıcının tıklamasıyla izinli; tarayıcı reddederse mevcut "Kopyala"
+   düğmesi yedek kalsın.)
+2. **Dizeyi Colab'a bağlantıyla geçirmek MÜMKÜN MÜ — ÖNCE DENE, VARSAYMA.**
+   Defterin adres çubuğundaki `#...` kısmını okuyabilip okuyamadığı
+   BİLİNMİYOR (Colab çıktı alanı ayrı bir çerçevede çalışıyor, tarayıcı üst
+   sayfanın adresini vermeyebilir). Arat'ın Colab hesabında küçük bir deney
+   defteriyle denensin: `colab.research.google.com/github/.../BASLA.ipynb#KOD.ANAHTAR`
+   açılınca hücre bu parçayı okuyabiliyor mu? Okuyorsa yapıştırma KALKAR.
+   Okuyamıyorsa 1. maddeyle yetinilir; **Drive/OAuth yoluna GİDİLMEZ.**
+   **Güvenlik:** `#` parçası sunucuya gitmez ama tarayıcı geçmişine yazılır;
+   anahtarı adrese koymak gizlilik metnine açıkça yazılmalı.
+3. **Sayfadaki yönlendirmeyi sadeleştir:** "Sırada ne var" metni tek satır ve
+   numaralı olsun: ① Colab'ı aç (dize kopyalandı) ② ▶'ya bas ③ yapıştır
+   (gerekiyorsa). Defter adı/yolu aranmasın.
+4. **Defter tarafı:** gizli kutuya dize yapıştırılınca boşluk/satır sonu/
+   tırnak gibi bozulmaları tolere et (bozuk yapıştırma ilk sürtünme olur);
+   geçersizse neyin yanlış olduğunu sade Türkçeyle söyle. GPU yoksa,
+   kurulum sürerken ne olacağını söyleme gibi mevcut iyileştirmeler korunur.
+5. Sonuçta kullanıcı için adım sayısını Arat'a göster: "şu kadar tıklama +
+   şu kadar yapıştırma" (önce/sonra).
+
+**Bu maddede yapılmayacak:** sunucuda hesaplama, Kaggle/Actions, Drive
+izni, hesap bağlama. Gerçek bir Colab'da uçtan uca deneme (A58 sonrası hâlâ
+bekliyor) Arat'ın işi; 2. madde de onun Colab hesabında bir deney ister.
+
 ## B. KAPANANLAR
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
@@ -4032,6 +4077,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 - 24 Aralık 2026 — **A58 KAPANDI:** Arat dağıtımı yaptı (şema 002 + `wrangler deploy`, sürüm `54abe2e6`); `/v1/durum` artık `is_kuyrugu` döndürüyor (`sifreli: true`). Kusur 41 **varsayım değilmiş, ölçüldü:** aynı uca kimliksiz istek **403**, `OnkoSilico/1` ile **200**. İşçinin kendi kodu gerçek sunucuya karşı koştu (olmayan iş kodu; sunucuda hiçbir şey oluşmadı, R2'ye tek bayt yazılmadı) ve **404 "Bu iş kodu bulunamadı"** aldı — yani istek Cloudflare'ı geçti. Düzeltme olmasaydı işçi Colab'da ilk istekte 403 alıp işi hiç bulamayacaktı. **Uçtan uca deneme hâlâ YAPILMADI** (tarayıcıdan iş bırak → Colab'da koş → sonuç dönsün); ÖNİZLEME uyarıları kalıyor.
 - 24 Aralık 2026 — **A58'in KOD TARAFI YAPILDI:** işçinin (`src/is_isci.py`) her isteğine kimlik başlığı kondu; değer eski istemciden (`sunucu_istemci.ISTEMCI_KIMLIGI`) okunuyor, ikinci bir kopya yazılmadı. `tests/test_is_kuyrugu.py`'ye 5 denetim: `urlopen` değiştirilip isteğin kendisi yakalanıyor (metin araması değil), süit 142 → 147. `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklendi. **403'ün gerçekten gittiği ÖLÇÜLMEDİ:** yerel taklitte Cloudflare'ın bot denetimi yok, bunu yalnızca gerçek dağıtım gösterir. **1. madde (şema 002 + deploy) hâlâ Arat'ta.**
 - 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
+- 24 Aralık 2026 — **A59 AÇILDI (Arat'ın kararı):** Colab'da kalınacak; hesap bağlama, Drive izni, klasör açma YOK. Sürtünme azaltılacak: "Colab'ı aç" düğmesi dizeyi kopyalasın; dizeyi bağlantıyla geçirmek önce denensin.
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
