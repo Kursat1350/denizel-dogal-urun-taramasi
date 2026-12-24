@@ -5092,10 +5092,36 @@ başka hedefin paketi reddedildi ve sebebi yazıldı, paket yokken çökmedi.
 **NE ÖLÇÜLMEDİ:** gerçek Colab'da oturumu bilerek kapatıp devam etme.
 A40'ın kendi kuralı bunu şart koşuyor, bu yüzden **A40 kapanmadı**.
 
-**ARAT'TA:** sunucunun yeniden dağıtılması. Yapılmazsa işçi `ara` ucunu
-bulamaz (404) ve devam özelliği **sessizce çalışmaz** — tarama yine koşar,
-yalnızca kapanınca baştan başlar. `sunucu/` klasöründe iki komut:
-`npm run sema003-canli` ve `npx wrangler deploy`.
+#### DAĞITILDI VE CANLI SUNUCUDA ÖLÇÜLDÜ (aynı gün)
+
+Şema 003 canlı D1'e uygulandı ve Worker dağıtıldı (sürüm
+`655db08e-6718-4f21-b365-24cccef96421`; öncesi `54abe2e6`). Dağıtım iki
+tuzak gösterdi, ikisi de buraya yazılıyor:
+
+1. **Komutlar `sunucu/` klasöründe koşar.** Depo kökünde `npm run
+   sema003-canli` "package.json yok" diye düşüyor; ardından gelen `npx
+   wrangler deploy` de kökte yapılandırma bulamadığı için **yeni ve
+   alakasız bir Worker kurmayı** öneriyor (`denizel-tarama`, Static,
+   `docs`). Onaylansaydı canlı sunucunun adresine boş bir sayfa geçerdi.
+2. **`npx` bu bilgisayarın PowerShell'inde engelli:** "running scripts is
+   disabled on this system" (yürütme kuralı). Dağıtım Git Bash'ten yapıldı.
+
+Şema komutu "veritabanı kısa süre sorgu alamayacak" diye onay soruyor; `-y`
+bayrağı bunu atlıyor. Bayrak `package.json`'a EKLENMEDİ: canlı veritabanına
+yazan bir komutun onay sorması bilerek duruyor, kaldırmak Arat'ın kararı.
+
+**CANLI SUNUCUDA ÖLÇÜLDÜ, okumakla yetinilmedi.** Şema, yarıda kesilen bir
+onay sırasında koştu; sütunun `PRAGMA table_info` ile görünmesi bu yüzden
+yeterli sayılmadı. Önce ucun varlığı: var olmayan bir iş kodunda `GET
+/v1/is/KOD/ara` **"Bu iş kodu bulunamadı"** diyor — yani istek yeni koda
+ulaşıyor; olmayan bir uç ise **"Böyle bir uç yok"** diyor, yani iki durum
+gerçekten ayırt edilebiliyor (eski kodda `ara` ikincisini verirdi). Sonra
+uçtan uca: iş açıldı (yanıtta `tavanlar.ara: 20000000` geldi), 64 baytlık
+paket yazıldı (HTTP 200), künye `ara_boyut: 64` döndü — **yeni D1 sütunu
+gerçekten yazılıyor** —, paket birebir aynı baytlarla geri indi, sayfanın
+yazma belirteciyle `ara` okunmak istendiğinde **403** alındı (paketi
+yalnızca işçi okuyabiliyor), iş silindi ve ardından 404 geldi. Canlı
+sunucuda hiçbir kalıntı bırakılmadı.
 
 ### 2.53 KENDİ HEDEFİNİ EKLEME: SAYFA ARTIK KATALOG DIŞINA ÇIKABİLİYOR (A57/6, A27, 24 Aralık 2026)
 
