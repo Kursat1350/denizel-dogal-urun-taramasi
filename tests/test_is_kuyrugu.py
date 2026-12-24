@@ -1211,7 +1211,7 @@ _rd = _atamalar.get("ready", [])
 ok("asama 0'da 'ready' TEK bir yerde kuruluyor", len(_rd) == 1, f"{len(_rd)} atama")
 if len(_rd) == 1:
     # A30'UN OLGUSU KORUNDU. "Asama 1 SU AN kosabilir mi?" sorusu kutuphaneyi
-    # hala sayiyor (18 Aralik 2026'da olculen kusur bunu gerektirdi). Kusur 42
+    # hala sayiyor (18 Aralik 2026'da olculen kusur bunu gerektirdi). Kusur 44
     # bu olguyu degistirmekle degil, CIKIS KODUNU ona baglamakla ilgiliydi:
     # olgu bayragi bilmez, karar bilir.
     ok("'ready' A30'un olgusunu koruyor (hala 'girdi_var'a bakiyor)",
@@ -1228,7 +1228,7 @@ if len(_bcg) == 1:
        "girdi_var" not in _adlar(_bcg[0].value),
        _ast.dump(_bcg[0].value)[:140])
 
-# KUSUR 42'NIN TA KENDISI: cikis kodu `ready`ye bagliydi, `ready` ise bayragi
+# KUSUR 44'NIN TA KENDISI: cikis kodu `ready`ye bagliydi, `ready` ise bayragi
 # bilmeyen bir olgudur; bu yuzden "dosyayi sonra koyacagim" diyen cagiran da
 # dusuyordu. Artik cikis kodu KARARA bagli.
 _cikislar = [n for n in _ast.walk(_agac0)
@@ -1306,9 +1306,9 @@ if _fn is not None:
 
 # ---------------------------------------------------------------------------
 # D6) ISCININ CAGIRDIGI BETIKLER VE BAYRAKLAR GERCEKTEN VAR MI
-#     (Kusur 42'nin KARDESLERI, 24 Aralik 2026)
+#     (Kusur 44'nin KARDESLERI, 24 Aralik 2026)
 #
-# Kusur 42'nin kalibi suydu: isci bir asama betigini cagiriyor, betik komut
+# Kusur 44'nin kalibi suydu: isci bir asama betigini cagiriyor, betik komut
 # satirindan cagrildigini varsayiyor ve sifirdan farkli bir kodla cikiyor.
 # Ayni kalibin iki kardesi daha var ve ikisi de YALNIZCA gercek kosumda
 # gorunur, cunku yerel testler asama betiklerini TAKLIT ediyor:

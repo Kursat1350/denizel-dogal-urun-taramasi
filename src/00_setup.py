@@ -807,7 +807,7 @@ def main() -> None:
     # paketlere ve vina'ya bakiyordu; kutuphane yoksa "KURULUM TAMAM" yazip
     # rc=0 donuyordu ve kosum bos yere basliyordu.
     # IKI AYRI SORU, IKI AYRI CEVAP. Bunlari tek degiskende birlestirmek
-    # Kusur 42'nin ta kendisiydi:
+    # Kusur 44'nin ta kendisiydi:
     #   * `ready`  : "asama 1 SU AN kosabilir mi?" -- OLGU. A30 kutuphaneyi
     #                bilerek bu hesaba soktu (18 Aralik 2026'da olculen kusur:
     #                kutuphane yokken rc=0 donuyordu, run_all devam ediyor,

@@ -1574,3 +1574,71 @@ Regresyon: `tests/test_defter.py` +9 denetim, `tests/test_asama7.py`
 +7 denetim.
 
 **Süit:** 28 süit, **2481 denetim**, hepsi geçiyor.
+
+## KUSUR 44 — aşama 0'ın girdi kapısı kendi bayrağını unutmuştu (24 Aralık 2026)
+
+**Nasıl bulundu.** Aracın **ilk gerçek uçtan uca denemesinde**. Arat siteden
+bir iş bıraktı (EGFR, 10 moleküllük hazır deneme kümesi, hızlı kip) ve işçi
+defterini kendi Colab'ında koşturdu. Taşıma zinciri baştan sona çalıştı —
+sayfa şifreleyip yükledi, sunucu taşıdı, işçi çözüp koştu — ama iş **aşama
+0'da** durdu: `00_setup.py cikis kodu 1`, *"Bilesik kutuphanesi dosyasi
+bulunamadi"*.
+
+**Ne bozuktu.** İş kuyruğundan koşan işçi molekülleri aşama 0'DAN SONRA
+yazıyor (`src/is_isci.py`), ve bu bilerek böyle: RDKit'i aşama 0 kuruyor,
+yani SMILES'ların gerçekten okunabildiği ancak ondan sonra bilinir.
+`00_setup.py` bu ayrımı yapmak için `--girdi-gerekli` bayrağını zaten
+taşıyordu; yardım metni ve A30 yorumu açıkça *"sadece kurulum yap" diye
+çağıran engellenmez, çünkü orada dosya daha sonra yükleniyor* diyor. Erken
+denetim bayrağa bakıyordu. Ama:
+
+    ready = not zorunlu and bool(bin_ok.get("vina", True)) and girdi_var
+    ...
+    sys.exit(0 if ready else 1)
+
+`ready` bayrağı **hiç görmüyordu** ve çıkış kodunu o belirliyordu. Yani kod
+kendi yazdığı sözleşmeyi tutmuyordu. **İkinci kurban komut satırıydı:** aynı
+dosyanın ekrana yazdığı `python src/00_setup.py --install-deps` komutu da
+kütüphanesiz koşulduğunda 1 dönüyordu.
+
+**Ne yapıldı.** Kusur tarifte değil, **olguyla kararın tek değişkende
+birleştirilmesindeydi.** İkiye ayrıldı:
+
+    kutuphane_bloklar = (not girdi_var) and args.girdi_gerekli
+    ortam_tamam = not zorunlu and bool(bin_ok.get("vina", True))
+    ready = ortam_tamam and girdi_var                       # OLGU
+    bu_cagri_gecti = ortam_tamam and not kutuphane_bloklar  # KARAR
+    sys.exit(0 if bu_cagri_gecti else 1)
+
+`ready` — "aşama 1 ŞU AN koşabilir mi" — A30'un istediği gibi kütüphaneyi
+saymaya devam ediyor; **değişmedi.** Çıkış kodu artık ayrı bir soruyu
+yanıtlıyor. Ortak koşul tek yerde (A48). Eksiklik raporu ve ekranın son
+satırları da `kutuphane_bloklar`'ı okuyor; kütüphane yokken ve bayrak
+verilmemişken ekran artık "KURULUM EKSİK" demiyor, "kütüphane HENÜZ yok,
+çağıran onu bu aşamadan SONRA koyacak" diyor. Özete `girdi_kutuphanesi_var`
+ham olgusu yazılmaya devam ediyor: kapıyı gevşetmek, olguyu gizlemek değil.
+
+**İlk düzeltme fazlasını yapmıştı ve onu VAR OLAN bir denetim yakaladı.**
+Önce `ready` de değiştirilmişti; tam paket bunu `tests/test_asama7.py`'deki
+A30 denetimiyle (*"girdi dosyasi artik 'ready' hesabina giriyor"*) düşürdü.
+O denetim bir metin araması — kusur 16'nın yasakladığı biçim — ama
+**haklıydı**. Denetim gevşetilmedi; düzeltme daraltıldı.
+
+**Regresyon.** `tests/test_is_kuyrugu.py` D5 bölümü (+19) ve D6 bölümü (+9):
+240 → 268. Denetimler **AST ile**, metin aramasıyla değil (kusur 16). Sebebi
+ölçüldü: aşama 0 geliştirme makinesinde hiç koşmuyor (Windows'ta AutoDock
+Vina yok, çıkış kodu 2) ve WSL'de de koşmuyor (`common.py` numpy'ı en başta
+içe aktarıyor, orada kurulu değil). Denetimlerin kusuru gerçekten yakaladığı
+ayrıca ölçüldü: düzeltmeden önceki dosyada altıdan beşi kalıyor; geçen tek
+denetim "`ready` hâlâ `girdi_var`a bakıyor", çünkü **A30 zaten kusurlu
+değildi.** D6, aynı kalıbın iki kardeşini de kapatıyor: bütün aşama
+betiklerinin diskte olduğu, `run_all.py` ile aynı betiği verdiği ve işçinin
+geçtiği on bayrağın hepsinin tanındığı denetleniyor.
+
+**GERÇEK KOŞUMDA DOĞRULANDI.** Düzeltmeden sonraki ikinci deneme baştan sona
+tamamlandı (32 dakika): devam paketi 14:21'de 0 → 646 KB çıktı — paket her
+aşamadan SONRA bırakıldığı için bu tek başına "aşama 0 geçti, aşama 1 bitti"
+demek — ve 1,38 MB'lık sonuç paketi geri geldi. Ayrıntı: `DEVAM.md` §2.54 ve
+§2.55.
+
+**Süit:** 31 süit, **3280 denetim**, hepsi geçiyor.

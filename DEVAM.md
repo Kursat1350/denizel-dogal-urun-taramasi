@@ -5204,7 +5204,7 @@ denemeleri (`/etc/passwd`, `../../hedefim.json`, `CHEMBL; rm -rf /`,
 (ChEMBL/PDB indirme, redocking denetiminin gerçekten çalışması). Gerçek bir
 Colab koşumu gerekiyor; A40'ın uçtan uca denemesi hâlâ açık.
 
-### 2.54 İLK GERÇEK UÇTAN UCA DENEME: AŞAMA 0'DA DURDU (Kusur 42, 24 Aralık 2026)
+### 2.54 İLK GERÇEK UÇTAN UCA DENEME: AŞAMA 0'DA DURDU (Kusur 44, 24 Aralık 2026)
 
 Arat siteden (<https://onkosilico.me>) gerçek bir iş bıraktı: hedef EGFR, 10
 moleküllük hazır deneme kümesi, hızlı kip, GNINA kapalı; işçi defteri kendi
@@ -5220,7 +5220,7 @@ bildirdiği) metin: `Asama 0: 00_setup.py cikis kodu 1`, son satırlarında
 `Bilesik kutuphanesi dosyasi bulunamadi` ve `ASAMA 1 CALISMAZ — molekul
 kutuphanesi YOK`.
 
-#### Kusur 42 — aşama 0'ın girdi kapısı kendi bayrağını unutmuştu
+#### Kusur 44 — aşama 0'ın girdi kapısı kendi bayrağını unutmuştu
 
 Sıra bilerek şöyle (`src/is_isci.py`): **önce aşama 0, sonra moleküller.**
 Sebebi sağlam — RDKit'i aşama 0 kuruyor, yani SMILES'ların gerçekten
@@ -5313,9 +5313,9 @@ ile çöküyor (`r.stdout` boş). Benim değişikliğimden DEĞİL: dokunulmamı
 koşturucuyla dün tam paket 0 hatayla geçmişti; doğrudan çağırmayla toplu
 çağırma arasındaki fark bulunmadı.
 
-#### KUSUR 42'NİN KARDEŞLERİ ARANDI (aynı gün) — bulunmadı, ama artık denetleniyor
+#### KUSUR 44'NİN KARDEŞLERİ ARANDI (aynı gün) — bulunmadı, ama artık denetleniyor
 
-Kusur 42'nin kalıbı şuydu: işçi bir aşama betiğini çağırıyor, betik komut
+Kusur 44'nin kalıbı şuydu: işçi bir aşama betiğini çağırıyor, betik komut
 satırından çağrıldığını varsayıyor ve sıfırdan farklı bir kodla çıkıyor.
 Aynı kalıbın iki kardeşi daha var ve **ikisi de yalnızca gerçek koşumda**
 görünür, çünkü yerel testler aşama betiklerini taklit ediyor:
@@ -5342,7 +5342,7 @@ bayrakları aşama 1'in dalında görünüyor ve denetim yanlış yere "tanımı
 diyordu. Artık yalnızca dalın kendi gövdesine bakıyor. **Koşturunca**
 bulundu, okuyarak değil.
 
-#### AÇIK SORU (Kusur 42'yi düzeltirken görüldü): defter kaynağı yeniden indirmiyor
+#### AÇIK SORU (Kusur 44'yi düzeltirken görüldü): defter kaynağı yeniden indirmiyor
 
 `notebooks/BASLA.ipynb` kaynağı şöyle alıyor:
 
@@ -5356,9 +5356,9 @@ yapılmış olsa bile **eski kodu** koşturur ve bunu söyleyen hiçbir satır y
 Bu, A57/5'in devam akışıyla doğrudan ilgili: defter kullanıcıya "oturum
 kapanırsa defteri yeniden aç ve aynı dizeyi yapıştır" diyor. Oturum gerçekten
 kapandıysa `/content` de silinir, sorun yok. Ama **oturum ayakta kalıp koşum
-düştüyse** (Kusur 42'de tam olarak bu oldu) yeniden koşum eski kodu kullanır.
+düştüyse** (Kusur 44'de tam olarak bu oldu) yeniden koşum eski kodu kullanır.
 
-Kusur 42'nin düzeltmesini denemek için Arat'a "Çalışma zamanı → Bağlantıyı kes
+Kusur 44'nin düzeltmesini denemek için Arat'a "Çalışma zamanı → Bağlantıyı kes
 ve çalışma zamanını sil" dendi; `Restart session` yetmez, o `/content`'i
 silmiyor.
 
@@ -5370,7 +5370,7 @@ Düz bir oturumda konuşulmalı.
 
 ### 2.55 UÇTAN UCA KOŞTU: ARAÇ İLK KEZ BAŞTAN SONA ÇALIŞTI (24 Aralık 2026)
 
-Kusur 42 düzeltildikten sonra Arat ikinci denemeyi yaptı (Colab çalışma
+Kusur 44 düzeltildikten sonra Arat ikinci denemeyi yaptı (Colab çalışma
 zamanı **silinerek**, yoksa defter eski kodu kullanırdı — yukarıdaki açık
 soruya bak). Aynı ayarlar: EGFR, 10 moleküllük hazır deneme kümesi, hızlı
 kip, GNINA kapalı. **Koşum baştan sona tamamlandı.**
@@ -5391,7 +5391,7 @@ Toplam **32 dakika**.
 
 **NE KANITLANDI (hepsi ölçüm, çıkarım değil):**
 
-1. **Kusur 42'nin düzeltmesi gerçek koşumda çalışıyor.** 14:21'de devam
+1. **Kusur 44'nin düzeltmesi gerçek koşumda çalışıyor.** 14:21'de devam
    paketinin 0'dan 646 KB'a çıkması tek başına yeter: paket her aşamadan
    SONRA bırakılıyor, yani aşama 0 geçti ve aşama 1 bitti. Düzeltme daha
    önce yalnızca AST ile denetlenmişti (aşama 0 geliştirme makinesinde
