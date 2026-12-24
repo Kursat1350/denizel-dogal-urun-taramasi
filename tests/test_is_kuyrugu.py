@@ -1430,6 +1430,141 @@ if _fn_k is not None:
        not _kotu, f"tanimayan: {_kotu}")
 
 
+# ---------------------------------------------------------------------------
+# D7) YAPISTIRMA BOZULMALARI (A59 madde 4, 24 Aralik 2026)
+#
+# NEDEN: kullanici dizeyi Colab'daki GIZLI kutuya yapistiriyor; orada yazdigi
+# sey gorunmez, yani bir harf eksik gittigini goremez. Eski davranis bozuk her
+# yapistirmaya "Eslestirme dizesi 'KOD.ANAHTAR' biciminde olmali" diyordu:
+# dogru ama kullaniciya NE yapacagini soylemiyordu, ve adresin tamamini
+# yapistirmak gibi tamamen kurtarilabilir bir hatayi da reddediyordu.
+#
+# Burada uc sey olculuyor:
+#   (a) hangi bozulmalar SESSIZCE duzeltiliyor,
+#   (b) duzeltilemeyenlerde mesaj SEBEBI yaziyor mu,
+#   (c) tarayici tarafi (docs/hesapla-sifre.js) ile Python tarafi AYNI karari
+#       veriyor mu -- sayfanin kabul ettigi bir dizeyi isci reddederse
+#       kullanici cikmaza girer, tersi de olur.
+# ---------------------------------------------------------------------------
+print("\nD7) Yapistirma bozulmalari (A59/4)")
+
+_A32 = bytes(range(32))
+try:
+    import is_sifre as _S7
+    _DIZE = _S7.eslestirme_dizesi("ABCDEFGHJKMN", _A32)
+    _ANAHTAR_B32 = _S7.base32_kodla(_A32)
+except Exception as _e7:  # noqa: BLE001
+    _S7, _DIZE, _ANAHTAR_B32 = None, "", ""
+    ok("is_sifre okunabildi (D7 kosabilsin)", False, repr(_e7))
+
+# (ad, girdi, beklenen) -- beklenen True ise KABUL edilmeli, metinse hata
+# mesajinda o metin GECMELI.
+_YAPISTIRMALAR = [
+    ("duz dize", _DIZE, True),
+    ("adresin tamami (#'li)", "https://onkosilico.me/hesapla.html#" + _DIZE, True),
+    ("tirnak icinde", '"' + _DIZE + '"', True),
+    ("iki satira bolunmus", _DIZE[:20] + "\n" + _DIZE[20:], True),
+    ("sondaki nokta", _DIZE + ".", True),
+    ("bastaki nokta", "." + _DIZE, True),
+    ("ikilenmis nokta", _DIZE.replace(".", ".."), True),
+    ("bastaki-sondaki bosluk", "  " + _DIZE + "  ", True),
+    ("kucuk harf", _DIZE.lower(), True),
+    ("parantez icinde", "(" + _DIZE + ")", True),
+    ("bos yapistirma", "", "bos geldi"),
+    ("noktasi hic yok", _DIZE.replace(".", ""), "NOKTA yok"),
+    ("iki kez yapistirilmis", _DIZE + _DIZE, "nokta var"),
+    ("anahtar yarim kalmis", _DIZE[:-5], "52 karakter olmali"),
+    ("yanina metin karismis", "Dize: " + _DIZE, "Is kodu 12 karakter"),
+]
+
+_PY_KARAR = {}
+if _S7 is not None:
+    for _ad, _girdi, _bek in _YAPISTIRMALAR:
+        try:
+            _k, _a = _S7.eslestirme_coz(_girdi)
+            _PY_KARAR[_ad] = True
+            ok(f"PY duzeltiyor: {_ad}",
+               _bek is True and _k == "ABCDEFGHJKMN" and _a == _A32,
+               "kabul edildi ama reddedilmeliydi" if _bek is not True else "kod/anahtar tutmadi")
+        except ValueError as _e7:
+            _PY_KARAR[_ad] = False
+            if _bek is True:
+                ok(f"PY duzeltiyor: {_ad}", False, str(_e7))
+            else:
+                ok(f"PY reddetti ve SEBEBINI yazdi: {_ad}", _bek in str(_e7), str(_e7))
+            # Colab ciktisi kaydedilir ve paylasilabilir: hata metni anahtarin
+            # kendisini ASLA tasimamali.
+            ok(f"hata metninde anahtar YOK: {_ad}", _ANAHTAR_B32[:12] not in str(_e7))
+
+# --- (c) iki taraf ayni mi -------------------------------------------------
+if not (node and _S7 is not None):
+    print("  [ATLANDI] node yok: tarayici tarafi KOSMADI (bu 'gecti' DEGILDIR)")
+else:
+    _d7j = GECICI / "d7_yapistirmalar.json"
+    _d7j.write_text(json.dumps([[a, g] for a, g, _ in _YAPISTIRMALAR]), encoding="utf-8")
+    _d7m = GECICI / "d7_dene.mjs"
+    _d7m.write_text(
+        "import { readFileSync } from 'node:fs';\n"
+        "const S = await import(" + json.dumps((KOK / "docs/hesapla-sifre.js").as_uri()) + ");\n"
+        "const liste = JSON.parse(readFileSync(" + json.dumps(str(_d7j)) + ", 'utf8'));\n"
+        "const sonuc = {};\n"
+        "for (const [ad, girdi] of liste) {\n"
+        "  try { const r = S.eslestirme_coz(girdi); sonuc[ad] = r.kod; }\n"
+        "  catch (e) { sonuc[ad] = { hata: String(e.message) }; }\n"
+        "}\n"
+        "console.log(JSON.stringify(sonuc));\n", encoding="utf-8")
+    _r7 = subprocess.run([node, "--no-warnings", str(_d7m)], capture_output=True,
+                         text=True, encoding="utf-8", timeout=120)
+    ok("tarayici modulu D7 girdilerini kosturdu", _r7.returncode == 0,
+       (_r7.stderr or _r7.stdout)[-400:])
+    if _r7.returncode == 0:
+        _js = json.loads(_r7.stdout.strip().splitlines()[-1])
+        _ayrilan = [a for a, _, _ in _YAPISTIRMALAR
+                    if (_js.get(a) == "ABCDEFGHJKMN") != _PY_KARAR.get(a)]
+        ok("tarayici ve Python AYNI dizeleri kabul ediyor",
+           not _ayrilan, f"ayrilan: {_ayrilan}")
+        _sizan = [a for a, v in _js.items()
+                  if isinstance(v, dict) and _ANAHTAR_B32[:12] in v["hata"]]
+        ok("tarayicinin hata metinlerinde de anahtar YOK", not _sizan, str(_sizan))
+
+# --- A59/1 ve A59/3: sayfa tarafi -----------------------------------------
+_h5 = oku("docs/hesapla.html")
+_j5 = oku("docs/hesapla.js")
+ok("A59/1: sayfada 'Colab'i ac' dugmesi var", 'id="colab-ac"' in _h5)
+ok("A59/1: dugme hem panoya yaziyor hem defteri aciyor",
+   "panoya_yaz()" in _j5 and '$("colab-bag").click()' in _j5)
+# NEDEN bu denetim: `await`ten SONRA tarayici artik \"kullanici jesti\" saymaz
+# ve yeni sekmeyi engeller. Iki cagri ayni tiklamanin icinde, BEKLEMEDEN
+# yapilmali; biri `await`in arkasina duserse dugme sessizce yarim calisir.
+ok("A59/1: pano cagrisi BEKLENMEDEN yapiliyor (jest kaybolmasin)",
+   re.search(r"const soz = panoya_yaz\(\);\s*\n\s*\$\(\"colab-bag\"\)\.click\(\);", _j5)
+   is not None)
+ok("A59/1: pano reddedilirse YEDEK duruyor ('Yalnizca kopyala' + dizenin kendisi)",
+   'id="kopyala"' in _h5 and 'id="dize"' in _h5 and "panoya yazmayı reddetti" in _j5)
+_m5 = re.search(r'<ol class="sirada">(.*?)</ol>', _h5, re.S)
+ok("A59/3: yonlendirme numarali bir liste", _m5 is not None)
+ok("A59/3: liste UC adim (ac / bas / yapistir)",
+   _m5 is not None and _m5.group(1).count("<li>") == 3,
+   f"{_m5.group(1).count('<li>') if _m5 else 0} madde")
+ok("A59/3: defter adi/yolu aratmiyor (bagi dugme aciyor)",
+   "defter adını aramana gerek yok" in _h5)
+
+# --- A59/4: defter tarafi --------------------------------------------------
+_d5 = oku("notebooks/BASLA.ipynb")
+ok("A59/4: defter temizlemeyi is_sifre'ye yaptiriyor",
+   "eslestirme_duzelt" in _d5)
+ok("A59/4: defter kurali KOPYALAMIYOR (tek yer: src/is_sifre.py)",
+   "not in eslestirme" not in _d5 and "re.sub" not in _d5)
+ok("A59/4: defter Ctrl+V diyor", "Ctrl+V" in _d5)
+ok("A59/4: defter hatayi ERKEN ve tek satirda soyluyor",
+   "Dize okunamadi" in _d5)
+# NOT: .ipynb bir JSON dosyasi, yani icindeki kod satirlari KACISLI duruyor
+# (`print(\"...\")`). Ilk yazisimda tirnakli aradim ve denetim haksiz yere
+# KALDI; artik tirnaksiz parcalar araniyor. Koşturunca bulundu, okuyarak degil.
+ok("defter hala anahtari EKRANA BASMIYOR (yalnizca is kodu)",
+   "is kodu   :" in _d5 and "is_kodu)" in _d5
+   and re.search(r"print\([^)]*anahtar", _d5) is None)
+
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
 # yaziyordu. `tests/hepsini_kostur.py` ise "GECEN: n   KALAN: m" ariyor, bu

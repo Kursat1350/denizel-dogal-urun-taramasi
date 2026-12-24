@@ -28,8 +28,11 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, **3261 denetim**, hepsi geçiyor
-(24 Aralık, A57'nin (6)'sından sonra tam koşum; atlanan süit yok).
+**koştu**, sonuçlar yayında. 31 test süiti, **3324 denetim**, hepsi geçiyor
+(24 Aralık akşamı, A59'un kod tarafından sonra tam koşum; atlanan süit yok).
+Buradaki eski sayı (3261) **eksikti**: aynı gün eklenen D5 (19 denetim) ve
+D6 (9 denetim) bu satıra yazılmamıştı. 3261 + 28 = 3289, A59'un 35
+denetimiyle 3324.
 Sayının 3021'den 3163'e çıkmasının iki sebebi var: A57 yeni denetimler
 ekledi, **ve** `test_is_kuyrugu.py`'nin 142 denetimi artık toplama giriyor
 — özet satırını koşucunun beklediği biçimde yazmadığı için o süite ait
@@ -100,8 +103,17 @@ gerçek EGFR çıktılarından kurulmuş bir paketle ölçüldü (§2.51).
 **Gerçek Colab'da koşan gerçek bir işçiye karşı hâlâ denenmedi**, sayfa bu
 yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek tek yazıyor. Uçtan uca
 deneme Arat'ta: `A43_KALAN_ISLER.md`.
-**Düzeltilen gerçek kusur:** 42 (tek tek: `DUZELTMELER.md` ve aşağıdaki
-2.x bölümleri).
+**Düzeltilen gerçek kusur:** 44 (tek tek: `DUZELTMELER.md` ve aşağıdaki
+2.x bölümleri). Bu satır 42 diyordu; kusur 43 ve 44 eklendikten sonra
+güncellenmemişti (`DUZELTMELER.md` içinde "KUSUR 44" başlığı duruyor).
+
+**A59'un kod tarafı yapıldı (24 Aralık akşamı, §2.56):** sayfadaki tek düğme
+artık eşleştirme dizesini panoya kopyalayıp işçi defterini açıyor,
+yönlendirme üç numaralı adıma indi, ve bozuk yapıştırma (adresin tamamı,
+fazladan nokta, tırnak, satır sonu) artık reddedilmek yerine düzeltiliyor —
+düzeltilemiyorsa sebebi sade Türkçeyle yazılıyor. **A59'un 2. maddesi
+(dizeyi Colab'a adres satırıyla geçirmek) Arat'ta:** onun Colab hesabında
+küçük bir deney istiyor.
 
 ---
 
@@ -5451,3 +5463,158 @@ ya da satır üstünde gösterilsin mi; (b) sıra atlamasının yanına "2 =
 referans ilaç" notu düşülsün mü; (c) `source_name` boşsa sütun hiç
 gösterilmesin mi; (d) ÖNİZLEME uyarıları sayfalardan kalksın mı — uçtan uca
 deneme artık yapıldı. Kod oturumu kendi karar vermiyor.
+
+### 2.56 A59'UN KOD TARAFI: COLAB YOLUNDA ÜÇ SÜRTÜNME SİLİNDİ (24 Aralık 2026)
+
+Arat'ın A59 kararının **kodla yapılabilen** maddeleri yapıldı: (1) tek düğme,
+(3) üç numaralı adım, (4) bozuk yapıştırmayı hoşgörme, (5) adım sayısı.
+**(2) Arat'ta kaldı** — dizeyi Colab'a adres satırıyla geçirmek mümkün mü,
+bu onun Colab hesabında küçük bir deney istiyor; kod oturumu bunu ölçemez.
+
+#### A59/1 — artık tek düğme: hem kopyalar hem defteri açar
+
+Eskiden iki ayrı iş vardı: "Kopyala" düğmesi, ve bir paragrafın **içine
+gömülmüş** "işçi defterini Colab'da aç" bağlantısı. Şimdi `Colab'ı aç —
+dizeyi kopyalar` düğmesi ikisini birden yapıyor; eski "Kopyala" düğmesi
+`Yalnızca kopyala` adıyla **yedek olarak duruyor** (pano reddedilirse
+kullanıcı çıkmazda kalmasın).
+
+**Koddaki tek incelik ve neden orada:** iki iş de aynı tıklamanın içinde,
+**beklemeden** başlatılıyor —
+
+    const soz = panoya_yaz();          // soz BEKLENMEDEN
+    $("colab-bag").click();            // sekme ayni jestin icinde aciliyor
+
+Sebebi: `await`ten sonra tarayıcı o anı artık "kullanıcının tıklaması"
+saymaz ve yeni sekmeyi engeller. Önce panoya yazma çağrısı başlatılıyor,
+hemen ardından bağlantı tıklanıyor, sonuç **en sonda** bekleniyor. Bunu
+koruyan bir denetim kondu, çünkü sıra bozulursa düğme sessizce yarım
+çalışır (kopyalar ama açmaz).
+
+Sekme `window.open` ile değil, sayfadaki `<a target="_blank"
+rel="noopener noreferrer">` bağlantısı tıklanarak açılıyor. İki sebebi var:
+`window.open(..., "noopener")` **başarılı olduğunda da** `null`
+döndürebildiği için açılıp açılmadığı oradan anlaşılmaz; ve `rel="noopener"`
+açılan Google sayfasına bu sayfayı yönlendirme yetkisi vermez.
+
+#### A59/3 — "Sırada ne var" artık paragraf değil, üç adım
+
+Paragrafın yerine numaralı üç madde geldi: ① Colab'ı aç (dize kopyalandı)
+② ▶'ya bas ③ Ctrl+V ile yapıştır. Defter adı/yolu aratılmıyor. Paragraftaki
+**bilgi atılmadı**: dizenin deftere yazılmadığı, hesabın Arat'ın değil
+kullanıcının kotasından gittiği ve adres çubuğunun da aynı anahtarı taşıdığı
+uyarıları altta, küçük puntoyla duruyor.
+
+#### A59/4 — bozuk yapıştırma artık affediliyor (ve sebebi yazılıyor)
+
+Kullanıcı dizeyi Colab'ın **gizli** kutusuna yapıştırıyor: orada yazdığı şey
+görünmez, yani bir harfin eksik gittiğini göremez. Eski davranış bozuk her
+yapıştırmaya tek bir cümle diyordu: *"Eslestirme dizesi 'KOD.ANAHTAR'
+biciminde olmali."* Doğruydu ama ne yapacağını söylemiyordu — ve
+**kurtarılabilir** hataları da reddediyordu.
+
+**ÖLÇÜLDÜ, tahmin değil.** Eski kod (git'ten çıkarılıp koşturuldu) on
+kurtarılabilir yapıştırmadan **dördünü reddediyordu**: adresin tamamı
+(`...#KOD.ANAHTAR`), sondaki nokta, baştaki nokta, ikilenmiş nokta. Kalan
+altısı (tırnak, satır sonu, boşluk, küçük harf, parantez) **zaten
+çalışıyordu** — `base32_duzelt` alfabe dışı her karakteri zaten atıyordu;
+bunu düzeltme diye yazmak yanlış olurdu. Tarayıcı tarafı da birebir aynı
+dördünü reddediyordu.
+
+Yeni `eslestirme_duzelt()` şunu yapıyor: adres yapıştırıldıysa `#`
+işaretinden **sonrasını** alıyor, boşlukları siliyor, baştaki/sondaki
+tırnak–parantez–noktalama kırpıyor, boş nokta parçalarını atıyor. Kurtarılamayan
+üç hâlde (hiç nokta yok, birden çok nokta, boş yapıştırma) **ne olduğunu**
+söylüyor. Uzunluk hataları da artık "eksik mi fazla mı" diyor.
+
+**Anahtar hiçbir hata metnine girmiyor** — Colab çıktısı kaydedilir ve
+paylaşılabilir. Bunu denetleyen ayrı bir test var (her reddedilen girdi için,
+iki tarafta da).
+
+**Kural TEK YERDE:** `src/is_sifre.py`. Defter kaynağı zaten indirdiği için
+onu **içe aktarıyor**, kendi kopyasını yazmıyor; tarayıcı tarafı
+(`docs/hesapla-sifre.js`) aynı kuralları uyguluyor ve **iki tarafın aynı
+dizeleri kabul ettiği** testle ölçülüyor (15 girdi, ikisi de aynı kararı
+verdi). Bu önemli: sayfanın kabul ettiği bir dizeyi işçi reddederse
+kullanıcı çıkmaza girer.
+
+Defter ayrıca hatayı **erken** söylüyor: artık işçiyi başlatmadan önce dizeyi
+denetliyor, yoksa kullanıcı koşumu başlatıp en alttaki "eslestirme dizesi
+okunamadi" satırını aramak zorunda kalıyordu.
+
+#### A59/5 — adım sayısı (önce / sonra)
+
+| | önce | sonra |
+|---|---|---|
+| sayfadaki tıklama | 2 (Kopyala + paragraftaki bağlantı) | **1** (tek düğme) |
+| Colab'da tıklama | 1 (▶) | 1 (▶) |
+| yapıştırma | 1 | 1 |
+| Enter | 1 | 1 |
+| okunacak yönlendirme | 4 satırlık paragraf | 3 numaralı adım |
+
+Yani **bir tıklama** eksildi, bir de "doğru bağlantıyı paragrafın içinde
+bulma" işi. Yapıştırmanın kendisi **kalktı sayılmaz** — onu kaldıracak olan
+A59'un 2. maddesi ve o Arat'ta. Abartmamak gerekir: kazanç küçük, ama
+**bozuk yapıştırmada çıkmaza girme** ihtimali bunun yanında asıl kazanç.
+
+#### GERÇEK TARAYICIDA ÖLÇÜLDÜ
+
+Sayfa yerel bir sunucuda açıldı ve düğmeye **gerçekten basıldı**:
+
+* Bağlantı tıklanıyor (defter açılıyor) — ölçüldü, iki denemede de.
+* Pano taklidi konulduğunda panoya yazılan değer **dizenin kendisi** çıktı ve
+  ekranda "Dize panoya kopyalandı…" göründü.
+* Claude'un kendi tarayıcı bölmesi `clipboard-write` iznini **reddediyor**
+  (`NotAllowedError`, izin durumu `denied`). Bu, yedek yolun gerçekten
+  ölçülmesini sağladı: ekranda "Colab açıldı ama tarayıcı panoya yazmayı
+  reddetti: dizeyi yukarıdan elle seçip kopyala" göründü ve defter yine
+  açıldı. **Gerçek bir tarayıcıda panonun ÇALIŞTIĞI ölçülmedi** — aynı çağrı
+  eski "Kopyala" düğmesinin kullandığı çağrının aynısı, ama bu kadarı
+  söylenebilir.
+* Konsolda yeni hata yok. Telefon genişliğinde (375 piksel) düğmeler alt alta
+  diziliyor, liste okunur kalıyor — bakılarak doğrulandı.
+* **Yan gözlem:** bu bölmede `target="_blank"` bağlantıları yeni sekme
+  açmıyor, **aynı sekmede** açılıyor. Bölmenin kendi davranışı: düğmeye değil,
+  düz bağlantıya basınca da aynısı oldu (ölçüldü), yani benim kodumdan değil.
+  Böyle bir tarayıcıda kullanıcı iş ekranını kaybetmez: eşleştirme dizesi
+  adres çubuğunda `#` ile duruyor, geri tuşu ekranı geri getirir.
+
+#### Yolda düzeltilen iki yanlış cümle (defterde)
+
+İkisi de A59'un işi değil ama aynı akışta duruyordu ve **artık doğru
+değillerdi**:
+
+1. `BASLA.ipynb` "**Bu yol henüz uçtan uca denenmedi**" diyordu. 24 Aralık'ta
+   koştu (§2.55). Cümle, koşumun ne olduğunu ve **neyin hâlâ denenmediğini**
+   (yarıda kesip devam, 10'dan çok molekül) yazacak biçimde değiştirildi.
+2. Aynı defter bir yerde "oturum kapanırsa iş **baştan** koşar", başka bir
+   yerde "kaldığı aşamadan sürer" diyordu — A57/5'ten sonra birincisi
+   yanlıştı. Düzeltildi; devam paketinin bırakıldığı ölçüldü ama
+   **kullanıldığı ölçülmedi**, o da yazıldı.
+
+**Sitedeki "ÖNİZLEME — bu yol henüz uçtan uca denenmedi" cümlesine
+DOKUNULMADI.** İki sebebi var: o metin `src/kapak.py` tarafından üretiliyor
+(elle değiştirilse ilk yayında geri gelir), ve ÖNİZLEME uyarılarının kalkıp
+kalkmayacağı zaten **Arat'ın kararı** (§2.55, karar d). Defterin yeni metni
+bu farkı açıkça söylüyor.
+
+#### NE ÖLÇÜLMEDİ
+
+* Gerçek bir Colab'da yeni defterin koşması. Değişen kısım dizeyi okuyan
+  birkaç satır; **gerçek koşumda denenmedi.**
+* Gerçek bir tarayıcıda panoya yazmanın başarılı olması (yukarıda).
+* A59/2 (dizeyi adresle geçirmek) hiç denenmedi — Arat'ta.
+
+#### Testler
+
+`tests/test_is_kuyrugu.py` D7 bölümü: **35 yeni denetim** (268 → 303).
+İçinde: 15 yapıştırma biçiminin Python tarafındaki sonucu, aynı 15'inin
+tarayıcı tarafındaki sonucu ve **ikisinin aynı olduğu**, hata metinlerinde
+anahtar bulunmadığı, düğmenin iki işi de yaptığı, pano çağrısının
+beklenmeden yapıldığı, listenin üç adım olduğu, defterin kuralı
+kopyalamadığı. Tam paket: **31 süit, 3324 denetim, 0 kaldı** (koştu).
+
+**Kendi denetimimde bir kusur buldum:** defterin anahtarı ekrana basmadığını
+`.ipynb` içinde tırnaklı metin arayarak denetlemiştim; `.ipynb` bir JSON
+dosyası olduğu için kod satırları kaçışlı duruyor ve denetim haksız yere
+"KALDI" dedi. Koşturunca bulundu, okuyarak değil.

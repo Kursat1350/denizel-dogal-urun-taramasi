@@ -59,7 +59,12 @@ def base32_duzelt(metin: str) -> str:
 def base32_coz(metin: str) -> bytes:
     temiz = base32_duzelt(metin)
     if len(temiz) != ANAHTAR_HANE:
-        raise ValueError(f"Anahtar {ANAHTAR_HANE} karakter olmali, {len(temiz)} geldi.")
+        # A59/4: eksik mi fazla mi oldugunu soyle -- kullanici neye bakacagini
+        # bilsin. Anahtarin KENDISI yazilmaz, yalnizca uzunlugu.
+        ipucu = ("yapistirma yarim kalmis olabilir" if len(temiz) < ANAHTAR_HANE
+                 else "yanina fazladan karakter karismis olabilir")
+        raise ValueError(f"Anahtar {ANAHTAR_HANE} karakter olmali, {len(temiz)} "
+                         f"geldi ({ipucu}).")
     bit = deger = 0
     cikti = bytearray()
     for h in temiz:
@@ -78,14 +83,62 @@ def base32_coz(metin: str) -> bytes:
     return bytes(cikti)
 
 
+# YAPISTIRMA BOZULMALARI (A59 madde 4, 24 Aralik 2026). Kullanici dizeyi
+# Colab'daki gizli kutuya YAPISTIRIYOR; bu yolda dizeye dort sey karisiyor:
+#   - adresin tamami (sayfa dizeyi adres cubuguna da yazar: ...#KOD.ANAHTAR)
+#   - tirnak, parantez, kose ayrac (bir metnin icinden kopyalayinca)
+#   - satir sonu ve bosluk (iki satira bolunmus kopya)
+#   - fazladan nokta (cumle sonundaki nokta, ya da iki kez yapistirma)
+# Ilk ucu SESSIZCE duzeltilir: ucu de geriye anlamli tek bir dize birakir.
+# Dorduncusu duzeltilmez, cunku hangi parcanin dize oldugu TAHMIN edilemez --
+# ama ne oldugu sade Turkceyle soylenir. Tarayicidaki `eslestirme_duzelt`
+# AYNI kurallari uygular; ikisinin ayni girdileri kabul ettigi testle
+# denetlenir (tests/test_is_kuyrugu.py, D7).
+_KIRP = " \t\r\n\"'`<>()[]{},;:"
+
+
+def eslestirme_duzelt(dize: str) -> str:
+    """Yapistirilmis dizeyi temizler, 'KOD.ANAHTAR' dondurur.
+
+    ANAHTARI ne ekrana basar ne de hata metnine koyar: Colab ciktisi
+    kaydedilir ve paylasilabilir. Hatalar yalnizca BICIMI anlatir.
+    """
+    s = str(dize).strip()
+    # Adresin tamami yapistirildiysa dize '#' isaretinden SONRA durur.
+    if "#" in s:
+        s = s.rsplit("#", 1)[1]
+    s = re.sub(r"\s+", "", s).strip(_KIRP)
+    # Bastaki, sondaki ve ikilenmis noktalar atilir: "KOD.ANAHTAR." ve
+    # "KOD..ANAHTAR" gecerli sayilir.
+    parca = [p for p in s.split(".") if p]
+    if not parca:
+        raise ValueError(
+            "Dize bos geldi: yapistirma tutmamis olabilir. Sayfadaki \"Colab'i ac\" "
+            "dugmesi dizeyi panoya kopyalar; bu kutuya Ctrl+V ile yapistir "
+            "(Colab'da sag tik -> Yapistir da olur).")
+    if len(parca) == 1:
+        raise ValueError(
+            "Dizede NOKTA yok. Dize soyle gorunur: KOD.ANAHTAR -- 12 karakterlik "
+            "is kodu, bir nokta, sonra uzun anahtar. Sayfadaki \"Colab'i ac\" "
+            "dugmesi dizenin tamamini panoya kopyalar.")
+    if len(parca) > 2:
+        raise ValueError(
+            f"Dizede {len(parca) - 1} nokta var, bir tane olmali. Ya dize iki kez "
+            "yapistirildi ya da yanina baska bir metin karisti. Yalnizca "
+            "KOD.ANAHTAR kismini yapistir.")
+    return parca[0] + "." + parca[1]
+
+
 def eslestirme_coz(dize: str):
-    """'KOD.ANAHTAR' -> (kod, anahtar_bayt)."""
-    parca = str(dize).strip().split(".")
-    if len(parca) != 2:
-        raise ValueError("Eslestirme dizesi 'KOD.ANAHTAR' biciminde olmali.")
+    """'KOD.ANAHTAR' -> (kod, anahtar_bayt). Bozuk yapistirmayi hosgorur."""
+    parca = eslestirme_duzelt(dize).split(".")
     kod = base32_duzelt(parca[0])
     if len(kod) != 12:
-        raise ValueError("Is kodu 12 karakter olmali.")
+        raise ValueError(
+            f"Is kodu 12 karakter olmali, {len(kod)} karakter geldi. Noktadan "
+            "ONCEKI kisim is kodudur; "
+            + ("yapistirma yarim kalmis olabilir." if len(kod) < 12
+               else "yanina fazladan metin karismis olabilir."))
     return kod, base32_coz(parca[1])
 
 

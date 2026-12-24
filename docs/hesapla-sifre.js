@@ -61,7 +61,10 @@ export function base32_duzelt(metin) {
 export function base32_coz(metin) {
   const temiz = base32_duzelt(metin);
   if (temiz.length !== ANAHTAR_HANE) {
-    throw new Error(`Anahtar ${ANAHTAR_HANE} karakter olmali, ${temiz.length} geldi.`);
+    // A59/4: eksik mi fazla mi oldugunu soyle. Anahtarin KENDISI yazilmaz.
+    const ipucu = temiz.length < ANAHTAR_HANE
+      ? "yapıştırma yarım kalmış olabilir" : "yanına fazladan karakter karışmış olabilir";
+    throw new Error(`Anahtar ${ANAHTAR_HANE} karakter olmalı, ${temiz.length} geldi (${ipucu}).`);
   }
   let bit = 0, deger = 0;
   const cikti = [];
@@ -165,10 +168,48 @@ export function eslestirme_dizesi(kod, anahtar) {
   return grupla(kod) + "." + grupla(base32_kodla(anahtar));
 }
 
+/** YAPISTIRMA BOZULMALARINI HOSGORUR (A59 madde 4, 24 Aralik 2026).
+ *  Kullanici dizeyi Colab'daki gizli kutuya ve bazen adres cubuguna
+ *  yapistiriyor; bu yolda dizeye dort sey karisiyor: adresin tamami
+ *  (sayfa dizeyi adrese de yazar: ...#KOD.ANAHTAR), tirnak/parantez,
+ *  satir sonu ve bosluk, fazladan nokta. Ilk ucu sessizce duzeltilir
+ *  (ucu de geriye anlamli tek bir dize birakir); dorduncusu duzeltilmez,
+ *  cunku hangi parcanin dize oldugu tahmin edilemez -- ama ne oldugu sade
+ *  Turkceyle soylenir. `src/is_sifre.py:eslestirme_duzelt` AYNI kurallari
+ *  uygular; ikisinin ayni girdileri kabul ettigi testle denetlenir. */
+const KIRP = " \t\r\n\"'`<>()[]{},;:";
+
+export function eslestirme_duzelt(dize) {
+  let s = String(dize).trim();
+  if (s.includes("#")) s = s.slice(s.lastIndexOf("#") + 1);
+  s = s.replace(/\s+/g, "");
+  let bas = 0, son = s.length;
+  while (bas < son && KIRP.includes(s[bas])) bas++;
+  while (son > bas && KIRP.includes(s[son - 1])) son--;
+  s = s.slice(bas, son);
+  const parca = s.split(".").filter((p) => p.length > 0);
+  if (parca.length === 0) {
+    throw new Error("Dize boş geldi: yapıştırma tutmamış olabilir. Sayfadaki " +
+      "\"Colab'ı aç\" düğmesi dizeyi panoya kopyalar.");
+  }
+  if (parca.length === 1) {
+    throw new Error("Dizede NOKTA yok. Dize şöyle görünür: KOD.ANAHTAR — 12 " +
+      "karakterlik iş kodu, bir nokta, sonra uzun anahtar.");
+  }
+  if (parca.length > 2) {
+    throw new Error(`Dizede ${parca.length - 1} nokta var, bir tane olmalı. Ya dize ` +
+      "iki kez yapıştırıldı ya da yanına başka bir metin karıştı.");
+  }
+  return parca[0] + "." + parca[1];
+}
+
 export function eslestirme_coz(dize) {
-  const parca = String(dize).trim().split(".");
-  if (parca.length !== 2) throw new Error("Eslestirme dizesi 'KOD.ANAHTAR' biciminde olmali.");
+  const parca = eslestirme_duzelt(dize).split(".");
   const kod = base32_duzelt(parca[0]);
-  if (kod.length !== 12) throw new Error("Is kodu 12 karakter olmali.");
+  if (kod.length !== 12) {
+    throw new Error(`İş kodu 12 karakter olmalı, ${kod.length} karakter geldi. ` +
+      "Noktadan ÖNCEKİ kısım iş kodudur; " + (kod.length < 12
+        ? "yapıştırma yarım kalmış olabilir." : "yanına fazladan metin karışmış olabilir."));
+  }
   return { kod, anahtar: base32_coz(parca[1]) };
 }

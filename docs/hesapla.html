@@ -106,6 +106,10 @@ ol.adimlar > li.simdi::before { content:"▶"; color:#2a6fdb; }
 ol.adimlar > li.simdi { font-weight:600; }
 ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666; }
 @media (prefers-color-scheme: dark){ ol.adimlar .nicin{color:#9a9aa2} }
+/* A59/3: "Sirada ne var" artik paragraf degil, numarali uc adim. */
+ol.sirada { margin:.6rem 0 .2rem; padding-left:1.5rem; }
+ol.sirada > li { margin:.3rem 0; }
+p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 .teknik { font-size:.82rem; color:#8a8a94; }
 </style>
 </head>
@@ -321,11 +325,22 @@ ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666
     görenin içeriği açabilir. Kimseyle paylaşma; kaybedersen içeriği kimse geri getiremez
     (ben de, sunucu da).</p>
     <code class="dize" id="dize"></code>
-    <button class="ikincil" id="kopyala">Kopyala</button>
-    <p class="ipucu">Sırada ne var: <a id="colab-bag" href="https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/BASLA.ipynb" target="_blank" rel="noopener noreferrer">işçi defterini Colab'da aç</a>,
-    tek hücreyi çalıştır ve bu dizeyi istediği gizli kutuya yapıştır. Defter dizeyi forma
-    <strong>yazmaz</strong> (kaydedilen deftere anahtar girmesin diye). Hesaplama senin Colab
-    kotandan gider.</p>
+    <p class="dugmeler">
+      <button id="colab-ac">Colab'ı aç — dizeyi kopyalar</button>
+      <button class="ikincil" id="kopyala">Yalnızca kopyala</button>
+    </p>
+    <p class="ipucu" id="colab-sonuc" aria-live="polite"></p>
+    <ol class="sirada">
+      <li><strong>Colab'ı aç.</strong> Yukarıdaki düğme dizeyi panoya kopyalar <em>ve</em> işçi
+      defterini yeni sekmede açar — defter adını aramana gerek yok.
+      (Düğme çalışmazsa: <a id="colab-bag" href="https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/BASLA.ipynb" target="_blank" rel="noopener noreferrer">defteri aç</a>.)</li>
+      <li><strong>▶ düğmesine bas.</strong> Açılan sayfadaki tek hücre odur.</li>
+      <li><strong>Ctrl+V ile yapıştır.</strong> Hücre dizeyi gizli bir kutuda ister; yapıştırırken
+      bir şey görünmez, normaldir.</li>
+    </ol>
+    <p class="ipucu">Yapıştırma adımı neden duruyor: defter dizeyi forma <strong>yazmaz</strong>
+    (kaydedilen deftere anahtar girmesin diye). Boşluk, satır sonu, tırnak ya da adresin tamamını
+    yapıştırsan da defter dizeyi bulur. Hesaplama senin Colab kotandan gider.</p>
     <p class="ipucu">Adres çubuğundaki bağlantı da aynı anahtarı taşır (# işaretinden sonrası sunucuya
     gitmez ama tarayıcı geçmişine yazılır). Ortak bir bilgisayardaysan işin bitince "Sil" ile kapat.</p>
   </div>

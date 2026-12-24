@@ -817,8 +817,40 @@ async function basla() {
   $("suz-yan").addEventListener("change", adaylari_ciz);
   $("ara-aday").addEventListener("input", adaylari_ciz);
   $("tablo-sec").addEventListener("change", (e) => ham_tabloyu_goster(e.target.value));
+  // A59/1: TEK dugme -- dizeyi panoya kopyalar VE isci defterini yeni sekmede
+  // acar. Kullanici Colab'da yalnizca ▶'ya basip Ctrl+V yapar.
+  //
+  // SIRA BILEREK BOYLE: iki is de AYNI tiklamanin icinde, BEKLEMEDEN baslatilir.
+  // `await`ten sonra tarayici "kullanici jesti" saymaz, yeni sekmeyi engeller;
+  // bu yuzden once pano cagrisi baslatilir (sozu tutulur), hemen ardindan bag
+  // tiklanir, sonuc EN SONDA beklenir.
+  //
+  // Sekme `window.open` ile DEGIL, sayfadaki `<a target="_blank"
+  // rel="noopener noreferrer">` tiklanarak aciliyor: (a) `window.open(...,
+  // "noopener")` basarili oldugunda da null donebildigi icin acilip acilmadigi
+  // oradan anlasilmaz, (b) `rel="noopener"` acilan Google sayfasina bu sayfayi
+  // yonlendirme yetkisi vermez.
+  const panoya_yaz = () => (navigator.clipboard
+    ? navigator.clipboard.writeText($("dize").textContent)
+    : Promise.reject(new Error("pano yok")));
+
+  $("colab-ac").addEventListener("click", () => {
+    const soz = panoya_yaz();
+    $("colab-bag").click();
+    soz.then(() => {
+      $("colab-sonuc").textContent =
+        "Dize panoya kopyalandı. Colab yeni sekmede açıldı: ▶'ya bas, sonra Ctrl+V.";
+    }).catch(() => {
+      // Pano reddedilebilir (izin, eski tarayici, güvensiz baglanti). Yedek
+      // YOK OLMUYOR: "Yalnızca kopyala" dugmesi ve dizenin kendisi duruyor.
+      $("colab-sonuc").textContent =
+        "Colab açıldı ama tarayıcı panoya yazmayı reddetti: dizeyi yukarıdan "
+        + "elle seçip kopyala (Ctrl+C), sonra Colab'da Ctrl+V yap.";
+    });
+  });
+
   $("kopyala").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText($("dize").textContent); $("kopyala").textContent = "Kopyalandı"; }
+    try { await panoya_yaz(); $("kopyala").textContent = "Kopyalandı"; }
     catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }
   });
   try { await hedefleri_yukle(); } catch (e) { hata_goster(anlasilir(e)); }

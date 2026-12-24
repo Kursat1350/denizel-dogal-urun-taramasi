@@ -2927,7 +2927,7 @@ eşleştirme dizesini al; (c) `notebooks/BASLA.ipynb`'yi Colab'da aç, tek hücr
 çalıştır, dizeyi gizli kutuya yapıştır; (d) sayfada ilerleme ve sonuç. Hangi
 adımda takılırsa tam hata mesajını kod oturumuna ver.
 
-### A59. COLAB YOLUNDA KULLANICI ZAHMETİNİ EN AZA İNDİR — AÇIK, kod oturumu bekliyor (24 Aralık 2026, Arat'ın kararı) — YÜKSEK
+### A59. COLAB YOLUNDA KULLANICI ZAHMETİNİ EN AZA İNDİR — (1)(3)(4)(5) YAPILDI, (2) ARAT'TA (24 Aralık 2026, Arat'ın kararı) — YÜKSEK
 
 **Arat'ın kararı (24 Aralık, düz oturumda):** Colab yolunda KALINACAK
 (hesaplamayı siteye/sunucuya taşımak şimdilik yok). **Amaç: kullanıcının işini
@@ -2971,6 +2971,43 @@ al → Colab defterini elle bul/aç → ▶ → gizli kutuya dizeyi YAPIŞTIR.
 **Bu maddede yapılmayacak:** sunucuda hesaplama, Kaggle/Actions, Drive
 izni, hesap bağlama. Gerçek bir Colab'da uçtan uca deneme (A58 sonrası hâlâ
 bekliyor) Arat'ın işi; 2. madde de onun Colab hesabında bir deney ister.
+
+#### NE YAPILDI (24 Aralık 2026, kod oturumu) — (1)(3)(4)(5) BİTTİ
+
+* **(1) BİTTİ.** `Colab'ı aç — dizeyi kopyalar` düğmesi hem panoya yazıyor hem
+  defteri yeni sekmede açıyor; eski düğme `Yalnızca kopyala` adıyla yedek
+  kaldı. Pano çağrısı ile sekme açma **aynı tıklamanın içinde, beklemeden**
+  yapılıyor (`await`ten sonra tarayıcı sekmeyi engeller); bunu koruyan denetim
+  var. Gerçek tarayıcıda basıldı: pano taklidiyle dizenin kendisi kopyalandı,
+  pano reddedildiğinde yedek metin göründü ve defter yine açıldı.
+  **Ölçülmeyen:** gerçek bir tarayıcıda panonun ÇALIŞTIĞI (Claude'un tarayıcı
+  bölmesi `clipboard-write` iznini reddediyor).
+* **(2) ARAT'TA.** Dizeyi `#` ile adres satırından geçirmek denenmedi; kod
+  oturumu bunu ölçemez, Arat'ın Colab hesabında küçük bir deney ister.
+* **(3) BİTTİ.** Yönlendirme paragraf olmaktan çıktı: ① Colab'ı aç ② ▶'ya bas
+  ③ Ctrl+V. Defter adı/yolu aratılmıyor. Paragraftaki uyarılar silinmedi,
+  altta küçük puntoyla duruyor.
+* **(4) BİTTİ ve ÖLÇÜLDÜ.** Eski kod on kurtarılabilir yapıştırmadan
+  **dördünü** reddediyordu (adresin tamamı, sondaki/baştaki/ikilenmiş nokta);
+  kalan altısı (tırnak, satır sonu, boşluk, küçük harf, parantez) zaten
+  çalışıyordu — bunu düzeltme diye yazmak yanlış olurdu. Yeni
+  `eslestirme_duzelt()` dördünü de düzeltiyor; kurtarılamayan üç hâlde
+  (nokta yok / fazla nokta / boş) sebebini sade Türkçeyle yazıyor. Kural
+  **tek yerde** (`src/is_sifre.py`); defter onu içe aktarıyor, tarayıcı
+  tarafı aynısını uyguluyor ve ikisinin aynı dizeleri kabul ettiği ölçülüyor.
+  Anahtar hiçbir hata metnine girmiyor (ayrı denetim).
+* **(5) BİTTİ.** Sayfadaki tıklama 2'den **1'e** indi; Colab'daki ▶, yapıştırma
+  ve Enter aynı kaldı. Yani bir tıklama ve "paragrafın içinde doğru bağlantıyı
+  bulma" işi eksildi. Yapıştırmayı tamamen kaldıracak olan (2) Arat'ta.
+
+**Yolda düzeltilen iki yanlış cümle (defterde):** "bu yol henüz uçtan uca
+denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
+(A57/5'ten sonra yanlış). **Sitedeki ÖNİZLEME cümlesine dokunulmadı:** o metni
+`src/kapak.py` üretiyor ve kalkıp kalkmaması zaten Arat'ın kararı.
+
+**Testler:** `tests/test_is_kuyrugu.py` D7, 35 denetim (268 → 303); tam paket
+31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
+Colab'da koşması.
 
 ## B. KAPANANLAR
 
@@ -4068,6 +4105,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A59'un KOD TARAFI YAPILDI: (1)(3)(4)(5) bitti, (2) Arat'ta.** (1) Sayfadaki tek düğme (`Colab'ı aç — dizeyi kopyalar`) hem dizeyi panoya kopyalıyor hem işçi defterini açıyor; eski düğme `Yalnızca kopyala` adıyla yedek kaldı. Pano çağrısı ile sekme açma **aynı tıklamanın içinde, beklemeden** yapılıyor — `await`ten sonra tarayıcı o anı kullanıcı jesti saymaz ve sekmeyi engeller; sıra bozulursa düğme sessizce yarım çalışacağı için bunu koruyan denetim kondu. Sekme `window.open` ile değil sayfadaki `rel="noopener"` bağlantısı tıklanarak açılıyor (`window.open(..., "noopener")` başarıda da null dönebiliyor). (3) Yönlendirme paragraftan üç numaralı adıma indi (① aç ② ▶ ③ Ctrl+V); paragraftaki uyarılar silinmedi, altta duruyor. (4) **ÖLÇÜLDÜ:** eski kod on kurtarılabilir yapıştırmadan **dördünü** reddediyordu (adresin tamamı `...#KOD.ANAHTAR`, sondaki nokta, baştaki nokta, ikilenmiş nokta); kalan altısı (tırnak, satır sonu, boşluk, küçük harf, parantez) `base32_duzelt` sayesinde **zaten çalışıyordu** ve bunu düzeltme diye yazmak yanlış olurdu. Yeni `eslestirme_duzelt()` kural **TEK YERDE** (`src/is_sifre.py`): defter onu içe aktarıyor (kendi kopyasını yazmıyor), `docs/hesapla-sifre.js` aynısını uyguluyor ve **iki tarafın aynı 15 girdiye aynı kararı verdiği** ölçülüyor — sayfanın kabul ettiğini işçi reddederse kullanıcı çıkmaza girerdi. Anahtar hiçbir hata metnine girmiyor (ayrı denetim, iki tarafta). (5) Sayfadaki tıklama 2 → **1**; ▶, yapıştırma ve Enter aynı. **GERÇEK TARAYICIDA ÖLÇÜLDÜ:** düğmeye basıldı, bağlantı tıklandı, pano taklidiyle panoya yazılan değer dizenin kendisi çıktı; Claude'un tarayıcı bölmesi `clipboard-write` iznini **reddettiği** için yedek yol da gerçekten ölçüldü (ekranda "panoya yazmayı reddetti" göründü, defter yine açıldı). Telefon genişliğinde düzen bozulmuyor, konsolda yeni hata yok. **ÖLÇÜLMEDİ:** gerçek bir tarayıcıda panonun çalıştığı, ve yeni defterin gerçek bir Colab'da koşması. **Yolda iki yanlış cümle düzeltildi** (defterde): "bu yol henüz uçtan uca denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar" (A57/5'ten sonra yanlış); **sitedeki ÖNİZLEME cümlesine dokunulmadı**, onu `src/kapak.py` üretiyor ve kalkması zaten Arat'ın kararı. **Kendi denetimimde kusur buldum:** `.ipynb` bir JSON dosyası olduğu için kod satırları kaçışlı duruyor, tırnaklı aradığım denetim haksız yere "KALDI" dedi; koşturunca bulundu. `test_is_kuyrugu.py` 268 → 303 (D7, 35 denetim); tam paket **31 süit, 3324 denetim, 0 kaldı**. DEVAM.md'deki "3261" sayısı eksikmiş (D5+D6'nın 28 denetimi yazılmamış), düzeltildi. Ayrıntı: `DEVAM.md` §2.56.
 - 24 Aralık 2026 — **SONUÇ EKRANINDAKİ ÜÇ ŞÜPHE ÖLÇÜLDÜ; İKİSİ DOĞRU DAVRANIŞ ÇIKTI.** (a) Sıralamada 2'nin olmaması: 2 numara **pozitif kontrol**; ligand defteri 10 molekül sayıyor, altısı `tamam` ve sıraları 1,3,4,5,6,7 — eksik olan tek numara adaylarda değil. Kod doğruluyor (`06_consensus_ranking.py:159` kontrolü sıralamaya koyuyor ama aday hesabından çıkarıyor; künye referansı yazıyor). Anlamı: altı adaydan yalnızca biri referanstan iyi. (b) Dört molekülün boş olması: ligand defterinde `durum: elemeden_gecmedi`, `durdugu_asama: AŞAMA 2`, *"ADMET/BBB kuralını g…"* — EGFR'nin BBB kapısından geçemediler, hiç yerleştirilmediler. **Proje sözü tutuluyor**, hiçbir ligand sessizce düşmemiş. Üstelik bilgi aday tablosunda DA var: en sağdaki `durum` sütununda. Yani sorun veri değil **yerleşim** — `durum`, `ligand_id`'den yedi sütun uzakta, yatay kaydırmadan görünmüyor ve satırlar bomboş okunuyor (ben de ilk bakışta öyle okudum). (c) `source_name` her satırda boş: **hâlâ açık, ölçülmedi.** **ARAT'A KARAR:** elenme sebebi solda gösterilsin mi, sıra atlamasına "2 = referans" notu düşülsün mü, boş `source_name` sütunu gizlensin mi, ÖNİZLEME uyarıları kalksın mı. Ayrıntı: `DEVAM.md` §2.55.
 - 24 Aralık 2026 — **UÇTAN UCA KOŞTU: ARAÇ İLK KEZ BAŞTAN SONA ÇALIŞTI.** Kusur 44 düzeltildikten sonra ikinci deneme (Colab çalışma zamanı silinerek): EGFR, 10 molekül, hızlı kip, GNINA kapalı → **32 dakikada `durum: bitti`**. Sunucudan ölçüldü: devam paketi 0 → 646 KB (14:21, yani **aşama 0 geçti ve aşama 1 bitti** — Kusur 44'nin düzeltmesi gerçek koşumda çalışıyor, daha önce yalnızca AST ile denetlenmişti) → 1,52 → 1,93 → 2,31 → **3,22 MB**; sonuç paketi **1,38 MB** geri geldi. **A57/5'in devam paketi ilk kez GERÇEK koşumda bırakıldı** (önce yalnızca yapay işle, 64 baytlık sahte paketle ölçülmüştü) ve boyut kestirilen 3,4–3,8 MB aralığıyla tutuyor. **Sonuç ekranı gerçek bir işçinin paketini çizdi** — A57/4 bugüne kadar yalnızca elle kurulmuş paketle denenmişti; işçinin dürüstlük uyarıları ve yatay kaydırma da yerinde. **A40'ın uçtan uca denemesi YAPILDI ama A40 KAPANMADI:** yarıda kesip devam etme denenmedi, devam paketi bırakıldı ama hiç KULLANILMADI. **ÜÇ AÇIK GÖZLEM (ölçülmedi, paket şifreli):** sıralamada 2 yok (muhtemelen pozitif kontrol, `06_consensus_ranking.py:159`), dört molekülün hiçbir değeri yok ve sebebi yazmıyor (muhtemelen BBB kapısı; bilgi tam rapordaki ligand defterinde var ama önizlemede yok — kusur 35'in ailesi), `source_name` her satırda boş. **ARAT'A KARAR:** ÖNİZLEME uyarıları kalksın mı. Ayrıntı: `DEVAM.md` §2.55.
 - 24 Aralık 2026 — **KUSUR 44'NİN KARDEŞLERİ ARANDI, bulunmadı; denetim kalıcı oldu.** Kalıp şu: işçi bir aşama betiğini çağırıyor, betik komut satırından çağrıldığını varsayıyor ve sıfırdan farklı kodla çıkıyor. İki kardeşi de yalnızca gerçek koşumda görünür (yerel testler aşama betiklerini taklit ediyor): betik adının değişmesi ve tanınmayan bayrak (argparse çıkış kodu 2). **ÖLÇÜLDÜ:** bütün aşama betikleri diskte var, `run_all.py` her aşamaya aynı betiği veriyor, işçinin verdiği on bayrağın hepsini hedef betikler tanıyor, aşama 1-7'de hiç açık `sys.exit` yok. `test_is_kuyrugu.py` 259 → 268 (D6, 9 denetim). Yolda kendi denetimimde kusur buldum: dal başına bayrak toplarken `ast.walk` `elif` zincirinin tamamına giriyordu, aşama 3'ün bayrakları aşama 1'in dalında görünüyordu; koşturunca bulundu. Ayrıntı: `DEVAM.md` §2.54.
