@@ -2927,7 +2927,7 @@ eşleştirme dizesini al; (c) `notebooks/BASLA.ipynb`'yi Colab'da aç, tek hücr
 çalıştır, dizeyi gizli kutuya yapıştır; (d) sayfada ilerleme ve sonuç. Hangi
 adımda takılırsa tam hata mesajını kod oturumuna ver.
 
-### A59. COLAB YOLUNDA KULLANICI ZAHMETİNİ EN AZA İNDİR — (1)(3)(4)(5) YAPILDI, (2) ARAT'TA (24 Aralık 2026, Arat'ın kararı) — YÜKSEK
+### A59. COLAB YOLUNDA KULLANICI ZAHMETİNİ EN AZA İNDİR — KAPANDI: (1)(3)(4)(5) yapıldı, (2) ÖLÇÜLDÜ ve OLUMSUZ (24 Aralık 2026, Arat'ın kararı) — YÜKSEK
 
 **Arat'ın kararı (24 Aralık, düz oturumda):** Colab yolunda KALINACAK
 (hesaplamayı siteye/sunucuya taşımak şimdilik yok). **Amaç: kullanıcının işini
@@ -4159,6 +4159,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 - 24 Aralık 2026 — **A58'in KOD TARAFI YAPILDI:** işçinin (`src/is_isci.py`) her isteğine kimlik başlığı kondu; değer eski istemciden (`sunucu_istemci.ISTEMCI_KIMLIGI`) okunuyor, ikinci bir kopya yazılmadı. `tests/test_is_kuyrugu.py`'ye 5 denetim: `urlopen` değiştirilip isteğin kendisi yakalanıyor (metin araması değil), süit 142 → 147. `sunucu/package.json`'a `sema002` / `sema002-canli` betikleri eklendi. **403'ün gerçekten gittiği ÖLÇÜLMEDİ:** yerel taklitte Cloudflare'ın bot denetimi yok, bunu yalnızca gerçek dağıtım gösterir. **1. madde (şema 002 + deploy) hâlâ Arat'ta.**
 - 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
 - 24 Aralık 2026 — **A59 AÇILDI (Arat'ın kararı):** Colab'da kalınacak; hesap bağlama, Drive izni, klasör açma YOK. Sürtünme azaltılacak: "Colab'ı aç" düğmesi dizeyi kopyalasın; dizeyi bağlantıyla geçirmek önce denensin.
+- 24 Aralık 2026 — **A59/2 ÖLÇÜLDÜ, SONUÇ: OKUNAMIYOR (Arat'ın gerçek Colab'ında).** Üst sayfanın `#` ve `?` parçaları ve en üst sayfanın `#`'i `SecurityError` verdi; çerçeve ayrı kökende (`googleusercontent.com`) koşuyor; referrer yalnızca `https://colab.research.google.com/` (adres yok); pencere adı boş. Ayrıca Colab adres çubuğundaki `#...` parçasını kendisi `#scrollTo=...` ile değiştiriyor. Yani dizeyi adresle geçirmek MÜMKÜN DEĞİL; yapıştırma, hesap/Drive kullanmadan kaldırılamıyor (Arat bu yolları yasakladı). A59 en iyi hâlinde kapandı: tek tıkla kopyala+aç, ▶, Ctrl+V.
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
