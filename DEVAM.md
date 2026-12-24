@@ -5367,3 +5367,71 @@ her koşumda `git pull` ya da yeniden klon (ağ ister, devam akışını
 yavaşlatır); klonlanan sürümün commit'ini ekrana yazmak (ucuz, ama kendi
 başına düzeltmez); ya da yalnızca sürümü yazıp kararı kullanıcıya bırakmak.
 Düz bir oturumda konuşulmalı.
+
+### 2.55 UÇTAN UCA KOŞTU: ARAÇ İLK KEZ BAŞTAN SONA ÇALIŞTI (24 Aralık 2026)
+
+Kusur 42 düzeltildikten sonra Arat ikinci denemeyi yaptı (Colab çalışma
+zamanı **silinerek**, yoksa defter eski kodu kullanırdı — yukarıdaki açık
+soruya bak). Aynı ayarlar: EGFR, 10 moleküllük hazır deneme kümesi, hızlı
+kip, GNINA kapalı. **Koşum baştan sona tamamlandı.**
+
+Sunucudan ölçülen zaman çizelgesi (iş kodu `RDF1-M6CN-V8BG`):
+
+| Saat | `ara_boyut` | Ne oldu |
+|---|---|---|
+| 14:13 | 0 | işçi işi aldı, `calisiyor` |
+| 14:13–14:20 | 0 | aşama 0 (paket kurulumu, Vina) |
+| **14:21** | **646 KB** | **ilk devam paketi** |
+| 14:21–14:38 | 646 KB | tek aşamada 17 dakika (ADMET/ChEMBL verisi) |
+| 14:39 / 14:41 / 14:43 | 1,52 / 1,93 / 2,31 MB | aşamalar sırayla bitti |
+| 14:44 | 3,22 MB | özet 3 779 bayt, **sonuç paketi 1,38 MB yüklendi** |
+| **14:45** | 3,22 MB | **`durum: bitti`** |
+
+Toplam **32 dakika**.
+
+**NE KANITLANDI (hepsi ölçüm, çıkarım değil):**
+
+1. **Kusur 42'nin düzeltmesi gerçek koşumda çalışıyor.** 14:21'de devam
+   paketinin 0'dan 646 KB'a çıkması tek başına yeter: paket her aşamadan
+   SONRA bırakılıyor, yani aşama 0 geçti ve aşama 1 bitti. Düzeltme daha
+   önce yalnızca AST ile denetlenmişti (aşama 0 geliştirme makinesinde
+   koşmuyor).
+2. **A57/5'in devam paketi ilk kez GERÇEK bir koşumda bırakıldı:** 646 KB →
+   1,52 → 1,93 → 2,31 → 3,22 MB. Daha önce yalnızca yapay bir işle, 64
+   baytlık sahte paketle ölçülmüştü. Boyut, 24 Aralık'ta kestirilen
+   3,4–3,8 MB aralığıyla tutuyor (10 molekülde biraz küçük).
+3. **Sonuç geri geldi:** 1,38 MB şifreli paket + 3 779 baytlık özet.
+4. **Sonuç ekranı GERÇEK bir işçinin paketini çizdi.** A57/4'ün ekranı
+   bugüne kadar yalnızca elle kurulmuş bir paketle denenmişti. Sayfa
+   tabloyu, işçinin dürüstlük uyarılarını ("KISA PROVA (hizli kip):
+   yerlestirme kaba yapildi... Cikan siralama BILIMSEL BIR SIRALAMA
+   DEGILDIR") ve iki düğmeyi gösterdi. Yatay kaydırma da çalışıyor (A57/4'te
+   düzeltilen sıkışma geri gelmemiş).
+
+**A40'ın uçtan uca denemesi böylece YAPILDI.** Ama **A40 KAPANMADI:**
+maddenin kendi kuralı yarıda kesip devam etmeyi şart koşuyor ve bu koşum hiç
+kesilmedi — devam paketi bırakıldı ama hiç **kullanılmadı**.
+
+#### Sonuç ekranında görülen üç şey — AÇIK, ölçülmedi
+
+Paketin içi Arat'ın anahtarıyla şifreli; aşağıdakiler ekran görüntüsünden
+okundu, veriden değil.
+
+1. **Sıralama 1, 3, 4, 5, 6, 7 — 2 yok.** En güçlü açıklama: 2 numara
+   **pozitif kontrol** (referans ilaç). `src/06_consensus_ranking.py:159`
+   kontrolü sıralamaya kendi satırı olarak koyuyor
+   (`aday = df["ligand_id"] != kontrol_ad`), aday tablosu da onu dışarıda
+   bırakıyor olmalı. Doğrulanmadı.
+2. **Son dört molekülün (CMNPD29896, CMNPD4717, CMNPD11748, CMNPD4214)
+   hiçbir değeri yok ve SEBEBİ YAZMIYOR.** En güçlü açıklama: EGFR'nin BBB
+   kapısından geçemediler, bu yüzden hiç yerleştirilmediler — doğru davranış.
+   Ama ekranda boş hücre olarak duruyorlar; bu **kusur 35'in ailesinden**
+   ("boş tablo 'sonuç yok' diye okunur") ve projenin "hiçbir ligand sessizce
+   düşmez" ilkesiyle gerilimde. Bilgi var: tam rapordaki **ligand defteri**
+   tablosu her molekülün akıbetini taşıyor. Eksik olan, önizleme tablosunun
+   o sebebi göstermemesi.
+3. **`source_name` sütunu her satırda boş.** Sebebi bilinmiyor.
+
+Üçü de ölçülmeden düzeltilmeyecek. **Karar Arat'a:** ÖNİZLEME uyarılarının
+sayfalardan kalkıp kalkmayacağı da (uçtan uca deneme artık yapıldı) düz bir
+oturumda konuşulmalı.
