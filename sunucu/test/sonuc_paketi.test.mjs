@@ -6,7 +6,7 @@
 // kendi yorumunu bulur; davranisi olcmek gerekir.
 
 import { deflateRawSync } from "node:zlib";
-import { paketi_ac, csv_satirlari, EN_COK_SATIR }
+import { paketi_ac, csv_satirlari, EN_COK_SATIR, EN_COK_CIZIM }
   from "../../docs/hesapla-sonuc.js";
 
 let gecen = 0, kalan = 0;
@@ -91,9 +91,11 @@ const VERI = {
   ],
   satirlar: [
     { consensus_rank: 1, ligand_id: "CMNPD-1", vina_affinity: -9.4,
-      ref_delta: -1.3, yan_hedef_liste: null, durum: "siralandi" },
+      ref_delta: -1.3, yan_hedef_liste: null, durum: "siralandi",
+      cizim: "cizimler/01-CMNPD-1.svg" },
     { consensus_rank: 2, ligand_id: "CMNPD-2", vina_affinity: -7.2,
-      ref_delta: 0.9, yan_hedef_liste: "her2", durum: "siralandi" },
+      ref_delta: 0.9, yan_hedef_liste: "her2", durum: "siralandi",
+      cizim: "cizimler/02-CMNPD-2.svg" },
     { consensus_rank: null, ligand_id: "CMNPD-3", vina_affinity: null,
       ref_delta: null, yan_hedef_liste: null, durum: "BBB kapisinda elendi" },
   ],
@@ -101,6 +103,9 @@ const VERI = {
 };
 
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h9"/></svg>';
+const SVG_KOTU = '<svg xmlns="http://www.w3.org/2000/svg">'
+  + '<script>window.kotu_svg=1</script></svg>';
 const CSV = 'ligand_id,smiles,not\nA,"C(=O),N",iki virgullu\nB,CCO,sade\n';
 
 const paket_bayt = zip_kur([
@@ -109,6 +114,11 @@ const paket_bayt = zip_kur([
   ["site/index.html", "<h1>rapor</h1><script>window.kotu=1</script>", true],
   ["site/figures/02_bbb_funnel.png", PNG, false],
   ["site/figures/01_huni.png", PNG, false],
+  // A61/2: yapi cizimleri. Ikincisinin icine BETIK konuyor: okuyucunun
+  // SVG'yi metin olarak degil BAYT olarak verdigi ve sayfanin onu <img>
+  // ile gosterdigi burada kilitleniyor.
+  ["site/cizimler/02-CMNPD-2.svg", SVG_KOTU, true],
+  ["site/cizimler/01-CMNPD-1.svg", SVG, true],
   ["results/consensus_ranking.csv", CSV, true],
   ["results/tum_ligandlar_durum.csv", "ligand_id,durum\nA,oldu\n", true],
   ["logs/03_model.log", "gunluk", true],
@@ -132,6 +142,18 @@ ok("grafikler bulundu ve siralandi",
    JSON.stringify(p.figurler.map((f) => f.ad)));
 ok("grafigin baytlari gercekten PNG",
    p.figurler[0].bayt[0] === 0x89 && p.figurler[0].bayt[1] === 0x50);
+
+// A61/2: yapi cizimleri de ADIYLA ve SIRALI gelmeli.
+ok("yapi cizimleri bulundu ve siralandi",
+   p.cizimler.length === 2 && p.cizimler[0].ad === "01-CMNPD-1.svg" &&
+   p.cizimler[1].ad === "02-CMNPD-2.svg",
+   JSON.stringify(p.cizimler.map((c) => c.ad)));
+ok("cizim BAYT olarak geliyor (sayfa <img> ile gosterecek)",
+   p.cizimler[0].bayt instanceof Uint8Array);
+// Cizim dosya adi veri.json'daki satirla ESLESIYOR: sayfa altyaziya sira
+// ve molekul adini bu eslestirmeden yaziyor.
+ok("cizim adi veri.json satirindaki adla ayni",
+   p.veri.satirlar[0].cizim.endsWith(p.cizimler[0].ad));
 
 ok("ham tablolar listelendi (yalnizca results/*.csv)",
    p.tablolar.length === 2 &&
@@ -164,6 +186,11 @@ ok("veri.json yoksa SEBEBI yaziliyor",
    bos.veri === null && bos.eksikler.some((e) => e.includes("site/veri.json")),
    JSON.stringify(bos.eksikler));
 ok("grafik yoksa SOYLENIYOR", bos.eksikler.some((e) => e.includes("grafik")));
+// "Cizim yok" ile "cizim ozelliginden onceki paket" ayri seyler; ikisi de
+// ayni cumlede soyleniyor, cunku bos bir bolum "molekul yok" diye okunur.
+ok("cizim yoksa SEBEBI yaziliyor",
+   bos.eksikler.some((e) => e.includes("yapı çizimi")),
+   JSON.stringify(bos.eksikler));
 ok("ham tablo yoksa SOYLENIYOR", bos.eksikler.some((e) => e.includes("ham tablo")));
 
 const bozuk = await paketi_ac(zip_kur([["site/veri.json", "{bu json degil", true]]));
@@ -176,6 +203,18 @@ ok('"satirlar" listesi yoksa tablo cizilmiyor ve sebebi yaziliyor',
    satirsiz.veri === null &&
    satirsiz.eksikler.some((e) => e.includes("satırlar")),
    JSON.stringify(satirsiz.eksikler));
+
+// Cizim tavani: asilirsa KAC tanesinin gosterilmedigi soylenmeli.
+const cok_cizim = await paketi_ac(zip_kur(
+  Array.from({ length: EN_COK_CIZIM + 3 },
+             (_, i) => [`site/cizimler/${String(i).padStart(3, "0")}.svg`,
+                        SVG, true])));
+ok("cizim tavani uygulaniyor",
+   cok_cizim.cizimler.length === EN_COK_CIZIM,
+   String(cok_cizim.cizimler.length));
+ok("tavan asilinca KAC cizim gosterilmedigi soyleniyor",
+   cok_cizim.eksikler.some((e) => e.includes("yapı çizimi var")),
+   JSON.stringify(cok_cizim.eksikler));
 
 // Satir tavani: asilirsa KESILDIGI soylenmeli.
 const cok = "a,b\n" + Array.from({ length: EN_COK_SATIR + 7 },

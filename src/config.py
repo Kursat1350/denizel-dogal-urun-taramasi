@@ -643,6 +643,22 @@ ADMET_ETIKET_SINIRDA = 0.40
 MAX_LIGAND_PER_KOSUM = 200
 
 # ---------------------------------------------------------------------------
+# SİTEDEKİ 2B MOLEKÜL ÇİZİMLERİ (A61 madde 2, 24 Aralık 2026)
+# ---------------------------------------------------------------------------
+# Aşama 7, sıralamanın ilk N adayının yapısını SVG olarak çiziyor (RDKit) ve
+# hem rapora hem sonuç paketine koyuyor. Sayı BURADA duruyor çünkü iki yer
+# okuyor: çizimi üreten aşama 7 ve "kaç çizim bekleniyor" diyen testler.
+#
+# NEDEN 10: Arat'ın isteği "ilk 10 aday" (A61 madde 2). Tavan var, çünkü her
+# çizim ayrı bir dosya ve sonuç paketi kullanıcının Colab'ından sunucuya
+# yükleniyor — 200 adayın hepsini çizmek paketi gereksiz büyütürdü. Kalan
+# adaylar KAYBOLMUYOR: tabloda SMILES'ları ve bütün sayıları duruyor.
+SITE_CIZIM_SAYISI = 10
+# Çizimin kendi koordinat kutusu (piksel). SVG olduğu için büyütünce
+# bozulmaz; bu sayı yalnızca en-boy oranını belirliyor.
+SITE_CIZIM_BOYUTU = (320, 240)
+
+# ---------------------------------------------------------------------------
 # KONTROL KİPİ — küçük girdide HEPSİNİ yerleştir
 # ---------------------------------------------------------------------------
 # Bu boru hattı TARAMA için yazıldı: büyük kütüphanenin üst dilimini seç.

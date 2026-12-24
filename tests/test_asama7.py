@@ -1177,5 +1177,101 @@ _ob = (SRC / "onbellek.py").read_text(encoding="utf-8")
 ko("paylasilan onbellek de ayni surumu okuyor",
    '"kart_surumu": int(config.BBB_KART_SURUMU)' in _ob)
 
+# ---------------------------------------------------------------------------
+# A61 madde 2: ILK ADAYLARIN 2B YAPI CIZIMI (24 Aralik 2026)
+# ---------------------------------------------------------------------------
+# Arat'in karari: cizimi ISCI yapar (asama 7, RDKit), tarayici yalnizca
+# gosterir. Burada olculen: cizim GERCEKTEN dosyaya dusuyor mu, veri.json
+# satiri cizimi gosteriyor mu, ve cizilemeyen molekul SESSIZCE kaybolmuyor mu.
+print("\n== A61/2: ilk adaylarin 2B yapi cizimi ==")
+
+_cz = site / "cizimler"
+_svgler = sorted(_cz.glob("*.svg")) if _cz.is_dir() else []
+_vd0 = json.loads(vj.read_text(encoding="utf-8"))
+ko("asama 7 cizim klasoru acti", _cz.is_dir())
+# Tavan 10, bu kosumun tablosu daha kisa: her satir cizilmeli.
+ko(f"her aday icin SVG yazildi ({len(_svgler)}/{len(_vd0['satirlar'])})",
+   len(_svgler) == len(_vd0["satirlar"]),
+   str([p.name for p in _svgler]))
+# ONCEKI KOSUMUN CIZIMI KALMIYOR. Bu testte gercekten oldu: ilk kosum 4
+# satirliydi, sonraki 3; dorduncu molekulun resmi klasorde kaliyor ve
+# pakete giriyordu. O resim BU kosumda olmayan bir molekule ait olurdu.
+ko("onceki kosumdan artik cizim KALMIYOR",
+   {p.name for p in _svgler}
+   == {str(s0["cizim"]).split("/")[-1] for s0 in _vd0["satirlar"]
+       if s0.get("cizim")},
+   str([p.name for p in _svgler]))
+ko("dosya adi sira numarasiyla basliyor (ayni kimlik cakismasin)",
+   all(re.match(r"^\d\d-", p.name) for p in _svgler),
+   str([p.name for p in _svgler]))
+if _svgler:
+    _svg = _svgler[0].read_text(encoding="utf-8")
+    ko("SVG gercekten cizim (yol verisi var)", "<path" in _svg)
+    # SVG sayfaya <img> ile konuyor; yine de icerigi temiz olmali: betik
+    # ya da disaridan kaynak cagiran bir SVG, bir gun birisi onu gomulu
+    # gosterirse calisirdi.
+    ko("SVG'de betik / disaridan kaynak YOK",
+       not re.search(r"<script|<image|<foreignObject|href=", _svg, re.I))
+    ko("SVG'nin kodlama beyani dosyanin GERCEGIYLE ayni (UTF-8)",
+       "iso-8859-1" not in _svg.lower())
+
+_vd = json.loads(vj.read_text(encoding="utf-8"))
+_satir = _vd["satirlar"][0]
+ko("veri.json satiri kendi cizimini gosteriyor",
+   str(_satir.get("cizim", "")).startswith("cizimler/"), str(_satir.get("cizim")))
+ko("kunye kac cizim uretildigini tasiyor",
+   _vd["kunye"].get("cizim_sayisi") == len(_svgler),
+   str(_vd["kunye"].get("cizim_sayisi")))
+_h7 = idx.read_text(encoding="utf-8")
+ko("sayfada cizim bolumu var", 'class="cizimler"' in _h7
+   and "İlk adayların yapısı" in _h7)
+ko("sayfa cizimin POZ OLMADIGINI soyluyor (karistirilmasin)",
+   "düz şemasıdır" in _h7 and "Yerleştirme pozu" in _h7)
+ko("cizim sayisi sayfaya ELLE yazilmiyor (tek kaynak config)",
+   f"ilk {config.SITE_CIZIM_SAYISI} adayı" in _h7)
+
+# --- cizilemeyen molekul: SEBEBI yaziliyor (kusur 35 ailesi) -------------
+# Dogrudan fonksiyonu cagiriyoruz: bozuk SMILES'i boru hattina sokmak
+# gereksiz, burada olculen sey cizicinin davranisi.
+_y7 = Path(sys.argv[1]) / "07_yayinla.py"
+import importlib.util as _ilu  # noqa: E402
+_sp = _ilu.spec_from_file_location("yayinla_modul", _y7)
+_ym = _ilu.module_from_spec(_sp)
+_sp.loader.exec_module(_ym)
+
+_deneme = KOK / "cizim_denemesi"
+_veri = {"satirlar": [
+    {"ligand_id": "IYI", "smiles": "CCO", "consensus_rank": 1},
+    {"ligand_id": "BOZUK", "smiles": "C1CC(", "consensus_rank": 2},
+    {"ligand_id": "BOS", "smiles": "", "consensus_rank": 3},
+    {"ligand_id": "SIRADISI/ad*", "smiles": "c1ccccc1", "consensus_rank": 4},
+]}
+_n, _not = _ym.cizimleri_uret(_deneme, _veri, 10)
+ko("cizilebilen molekuller cizildi", _n == 2, f"{_n} / not: {_not}")
+ko("bozuk SMILES COKMUYOR, sebebi satirda yaziyor",
+   "cizim" not in _veri["satirlar"][1]
+   and "okuyamadı" in str(_veri["satirlar"][1].get("cizim_notu")),
+   str(_veri["satirlar"][1]))
+ko("SMILES'i olmayan satirin sebebi yaziyor",
+   "SMILES yok" in str(_veri["satirlar"][2].get("cizim_notu")),
+   str(_veri["satirlar"][2]))
+ko("cizilemeyenlerin sayisi NOTTA gorunuyor (sessiz gecilmiyor)",
+   "çizilemedi" in _not, _not)
+ko("dosya adinda tehlikeli karakter kalmiyor",
+   all(c.isalnum() or c in "-_." for c in
+       Path(str(_veri["satirlar"][3]["cizim"])).name),
+   str(_veri["satirlar"][3].get("cizim")))
+_blok = _ym.cizim_blogu(_veri, {"kontrol_adi": "IYI"})
+ko("cizilemeyen molekul SAYFADA da sebebiyle duruyor",
+   "okuyamadı" in _blok and "SMILES yok" in _blok)
+ko("cizim bloku kontrolu isaretliyor", "referans ilaç (aday değil)" in _blok)
+ko("veri yoksa blok BOS donuyor (bos basliga yer yok)",
+   _ym.cizim_blogu({"satirlar": []}) == "")
+
+# Tek kaynak: sayi config'de, baska yerde ELLE yazili degil.
+_k7 = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
+ko("cizim sayisi 07_yayinla'da elle yazili degil",
+   "config.SITE_CIZIM_SAYISI" in _k7 and "en_cok = 10" not in _k7)
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

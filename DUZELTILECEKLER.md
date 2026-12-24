@@ -2920,7 +2920,7 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
-### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — (1) YAPILDI; (2)(3)(4) AÇIK, Arat'ın kararını bekliyor (24 Aralık 2026, Arat'ın isteği) — ORTA
+### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — (1)(2) YAPILDI; (3)(4) AÇIK, Arat'ın kararını bekliyor (24 Aralık 2026, Arat'ın isteği) — ORTA
 
 **İstek (Arat, 24 Aralık, düz oturumda):** `hesapla.html` hâlâ eksik hissettiriyor.
 Sayfa tek uzun akış: 6 form adımı, durum, sonuç, tam rapor, gizlilik alt alta.
@@ -2994,10 +2994,41 @@ düz oturumda çıkarıldı; ayrıntı kararlarını kod oturumu Arat'a SORSUN).
 * **ÖLÇÜLMEDİ:** gerçek Colab'da koşan bir işçiyle bu sekmelerin yan yana
   denenmesi (sonuç ekranı daha önce gerçek paketle ölçülmüştü).
 
-**(2)(3)(4) AÇIK — her biri Arat'ın kararını bekliyor:** 2B çizim yolu
-(işçi SVG üretsin mi, yoksa tarayıcıya ~5-10 MB RDKit mi insin), 3B poz
-(pozlar pakete girmeli ve paket büyür; kütüphane siteye konmalı, lisansı
-A35 kapsamında doğrulanmalı), ve 4. maddedeki isteğe bağlı fikirler.
+**(2) YAPILDI — 24 Aralık 2026 (ayrıntı: `DEVAM.md` §2.62).** Arat'ın
+kararı "işçi üretsin" uygulandı.
+* **Aşama 7 çiziyor** (`cizimleri_uret`): ilk `config.SITE_CIZIM_SAYISI`
+  (10) adayın yapısı SVG olarak `site/cizimler/NN-<kimlik>.svg` dosyalarına
+  yazılıyor, `veri.json` satırı kendi çizimini `cizim` alanında gösteriyor.
+  Sayı tek kaynakta; sayfaya elle yazılmadı. Tarayıcıya **hiçbir kimya
+  kütüphanesi inmiyor**.
+* **Gösteren yerler:** paketteki aşama 7 raporu (`site/index.html`) ve
+  sonuç ekranı (`docs/hesapla.html` → Sonuçlar → tam rapor).
+* **Güvenlik:** SVG sayfaya GÖMÜLMÜYOR, `<img src="blob:">` ile
+  gösteriliyor (gömülü SVG'nin içindeki betik çalışır, `<img>` içindeki
+  çalışmaz). Denemede pakete bilerek betikli bir SVG konuyor.
+* **Sessiz düşme yok:** çizilemeyen molekülün sebebi satırda ve sayfada
+  yazıyor; RDKit yoksa ya da pakette hiç çizim yoksa sebebi söyleniyor.
+* **Doğruluk:** sayfa çizimin **düz şema** olduğunu, yerleştirme pozu
+  OLMADIĞINI yazıyor; pozitif kontrolün çizimi "referans ilaç (aday
+  değil)" diye işaretleniyor.
+* **Testte yakalanan kusur:** ikinci koşumda önceki koşumun çizimleri
+  klasörde kalıyor ve pakete giriyordu (bu koşumda olmayan bir molekülün
+  resmi). Klasör artık her koşumda temizleniyor.
+* **ÖLÇÜLDÜ (uçtan uca):** gerçek EGFR çıktısı paketlenip yerel Worker'a
+  yüklendi; sayfa 10 çizimi gösterdi, altyazılar ve kontrol etiketi doğru,
+  konsolda hata yok, 375 px'te taşma yok. **Boyut:** 10 SVG ham 155 kB,
+  ZIP içinde ~22 kB (paketin yüzde biri kadar). `test_asama7.py`
+  285 → **306**, `test_is_kuyrugu.py` 386 → **405**,
+  `sonuc_paketi.test.mjs` 19 → **25**.
+* **YAPILMADI:** sitedeki **beş örnek koşumun** sayfalarında çizim yok
+  (onlar `docs/<hedef>/sonuc.html` olarak donmuş). Eklemek için beş hedefin
+  aşama 7'si yeniden koşmalı, çizimler `docs/` altına kopyalanmalı (~0,9 MB)
+  ve `src/kapak.py`'deki yol taşıyıcısına `cizimler/` satırı eklenmeli —
+  **Arat'ın kararı gerek** (depo/sayfa boyutu).
+
+**(3)(4) AÇIK — her biri Arat'ın kararını bekliyor:** 3B poz (pozlar pakete
+girmeli ve paket büyür; kütüphane siteye konmalı, lisansı A35 kapsamında
+doğrulanmalı), ve 4. maddedeki isteğe bağlı fikirler.
 
 **Kural hatırlatması:** A57/4'ten kalan "3B poz" maddesi bu maddeyle birleşti.
 Karar gerektiren her şeyde (paket boyutu, kütüphane, çizim yolu) kod oturumu
@@ -4701,3 +4732,4 @@ girmez (kural 7).
 - 23 Aralık 2026 — **A56 KAPANDI: ana yol artık site + kullanıcının kendi Colab'ı; Gradio arayüzü kullanıcı yolundan kalktı.** Arat iki kararı da açıkça verdi: *"Gradio arayüzü tamamen kalksın"* ve *"ana sayfadan `hesapla.html`'e bağlantı, Colab'da uçtan uca deneme yapılmadan konsun"* — ikincisi maddenin kendi önerisinin tersiydi, yapıldı. `BASLA.ipynb` artık işçi defteri (`A43_ISCI.ipynb` silindi, atıflar çevrildi); ana sayfadaki düğme `hesapla.html`'e gidiyor; kapaktaki yoklama, çerçeve ve cansız örnek görünüm silindi (gömülecek arayüz kalmadı, ikisi de yanlış şeyi gösteriyordu); `docs/index.html` üreticiden yeniden üretildi; `BASLAT.py`'de `share=True` artık `--paylas` istiyor. `app/arayuz.py` **silinmedi**: A56'nın kendi 3. maddesi kendi bilgisayarında çalıştırmayı (A32) ikinci sıraya koyuyor ve o yol bu arayüzü kullanıyor — arayüz hiçbir kullanıcı yolunda açılmıyor, dosyaların silinmesi ayrı bir karar. Beş süitte denetimler **bilerek** değiştirildi, gerekçeleri testlerin içinde yazılı. **ÖLÇÜLMEDİ:** gerçek Cloudflare, gerçek tarayıcı, gerçek Colab — hiçbiri; sunucu dağıtılmadığı için bu yol bugün çalışmıyor ve iki sayfa da bunu açıkça yazıyor. Tam paket A56 sonrası bir kez koştu: **31 süit, 3021 denetim, hepsi geçti, atlanan yok.**
 - 23 Aralık 2026 — **A57'nin ilk üçü yapıldı (dosya yükleme + hazır kütüphane, "Ne olacak?" kutusu, adım adım sade izleme); (4)(5)(6) açık kaldı.** Arat kapsamı kendisi seçti ("1-2-3 sayfa işleri") ve iki açık satırı da cevapladı ("Hızlı/Tam kip kalsın, çalışma alanı gerekmesin"). Yeni dosya: `docs/hesapla-dosya.js` (CSV/TSV/SDF/SMI + .gz/.zip; ZIP okuyucu elle yazıldı, dış kütüphane yok; ağ isteği yapmıyor, anahtara dokunmuyor). Sade adım tablosu `app/arayuz.py`'den `src/sade_adimlar.py`'ye taşındı ve düzgün Türkçeye çevrildi. Ölçülen sayılar tek kaynaktan geliyor: `config.KAPI_GECME_ORANI` ve `YERLESTIRME_SANIYE_PER_LIGAND` → katalog JSON'u → sayfa. **Yolda bir KUSUR bulundu ve kapandı:** derinlik yalnızca defterdeki kutudaydı ve varsayılanı "hızlı"ydı, yani sayfadan iş bırakan herkes haberi olmadan bir prova koşturuyordu; artık sayfa söylüyor ve prova koşumunda "bu bilimsel bir sıralama değildir" uyarısı özete giriyor. Testte de bir kusur kapandı: işçinin çıktısı utf-8 diye çözülüyordu ama Windows'ta çocuk süreç konsol kod sayfasıyla yazıyor — ASCII dışı tek bir karakter testi "NoneType" hatasıyla düşürüyordu. **ÖLÇÜLEN:** sayfa gerçek tarayıcıda denendi (zip, gz, alansız SDF, hazır kütüphane, kutu, adım listesi). **ÖLÇÜLMEYEN:** gerçek Cloudflare ve gerçek Colab — hâlâ hiçbiri. Tam paket bir kez koştu: **31 süit, 3163 denetim, hepsi geçti.** Sayının 3021'den sıçramasının bir kısmı da bir ölçüm kusurunun kapanması: `test_is_kuyrugu.py` özetini koşucunun beklediği biçimde yazmadığı için o süitin denetimleri toplama hiç girmiyordu.
 - 24 Aralık 2026 — **A61'in (1)'i YAPILDI: `hesapla.html` dört sekmeye ayrıldı ve "Nasıl çalışıyor" sekmesi geldi.** Sekmeler: Tara / Sonuçlar / Nasıl çalışıyor / Gizlilik ve SSS; **hiçbir metin silinmedi**, sayfa bölündü (ARIA kalıbı, ok tuşları, sekme değişince başa dönme). **Sekme adı adrese YAZILMIYOR** — adresin `#` kısmı şifre anahtarını taşıyor, oraya yazmak dizeyi bozardı; denetimle korunuyor. Hata kutusu sekmelerin **dışında** bırakıldı. **Davranış değişti:** iş bırakılınca form artık kaybolmuyor ("Tara" sekmesinde duruyor) ama ikinci iş aynı sayfadan açılamıyor — açılsaydı birincinin dizesi adresten silinir ve **kimse geri getiremezdi**; düğme kilitleniyor ve sebebi ekranda yazıyor. Sayfa iş bırakılınca kendiliğinden "Sonuçlar"a geçiyor, sekme başlığında durum rozeti duruyor, iş yokken o sekme boş değil. **"Nasıl çalışıyor" tamamen tek kaynaktan:** sekiz adım ilerleme ekranıyla AYNI kurucudan (ikinci kopya yazılmadı), 14 hedefin kapısı ve gerekçesi katalogdan, BBB modelinin kural sınırları/veri adresi/eşiği `config.py`'den, filtre tablosu `filtreler.kaynak_tablosu()`'ndan, eklenmeyenler `filtreler.EKLENMEYENLER`'den, dokuz uç nokta `admet_modelleri.HEDEFLER`'den — sayfaya **tek bir eşik elle yazılmadı**. **ROC-AUC bilerek yazılmadı** (o sayı koşumun kendi künyesine ait; sabit yazmak başka bir kütüphaneyle eğitilmiş modelin başarısını bugünkü koşuma mal etmek olurdu) ve bunu koruyan denetim var. **A44 KAPANMADI:** bu yalnızca sayfa tarafıydı. Yeni SSS (dokuz soru) ölçüleni ve ölçülmeyeni ayırıyor; sayfanın 1000 molekül kabul edip bir koşumda **200 ligand** işlediği artık kullanıcının önünde. **Yolda bir yanlış cümle düzeltildi:** gizlilik bölümü sunucunun canlı davranışını ve sayfanın gerçek tarayıcıda denenmesini hâlâ "ölçülmedi" diye sayıyordu (ikisi de 24 Aralık'ta ölçülmüştü); geri dönüşü engelleyen denetim kondu. **ÖLÇÜLDÜ:** gerçek tarayıcıda dört sekme, yerel Worker'a iş bırakma, düğme kilidi, rozet, telefon genişliğinde taşma yok. `test_is_kuyrugu.py` **325 → 386** (+61; 24 Aralık kaydındaki "303" eksikti, ölçülen 325). Tam paket: **32 süit, 3442 denetim, 0 kaldı.** **Yayından sonra canlı sitede bir tuzak görüldü ve kapatıldı:** tarayıcıda eski betik önbellekte kalınca sekmeler görünüyor ama çalışmıyordu; paneller artık HTML'de gizli başlamıyor, gizlemeyi betik yapıyor — betik eskiyse sayfa eski hâline (tek uzun akış) döner, hiçbir bölüm kaybolmaz. **(2)(3)(4) Arat'ın kararını bekliyor.** Ayrıntı: `DEVAM.md` §2.61.
+- 24 Aralık 2026 — **A61'in (2)'si YAPILDI: moleküllerin 2B çizimini İŞÇİ üretiyor, sayfa yalnızca gösteriyor.** Aşama 7 (`cizimleri_uret`) ilk 10 adayın yapısını SVG olarak `site/cizimler/` altına yazıyor ve `veri.json` satırı kendi çizimini gösteriyor; sayı `config.SITE_CIZIM_SAYISI` tek kaynağında. Tarayıcıya **kimya kütüphanesi inmiyor** (RDKit tarayıcı sürümü ~5-10 MB olurdu ve CSP gevşerdi). SVG sayfaya **gömülmüyor**, `<img src="blob:">` ile gösteriliyor — gömülü SVG'nin içindeki betik çalışır, `<img>` içindeki çalışmaz; denemede pakete bilerek betikli SVG konuyor. Çizilemeyen molekülün sebebi satırda ve sayfada yazıyor; çizim hiç yoksa sebebi söyleniyor. Sayfa çizimin **düz şema** olduğunu (yerleştirme pozu DEĞİL) ve referans ilacın **aday olmadığını** yazıyor. **Testte gerçek kusur yakalandı:** ikinci koşumda önceki koşumun çizimleri klasörde kalıp pakete giriyordu; klasör artık her koşumda temizleniyor. **ÖLÇÜLDÜ uçtan uca:** gerçek EGFR çıktısı yerel Worker'a yüklendi, sayfa 10 çizimi gösterdi (altyazılar, kontrol etiketi, 375 px'te taşma yok, konsolda hata yok); **boyut: ham 155 kB, ZIP içinde ~22 kB**. `test_asama7.py` 285 → **306**, `test_is_kuyrugu.py` 386 → **405**, `sonuc_paketi.test.mjs` 19 → **25**. **Sitedeki beş örnek koşumda çizim YOK** — eklemek beş hedefin aşama 7'sini yeniden koşturmayı, ~0,9 MB dosyayı `docs/` altına koymayı ve `kapak.py`'ye bir satır eklemeyi gerektirir; **Arat'ın kararını bekliyor.** Ayrıntı: `DEVAM.md` §2.62.

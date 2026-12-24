@@ -83,6 +83,20 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
    gibi goruluyordu (gercek tarayicida gorulup duzeltildi). */
 .suzgecler { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; align-items:center; }
 .suzgecler label { display:inline-flex; align-items:center; gap:.3rem; }
+/* YAPI CIZIMLERI (A61/2). Zemin BEYAZ: SVG'deki baglar siyah ciziliyor,
+   koyu kipte koyu zeminde molekul gorunmezdi. */
+#cizimler { display:grid; gap:.8rem;
+            grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); }
+#cizimler figure { margin:0; border:1px solid #d7d7dd; border-radius:8px;
+                   padding:.4rem; }
+#cizimler img { width:100%; height:auto; display:block; background:#fff;
+                border-radius:4px; }
+#cizimler figcaption { font-size:.78rem; color:#666; margin-top:.3rem;
+                       text-align:center; overflow-wrap:anywhere; }
+@media (prefers-color-scheme: dark){
+  #cizimler figure{border-color:#3a3a42}
+  #cizimler figcaption{color:#9a9aa2}
+}
 #figurler figure { margin:1rem 0; }
 #figurler figcaption { font-size:.85rem; color:#666; }
 @media (prefers-color-scheme: dark){ #figurler figcaption{color:#9a9aa2} }
@@ -457,6 +471,10 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
 
     <h3>Bu koşum nasıl yapıldı</h3>
     <div class="tablo-kaydir"><table id="kunye-tablo"></table></div>
+
+    <h3>İlk adayların yapısı</h3>
+    <p class="ipucu" id="cizim-not"></p>
+    <div id="cizimler"></div>
 
     <h3>Adaylar</h3>
     <p class="ipucu suzgecler">

@@ -60,5 +60,7 @@ SADE_ADIMLAR: dict = {
         "birlikte kullanılır."),
     7: ("Sonuç sayfası yazılıyor",
         "Koşumun sonucu tek bir sayfa olarak yazılıyor: hangi moleküller, "
-        "hangi sırayla, neye göre — ve nelerin yapılamadığı."),
+        "hangi sırayla, neye göre — ve nelerin yapılamadığı. İlk "
+        "adayların yapısı da burada çiziliyor (düz şema; proteine "
+        "nasıl oturduğu değil)."),
 }

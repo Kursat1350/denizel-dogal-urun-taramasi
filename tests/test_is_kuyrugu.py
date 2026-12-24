@@ -1795,6 +1795,72 @@ ok("SSS devam etmenin DENENMEDIGINI yaziyor",
    "kurtarma gerçek bir Colab'da hiç denenmedi" in _h8
    and "kullanılmadı" in _h8)
 
+print("\nD9) A61 madde 2: moleküllerin 2B cizimi (cizen ISCI, sayfa degil)")
+_h9 = oku("docs/hesapla.html")
+_j9 = oku("docs/hesapla.js")
+_s9 = oku("docs/hesapla-sonuc.js")
+
+# --- EN ONEMLI KARAR: CIZIMI TARAYICI YAPMIYOR --------------------------
+# Arat'in karari (24 Aralik 2026): cizimi isci (asama 7 / RDKit) uretip
+# pakete koyuyor. Alternatifi, her ziyaretciye ~5-10 MB'lik RDKit tarayici
+# surumunu indirtmekti. Asagidaki denetimler o karari KODDA tutuyor.
+ok("sayfa kimya kutuphanesi INDIRMIYOR (ne paket ne CDN)",
+   "rdkit-js" not in _j9.lower() and "cdn" not in _j9.lower()
+   and "<script src=\"http" not in _h9)
+ok("cizim pakettEN geliyor (site/cizimler/*.svg)",
+   "site\\/cizimler" in _s9 or "site/cizimler" in _s9)
+ok("cizimi iscinin urettigi KOD ICINDE yazili (sonraki oturum geri almasin)",
+   "CIZIMI ISCI YAPTI" in _j9)
+
+# --- GUVENLIK: SVG sayfaya GOMULMUYOR, <img> ile gosteriliyor -----------
+# Gomulu bir SVG'nin icindeki <script> CALISIR; <img src="blob:"> icindeki
+# calismaz. Paket sunucudan geliyor: icerigi guvenilmez sayiliyor. Bu,
+# "paketteki index.html'i cerceveye koyma" kararinin aynisi.
+_c9 = _j9[_j9.index("function cizimleri_ciz"):_j9.index("function figurleri_ciz")]
+ok("cizim <img> olarak gosteriliyor",
+   'createElement("img")' in _c9 and "blob" not in _c9.lower()
+   or "URL.createObjectURL" in _c9)
+ok("SVG blob olarak veriliyor (image/svg+xml)",
+   'type: "image/svg+xml"' in _c9)
+ok("SVG sayfaya GOMULMUYOR (createElementNS / outerHTML yok)",
+   "createElementNS" not in _j9 and "outerHTML" not in _j9)
+ok("neden gomulmedigi GEREKCESIYLE yazili (sonraki oturum geri almasin)",
+   "icindeki betik CALISIR" in _j9)
+ok("cizim blob adresleri de birakiliyor (bellek sizmasin)",
+   "figur_urlleri.push(url)" in _c9)
+
+# --- ekranda ne var -----------------------------------------------------
+ok("sayfada cizim bolumu var",
+   'id="cizimler"' in _h9 and "İlk adayların yapısı" in _h9)
+ok("cizim notu icin yer var", 'id="cizim-not"' in _h9)
+ok("rapor acilinca cizimler de ciziliyor", "cizimleri_ciz();" in _j9)
+ok("acilis ozetinde kac cizim geldigi yaziliyor",
+   "yapı çizimi" in _j9)
+
+# --- DURUSTLUK ----------------------------------------------------------
+# 1) Cizim POZ DEGILDIR. Ikisini karistiran okuyucu, bir duz semayi
+#    "proteine soyle oturuyor" diye okur.
+ok("cizimin POZ OLMADIGI sayfada yaziliyor",
+   "DÜZ ŞEMASIDIR" in _j9 and "yerleştirme pozu" in _j9)
+# 2) Cizim yoksa SEBEBI yaziliyor (bos bolum "molekul yok" diye okunur).
+ok("cizim yoksa sebebi yaziliyor", "Bu pakette yapı çizimi yok" in _j9)
+ok("cizilemeyen molekulun sebebi tek tek yaziliyor", "cizim_notu" in _j9)
+# 3) Pozitif kontrol bir ADAY DEGIL; cizimi de oyle etiketleniyor.
+ok("referans ilacin cizimi ADAY diye gosterilmiyor",
+   "referans ilaç (aday değil)" in _j9)
+
+# --- TEK KAYNAK ---------------------------------------------------------
+# Cizim sayisi (10) sayfaya ELLE yazilmiyor; "Nasil calisiyor" sekmesindeki
+# asama 7 metni de katalogdan geliyor.
+ok("cizim sayisi sayfaya elle yazilmamis",
+   "ilk 10" not in _j9 and "ilk 10" not in _h9)
+_adim7 = [a for a in _k8["adimlar"] if str(a.get("no")) == "7"]
+ok("katalogda 7. asama var", bool(_adim7), str(list(_k8.keys()))[:120])
+if _adim7:
+    ok("7. asamanin anlatimi cizimden soz ediyor (tek kaynak: sade_adimlar)",
+       "çiziliyor" in _json.dumps(_adim7[0], ensure_ascii=False),
+       _json.dumps(_adim7[0], ensure_ascii=False)[:200])
+
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
 # yaziyordu. `tests/hepsini_kostur.py` ise "GECEN: n   KALAN: m" ariyor, bu

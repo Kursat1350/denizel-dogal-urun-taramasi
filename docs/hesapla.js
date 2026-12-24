@@ -770,6 +770,77 @@ function adaylari_ciz() {
     `${satirlar.length} / ${v.n ?? v.satirlar.length} molekül${kesik}`;
 }
 
+/**
+ * Ilk adaylarin 2B yapi cizimleri (A61 madde 2).
+ *
+ * CIZIMI ISCI YAPTI, TARAYICI YAPMIYOR (Arat'in karari, 24 Aralik 2026):
+ * tarayicida cizmek RDKit'in tarayici surumunu (~5-10 MB) her ziyaretciye
+ * indirtirdi. Burada yapilan tek is, pakette hazir gelen SVG'yi gostermek.
+ *
+ * SVG SAYFAYA GOMULMUYOR, `<img src="blob:">` olarak gosteriliyor: gomulu
+ * bir SVG'nin icindeki betik CALISIR, <img> icindeki calismaz. Paket
+ * sunucudan geliyor ve icerigi guvenilmez kabul ediliyor.
+ *
+ * Cizimi veri.json'daki satirla ESLESTIRIYOR: satirin `cizim` alani dosya
+ * adini soyluyor (adi asama 7 koydu, burada TAHMIN EDILMIYOR). Boylece
+ * altyaziya sira numarasi ve molekulun adi yazilabiliyor.
+ */
+function cizimleri_ciz() {
+  const yer = $("cizimler");
+  while (yer.firstChild) yer.removeChild(yer.firstChild);
+  const cizimler = (paket && paket.cizimler) || [];
+  const satirlar = (paket && paket.veri && paket.veri.satirlar) || [];
+  const bilgi = new Map();
+  for (const r of satirlar) {
+    if (!r.cizim) continue;
+    bilgi.set(String(r.cizim).replace(/^.*\//, ""), r);
+  }
+  const kontrol = paket && paket.veri && paket.veri.kunye
+    ? paket.veri.kunye.kontrol_adi : null;
+  for (const c of cizimler) {
+    const url = URL.createObjectURL(new Blob([c.bayt], { type: "image/svg+xml" }));
+    figur_urlleri.push(url);
+    const r = bilgi.get(c.ad);
+    const kimlik = r ? String(r.ligand_id ?? "?") : c.ad.replace(/\.svg$/i, "");
+    let altyazi = kimlik;
+    if (r && r.source_name) altyazi += " — " + r.source_name;
+    if (r && r.consensus_rank != null && r.consensus_rank !== "") {
+      altyazi = "#" + r.consensus_rank + " · " + altyazi;
+    }
+    // Pozitif kontrol siralamaya KATILIYOR ama bir ADAY DEGIL. Isaretsiz
+    // birakmak, bilinen bir ilaci "aday" diye okutmak olurdu.
+    if (kontrol && r && String(r.ligand_id) === String(kontrol)) {
+      altyazi += " · referans ilaç (aday değil)";
+    }
+    const sekil = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = kimlik + " molekülünün yapı çizimi";
+    img.loading = "lazy";
+    const alt = document.createElement("figcaption");
+    alt.textContent = altyazi;
+    sekil.appendChild(img); sekil.appendChild(alt);
+    yer.appendChild(sekil);
+  }
+  // Cizilemeyen molekulun SEBEBI yaziliyor: bos birakmak "molekul yok" diye
+  // okunurdu (kusur 35).
+  const cizilemeyen = satirlar.filter((r) => !r.cizim && r.cizim_notu);
+  const notlar = [];
+  if (cizimler.length) {
+    notlar.push(`Bu çizimler molekülün DÜZ ŞEMASIDIR: proteine nasıl ` +
+                "oturduğunu göstermez, yerleştirme pozu ayrı bir şeydir ve " +
+                "bu sayfada yoktur. Çizimi senin Colab'ın üretti; tarayıcıya " +
+                "hiçbir kimya kütüphanesi inmedi.");
+  } else {
+    notlar.push("Bu pakette yapı çizimi yok. Sebebi yukarıda 'Pakette " +
+                "bulunmayanlar' satırında yazıyor.");
+  }
+  for (const r of cizilemeyen) {
+    notlar.push(`${r.ligand_id ?? "?"}: ${r.cizim_notu}`);
+  }
+  $("cizim-not").textContent = notlar.join(" ");
+}
+
 function figurleri_ciz() {
   const yer = $("figurler");
   while (yer.firstChild) yer.removeChild(yer.firstChild);
@@ -830,6 +901,7 @@ async function raporu_ac() {
       ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
     if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
     if (paket.veri) adaylari_ciz();
+    cizimleri_ciz();
     figurleri_ciz();
     const sec = $("tablo-sec");
     while (sec.firstChild) sec.removeChild(sec.firstChild);
@@ -843,7 +915,8 @@ async function raporu_ac() {
     }
     $("rapor-durum").textContent =
       `Paket açıldı: ${paket.dosyalar.length} dosya, ${paket.figurler.length} grafik, ` +
-      `${paket.tablolar.length} ham tablo. Hiçbir şey sunucuya gitmedi; paket senin tarayıcında açıldı.`;
+      `${paket.cizimler.length} yapı çizimi, ${paket.tablolar.length} ham tablo. ` +
+      "Hiçbir şey sunucuya gitmedi; paket senin tarayıcında açıldı.";
   } catch (e) {
     $("rapor-durum").textContent = "Rapor açılamadı: " + anlasilir(e);
   }

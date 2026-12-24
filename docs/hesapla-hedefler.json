@@ -238,7 +238,7 @@
     {
       "no": 7,
       "ad": "Sonuç sayfası yazılıyor",
-      "nicin": "Koşumun sonucu tek bir sayfa olarak yazılıyor: hangi moleküller, hangi sırayla, neye göre — ve nelerin yapılamadığı.",
+      "nicin": "Koşumun sonucu tek bir sayfa olarak yazılıyor: hangi moleküller, hangi sırayla, neye göre — ve nelerin yapılamadığı. İlk adayların yapısı da burada çiziliyor (düz şema; proteine nasıl oturduğu değil).",
       "teknik": "sonuc sayfasi",
       "yuzde": 95
     }

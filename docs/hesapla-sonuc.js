@@ -36,12 +36,20 @@ import { zip_dizini, zip_ver } from "./hesapla-dosya.js";
 // Grafik olarak gosterilecek dosyalar. Uzanti BEYAZ LISTE: pakete bir gun
 // baska bir sey girerse tarayiciya "bunu resim diye ac" dememis oluruz.
 const FIGUR_DESEN = /^site\/figures\/[^/]+\.png$/i;
+// 2B yapi cizimleri (A61 madde 2). Asama 7 bunlari RDKit ile URETIP pakete
+// koyuyor; tarayici yalnizca gosteriyor. Uzanti yine BEYAZ LISTE.
+const CIZIM_DESEN = /^site\/cizimler\/[^/]+\.svg$/i;
 const VERI_YOLU = "site/veri.json";
 
 // Bir paketten en cok bu kadar grafik gosterilir. Tavan var cunku her
 // grafik bir blob: URL tutuyor ve blob'lar sayfa kapanana kadar bellekte
 // kaliyor. Bugunku koşumlar 10 figur uretiyor; 50 bol bir pay.
 export const EN_COK_FIGUR = 50;
+
+// Cizim tavani. Asama 7 bugun `config.SITE_CIZIM_SAYISI` (10) cizim
+// uretiyor; 30 bol bir pay. Tavan ASILIRSA sessiz kalinmiyor, kac tanesinin
+// gosterilmedigi yaziliyor.
+export const EN_COK_CIZIM = 30;
 
 /** Baytlari metne cevir. Bozuk bayt varsa COKMEZ, gorunur hale gelir. */
 function metin(bayt) {
@@ -99,6 +107,33 @@ export async function paketi_ac(bayt) {
   }
   if (!fg.length) eksikler.push("Pakette grafik (site/figures/*.png) yok.");
 
+  // --- 2B yapi cizimleri (site/cizimler/*.svg) ----------------------------
+  // SVG, `<img src="blob:">` olarak gosteriliyor (cizim kodu hesapla.js'de).
+  // Sayfaya GOMULMUYOR: gomulu SVG'nin icindeki betik calisir, <img>
+  // icindeki calismaz. Paket sunucudan geliyor, yani icerigi guvenilmez
+  // kabul ediliyor -- `site/index.html`i cerceveye koymama karariyla ayni
+  // sebep.
+  const cizimler = [];
+  const cg = girdiler.filter((e) => CIZIM_DESEN.test(e.ad))
+                     .sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+  for (const e of cg.slice(0, EN_COK_CIZIM)) {
+    cizimler.push({ ad: e.ad.replace(/^site\/cizimler\//, ""),
+                    bayt: await zip_ver(bayt, e) });
+  }
+  if (cg.length > EN_COK_CIZIM) {
+    eksikler.push(`Pakette ${cg.length} yapı çizimi var, ilk ${EN_COK_CIZIM} ` +
+                  "tanesi gösteriliyor; hepsi indirilen paketin içinde.");
+  }
+  // "Cizim yok" iki ayri sey olabilir ve ikisi ayri yaziliyor: paket bu
+  // ozellikten ONCE uretilmisse cizim HIC yoktur; sonra uretilmisse ve yine
+  // yoksa, cizim ADIMI yapilmamistir. Ikisini de "yok" diye gecmek, kusur
+  // 35'in ailesi olurdu.
+  if (!cg.length) {
+    eksikler.push("Pakette yapı çizimi (site/cizimler/*.svg) yok: bu paket " +
+                  "çizim özelliğinden önce üretilmiş ya da aşama 7 çizimi " +
+                  "yapamamış olabilir (sebebi paketin logs/ klasöründe).");
+  }
+
   // --- ham tablolar (results/*.csv) ---------------------------------------
   // Bunlar aday tablosunun YERINE degil, YANINA: `veri.json` sayfanin
   // gosterdigi tabloyu tasir, `results/` ise asamalarin biraktigi her
@@ -111,7 +146,7 @@ export async function paketi_ac(bayt) {
   }
   if (!tg.length) eksikler.push("Pakette ham tablo (results/*.csv) yok.");
 
-  return { veri, figurler, tablolar, dosyalar, eksikler, bayt };
+  return { veri, figurler, cizimler, tablolar, dosyalar, eksikler, bayt };
 }
 
 /**

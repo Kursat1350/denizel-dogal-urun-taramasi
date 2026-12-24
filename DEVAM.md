@@ -5915,3 +5915,80 @@ kutusunda kayıyor. **Tam paket commit'ten önce bir kez koştu:
 insin), 3. maddesi (3B poz görüntüleyici — pozlar pakete girmeli, paket
 büyür; kütüphane siteye konmalı ve lisansı A35 kapsamında doğrulanmalı) ve
 4. maddesindeki isteğe bağlı fikirler.
+### 2.62 A61/2: MOLEKÜLLERİN 2B ÇİZİMİ — İŞÇİ ÇİZİYOR, SAYFA GÖSTERİYOR (24 Aralık 2026)
+
+**Arat'ın kararı:** "İşçi üretsin." Yani çizimi kullanıcının kendi
+Colab'ındaki RDKit yapıyor ve hazır resim olarak sonuç paketine giriyor.
+Alternatif, her ziyaretçinin tarayıcısına ~5-10 MB'lık RDKit tarayıcı
+sürümünü indirmekti; o yol **seçilmedi**, sayfa hafif kaldı ve CSP
+(güvenlik kuralı) gevşetilmedi.
+
+**Ne yapıldı**
+
+* **Aşama 7 artık çiziyor** (`src/07_yayinla.py` → `cizimleri_uret`):
+  sıralamanın ilk `config.SITE_CIZIM_SAYISI` (bugün **10**) adayının
+  yapısı SVG olarak `<hedef>/site/cizimler/NN-<kimlik>.svg` dosyalarına
+  yazılıyor. Sayı tek kaynakta (`config.py`) duruyor; ne sayfaya ne teste
+  elle yazıldı.
+* **`veri.json` satırı kendi çizimini gösteriyor** (`cizim` alanı). Sayfa
+  dosya adını TAHMİN ETMİYOR, satırdan okuyor; altyazıdaki sıra numarası
+  ve molekül adı bu eşleşmeden geliyor.
+* **Aşama 7'nin kendi rapor sayfasında** (indirilen paketteki
+  `site/index.html`) "İlk adayların yapısı" bölümü var.
+* **Sonuç ekranında** (`docs/hesapla.html` → Sonuçlar → tam rapor) aynı
+  bölüm var; `docs/hesapla-sonuc.js` paketten `site/cizimler/*.svg`
+  dosyalarını okuyor, `docs/hesapla.js` onları gösteriyor.
+* **Sekiz adım anlatımı güncellendi:** "Sonuç sayfası yazılıyor" adımı
+  artık çizimden de söz ediyor (`src/sade_adimlar.py` — tek kaynak, hem
+  ilerleme ekranı hem "Nasıl çalışıyor" sekmesi oradan besleniyor).
+
+**Güvenlik kararı: SVG sayfaya GÖMÜLMÜYOR.** Gömülü bir SVG'nin içindeki
+betik çalışır; `<img src="blob:">` içindeki çalışmaz. Paket sunucudan
+geliyor ve içeriği güvenilmez sayılıyor — bu, "paketteki `index.html`'i
+çerçeveye koyma" kararının aynısı. Denemede pakete bilerek betik içeren
+bir SVG konuyor ve okuyucunun onu metin değil **bayt** olarak verdiği
+kilitlendi.
+
+**Hiçbir molekül sessizce kaybolmuyor (kusur 35 ailesi).** Çizilemeyen
+molekülün sebebi satırın kendi `cizim_notu` alanına yazılıyor ve sayfada
+görünüyor: "RDKit bu SMILES'ı okuyamadı", "bu satırda SMILES yok". RDKit
+hiç yoksa çizim bölümü sessizce kaybolmuyor, sebebini söylüyor. Pakette
+hiç çizim yoksa sayfa bunu da ayrıca yazıyor (paket bu özellikten önce
+üretilmiş olabilir).
+
+**İki doğruluk notu sayfada duruyor:** (1) bu çizim molekülün **düz
+şemasıdır**, yerleştirme pozu DEĞİLDİR; (2) pozitif kontrolün (referans
+ilacın) çizimi "referans ilaç (aday değil)" diye işaretleniyor — bilinen
+bir ilaç aday gibi okunmasın.
+
+**Testte yakalanan gerçek kusur:** aynı klasöre ikinci kez aşama 7
+koşulunca önceki koşumun çizimleri yerinde kalıyor ve pakete giriyordu;
+o zaman sayfa, bu koşumda hiç olmayan bir molekülün resmini gösterebilirdi.
+Artık çizim klasörü her koşumda kendi `*.svg` dosyalarından temizleniyor.
+
+**ÖLÇÜLDÜ (uçtan uca, gerçek tarayıcıda):** EGFR koşumunun gerçek çıktısı
+paketlenip yerel Worker'a yüklendi, sayfa paketi açtı ve **10 çizimi
+gösterdi** ("62 dosya, 10 grafik, 10 yapı çizimi, 11 ham tablo").
+Altyazılar doğru (`#1 · CMNPD8065`, `#2 · Erlotinib_control … referans
+ilaç (aday değil)`), konsolda hata yok, telefon genişliğinde (375 px)
+yatay taşma yok. Aşama 7'nin kendi rapor sayfası da ayrıca açıldı: 10
+çizimin hepsi 320×240 olarak yüklendi.
+
+**Boyut (A61 "ÖLÇÜLMEDİ — ölç ve yaz" diyordu, ölçüldü):** 10 SVG ham
+hâlde **155 kB**, sonuç ZIP'inin içinde (sıkıştırılmış) **~22 kB**.
+Bugünkü paket 0,6–3,4 MB olduğuna göre artış **yüzde bir civarı**.
+
+**Testler:** `tests/test_asama7.py` 285 → **306**, `tests/test_is_kuyrugu.py`
+386 → **405**, `sunucu/test/sonuc_paketi.test.mjs` 19 → **25**.
+
+**YAPILMADI — Arat'ın kararını bekliyor:** sitedeki **beş örnek koşumun**
+sayfalarında çizim yok. Onlar `docs/<hedef>/sonuc.html` olarak donmuş
+durumda; çizim eklemek beş hedefin aşama 7'sini yeniden koşturmayı,
+çizimleri `docs/` altına kopyalamayı (~0,9 MB) ve `src/kapak.py`'nin yol
+taşıyıcısına bir satır eklemeyi gerektirir. Ayrıca A61'in 3. (3B poz) ve
+4. (isteğe bağlı fikirler) maddeleri açık.
+
+**Yan not (temizlendi):** ölçüm sırasında sayfa yanlışlıkla CANLI Worker'a
+bir deneme işi açtı (sayfa yerel sunucuyu ancak `?sunucu=http://127.0.0.1:8787`
+ile kullanıyor). İş aynı dakika silindi; içinde yalnızca iki deneme
+molekülü (etanol, benzen) vardı ve şifreliydi.

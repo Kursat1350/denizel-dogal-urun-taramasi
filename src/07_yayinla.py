@@ -1116,6 +1116,19 @@ SAYFA = """<!DOCTYPE html>
   .figurler img { width: 100%; height: auto; display: block; }
   .figurler figcaption { font-size: 12px; color: var(--soluk);
                          margin-top: 8px; text-align: center; }
+  /* YAPI CIZIMLERI (A61/2). Cizimin ZEMINI BEYAZ: SVG'deki baglar siyah
+     ciziliyor ve koyu kipte zemin koyu olsaydi molekul gorunmezdi. */
+  .cizimler { display: grid; gap: 14px;
+              grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .cizimler figure { margin: 0; border: 1px solid var(--kenar);
+                     border-radius: 8px; padding: 8px; }
+  .cizimler img { width: 100%; height: auto; display: block;
+                  background: #fff; border-radius: 4px; }
+  .cizimler figcaption { font-size: 12px; color: var(--soluk);
+                         margin-top: 6px; text-align: center;
+                         overflow-wrap: anywhere; }
+  .cizimler .cizim-yok { font-size: 12px; color: var(--soluk); margin: 0;
+                         padding: 24px 6px; text-align: center; }
   /* "Kendi molekulunu dene" seridi — tek satir kalmali ki tablo ilk ekranda
      kalsin; dar ekranda alt alta duser. */
   .kolab { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
@@ -1151,6 +1164,8 @@ SAYFA = """<!DOCTYPE html>
   <div class="kaydir">
     <table id="tablo"><thead><tr>__BASLIKLAR__</tr></thead><tbody></tbody></table>
   </div>
+
+  __CIZIMLER__
 
   __DEFTER__
 
@@ -1574,6 +1589,149 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
             secim_blok + kapi_blok + sebep_tablo + tam_blok)
 
 
+def _cizim_dosya_adi(sira: int, ligand_id: Any) -> str:
+    """Çizim dosyasının adı: sıra + temizlenmiş ligand kimliği.
+
+    Sıra numarası ÖNDE, çünkü ligand kimliği tekrar edebilir ya da dosya
+    adında kullanılamayacak karakterler taşıyabilir (CMNPD kimlikleri
+    temiz ama kullanıcının kendi molekülünün adı temiz olmayabilir).
+    Temizlik SESSİZ DEĞİL: ad değişirse de dosya sırasından hangi adaya ait
+    olduğu okunabiliyor, ve çizim veri.json'daki satırın kendi alanında
+    gösteriliyor.
+    """
+    ham = str(ligand_id if ligand_id not in (None, "") else "ligand")
+    guvenli = "".join(c if (c.isalnum() or c in "-_.") else "_" for c in ham)
+    return f"{sira:02d}-{guvenli[:40]}.svg"
+
+
+def cizimleri_uret(cikti: Path, veri: Dict[str, Any],
+                   en_cok: int) -> Tuple[int, str]:
+    """İlk `en_cok` adayın 2B yapısını SVG olarak yaz (A61 madde 2).
+
+    NEDEN İŞÇİ ÇİZİYOR (Arat'ın kararı, 24 Aralık 2026): çizimi tarayıcıda
+    yapmak RDKit'in tarayıcı sürümünü (~5-10 MB) her ziyaretçiye indirmek
+    demekti. Burada çizen, taramayı zaten koşturan RDKit: ek indirme yok,
+    sonuç paketi birkaç KB büyüyor.
+
+    HİÇBİR ŞEY SESSİZCE DÜŞMEZ: çizilemeyen molekülün sebebi satırın kendi
+    `cizim_notu` alanına yazılıyor ve rapor onu gösteriyor. RDKit hiç yoksa
+    (çok eski bir ortam) çizim bloğu "yapılmadı, sebebi şu" diyor —
+    bloğun hiç görünmemesi, kullanıcıya hiçbir şey söylemezdi.
+
+    Döner: (yazılan çizim sayısı, ekrana basılacak not).
+    """
+    satirlar = veri.get("satirlar") or []
+    if not satirlar:
+        return 0, "aday yok"
+    try:
+        from rdkit import Chem                               # noqa: PLC0415
+        from rdkit.Chem import rdDepictor                    # noqa: PLC0415
+        from rdkit.Chem.Draw import rdMolDraw2D              # noqa: PLC0415
+    except Exception as e:                                   # noqa: BLE001
+        not_ = f"YAPILMADI — RDKit yok ({type(e).__name__})"
+        for s in satirlar[:en_cok]:
+            s["cizim_notu"] = not_
+        return 0, not_
+    # Koordinat üreteci: aynı molekül her koşumda AYNI çizilsin diye
+    # CoordGen seçiliyor (RDKit'in eski üreteci daha kararsız).
+    try:
+        rdDepictor.SetPreferCoordGen(True)
+    except Exception:                                        # noqa: BLE001
+        pass
+    hedef = cikti / "cizimler"
+    hedef.mkdir(parents=True, exist_ok=True)
+    # ESKI CIZIMLER SILINIYOR. Testte yakalandi (24 Aralik 2026): ayni
+    # klasore ikinci bir kosum yapilinca onceki kosumun cizimleri yerinde
+    # kaliyor ve pakete giriyordu. O zaman sayfa, BU kosumda hic olmayan
+    # bir molekulun resmini gosterebilirdi -- hem yanlis, hem fark
+    # edilmesi zor. Yalnizca kendi urettigimiz desen siliniyor.
+    for eski in hedef.glob("*.svg"):
+        try:
+            eski.unlink()
+        except OSError:
+            pass
+    en, boy = config.SITE_CIZIM_BOYUTU
+    yazilan = 0
+    cizilemeyen = 0
+    for i, satir in enumerate(satirlar[:en_cok], start=1):
+        smiles = satir.get("smiles")
+        if not smiles or not isinstance(smiles, str):
+            satir["cizim_notu"] = "çizilemedi — bu satırda SMILES yok"
+            cizilemeyen += 1
+            continue
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None:
+            satir["cizim_notu"] = ("çizilemedi — RDKit bu SMILES'ı "
+                                   "okuyamadı")
+            cizilemeyen += 1
+            continue
+        try:
+            rdDepictor.Compute2DCoords(mol)
+            cizer = rdMolDraw2D.MolDraw2DSVG(en, boy)
+            rdMolDraw2D.PrepareAndDrawMolecule(cizer, mol)
+            cizer.FinishDrawing()
+            svg = cizer.GetDrawingText()
+            # RDKit basliga encoding='iso-8859-1' yaziyor, dosyayi ise
+            # UTF-8 yaziyoruz. Bugunku cizimlerde ASCII disi karakter yok
+            # ama bir gun olursa (isaretli atom, ozel etiket) tarayici
+            # yanlis cozerdi: beyan dosyanin GERCEGIYLE ayni olmali.
+            svg = svg.replace("iso-8859-1", "UTF-8", 1)
+        except Exception as e:                               # noqa: BLE001
+            satir["cizim_notu"] = f"çizilemedi — {type(e).__name__}"
+            cizilemeyen += 1
+            continue
+        ad = _cizim_dosya_adi(i, satir.get("ligand_id"))
+        with open(hedef / ad, "w", encoding="utf-8", newline="\n") as f:
+            f.write(svg)
+        satir["cizim"] = f"cizimler/{ad}"
+        yazilan += 1
+    not_ = f"{yazilan} çizim (ilk {min(en_cok, len(satirlar))} aday)"
+    if cizilemeyen:
+        not_ += f", {cizilemeyen} molekül çizilemedi (sebebi raporda)"
+    return yazilan, not_
+
+
+def cizim_blogu(veri: Dict[str, Any],
+                kunye: Optional[Dict[str, Any]] = None) -> str:
+    """İlk adayların yapı çizimleri (A61 madde 2).
+
+    UYARI METNİ ZORUNLU: bu çizim molekülün DÜZ ŞEMASIDIR, yerleştirme
+    pozu değildir. İkisini karıştıran okuyucu, bir tahmini "proteine şöyle
+    oturuyor" diye okur.
+    """
+    satirlar = [s for s in (veri.get("satirlar") or [])
+                if s.get("cizim") or s.get("cizim_notu")]
+    if not satirlar:
+        return ""
+    # Pozitif kontrol (referans ilac) siralamaya KATILIYOR ama bir ADAY
+    # DEGIL. Cizimi aday gibi gostermek, bilinen bir ilaci "aday" diye
+    # okutmak olurdu; bu yuzden karti acikca isaretleniyor.
+    kontrol = str((kunye or {}).get("kontrol_adi") or "")
+    kartlar = []
+    for s in satirlar:
+        kimlik = _kacir(str(s.get("ligand_id") or "?"))
+        ad = s.get("source_name")
+        altyazi = kimlik + (f" — {_kacir(str(ad))}" if ad else "")
+        sira = s.get("consensus_rank")
+        if sira not in (None, ""):
+            altyazi = f"#{_kacir(str(sira))} · " + altyazi
+        if kontrol and str(s.get("ligand_id")) == kontrol:
+            altyazi += " · referans ilaç (aday değil)"
+        if s.get("cizim"):
+            gorsel = (f'<img src="{_kacir(str(s["cizim"]))}" '
+                      f'alt="{kimlik} molekülünün yapı çizimi" loading="lazy">')
+        else:
+            gorsel = (f'<p class="cizim-yok">{_kacir(str(s.get("cizim_notu")))}</p>')
+        kartlar.append(f'<figure>{gorsel}<figcaption>{altyazi}</figcaption></figure>')
+    return ("<h2>İlk adayların yapısı</h2>"
+            "<p class=\"alt\">Bu çizimler molekülün <strong>düz şemasıdır</strong> — "
+            "proteine nasıl oturduğunu göstermez. Yerleştirme pozu ayrı bir şeydir "
+            "ve bu sayfada yoktur. Çizim, sıralamanın ilk "
+            f"{config.SITE_CIZIM_SAYISI} adayı için yapılır; geri kalan adaylar "
+            "tabloda SMILES'larıyla duruyor.</p>"
+            "<div class=\"cizimler\">" + "".join(kartlar) + "</div>")
+
+
 def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
     if not fig_kaynak.is_dir():
         return ""
@@ -1787,6 +1945,15 @@ def main() -> None:
     kunye["colab_baglanti"] = colab_baglanti
     kunye["colab_depo"] = colab_depo
 
+    # --- 2B yapi cizimleri (A61 madde 2) ----------------------------------
+    # veri.json'dan ONCE kosuyor: cizilen her satira `cizim` alani ekleniyor
+    # ve o alan JSON'a giriyor. Sonuc sayfasi (docs/hesapla.html) cizimleri
+    # bu alandan buluyor; dosyalarin kendisi pakette `site/cizimler/`
+    # altinda geliyor.
+    cizim_n, cizim_notu = cizimleri_uret(cikti, veri, config.SITE_CIZIM_SAYISI)
+    C.check("yapı çizimleri", cizim_notu, ok=bool(cizim_n))
+    kunye["cizim_sayisi"] = cizim_n
+
     C.step("2) veri.json")
     paket = {"kunye": kunye, **veri}
     # allow_nan=False: NaN sizarsa SESSIZCE gecersiz JSON uretmek yerine
@@ -1817,6 +1984,7 @@ def main() -> None:
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
              .replace("__SUZGECLER__", suzgec_blogu(veri))
+             .replace("__CIZIMLER__", cizim_blogu(veri, kunye))
              .replace("__DEFTER__", defter_blogu(kunye, defter_notu))
              .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))
@@ -1861,6 +2029,8 @@ def main() -> None:
                             # A31: defterin bu kosumda ne oldugu kayda gecer.
                             "ligand_defteri_uretildi": defter_uretildi,
                             "ligand_defteri_notu": defter_notu,
+                            "cizim_sayisi": cizim_n,
+                            "cizim_notu": cizim_notu,
                             "provenance": kunye})
     C.banner("ASAMA 7 TAMAM")
     print(f"  Klasor : {cikti}")
