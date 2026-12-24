@@ -6539,3 +6539,38 @@ ekran düğmesi bağlanmıyordu → `CAKISAN_IDLER` listesine eklendi.
 **Testler:** yeni `tests/test_tema.py` **42**; `test_is_kuyrugu` 533 →
 **526** (sekme denetimleri ortak koda taşındı), `test_asama7` **346**,
 `test_tek_sayfa` 169 → **172**, `test_kapak` **110**.
+
+### 2.68 KÜNYE: "KOŞUM PLATFORMU" ARTIK KOŞUMUN KENDİSİNDEN (25 Aralık 2026)
+
+Küçük ama cinsi kötü bir kusur. Sonuç sayfasının künyesinde "Koşum platformu"
+diye bir satır var; bu satır **sayfayı üreten** makinenin adını yazıyordu.
+Kodda tek bir "ya da" vardı: `s0.get("platform") or config.platform_adi()` —
+yani aşama 0'ın özeti yoksa, yayın yapan makinenin adı koşumun platformu diye
+geçiyordu. Yayındaki beş örnek sayfanın hepsinde "WSL2" yazıyordu; o makine
+sayfayı üretmişti, taramayı yapmamıştı. Koşum Colab'da yapılıp sayfa Windows'ta
+üretilseydi künye "Windows" diyecekti.
+
+**Düzeltmeden önce doğrulandı:** beş `veri.json`un künyesinde `platform:
+"WSL2"` yazıyordu ve hiçbir hedefin `00_setup_summary.json` dosyası yoktu —
+yani değer tamamen yayın makinesinden geliyordu.
+
+**Nereden okunuyor artık.** `common.write_summary` her aşama özetine
+`_versions` ekliyor ve içinde o aşamayı **koşan** makinenin platformu yazıyor.
+Sıra: aşama 0'ın okunaklı adı ("Colab", "WSL2"), sonra aşama 4 (yerleştirme),
+5, 3, 1, 6. Hiçbirinde yoksa künye *"bilinmiyor — bu koşumun aşama özetlerinde
+yazmıyor"* diyor. Yayın makinesine **düşmüyor**; o bilgi silinmedi, kendi adıyla
+ayrı bir satırda duruyor: *"Sayfayı üreten makine"*.
+
+**Tarih de ayrıldı.** Künyenin üstündeki tarih sayfanın üretildiği andı ama
+"Tarih" diye yazıyordu. Şimdi üst satır "sayfa üretimi" diyor, kendi koşum
+sayfasında satırın adı "Sonuç sayfasının üretim tarihi" oldu ve künyeye
+**"Koşum tarihi"** geldi (aynı aşama kaydından; saat dilimi kayıtta yok, o
+yüzden "koşum makinesinin yerel saati" diye yazıyor). Beş örnek koşumda ikisi
+arasında iki gün fark çıktı: EGFR 23 Aralık'ta koşmuş, sayfa 24 Aralık'ta
+üretilmiş.
+
+**Denetimler:** `tests/test_asama7.py`'ye 11 denetim — kaynak kodda eski
+`or platform_adi()` kalıbının bulunmaması, aşama sırası, hiçbir kayıt yokken
+hiçbir şey uydurulmaması, künyede sebebin yazılması, üreten makinenin ayrı
+satırda olması. `tests/test_is_kuyrugu.py`'ye 4 denetim (kendi koşum sayfasının
+künyesi). `test_asama7` 346 → **357**, `test_is_kuyrugu` 526 → **530**.

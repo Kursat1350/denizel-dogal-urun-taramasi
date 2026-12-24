@@ -2922,6 +2922,43 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A63. KÜNYEDEKİ "KOŞUM PLATFORMU" SAYFAYI ÜRETEN MAKİNEYİ YAZIYORDU — KAPANDI (25 Aralık 2026) — ORTA
+
+- **Kusur:** `src/07_yayinla.py` künyeyi kurarken
+  `"platform": s0.get("platform") or config.platform_adi()` diyordu. Aşama 0'ın
+  özeti yoksa alan, **sayfayı üreten** makinenin adına düşüyordu. Yayındaki beş
+  örnek sayfanın hepsinde "Koşum platformu: WSL2" yazıyordu; oysa o makine
+  yalnızca sayfayı üretmişti. Koşum Colab'da yapılıp sayfa Windows'ta üretilseydi
+  künye **"Windows"** diyecekti — düpedüz yanlış. (Kural 7: kaynağı olmayan bilgi
+  bilgi değildir; yanlış cevap "bilinmiyor"dan kötüdür.) A61/2 kaydında
+  "ayrı madde hak ediyor" diye işaretlenmişti.
+- **Doğrulandı (düzeltmeden önce):** beş `docs/<hedef>/veri.json` dosyasının
+  künyesinde `platform: "WSL2"` yazıyordu ve hiçbir hedefin
+  `00_setup_summary.json` dosyası yoktu — yani değer **tamamen** yayın
+  makinesinden geliyordu.
+- **Düzeltme:** değer artık yalnızca **koşumun kendi kayıtlarından** geliyor.
+  Önce aşama 0'ın okunaklı adı ("Colab", "WSL2"); yoksa aşama 4 → 5 → 3 → 1 → 6
+  özetlerinin `_versions.platform` alanı (bunu `common.write_summary` her aşamada
+  kendiliğinden yazıyor, yani o aşamayı **koşan** makinenin kaydı). Hiçbiri
+  yoksa künye *"bilinmiyor — bu koşumun aşama özetlerinde yazmıyor"* diyor;
+  yayın makinesine **asla** düşmüyor. Değerin yanında **nereden okunduğu**
+  yazıyor.
+- **İki satır daha:** *"Sayfayı üreten makine"* ayrı bir satır oldu (bilgi
+  kaybolmadı, yalnızca doğru adı aldı) ve *"Koşum tarihi"* geldi — aynı
+  kayıttan, "koşum makinesinin yerel saati" notuyla. Sayfanın üst satırındaki
+  tarih artık açıkça **"sayfa üretimi"** diyor; kendi koşum sayfasında da
+  "Tarih" yerine "Sonuç sayfasının üretim tarihi" yazıyor.
+- **Yeni değerler (beş örnek koşum, ölçüldü):** Koşum platformu
+  `Linux-4.4.0-19041-Microsoft-x86_64-with-glibc2.43 — kaynak: aşama 4 özeti`,
+  koşum tarihi EGFR için `2026-12-23 04:12:04`, sayfa üretimi
+  `2026-12-24 22:45 UTC` — yani koşum ile yayın arasında **iki gün** varmış;
+  eski künye bunu tek bir satırda birbirine karıştırıyordu.
+- **Denetimler:** `tests/test_asama7.py`'ye 11 denetim (kaynak kodda eski
+  `or platform_adi()` kalıbı yok; aşama sırası; hiçbir kayıt yoksa uydurma yok;
+  künyede sebep yazılı; üreten makine ayrı satırda), `tests/test_is_kuyrugu.py`'ye
+  4 denetim (kendi koşum sayfasının künyesi). `test_asama7` 346 → **357**,
+  `test_is_kuyrugu` 526 → **530**.
+
 ### A62. SAYFALAR ÇOK UZUN, TEMA YOK — KAPANDI (25 Aralık 2026; üç sayfada da yayında)
 
 **İstek (Arat, 25 Aralık):** *"site arayüzünde tüm sayfalar çok uzun kaydır
@@ -4201,6 +4238,20 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 
 ## C. KAYIT
 
+- 25 Aralık 2026 — **A63 KAPANDI: künyedeki "Koşum platformu" yanlış makineyi
+  yazıyordu.** Aşama 0'ın özeti yoksa alan sayfayı ÜRETEN makineye düşüyordu;
+  yayındaki beş örnek sayfanın hepsinde "WSL2" yazıyordu ve bu, koşumun değil
+  yayının makinesiydi (hiçbir hedefin `00_setup_summary.json`'ı yoktu —
+  düzeltmeden önce doğrulandı). Artık değer yalnızca koşumun kendi aşama
+  kayıtlarından okunuyor (aşama 0 → 4 → 5 → 3 → 1 → 6), yanında **nereden
+  okunduğu** yazıyor, bulunamazsa "bilinmiyor" diyor ve yayın makinesine asla
+  düşmüyor. "Sayfayı üreten makine" ayrı satır oldu, **"Koşum tarihi"** satırı
+  geldi (aynı kayıttan, yerel saat notuyla) ve sayfanın üst satırındaki tarih
+  artık açıkça "sayfa üretimi" diyor. Ölçüldü: beş örnek koşumun gerçek
+  platformu `Linux-4.4.0-19041-Microsoft-...` (aşama 4 kaydı) ve EGFR'nin koşum
+  tarihi 23 Aralık — sayfa ise 24 Aralık'ta üretilmiş, yani künye iki ayrı şeyi
+  tek satırda karıştırıyormuş. Denetimler: `test_asama7` 346 → 357,
+  `test_is_kuyrugu` 526 → 530. Tam paket: **33 süit, 3753 denetim, 0 kaldı**.
 - 25 Aralık 2026 — **A62 KAPANDI: sekmeler, temalar ve büyük 3B penceresi.**
   Arat "sayfalar çok uzun, 2B/3B ve grafikler için ayrı sekme, farklı
   temalar" dedi. Üç sayfa da artık **tek** sekme kodunu (`docs/sekme.js`) ve

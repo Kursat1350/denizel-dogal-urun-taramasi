@@ -298,6 +298,71 @@ _spec7 = _iu.spec_from_file_location("y7", SRC / "07_yayinla.py")
 y7 = _iu.module_from_spec(_spec7)
 _spec7.loader.exec_module(y7)
 
+# --- KOSUM PLATFORMU (kusur, 25 Aralik 2026) -------------------------------
+# Kunyedeki "Koşum platformu" alani, asama 0'in ozeti yoksa SAYFAYI
+# URETEN makinenin adini yaziyordu (`or config.platform_adi()`).
+# Yayindaki bes ornek sayfanin hepsinde "WSL2" yaziyordu; oysa o makine
+# yalnizca sayfayi uretmisti. Artik deger yalnizca kosumun kendi
+# ozetlerinden geliyor.
+print("\n== kunye: kosum platformu kosumun kendisinden ==")
+ko("yayin makinesine DUSULMUYOR (kaynak kodda `or platform_adi()` yok)",
+   's0.get("platform") or config.platform_adi()'
+   not in (SRC / "07_yayinla.py").read_text(encoding="utf-8"))
+
+
+class _SahteC:
+    """Yalnizca read_summary veren sahte `common`."""
+
+    def __init__(self, ozetler):
+        self._o = ozetler
+
+    def read_summary(self, asama):
+        return self._o.get(asama, {})
+
+
+_bos = y7._kosum_platformu(_SahteC({}), {})
+ko("hicbir ozet yoksa hicbir sey uydurulmuyor", _bos == (None, None, None),
+   str(_bos))
+_s0 = y7._kosum_platformu(_SahteC({}), {"platform": "Colab",
+                                        "_timestamp": "2026-12-20 10:00:00"})
+ko("asama 0 varsa ondan okunuyor",
+   _s0 == ("Colab", "2026-12-20 10:00:00", "aşama 0 özeti"), str(_s0))
+_s4 = y7._kosum_platformu(
+    _SahteC({"04_docking": {"_timestamp": "2026-12-23 04:12:04",
+                            "_versions": {"platform": "Linux-6.6-WSL2"}}}), {})
+ko("asama 0 yoksa asama 4'un kaydindan okunuyor",
+   _s4 == ("Linux-6.6-WSL2", "2026-12-23 04:12:04",
+           "aşama 4 (yerleştirme) özeti"), str(_s4))
+# Sira onemli: asama 0'in okunakli adi ("Colab") digerlerini yenmeli.
+_sira = y7._kosum_platformu(
+    _SahteC({"04_docking": {"_versions": {"platform": "Linux-6.6-WSL2"}}}),
+    {"platform": "Colab"})
+ko("asama 0 digerlerinden once geliyor", _sira[0] == "Colab", str(_sira))
+# Kunye blogu: bos birakmiyor, sebebini yaziyor (kusur 35 ailesi).
+_temel = {"hedef": "X", "gnina_kullanildi": False, "ligand_kaynagi": "CMNPD"}
+_kb = y7.kunye_blogu({**_temel, "platform": None, "platform_kaynagi": None,
+                      "kosum_tarihi": None, "yayin_platformu": "WSL2"})
+ko("platform bilinmiyorsa SEBEBI yaziyor",
+   "bilinmiyor" in _kb and "aşama özetlerinde yazmıyor" in _kb)
+ko("ureten makine AYRI satirda", "Sayfayı üreten makine" in _kb
+   and "WSL2" in _kb)
+_kb2 = y7.kunye_blogu({**_temel, "platform": "Colab",
+                       "platform_kaynagi": "aşama 0 özeti",
+                       "kosum_tarihi": "2026-12-20 10:00:00",
+                       "yayin_platformu": "WSL2"})
+ko("platform biliniyorsa NEREDEN okundugu da yaziyor",
+   "Colab — kaynak: aşama 0 özeti" in _kb2)
+# KOSUM tarihi, sayfanin uretim tarihinden AYRI bir satir.
+ko("kosum tarihi ayri satirda ve saatin ne oldugu yaziyor",
+   "Koşum tarihi" in _kb2 and "2026-12-20 10:00:00" in _kb2
+   and "yerel saati" in _kb2)
+ko("kosum tarihi bilinmiyorsa satir KONMUYOR (uydurulmuyor)",
+   "Koşum tarihi" not in _kb)
+# Kosum tarihi ile URETIM tarihi karismasin.
+_y7_kaynak = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
+ko("alt baslikta tarihin ne oldugu yaziyor (uretim)",
+   "sayfa üretimi {kunye['tarih']}" in _y7_kaynak)
+
 # --- depo adi cozumleme sirasi
 d, nereden = y7.colab_depo_coz("kullanici/depo")
 ko("--colab-depo once gelir", (d, nereden) == ("kullanici/depo", "--colab-depo"),

@@ -390,6 +390,43 @@ def colab_notebook_guncelle(depo: str,
     return f"{yol.name} -> DEPO = \"{depo}\""
 
 
+# Asama ozetlerinin hepsinde `_versions` var (common.write_summary onu
+# kendiliginden ekliyor) ve icinde o asamayi KOSAN makinenin platformu
+# yaziyor. Asama 0'in ozeti yoksa bile kosumun platformu buradan
+# okunabiliyor. Sira: once asama 0'in okunakli adi ("Colab", "WSL2"),
+# sonra isin agir asamalari.
+PLATFORM_ASAMALARI = (
+    ("04_docking", "aşama 4 (yerleştirme) özeti"),
+    ("05_rescoring", "aşama 5 (yeniden skorlama) özeti"),
+    ("03_dl_screening", "aşama 3 (tarama) özeti"),
+    ("01_data_prep", "aşama 1 (veri hazırlığı) özeti"),
+    ("06_consensus_ranking", "aşama 6 (sıralama) özeti"),
+)
+
+
+def _kosum_platformu(C, s0: Dict[str, Any]) -> Tuple[Optional[str],
+                                                     Optional[str],
+                                                     Optional[str]]:
+    """(platform, kosum tarihi, nereden okundugu). Yoksa (None, None, None).
+
+    SAYFAYI URETEN makineye ASLA dusmuyor: bu alan kosumun nerede
+    yapildigini soyluyor ve yayin baska bir makinede yapilabilir
+    (ornegin kosum Colab'da, yayin WSL'de).
+
+    Tarih de ayni kayittan geliyor: `_timestamp`, o asamayi kosan
+    makinenin YEREL saati (saat dilimi yazmiyor), bu yuzden ekranda
+    nereden geldigi belirtiliyor.
+    """
+    if s0.get("platform"):
+        return (str(s0["platform"]), s0.get("_timestamp"), "aşama 0 özeti")
+    for asama, nereden in PLATFORM_ASAMALARI:
+        ozet = C.read_summary(asama)
+        ham = (ozet.get("_versions") or {}).get("platform")
+        if ham:
+            return str(ham), ozet.get("_timestamp"), nereden
+    return None, None, None
+
+
 def koken_bilgisi() -> Dict[str, Any]:
     """Her aşamanın summary json'undan koşumun gerçek künyesini topla.
 
@@ -409,6 +446,7 @@ def koken_bilgisi() -> Dict[str, Any]:
     ve bu durum alanın adında belli olur.
     """
     s0 = C.read_summary("00_setup")
+    kosum_platformu = _kosum_platformu(C, s0)
     s1 = C.read_summary("01_data_prep")
     # ASAMA 2'nin ozeti: filtre kunyesi (hangi filtre eledi/etiketledi ve
     # esigin kaynagi) buradan okunuyor.
@@ -438,7 +476,18 @@ def koken_bilgisi() -> Dict[str, Any]:
         hedef_metni += f" (ChEMBL adı: {ch['pref_name']})"
     return {
         "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-        "platform": s0.get("platform") or config.platform_adi(),
+        # KUSUR (25 Aralik 2026): burada `or config.platform_adi()` vardi.
+        # Asama 0'in ozeti yoksa kunye, SAYFAYI URETEN makinenin adini
+        # "Koşum platformu" diye yaziyordu. Yayindaki bes ornek sayfanin
+        # hepsinde "WSL2" yaziyordu, oysa o makine yalnizca sayfayi
+        # uretmisti. Yanlis bir cevap "bilinmiyor"dan kotudur (Kural 7).
+        # Artik deger yalnizca KOSUMUN kendi ozetlerinden geliyor;
+        # bulunamazsa alan "bilinmiyor" diyor ve ureten makine AYRI bir
+        # satirda duruyor.
+        "platform": kosum_platformu[0],
+        "kosum_tarihi": kosum_platformu[1],
+        "platform_kaynagi": kosum_platformu[2],
+        "yayin_platformu": config.platform_adi(),
         "hedef": hedef_metni,
         "hedef_anahtari": config.HEDEF.anahtar,
         "hedef_adi": config.HEDEF.ad,
@@ -2185,7 +2234,22 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
         ("CNN yeniden skorlama",
          "uygulandı" if k["gnina_kullanildi"] else "YAPILMADI"),
         ("Etkileşim analizi", k.get("etkilesim_motoru")),
-        ("Koşum platformu", k.get("platform")),
+        ("Koşum platformu",
+         (f"{k['platform']} — kaynak: {k['platform_kaynagi']}"
+          if k.get("platform")
+          else "bilinmiyor — bu koşumun aşama özetlerinde yazmıyor")),
+        # Taramanin KENDI tarihi. Kunyenin ustundeki tarih sayfanin
+        # uretildigi andir; ikisi gunlerce ayri olabiliyor (ornek
+        # kosumlarda 2-9 gun). Saat dilimi kayitta yok: o makinenin yerel
+        # saati oldugunu yaziyoruz, uydurmuyoruz.
+        ("Koşum tarihi",
+         (f"{k['kosum_tarihi']} (koşum makinesinin yerel saati, "
+          f"kaynak: {k['platform_kaynagi']})" if k.get("kosum_tarihi")
+          else None)),
+        # AYRI satir: bu makine sayfayi URETTI, taramayi yapmis olmak
+        # zorunda degil. Ikisi ayni satirda olsaydi okuyan kisi yayin
+        # makinesini kosum makinesi sanardi -- kusurun kendisi buydu.
+        ("Sayfayı üreten makine", k.get("yayin_platformu")),
     ]
     return "".join(f"<div><b>{_kacir(ad)}</b>{_kacir(deger)}</div>"
                    for ad, deger in alanlar if deger not in (None, ""))
@@ -2382,8 +2446,10 @@ def main() -> None:
         f'<th data-anahtar="{_kacir(k["anahtar"])}" '
         f'title="{_kacir(k["anahtar"])}">{_kacir(k["baslik"])}</th>'
         for k in veri["kolonlar"])
+    # "Tarih" diye yazsaydik okuyan kisi KOSUM tarihi sanardi: bu deger
+    # sayfanin URETILDIGI an (asama 7 kosarken alindi).
     altbaslik = (f"{veri['n']} bileşik · {kunye['hedef']} · "
-                 f"{kunye['tarih']}")
+                 f"sayfa üretimi {kunye['tarih']}")
 
     ortak_dosyalari_kopyala(cikti)
     poz_html, poz_betik = poz_blogu(cikti, config.DOCKING_DIR.parent)

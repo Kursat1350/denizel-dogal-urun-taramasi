@@ -759,7 +759,9 @@ function kunyeyi_ciz(k) {
   const bk = k.bbb_kart || {};
   const satirlar = [
     ["Hedef", k.hedef],
-    ["Tarih", k.tarih],
+    // "Tarih" demiyoruz: bu, SONUC SAYFASININ uretildigi an (asama 7
+    // kosarken alindi), taramanin baslama/bitis saati degil.
+    ["Sonuç sayfasının üretim tarihi", k.tarih],
     ["Ön eleme kapısı", k.kapi_adi],
     ["Bu kapı neden", k.kapi_gerekce],
     ["Kapının kaynağı", k.kapi_kaynak],
@@ -792,6 +794,16 @@ function kunyeyi_ciz(k) {
         `ROC-AUC ${bk.test_roc_auc}, eşik p ≥ ${bk.threshold ?? "?"} (eşik bir SÖZLEŞME, ölçüm değil)`
       : "künye yok — doğru söz 'bilinmiyor'dur"],
     ["Ligand kaynağı", k.ligand_kaynagi],
+    // Kosumun nerede yapildigi: YALNIZCA kosumun kendi asama ozetlerinden
+    // geliyor. Bilinmiyorsa "bilinmiyor" yaziyor -- bos birakmak "sonuc
+    // yok" diye okunur, sayfayi ureten makineyi yazmak ise duz yanlis
+    // olurdu (25 Aralik 2026'da yayindaki bes sayfada bu kusur vardi).
+    ["Koşum platformu", k.platform
+      ? `${k.platform}${k.platform_kaynagi ? ` — kaynak: ${k.platform_kaynagi}` : ""}`
+      : "bilinmiyor — bu koşumun aşama özetlerinde yazmıyor"],
+    ["Koşum tarihi", k.kosum_tarihi
+      ? `${k.kosum_tarihi} (koşum makinesinin yerel saati)` : null],
+    ["Sayfayı üreten makine", k.yayin_platformu],
   ];
   for (const [ad, deger] of satirlar) {
     if (deger === null || deger === undefined || deger === "") continue;

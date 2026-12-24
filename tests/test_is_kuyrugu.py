@@ -1759,6 +1759,20 @@ ok("'Nasil calisiyor' katalogtan ciziliyor (elle yazilmiyor)",
 ok("sayfa yerlestirmenin TAHMIN oldugunu yaziyor",
    "laboratuvar sonucu değildir" in _h8 and "tahmindir" in _h8)
 
+# KUNYE: kosum platformu (kusur, 25 Aralik 2026). Sayfanin cizdigi
+# kunyede "Koşum platformu" satiri VAR ve degeri kosumun kendi
+# kaydindan geliyor; bilinmiyorsa SEBEBI yaziliyor, sayfayi ureten
+# makine ise ayri bir satirda duruyor.
+_kun = _j8[_j8.index("function kunyeyi_ciz"):_j8.index("function tabloyu_ciz")
+           if "function tabloyu_ciz" in _j8 else _j8.index("function kunyeyi_ciz") + 4000]
+ok("kunyede kosum platformu satiri var", '"Koşum platformu"' in _kun)
+ok("bilinmiyorsa sebebi yaziliyor (bos birakilmiyor)",
+   "bilinmiyor — bu koşumun aşama özetlerinde yazmıyor" in _kun)
+ok("sayfayi ureten makine AYRI satirda",
+   '"Sayfayı üreten makine"' in _kun and "yayin_platformu" in _kun)
+ok("tarih KOSUM tarihi diye sunulmuyor",
+   '"Sonuç sayfasının üretim tarihi"' in _kun and '["Tarih", k.tarih]' not in _j8)
+
 _n8 = _k8.get("nasil_calisiyor") or {}
 ok("katalogta 'nasil_calisiyor' bolumu var", bool(_n8))
 ok("eleme/etiket ayrimi katalogtan geliyor",
