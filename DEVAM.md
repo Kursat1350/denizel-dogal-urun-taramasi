@@ -5343,9 +5343,8 @@ aynı bayt yerel kodlamayla sorunsuz çözülüyor. `TypeError` bunun sonucu:
 
 Önceki oturum çıktıdaki Türkçe harfler bozulmasın diye `-X utf8`
 kullanmıştı; "fark bulunamadı" denmesinin sebebi bu — fark kodda değil,
-çağrıda. **Düzeltme yapılmadı**, çünkü bu testin kendi işi değil ve
-`hepsini_kostur.py` zaten `errors="replace"` kullanıyor; aynısını bu teste
-de koymak bir satırlık iş ama ayrı bir karar: `DUZELTILECEKLER.md` **A60**.
+çağrıda. Bu **A60** olarak açıldı, Arat "yap" dedi ve aynı gün **kapandı**
+(§2.57).
 
 #### KUSUR 44'NİN KARDEŞLERİ ARANDI (aynı gün) — bulunmadı, ama artık denetleniyor
 
@@ -5678,3 +5677,43 @@ denetlendi ve depo genelindeki defter denetimleri geçiyor
 (`test_asama7.py` 283, `test_hiz_kaydi.py` 64, `test_kismi_kayit.py` 122,
 `test_giris.py` 86, satır sonu 10 — hepsi 0 kaldı), ama defter **Colab'da
 koşmadı**; `google.colab` burada yok ve defter bunu söyleyip duruyor.
+
+### 2.57 A60 KAPANDI: `-X utf8` ile çağrılan süit artık çökmüyor (24 Aralık 2026)
+
+§2.54'ün açık sorusunun cevabı bulunduktan sonra Arat düzeltmeyi istedi.
+
+**Ne bozuktu.** `tests/test_asama7.py` dört yerde alt süreç çalıştırıp
+çıktısını okuyor. Okuma `text=True` ile yapılıyordu ve **hangi kodlamayla
+çözüleceğini Python'a bırakıyordu**. Normal çağrıda bu Windows'un yerel
+kodlaması oluyor ve her şey yürüyor; `-X utf8` ile çağrıldığında ise **katı
+UTF-8** oluyor. `07_yayinla.py`'nin çıktısında yerel kodlamaya ait bir bayt
+var (`0x97`, uzun tire); katı çözme onu reddediyor, okuma iş parçacığında
+patlıyor, `r.stdout` `None` kalıyor ve **beş satır aşağıdaki** `r.stdout[-700:]`
+`TypeError: 'NoneType' object is not subscriptable` veriyor. Yani hata
+sebebinden uzakta görünüyordu; bir gün "sebebi bulunamadı" diye kayda geçmesi
+bundan.
+
+**Ne yapıldı.** Dört okumaya da `errors="replace"` kondu —
+`hepsini_kostur.py`'nin zaten kullandığı kalıbın aynısı.
+
+**`encoding` BİLEREK verilmedi.** Vermek daha "temiz" görünürdü ama normal
+çağrıda (UTF-8 kipi yokken) bugün doğru çözülen Türkçe harfleri bozardı.
+Düzeltmenin işi çökmeyi kaldırmak, var olan davranışı değiştirmek değil.
+
+**ÖLÇÜLDÜ, iki çağrı biçimiyle yan yana:**
+
+| nasıl çağrıldı | önce | sonra |
+|---|---|---|
+| `py -3 -I ...` (koşturucunun yaptığı) | geçti, 283 | **geçti, 285** |
+| `py -3 -I -X utf8 ...` | **çöktü** | **geçti, 285** |
+
+**Geri gelmesini engelleyen denetim:** aynı dosya kendini AST ile okuyup
+"`text=True` veren her `subprocess.run` çağrısı `errors=` de veriyor mu?"
+diye bakıyor (2 yeni denetim, 283 → 285). Metin araması değil AST, çünkü
+kusur 16 tam olarak bunu yasaklıyor: yorumun içindeki örnek kod denetime
+çarpar. Denetim boş tarama yüzünden sahte başarı vermesin diye çağrı
+sayısının da en az 4 olduğunu doğruluyor.
+
+**Denetimin kusuru gerçekten yakaladığı ölçüldü:** aynı mantık git'teki
+düzeltilmemiş dosyaya uygulandığında **dört çağrının dördünü de** eksik
+buluyor (satır 80, 137, 365, 792); düzeltilmiş dosyada hiçbiri kalmıyor.

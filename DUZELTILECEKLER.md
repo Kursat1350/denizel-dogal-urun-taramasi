@@ -3017,37 +3017,37 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
-### A60. `test_asama7.py` `-X utf8` ile çağrılınca çöküyor — AÇIK (24 Aralık 2026) — DÜŞÜK
-
-**Ne oluyor:** süit doğrudan `py -3 -X utf8 tests/test_asama7.py ...` diye
-çağrılınca `UnicodeDecodeError: byte 0x97` veriyor, ardından
-`TypeError: 'NoneType' object is not subscriptable` ile düşüyor.
-
-**Sebebi ÖLÇÜLDÜ (üç koşum yan yana):** suçlu `-I` değil, **`-X utf8`**.
-`py -3 ...` ve `py -3 -I ...` (koşturucunun yaptığı) ikisi de **283 denetimle
-geçiyor**; `-X utf8` eklenen her iki biçim çöküyor. UTF-8 kipinde
-`subprocess`'in `text=True` okuması UTF-8'i katı uyguluyor, alt süreçlerden
-biri (`python -m plip.plipcmd`) Windows cp1254'te bir bayt yazıyor (`0x97`,
-uzun tire) ve çözme patlıyor; `r.stdout` `None` kalınca `TypeError` geliyor.
-
-**Bu, DEVAM.md §2.54'teki "açık soru"nun cevabıdır** — orada "doğrudan
-çağırmayla toplu çağırma arasındaki fark bulunmadı" yazıyordu; fark kodda
-değil, çağrıdaydı.
-
-**Kusur mu:** üründe değil, test çağrısında. Tam paket etkilenmiyor
-(`hepsini_kostur.py` `-X utf8` vermiyor). Ama Türkçe çıktıyı düzgün görmek
-için `-X utf8` kullanan bir sonraki oturum aynı duvara çarpar ve sebebini
-yine arar.
-
-**Önerilen düzeltme (bir satır, YAPILMADI — karar Arat'ın):**
-`tests/test_asama7.py` içindeki alt süreç okumalarına `errors="replace"`
-eklemek. `hepsini_kostur.py` zaten tam olarak bunu yapıyor
-(`encoding="utf-8", errors="replace"`), yani projenin kendi kalıbı. Kod
-oturumu bunu kendiliğinden yapmadı: bir testin çıktı okumasını gevşetmek,
-yanlış yapılırsa gerçek bir bozulmayı gizleyebilir.
-
-
 ## B. KAPANANLAR
+
+### A60. `test_asama7.py` `-X utf8` ile çağrılınca çöküyordu — KAPANDI (24 Aralık 2026) — DÜŞÜK
+
+**Neydi:** süit `py -3 -X utf8 tests/test_asama7.py ...` diye çağrılınca
+`UnicodeDecodeError: byte 0x97`, ardından `TypeError: 'NoneType' object is
+not subscriptable` veriyordu. Bu, `DEVAM.md` §2.54'te bir gün "sebebi
+bulunamadı" diye duran açık sorunun ta kendisiydi.
+
+**Sebebi (ölçüldü, üç koşum yan yana):** suçlu `-I` değil **`-X utf8`**.
+Dosya dört yerde alt süreç çalıştırıp çıktısını `text=True` ile okuyordu ve
+kodlamayı Python'a bırakıyordu. Normal çağrıda yerel kodlama (sorun yok),
+UTF-8 kipinde **katı UTF-8** oluyor; `07_yayinla.py`'nin çıktısındaki
+`0x97` (uzun tire) reddediliyor, okuma patlıyor, `r.stdout` `None` kalıyor
+ve beş satır aşağıdaki dilimleme `TypeError` veriyor — yani hata sebebinden
+uzakta görünüyordu.
+
+**Yapıldı:** dört okumaya da `errors="replace"` kondu
+(`hepsini_kostur.py`'nin zaten kullandığı kalıp). **`encoding` bilerek
+verilmedi:** vermek, UTF-8 kipi olmayan normal çağrıda bugün doğru çözülen
+Türkçe harfleri bozardı; düzeltmenin işi çökmeyi kaldırmak, var olan
+davranışı değiştirmek değil.
+
+**Ölçüldü:** `py -3 -I ...` önce 283 geçiyordu, şimdi **285**;
+`py -3 -I -X utf8 ...` önce **çöküyordu**, şimdi **285** geçiyor.
+Geri dönüşü engelleyen denetim AST ile yazıldı (metin araması değil —
+kusur 16'nın dersi): `text=True` veren her `subprocess.run` `errors=` de
+vermeli, ve boş tarama sahte başarı olmasın diye çağrı sayısının en az 4
+olduğu ayrıca doğrulanıyor. Denetimin kusuru gerçekten yakaladığı ölçüldü:
+git'teki düzeltilmemiş dosyada dört çağrının dördünü de eksik buluyor.
+
 
 30 gerçek kusurun tamamı (1–30) kapalı; ayrıntı `DUZELTMELER.md` ve
 `DEVAM.md` §2.x bölümlerinde. Bu dosyadan sonra kapanan maddeler buraya
@@ -4143,6 +4143,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 ---
 - 23 Aralık 2026 — **A56 AÇILDI (Arat'ın kararı):** ana yol = site + kullanıcının kendi Colab'ı (A43); gradio.live varsayılan olmayacak; Arat'ın bilgisayarında çalıştırma ikinci seçenek ve şimdilik kapalı. Uygulama kod oturumunda.
 - 23 Aralık 2026 — **A57 AÇILDI (Arat'ın şikâyeti):** Gradio yolu kalkınca yeni `hesapla.html`'e taşınmayan özelliklerin envanteri çıkarıldı (dosya yükleme, hazır kütüphane, "Ne olacak?", sade izleme, 3B poz, çapraz hedef, grafikler, devam paketi/kodu, kendi hedefini ekleme ve fazlası). Uygulama kod oturumunda; her satır için önce Arat'a sorulacak.
+- 24 Aralık 2026 — **A60 KAPANDI: `-X utf8` ile çağrılan test süiti artık çökmüyor.** Arat "yap" dedi. Dört alt süreç okumasına `errors="replace"` kondu (`hepsini_kostur.py`'nin zaten kullandığı kalıp). **`encoding` BİLEREK verilmedi:** vermek daha temiz görünürdü ama UTF-8 kipi olmayan normal çağrıda bugün doğru çözülen Türkçe harfleri bozardı — düzeltmenin işi çökmeyi kaldırmak, var olan davranışı değiştirmek değil. **ÖLÇÜLDÜ, iki çağrı biçimiyle:** `py -3 -I ...` 283 → **285 geçti**; `py -3 -I -X utf8 ...` **çöküyordu** → **285 geçti**. Geri dönüşü engelleyen denetim AST ile yazıldı (metin araması değil, kusur 16'nın dersi): `text=True` veren her `subprocess.run` `errors=` de vermeli; boş tarama sahte başarı olmasın diye çağrı sayısının en az 4 olduğu da doğrulanıyor. **Denetimin kusuru gerçekten yakaladığı ölçüldü:** aynı mantık git'teki düzeltilmemiş dosyaya uygulandığında dört çağrının dördünü de eksik buluyor (satır 80, 137, 365, 792). Tam paket: 31 süit, **3326 denetim**, 0 kaldı. Ayrıntı: `DEVAM.md` §2.57.
 - 24 Aralık 2026 — **A59/2 İÇİN DENEY DEFTERİ YAZILDI (`notebooks/A59_ADRES_DENEYI.ipynb`), ve §2.54'ÜN AÇIK SORUSU CEVAPLANDI.** Defter A59'un "önce dene, varsayma" maddesini ölçüyor: Colab'daki bir hücre adres çubuğundaki `#` parçasını okuyabiliyor mu? Hiçbir şey kurmaz, hiçbir yere bağlanmaz, Drive'a dokunmaz, **gerçek anahtar kullanmaz** (`A59DENEME` uydurma işaret); tarayıcıya sekiz soru sorar (çerçevenin adresi, çerçevenin `#`'i, **üst sayfanın** `#`'i, en üst sayfanın `#`'i, üst sayfanın `?`'si, referrer, pencere adı, üst kökenler), her yolu ayrı dener ve hatayı **yutmaz** — `ERISILEMEDI` de bir ölçümdür. İşaret hangi satırda görünürse defter kendi hükmünü yazar. **Bir yol ölçümden ÖNCE reddedildi:** `?` (sorgu) parçası okunsa bile kullanılmayacak, çünkü o parça sunucuya **gider** ve A43'ün "anahtar sunucuya hiç gitmez" sözünü bozar. Olumlu çıksa bile gizlilik metnine "anahtar tarayıcı geçmişine yazılır" satırı eklenmeden uygulanmaz. **ÖLÇÜLMEDİ: deneyin kendisi** — defter Colab'da koşmadı, koşacak olan Arat. Depo genelindeki defter denetimleri geçiyor (test_asama7 283, test_hiz_kaydi 64, test_kismi_kayit 122, test_giris 86, satır sonu 10; hepsi 0 kaldı). **Yolda §2.54'ün açık sorusu çözüldü ve A60 açıldı:** `test_asama7.py`'nin doğrudan çağrılınca çökmesinin sebebi `-I` değil **`-X utf8`** imiş; üç koşum yan yana ölçüldü (`py -3` geçti 283, `py -3 -I` geçti 283, `-X utf8` olan iki biçim çöktü). UTF-8 kipinde `subprocess`'in `text=True` okuması katı davranıyor, `plip` alt süreci cp1254'te `0x97` yazıyor, çözme patlıyor ve `r.stdout` None kalınca `TypeError` geliyor. Önceki oturum Türkçe harfler bozulmasın diye `-X utf8` kullandığı için "fark bulunamadı" demişti. **Düzeltme YAPILMADI** (bir satır: `errors="replace"`, `hepsini_kostur.py`'nin kendi kalıbı) — bir testin çıktı okumasını gevşetmek gerçek bir bozulmayı gizleyebilir, karar Arat'ın. Ayrıntı: `DEVAM.md` §2.54 ve §2.56.
 - 24 Aralık 2026 — **A59'un KOD TARAFI YAPILDI: (1)(3)(4)(5) bitti, (2) Arat'ta.** (1) Sayfadaki tek düğme (`Colab'ı aç — dizeyi kopyalar`) hem dizeyi panoya kopyalıyor hem işçi defterini açıyor; eski düğme `Yalnızca kopyala` adıyla yedek kaldı. Pano çağrısı ile sekme açma **aynı tıklamanın içinde, beklemeden** yapılıyor — `await`ten sonra tarayıcı o anı kullanıcı jesti saymaz ve sekmeyi engeller; sıra bozulursa düğme sessizce yarım çalışacağı için bunu koruyan denetim kondu. Sekme `window.open` ile değil sayfadaki `rel="noopener"` bağlantısı tıklanarak açılıyor (`window.open(..., "noopener")` başarıda da null dönebiliyor). (3) Yönlendirme paragraftan üç numaralı adıma indi (① aç ② ▶ ③ Ctrl+V); paragraftaki uyarılar silinmedi, altta duruyor. (4) **ÖLÇÜLDÜ:** eski kod on kurtarılabilir yapıştırmadan **dördünü** reddediyordu (adresin tamamı `...#KOD.ANAHTAR`, sondaki nokta, baştaki nokta, ikilenmiş nokta); kalan altısı (tırnak, satır sonu, boşluk, küçük harf, parantez) `base32_duzelt` sayesinde **zaten çalışıyordu** ve bunu düzeltme diye yazmak yanlış olurdu. Yeni `eslestirme_duzelt()` kural **TEK YERDE** (`src/is_sifre.py`): defter onu içe aktarıyor (kendi kopyasını yazmıyor), `docs/hesapla-sifre.js` aynısını uyguluyor ve **iki tarafın aynı 15 girdiye aynı kararı verdiği** ölçülüyor — sayfanın kabul ettiğini işçi reddederse kullanıcı çıkmaza girerdi. Anahtar hiçbir hata metnine girmiyor (ayrı denetim, iki tarafta). (5) Sayfadaki tıklama 2 → **1**; ▶, yapıştırma ve Enter aynı. **GERÇEK TARAYICIDA ÖLÇÜLDÜ:** düğmeye basıldı, bağlantı tıklandı, pano taklidiyle panoya yazılan değer dizenin kendisi çıktı; Claude'un tarayıcı bölmesi `clipboard-write` iznini **reddettiği** için yedek yol da gerçekten ölçüldü (ekranda "panoya yazmayı reddetti" göründü, defter yine açıldı). Telefon genişliğinde düzen bozulmuyor, konsolda yeni hata yok. **ÖLÇÜLMEDİ:** gerçek bir tarayıcıda panonun çalıştığı, ve yeni defterin gerçek bir Colab'da koşması. **Yolda iki yanlış cümle düzeltildi** (defterde): "bu yol henüz uçtan uca denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar" (A57/5'ten sonra yanlış); **sitedeki ÖNİZLEME cümlesine dokunulmadı**, onu `src/kapak.py` üretiyor ve kalkması zaten Arat'ın kararı. **Kendi denetimimde kusur buldum:** `.ipynb` bir JSON dosyası olduğu için kod satırları kaçışlı duruyor, tırnaklı aradığım denetim haksız yere "KALDI" dedi; koşturunca bulundu. `test_is_kuyrugu.py` 268 → 303 (D7, 35 denetim); tam paket **31 süit, 3324 denetim, 0 kaldı**. DEVAM.md'deki "3261" sayısı eksikmiş (D5+D6'nın 28 denetimi yazılmamış), düzeltildi. Ayrıntı: `DEVAM.md` §2.56.
 - 24 Aralık 2026 — **SONUÇ EKRANINDAKİ ÜÇ ŞÜPHE ÖLÇÜLDÜ; İKİSİ DOĞRU DAVRANIŞ ÇIKTI.** (a) Sıralamada 2'nin olmaması: 2 numara **pozitif kontrol**; ligand defteri 10 molekül sayıyor, altısı `tamam` ve sıraları 1,3,4,5,6,7 — eksik olan tek numara adaylarda değil. Kod doğruluyor (`06_consensus_ranking.py:159` kontrolü sıralamaya koyuyor ama aday hesabından çıkarıyor; künye referansı yazıyor). Anlamı: altı adaydan yalnızca biri referanstan iyi. (b) Dört molekülün boş olması: ligand defterinde `durum: elemeden_gecmedi`, `durdugu_asama: AŞAMA 2`, *"ADMET/BBB kuralını g…"* — EGFR'nin BBB kapısından geçemediler, hiç yerleştirilmediler. **Proje sözü tutuluyor**, hiçbir ligand sessizce düşmemiş. Üstelik bilgi aday tablosunda DA var: en sağdaki `durum` sütununda. Yani sorun veri değil **yerleşim** — `durum`, `ligand_id`'den yedi sütun uzakta, yatay kaydırmadan görünmüyor ve satırlar bomboş okunuyor (ben de ilk bakışta öyle okudum). (c) `source_name` her satırda boş: **hâlâ açık, ölçülmedi.** **ARAT'A KARAR:** elenme sebebi solda gösterilsin mi, sıra atlamasına "2 = referans" notu düşülsün mü, boş `source_name` sütunu gizlensin mi, ÖNİZLEME uyarıları kalksın mı. Ayrıntı: `DEVAM.md` §2.55.

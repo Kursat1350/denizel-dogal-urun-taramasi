@@ -78,7 +78,8 @@ for deger, beklenen in (("0", "False"), ("hayir", "False"),
                         ("1", "True"), ("", "True")):
     ort = dict(os.environ, GBM_GNINA=deger, GBM_ROOT=str(KOK))
     r = subprocess.run([sys.executable, "-I", "-c", kod], cwd=str(SRC),
-                       capture_output=True, text=True, env=ort)
+                       capture_output=True, text=True, errors="replace",
+                       env=ort)
     ko(f"GBM_GNINA={deger!r} -> GNINA_ETKIN={beklenen}",
        r.stdout.strip() == beklenen, f"cikti={r.stdout.strip()!r} {r.stderr[:120]}")
 
@@ -134,8 +135,20 @@ csv.write_text(
         {"component": "bbb_composite", "direction": 1, "weight": 0.5}],
 }), encoding="utf-8")
 
+# A60 (24 Aralik 2026) -- NEDEN `errors="replace"`:
+# Bu suit `py -3 -X utf8 tests/test_asama7.py ...` diye cagrilinca
+# cokuyordu. UTF-8 kipinde `text=True` okumasi UTF-8'i KATI uyguluyor;
+# 07_yayinla.py'nin ciktisi ise Windows'un yerel kodlamasinda bir bayt
+# tasiyor (0x97 = uzun tire). Cozme subprocess'in okuma is parcaciginda
+# patliyor, `r.stdout` None kaliyor ve ASAGIDAKI satir onu dilimleyince
+# `TypeError: 'NoneType' object is not subscriptable` geliyordu -- yani
+# hata sebebinden uzakta ve tamamen ilgisiz gorunuyordu (DEVAM.md 2.54
+# bunu bir gun "sebebi bulunamadi" diye tasidi; sebep koda degil CAGRIYA
+# bagliymis). `errors="replace"` `hepsini_kostur.py`'nin zaten kullandigi
+# kalip. `encoding` BILEREK verilmiyor: vermek, UTF-8 kipi olmayan normal
+# cagrida bugun dogru cozulen Turkce harfleri bozardi.
 r = subprocess.run([sys.executable, "-I", str(SRC / "07_yayinla.py")],
-                   capture_output=True, text=True,
+                   capture_output=True, text=True, errors="replace",
                    env=dict(os.environ, GBM_ROOT=str(KOK), GBM_GNINA="0"),
                    cwd=str(SRC))
 ko("07_yayinla.py rc=0", r.returncode == 0,
@@ -364,7 +377,8 @@ def _yayinla(*bayraklar, ortam=None):
     try:
         return subprocess.run(
             [sys.executable, "-I", str(SRC / "07_yayinla.py"), *bayraklar],
-            capture_output=True, text=True, env=cevre, cwd=str(SRC))
+            capture_output=True, text=True, errors="replace",   # A60
+            env=cevre, cwd=str(SRC))
     finally:
         _defterleri_geri_al()
 
@@ -496,6 +510,28 @@ for _d in ast.walk(_agac):
         _tasima_cagrilari.append(_ad)
 ko("A45: testler gercek defteri tasimiyor (AST ile olculdu)",
    not _tasima_cagrilari, str(_tasima_cagrilari))
+
+# A60: bu dosyadaki HER alt surec okumasi `errors=` tasimali. Metin aramasi
+# degil AST: yorumdaki ornek kod denetime carpmasin (kusur 16'nin dersi).
+_srun_sayisi = 0
+_kati_okuma = []
+for _d in ast.walk(_agac):
+    if not isinstance(_d, ast.Call):
+        continue
+    _f = _d.func
+    _ad = (f"{getattr(_f.value, 'id', '')}.{_f.attr}"
+           if isinstance(_f, ast.Attribute) else getattr(_f, "id", ""))
+    if not _ad.endswith("subprocess.run"):
+        continue
+    _srun_sayisi += 1
+    _anahtarlar = {k.arg for k in _d.keywords}
+    if "text" in _anahtarlar and "errors" not in _anahtarlar:
+        _kati_okuma.append(_d.lineno)
+# Bos tarama sahte basari olmasin: cagrilar gercekten bulunmus olmali.
+ko("A60: AST gercekten subprocess.run cagrilarini buldu",
+   _srun_sayisi >= 4, f"bulunan: {_srun_sayisi}")
+ko("A60: alt surec okumalari errors='replace' tasiyor (-X utf8 cokmesin)",
+   not _kati_okuma, f"eksik satirlar: {_kati_okuma}")
 
 # --- teslimdeki gercek notebook saglam mi
 print("\n== ziyaretci notebook'u ==")
@@ -790,7 +826,7 @@ ko("ama .nojekyll yine var", (config.SITE_DIR / ".nojekyll").exists())
 # kontrol: consensus_ranking.csv yoksa anlasilir hata
 csv.unlink()
 r2 = subprocess.run([sys.executable, "-I", str(SRC / "07_yayinla.py")],
-                    capture_output=True, text=True,
+                    capture_output=True, text=True, errors="replace",  # A60
                     env=dict(os.environ, GBM_ROOT=str(KOK)), cwd=str(SRC))
 ko("tablo yoksa rc!=0", r2.returncode != 0)
 ko("tablo yoksa 06'ya yonlendiriyor",
