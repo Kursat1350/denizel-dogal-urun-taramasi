@@ -1053,19 +1053,29 @@ SAYFA = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__BASLIK__</title>
+<!-- A62: renkler ve sekmeler SITENIN ORTAK dosyalarindan geliyor
+     (docs/temalar.css, docs/tema.js, docs/sekme.js). Asama 7 bu uc
+     dosyayi cikti klasorune KOPYALIYOR: boylece sayfa cift tiklanarak
+     acildiginda da calisiyor ("sunucu gerekmez" sozu).
+     Betikler KLASIK (modul degil): `file://` ile acilan bir sayfada
+     modul ithali engellenir, klasik betik calisir. -->
+<link rel="stylesheet" href="temalar.css">
+<script src="tema.js"></script>
+<script src="sekme.js" defer></script>
 <style>
-  :root {
-    --mur: #1f4e79; --kenar: #d9dee5; --zemin: #fff; --soluk: #5b6672;
-    --vurgu: #fff8e1; --kart: #f7f9fb;
-  }
+  /* RENK YOK: butun renkler `temalar.css`ten geliyor (A62). Burada
+     bir renk yazarsak o renk temalarla birlikte DEGISMEZ ve koyu kipte
+     okunmaz hale gelir -- 25 Aralik 2026'da tam bu oldu: sayfanin
+     zemini temadan, yazisi buradan geliyordu ve kunyenin yarisi koyu
+     zeminde koyu yaziyla GORUNMEZ oldu. */
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--zemin); color: #1a1f24;
+  body { margin: 0; background: var(--zemin); color: var(--yazi);
          font: 15px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
   .sarmal { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
   h1 { font-size: 26px; margin: 0 0 6px; color: var(--mur); }
   .alt { color: var(--soluk); margin: 0 0 28px; }
   h2 { font-size: 18px; margin: 34px 0 12px; color: var(--mur); }
-  .kunye { display: grid; gap: 10px 26px; background: var(--kart);
+  .kunye { display: grid; gap: 10px 26px; background: var(--kart-2);
            border: 1px solid var(--kenar); border-radius: 8px; padding: 16px 18px;
            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .kunye div { font-size: 13.5px; }
@@ -1074,46 +1084,59 @@ SAYFA = """<!DOCTYPE html>
   /* --- "Her ligandin akibeti" bolumu ---------------------------------- */
   p.defter-ozet { margin: 10px 0; line-height: 1.55; }
   p.capa { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
-           background: var(--vurgu); line-height: 1.55; }
+           background: var(--dikkat-zemin); color: var(--dikkat-yazi);
+           line-height: 1.55; }
   p.uyari { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
-            background: var(--vurgu); color: #7a3b00; line-height: 1.55; }
+            background: var(--dikkat-zemin); color: var(--dikkat-yazi);
+            line-height: 1.55; }
   table.defter { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.defter th, table.defter td { padding: 7px 9px; text-align: left;
-                                     border-bottom: 1px solid #e6e6e6;
+                                     border-bottom: 1px solid var(--kenar);
                                      vertical-align: top; }
-  table.defter th { background: #f4f4f4; font-weight: 600; }
+  table.defter th { background: var(--kart-2); font-weight: 600; }
+  button { font: inherit; background: var(--tus-zemin); color: var(--tus-yazi);
+           border: 1px solid var(--tus-kenar); border-radius: 6px;
+           padding: 6px 12px; cursor: pointer; }
+  button:hover { background: var(--kart-2); }
+  button:focus-visible { outline: 3px solid var(--odak); outline-offset: 2px; }
+  select { font: inherit; background: var(--tus-zemin); color: var(--tus-yazi);
+           border: 1px solid var(--tus-kenar); border-radius: 6px;
+           padding: 5px 8px; }
+  a { color: var(--bag); }
   details > summary { cursor: pointer; margin: 14px 0 8px;
                       font-weight: 600; }
   ul.yontem { padding-left: 20px; }
   ul.yontem li { margin-bottom: 9px; }
-  ul.yontem li.sinir { color: #7a3b00; background: var(--vurgu);
+  ul.yontem li.sinir { color: var(--dikkat-yazi);
+                       background: var(--dikkat-zemin);
                        padding: 8px 12px; border-radius: 6px;
-                       border-left: 3px solid #c77700; list-style: none;
+                       border-left: 3px solid var(--dikkat-kenar); list-style: none;
                        margin-left: -20px; }
   .araclar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
              margin: 14px 0; }
   label.suz { display: inline-flex; align-items: center; gap: 6px;
-                font-size: 13px; color: #333; cursor: pointer;
+                font-size: 13px; color: var(--yazi); cursor: pointer;
                 white-space: nowrap; }
   label.suz input { cursor: pointer; }
-  tr.refustu td:first-child::after { content: " \\2605"; color: #1a7f37;
+  tr.refustu td:first-child::after { content: " \\2605"; color: var(--iyi-kenar);
                                      font-size: 11px; }
-  tr.yanuyari { background: #fff8e1; }
-  tr.yanuyari td:first-child::before { content: "\\26A0 "; color: #b26a00; }
+  tr.yanuyari { background: var(--dikkat-zemin); }
+  tr.yanuyari td:first-child::before { content: "\\26A0 "; color: var(--dikkat-kenar); }
   input[type=search] { flex: 1 1 260px; padding: 9px 12px; font-size: 14px;
-    border: 1px solid var(--kenar); border-radius: 6px; }
+    border: 1px solid var(--kenar-koyu); border-radius: 6px;
+    background: var(--kart); color: var(--yazi); }
   .sayi { color: var(--soluk); font-size: 13px; }
   .kaydir { overflow-x: auto; border: 1px solid var(--kenar);
-            border-radius: 8px; }
+            border-radius: 8px; background: var(--kart); }
   table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
   th, td { padding: 8px 11px; text-align: right; white-space: nowrap;
-           border-bottom: 1px solid #eceff3; }
+           border-bottom: 1px solid var(--kenar); }
   th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
-  th { position: sticky; top: 0; background: #eef2f6; cursor: pointer;
+  th { position: sticky; top: 0; background: var(--kart-2); cursor: pointer;
        user-select: none; font-size: 12px; text-transform: uppercase;
-       letter-spacing: .03em; color: #33414f; }
-  th:hover { background: #e2e8ef; }
-  tbody tr:hover { background: #f4f8fc; }
+       letter-spacing: .03em; color: var(--soluk); }
+  th:hover { background: var(--bilgi-zemin); }
+  tbody tr:hover { background: var(--bilgi-zemin); }
   tr.ilk10 td:first-child { font-weight: 700; color: var(--mur); }
   td.smiles { font-family: ui-monospace, Consolas, monospace; font-size: 12px;
               max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
@@ -1123,7 +1146,8 @@ SAYFA = """<!DOCTYPE html>
   .figurler { display: grid; gap: 16px;
               grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
   .figurler figure { margin: 0; border: 1px solid var(--kenar);
-                     border-radius: 8px; padding: 10px; }
+                     border-radius: 8px; padding: 10px;
+                     background: var(--kart); }
   .figurler img { width: 100%; height: auto; display: block; }
   .figurler figcaption { font-size: 12px; color: var(--soluk);
                          margin-top: 8px; text-align: center; }
@@ -1132,26 +1156,25 @@ SAYFA = """<!DOCTYPE html>
      koyu zeminde molekul gorunmezdi. */
   /* A61/3b: 3B poz goruntuleyici. Kimlikler `docs/hesapla.html` ile AYNI:
      ekran mantigi iki sayfada da `docs/poz-bolum.js`'den geliyor. */
-  .poz-durustluk { border-left: 4px solid #c0392b; padding-left: 12px;
+  .poz-durustluk { border-left: 4px solid var(--uyari-kenar); padding-left: 12px;
                    margin: 14px 0; }
   .poz-kontrol { display: flex; flex-wrap: wrap; gap: 10px;
                  align-items: center; margin: 8px 0; }
   .poz-anahtarlar label { display: inline-flex; align-items: center;
                           gap: 5px; font-size: 13px; }
   .poz-pozlar { display: inline-flex; flex-wrap: wrap; gap: 5px; }
-  .poz-pozlar button[aria-pressed="true"] { outline: 2px solid #0b57d0; }
+  .poz-pozlar button[aria-pressed="true"] { outline: 2px solid var(--odak); }
   /* OLCU SINIFTAN geliyor, kimlikten DEGIL: tek sayfada
      (docs/index.html) kimliklerin sonuna `--<hedef>` ekleniyor, yani
      kimlige bagli bir kural orada hicbir seye uymaz ve pencere 0 piksel
      yuksekliginde kalir (24 Aralik 2026, canli sitede goruldu). */
-  .poz-goruntu { position: relative; width: 100%; height: 440px;
-                 border-radius: 8px; overflow: hidden; background: #11161c; }
-  @media (max-width: 700px) { .poz-goruntu { height: 320px; } }
+  /* Olcu `temalar.css`te (tek yer): pencere BUYUK ve tam ekrana
+     acilabiliyor. Burada ikinci bir olcu yazsaydik ikisi ayrilirdi. */
   .gizli { display: none; }
   .kartlar { display: grid; gap: 14px;
              grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .kart-aday { margin: 0; border: 1px solid var(--kenar);
-               border-radius: 8px; padding: 10px; }
+               border-radius: 8px; padding: 10px; background: var(--kart); }
   .kart-aday h3 { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
   .kart-aday img { width: 100%; height: auto; display: block;
                    background: #fff; border-radius: 4px; }
@@ -1166,29 +1189,44 @@ SAYFA = """<!DOCTYPE html>
   /* "Kendi molekulunu dene" seridi — tek satir kalmali ki tablo ilk ekranda
      kalsin; dar ekranda alt alta duser. */
   .kolab { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
-           background: #eef4fb; border: 1px solid #c9dcf1; border-radius: 8px;
+           background: var(--bilgi-zemin); border: 1px solid var(--bilgi-kenar);
+           border-radius: 8px;
            padding: 10px 14px; margin: 0 0 22px; font-size: 13.5px; }
-  .kolab-metin { flex: 1 1 320px; color: #27405a; }
+  .kolab-metin { flex: 1 1 320px; color: var(--bilgi-yazi); }
   .kolab-metin b { color: var(--mur); }
-  .kolab-tus { flex: 0 0 auto; background: var(--mur); color: #fff;
+  .kolab-tus { flex: 0 0 auto; background: var(--secili-zemin);
+               color: var(--secili-yazi);
                text-decoration: none; font-weight: 600; font-size: 13.5px;
                padding: 9px 16px; border-radius: 6px; white-space: nowrap; }
-  .kolab-tus:hover { background: #163a5a; }
-  .kolab-tus:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
+  .kolab-tus:hover { filter: brightness(1.12); }
+  .kolab-tus:focus-visible { outline: 3px solid var(--odak);
+                             outline-offset: 2px; }
   @media print { .kolab { display: none; } }
 </style>
 </head>
 <body>
 <div class="sarmal">
   __KOLAB__
+  <!-- Tema secici: `tema.js` dolduruyor. Betik yoksa bos kutu kaliyor,
+       yaniltici bir bos acilir liste gorunmuyor. -->
+  <div class="tema-yeri" id="tema-yeri"></div>
   <h1>__BASLIK__</h1>
   <p class="alt">__ALTBASLIK__</p>
 
+  <!-- A62: SEKMELER. Sayfa eskiden tek uzun akisti (kunye, yontem,
+       tablo, kartlar, 3B, defter, grafikler alt alta; 150 kB'lik bir
+       sayfada kaydirarak bitmiyordu). Bolumlerin hepsi hala burada ve
+       HICBIRI silinmedi -- yalnizca bese ayrildi. Betik inmezse
+       bolumler GORUNUR kalir ve sayfa eski haline doner (A61/1'de
+       yayinda yasanan onbellek kusurundan sonra benimsenen kalip). -->
+  <div class="sekme-grubu" data-sekme-ad="__GRUP__">
+
+  <section class="sekme-bolum" data-sekme="Özet">
   <div class="kunye">__KUNYE__</div>
+  __OZET_KART__
+  </section>
 
-  <h2>Yöntem ve sınırlar</h2>
-  <ul class="yontem">__YONTEM__</ul>
-
+  <section class="sekme-bolum" data-sekme="Adaylar">
   <h2>Sıralama</h2>
   <div class="araclar">
     <input type="search" id="ara" placeholder="Ligand, ad, iskelet veya SMILES icinde ara...">
@@ -1199,13 +1237,32 @@ SAYFA = """<!DOCTYPE html>
     <table id="tablo"><thead><tr>__BASLIKLAR__</tr></thead><tbody></tbody></table>
   </div>
 
-  __CIZIMLER__
-
-  __POZLAR__
-
   __DEFTER__
+  </section>
 
+  <section class="sekme-bolum" data-sekme="Yapılar">
+  <!-- Ic sekme: ayni molekulun iki gorunumu. Arat'in karari (25 Aralik):
+       "2B ve 3B ayni sekmede ama sekme icinde sekme ile ayrilsin". -->
+  <div class="sekme-grubu" data-sekme-ad="__GRUP__-yapi">
+    <section class="sekme-bolum" data-sekme="2B çizimler">
+    __CIZIMLER__
+    </section>
+    <section class="sekme-bolum" data-sekme="3B poz">
+    __POZLAR__
+    </section>
+  </div>
+  </section>
+
+  <section class="sekme-bolum" data-sekme="Grafikler">
   __FIGURLER__
+  </section>
+
+  <section class="sekme-bolum" data-sekme="Yöntem ve sınırlar">
+  <h2>Yöntem ve sınırlar</h2>
+  <ul class="yontem">__YONTEM__</ul>
+  </section>
+
+  </div>
 
   <footer>
     <p>Üretim: __TARIH__ · Veri: <a href="veri.json">veri.json</a> ·
@@ -1893,6 +1950,69 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
             + "".join(parcalar) + "</div>")
 
 
+# Sitenin ortak dosyalari (A62). Sayfanin `<head>`i bunlari ADIYLA
+# cagiriyor; liste orayla AYNI olmali (tests/test_asama7.py zorluyor).
+ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js")
+# 3B goruntuleyicinin dosyalari. Yayin yerlesiminde (`docs/<hedef>/`)
+# bunlar bir ust klasorde zaten var ve KOPYALANMIYOR; kopyalansalardi
+# 579 kB'lik kutuphane bes kez depoya girerdi.
+POZ_MODULLERI = ("poz-bolum.js", "hesapla-poz.js")
+POZ_KUTUPHANE = ("vendor/3Dmol.es6-min.js", "vendor/3Dmol-LICENSE.txt")
+
+
+def _site_kaynagi() -> Path:
+    """Deponun `docs/` klasoru: ortak dosyalarin TEK kaynagi."""
+    return Path(__file__).resolve().parent.parent / "docs"
+
+
+def ortak_dosyalari_kopyala(cikti: Path) -> None:
+    """Tema ve sekme dosyalarini cikti klasorune koyar (A62).
+
+    NEDEN KOPYA: sayfa cift tiklanarak da acilabiliyor ve bir kosum
+    klasorunde (`<kok>/<hedef>/site/`) deponun `docs/` agaci YOK. Baglanti
+    vermek yetmezdi: dosya bulunamaz, sayfa renksiz ve sekmesiz acilirdi.
+    Kopyalar aslin BIREBIR aynisi; `tests/test_asama7.py` bunu olcuyor,
+    yani ikisi sessizce ayrilamaz.
+    """
+    kaynak = _site_kaynagi()
+    for ad in ORTAK_DOSYALAR:
+        q = kaynak / ad
+        if not q.is_file():
+            C.check(f"ortak dosya {ad}", f"BULUNAMADI ({q})", ok=False)
+            continue
+        shutil.copy2(q, cikti / ad)
+    C.check("ortak dosyalar (tema + sekme)",
+            ", ".join(ORTAK_DOSYALAR) + f" -> {cikti.name}/")
+
+
+def poz_modulleri_gerekirse_kopyala(cikti: Path) -> str:
+    """3B modullerinin yolunu dondurur; gerekiyorsa kopyalar (A62).
+
+    Yayin yerlesiminde sayfa `docs/<hedef>/sonuc.html`, modul bir ust
+    klasorde: `../poz-bolum.js`. Bir KOSUM klasorunde ust klasorde oyle
+    bir dosya yok; o zaman moduller (ve 579 kB'lik kutuphane) cikti
+    klasorune kopyalaniyor ve yol `./poz-bolum.js` oluyor. Bu kopyalama
+    OLMASAYDI kosum klasorundeki sayfanin 3B bolumu sessizce olu kalirdi:
+    dugme duruyor, tiklaniyor, hicbir sey olmuyor.
+    """
+    if (cikti.parent / "poz-bolum.js").is_file():
+        return "../"
+    kaynak = _site_kaynagi()
+    (cikti / "vendor").mkdir(parents=True, exist_ok=True)
+    bayt = 0
+    for ad in POZ_MODULLERI + POZ_KUTUPHANE:
+        q = kaynak / ad
+        if not q.is_file():
+            C.check(f"3B dosyasi {ad}", f"BULUNAMADI ({q})", ok=False)
+            continue
+        shutil.copy2(q, cikti / ad)
+        bayt += q.stat().st_size
+    C.check("3B modulleri bu klasore kopyalandi",
+            f"{len(POZ_MODULLERI + POZ_KUTUPHANE)} dosya, {bayt/1024:.0f} kB "
+            "(ust klasorde yok; kosum klasoru kendi basina calissin diye)")
+    return "./"
+
+
 def poz_blogu(cikti: Path, hedef_kok: Path) -> Tuple[str, str]:
     """3B poz bölümü: dosyaları kopyala, HTML'i ve betiği döndür (A61/3b).
 
@@ -1911,9 +2031,15 @@ def poz_blogu(cikti: Path, hedef_kok: Path) -> Tuple[str, str]:
 
     dosyalar = devam_paketi.sonuc_docking_dosyalari(hedef_kok)
     if not dosyalar:
+        sebep = ("Bu koşumda 3B için gereken poz dosyaları YOK (bakılan "
+                 f"yer: <code>{_kacir(str(hedef_kok / 'docking'))}</code>). "
+                 "Yerleştirme yapılmamış ya da bu sayfa poz dosyaları "
+                 "üretilmeden önceki bir koşumdan kalmış olabilir; "
+                 "aşağıdaki \u201cHer ligandın akıbeti\u201d bölümü her "
+                 "liganda ne olduğunu tek tek yazıyor.")
         C.check("3B poz bölümü", "poz dosyası yok, bölüm konmadı "
                 f"(bakılan yer: {hedef_kok / 'docking'})", ok=False)
-        return "", ""
+        return f'<p class="not">{sebep}</p>', ""
     hedef = cikti / "docking"
     hedef.mkdir(parents=True, exist_ok=True)
     toplam = 0
@@ -1952,6 +2078,7 @@ def poz_blogu(cikti: Path, hedef_kok: Path) -> Tuple[str, str]:
     <div id="poz-goruntu" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi"></p>
     <p>
+      <button type="button" id="poz-tam">Tam ekran</button>
       <button type="button" id="poz-png">Görüntüyü PNG indir</button>
       <button type="button" id="poz-sdf">Bu pozu SDF indir</button>
       <button type="button" id="poz-pdb">Reseptörü PDB indir</button>
@@ -1963,10 +2090,11 @@ def poz_blogu(cikti: Path, hedef_kok: Path) -> Tuple[str, str]:
             f"({toplam/1024:.0f} kB): pozlar, cep kutusu, reseptör, "
             "kristal referans ligandı ve etkileşim listesi. "
             "Açınca inerler; beklemeden sayfayı okumaya devam edebilirsin.")
-    betik = """<script type="module">
+    modul_yolu = poz_modulleri_gerekirse_kopyala(cikti)
+    betik = ("""<script type="module">
 // A61/3b: ekran mantigi `../poz-bolum.js`'de (hesapla.html ile AYNI kod).
 // Buradaki tek is, dosyalari sunucudan okuyup o module vermek.
-import * as PB from "../poz-bolum.js";
+import * as PB from "__MODUL__poz-bolum.js";
 const VERI_3B = JSON.parse(document.getElementById("veri").textContent);
 // DOSYADAN ACILINCA (file://) tarayici ne modul ithalina ne de yerel
 // dosya okumaya izin veriyor. Sessizce bos kalmak yerine SEBEBI yaziliyor.
@@ -1992,8 +2120,40 @@ if (location.protocol === "file:") {
     satirlar: VERI_3B.satirlar, kunye: VERI_3B.kunye || {}, katalog,
   });
 }
-</script>""".replace("__ADLAR__", adlar).replace("__OZET__", json.dumps(ozet, ensure_ascii=False))
+</script>""".replace("__ADLAR__", adlar)
+             .replace("__MODUL__", modul_yolu)
+             .replace("__OZET__", json.dumps(ozet, ensure_ascii=False)))
     return html, betik
+
+
+# A62: "Bu sayfada ne var". Sekme adlari TEK YERDE: asagidaki liste hem
+# bu kilavuzu hem de sayfanin sekmelerini anlatiyor; sablondaki
+# `data-sekme` degerleriyle ayni olmasini `tests/test_asama7.py`
+# zorluyor. Burada HIC SAYI YOK: sayilar kunyede ve tablodadir, ikinci
+# kez yazsaydik biri eskirdi (A48).
+SEKME_KILAVUZU = [
+    ("Özet", "bu kutu ve koşumun künyesi: hedef, kütüphane, sürümler, "
+             "redocking ölçüsü."),
+    ("Adaylar", "bütün adayların tablosu (her sütun, gizlenen satır yok) "
+                "ve \u201cHer ligandın akıbeti\u201d: hiçbir ligand "
+                "sessizce düşmez."),
+    ("Yapılar", "ilk adayların 2B çizimleri ve 3B yerleştirme pozu "
+                "(aynı molekülün iki görünümü, iki alt sekmede)."),
+    ("Grafikler", "aşamaların ürettiği grafikler."),
+    ("Yöntem ve sınırlar", "ne ölçüldü, ne ölçülmedi, neye güvenilmez."),
+]
+
+
+def ozet_blogu() -> str:
+    """Uzun sayfanin basinda kisa bir kilavuz (A62)."""
+    satirlar = "".join(
+        f"<li><strong>{_kacir(ad)}:</strong> {metin}</li>"
+        for ad, metin in SEKME_KILAVUZU)
+    return ('<h2>Bu sayfada ne var</h2>'
+            '<p class="not">Sayfa beş sekmeye ayrıldı; <strong>hiçbir bölüm '
+            'kaldırılmadı</strong>, yalnızca bölündü. Sekmeler çalışmazsa '
+            '(betik inmediyse) hepsi alt alta görünür.</p>'
+            f'<ul class="yontem">{satirlar}</ul>')
 
 
 def kunye_blogu(k: Dict[str, Any]) -> str:
@@ -2225,8 +2385,31 @@ def main() -> None:
     altbaslik = (f"{veri['n']} bileşik · {kunye['hedef']} · "
                  f"{kunye['tarih']}")
 
+    ortak_dosyalari_kopyala(cikti)
     poz_html, poz_betik = poz_blogu(cikti, config.DOCKING_DIR.parent)
+
+    # A62: BOS SEKME OLMAZ. Bir bolum uretilemediyse sekme yine duruyor
+    # ama icinde SEBEBI yaziyor. Bos bir sekme "burada hicbir sey yok"
+    # degil, "arac bozuk" diye okunur (kusur 35 ailesi).
+    def _yoksa(parca: str, sebep: str) -> str:
+        return parca if parca.strip() else f'<p class="not">{sebep}</p>'
+
+    kartlar = _yoksa(kart_blogu(veri, kunye),
+                     "Bu koşumda yapı çizimi yok: ya çizimler bu özellik "
+                     "gelmeden önce üretildi, ya da çizim kütüphanesi "
+                     "molekülleri çizemedi. Hangi adayın çizimi neden yok, "
+                     "o adayın kendi kartında/satırında yazıyor.")
+    figurler = _yoksa(figur_blogu(cikti, config.FIG_DIR),
+                      "Bu koşumda aşama grafiği yok: "
+                      f"<code>{_kacir(str(config.FIG_DIR))}</code> klasörü "
+                      "boş ya da hiç yok. Grafikler koşum sırasında "
+                      "üretilir; sonradan üretilemez.")
     sayfa = (SAYFA
+             .replace("__GRUP__", _kacir(str(kunye.get("hedef_anahtari")
+                                             or "sonuc")))
+             .replace("__OZET_KART__", ozet_blogu())
+             .replace("__CIZIMLER__", kartlar)
+             .replace("__FIGURLER__", figurler)
              .replace("__POZLAR__", poz_html)
              .replace("__POZ_BETIK__", poz_betik)
              .replace("__KOLAB__", colab_blogu(colab_baglanti))
@@ -2236,9 +2419,7 @@ def main() -> None:
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
              .replace("__SUZGECLER__", suzgec_blogu(veri))
-             .replace("__CIZIMLER__", kart_blogu(veri, kunye))
              .replace("__DEFTER__", defter_blogu(kunye, defter_notu))
-             .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))
              # </script> gomulu JSON icinde gecerse HTML ayristiricisi
              # script'i ERKEN kapatir ve sayfa bozulur.

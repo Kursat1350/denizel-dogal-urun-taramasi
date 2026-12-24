@@ -1682,16 +1682,18 @@ _j8 = oku("docs/hesapla.js")
 _k8 = _json.loads((KOK / "docs/hesapla-hedefler.json").read_text(encoding="utf-8"))
 
 # --- sekmelerin kendisi ----------------------------------------------------
-for _sek, _pan, _ad in (("sek-tara", "panel-tara", "Tara"),
-                        ("sek-sonuc", "panel-sonuc", "Sonuclar"),
-                        ("sek-nasil", "panel-nasil", "Nasil calisiyor"),
-                        ("sek-gizlilik", "panel-gizlilik", "Gizlilik ve SSS")):
-    ok(f"sekme dugmesi var: {_ad}",
-       f'id="{_sek}"' in _h8 and f'aria-controls="{_pan}"' in _h8)
-    ok(f"paneli var: {_ad}",
-       f'id="{_pan}" role="tabpanel"' in _h8)
-ok("sekmeler ARIA kalibini kullaniyor (tablist/tab/tabpanel)",
-   'role="tablist"' in _h8 and 'role="tab"' in _h8 and 'role="tabpanel"' in _h8)
+# A62: sekme kodu artik UCUNCU bir dosyada (`docs/sekme.js`) ve ayni kodu
+# yayindaki sayfalar da kullaniyor. Bu sayfada yalnizca "hangi sekme" kaldi.
+# Sekme davranisinin kendisi `tests/test_tema.py`de olculuyor.
+for _ad, _pan in (("Tara", "panel-tara"),
+                  ("Sonuçlar", "panel-sonuc"),
+                  ("Nasıl çalışıyor", "panel-nasil"),
+                  ("Gizlilik ve SSS", "panel-gizlilik")):
+    ok(f"sekme bolumu var: {_ad}",
+       f'id="{_pan}" class="sekme-bolum" data-sekme="{_ad}"' in _h8)
+ok("sekmeleri ortak kod kuruyor (sayfa kendi kopyasini tasimiyor)",
+   '<script src="sekme.js" defer></script>' in _h8
+   and "function sekmeleri_kur" not in _j8)
 # HATA KUTUSU PANELLERIN DISINDA olmali: baska bir sekmedeyken gelen hata
 # gizlenirse kullanici sessizce yarim kalmis bir sayfayla kalir.
 ok("hata kutusu sekmelerin DISINDA (hep gorunur)",
@@ -1707,24 +1709,18 @@ _panel_gizli = [p for p in ("panel-sonuc", "panel-nasil", "panel-gizlilik")
                                            _h8.index(f'id="{p}"') + 160]]
 ok("paneller HTML'de gizli BASLAMIYOR (betik kosmazsa sayfa okunur kalir)",
    not _panel_gizli, _panel_gizli)
-ok("gizlemeyi acilista JS yapiyor",
-   'sekmeyi_ac("sek-tara")' in _j8 and "sekmeleri_kur();" in _j8)
-ok("sayfa sekme degistirmeyi JS'te yapiyor", "function sekmeyi_ac" in _j8
-   and "function sekmeleri_kur" in _j8)
-ok("klavyeyle sekme degistirilebiliyor (ok tuslari)",
-   "ArrowRight" in _j8 and "ArrowLeft" in _j8)
 # SEKME ADI ADRESE YAZILMAZ: adresin "#" kismi eslestirme dizesini, yani
 # SIFRE ANAHTARINI tasiyor. Oraya sekme adi yazan bir kod dizeyi bozar ve
 # kullanici isini bir daha acamaz.
-_sek_govde = _j8[_j8.index("function sekmeyi_ac"):_j8.index("function sekmeleri_kur")]
+_sekme_js = oku("docs/sekme.js")
 ok("sekme adi ADRESE yazilmiyor (dize bozulmasin)",
-   "hash" not in _sek_govde and "history" not in _sek_govde
-   and "pushState" not in _sek_govde)
+   not any(x in _sekme_js for x in ("location.hash", "pushState",
+                                    "replaceState")))
 
 # --- is birakilinca ne oluyor ---------------------------------------------
 _ise = _j8[_j8.index("function is_ekranini_ac"):_j8.index("// --- ilerleme")]
 ok("is birakilinca SONUCLAR sekmesine geciliyor",
-   'sekmeyi_ac("sek-sonuc")' in _ise)
+   "sekmeyi_ac(SEKME_SONUC)" in _ise)
 # A61/1 ONCESI form GIZLENIYORDU; artik "Tara" sekmesinde duruyor.
 ok("form artik gizlenmiyor (Tara sekmesinde duruyor)",
    '$("form-bolumu").classList.add' not in _ise)
@@ -1736,8 +1732,11 @@ ok("ikinci is engelleniyor: dugme kilitleniyor",
 ok("kilidin SEBEBI ekranda yaziyor",
    'id="olustur-kilit"' in _h8 and "olustur-kilit" in _ise
    and "geri getiremez" in _ise)
+# Rozeti artik ortak kod koyuyor: bolum `data-rozet` diyorsa serit
+# basligina bir yer aciliyor (`sekme.js`), sayfa da oraya yaziyor.
 ok("sekme basliginda durum rozeti var",
-   'id="sekme-rozet"' in _h8 and "function rozeti_yaz" in _j8)
+   'data-rozet="1"' in _h8 and "function rozeti_yaz" in _j8
+   and "sekme-rozet" in oku("docs/sekme.js"))
 ok("Sonuclar sekmesi is yokken bos degil (ne yapilacagini soyluyor)",
    'id="sonuc-bos"' in _h8 and "Henüz bir iş yok" in _h8)
 
@@ -2317,8 +2316,13 @@ for _id in ("poz-ac", "poz-ligand", "poz-pozlar", "poz-goruntu", "poz-bilgi",
     ok(f"sayfada {_id} var", f'id="{_id}"' in _h9)
 # OLCU SINIFTAN gelmeli: tek sayfada kimlige `--<hedef>` ekleniyor ve
 # kimlige bagli bir kural hicbir seye uymuyor (pencere 0 piksel kalir).
+# A62: olcu ORTAK dosyada (`temalar.css`). Sayfanin kendi icinde ikinci
+# bir olcu olsaydi ikisi ayrilirdi; pencere orada BUYUK (72vh) ve tam
+# ekrana acilabiliyor.
+_tema_css = oku("docs/temalar.css")
 ok("goruntu kutusunun OLCUSU var (0x0 tuval gorunmez olurdu)",
-   ".poz-goruntu" in _h9 and "height:440px" in _h9.replace(" ", ""))
+   ".poz-goruntu {" in _tema_css and "height: clamp(" in _tema_css
+   and "height:440px" not in _h9.replace(" ", ""))
 ok("olcu kurali SINIFA bagli (kimlige degil)",
    'id="poz-goruntu" class="poz-goruntu"' in _h9
    and "#poz-goruntu" not in _h9)

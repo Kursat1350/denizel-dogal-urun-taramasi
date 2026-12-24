@@ -89,6 +89,8 @@ def plan(gecici: Path):
          "secim kipi ve ADMET kapisi kullaniciya gorunuyor mu"),
         ("test_kapak.py", [str(KOK)],
          "kapak sayfasi: ana hedef / yan hedef ayrimi, 'ornek kosum' cercevesi"),
+        ("test_tema.py", [str(KOK)],
+         "temalar ve sekmeler: okunabilirlik olcumu, tek kaynak"),
         ("test_tek_sayfa.py", [str(KOK)],
          "tek ana sayfa: hedef secici, gomulu sonuclar, eski adres "
          "yonlendirmeleri"),

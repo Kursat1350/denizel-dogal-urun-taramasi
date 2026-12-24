@@ -1,0 +1,142 @@
+/* OnkoSilico — sekmeler (A62). ÜÇ SAYFADA DA AYNI KOD.
+ *
+ * NEDEN TEK DOSYA: sekmeler hem `hesapla.html`de (kendi koşumun ekranı),
+ * hem `docs/<hedef>/sonuc.html`de, hem de tek sayfada (`docs/index.html`,
+ * beş hedef yan yana) var. Üçüne ayrı yazsaydık biri düzeltilince
+ * ötekiler sessizce eski kalırdı (A48).
+ *
+ * KLASİK BETİK, modül DEĞİL: yayındaki sayfalar çift tıklanarak da
+ * açılıyor ve `file://` ile açılan sayfada modül ithali engellenir.
+ *
+ * BETİK ÇALIŞMAZSA HİÇBİR ŞEY KAYBOLMAZ. Bölümler HTML'de görünür
+ * başlıyor; gizlemeyi bu betik yapıyor. Betik inmezse (eski önbellek,
+ * kapalı betik) sayfa eski hâline, tek uzun akışa döner — bu kalıp
+ * A61/1'de sekmeler ilk konduğunda yayında yaşanan bir kusurdan sonra
+ * benimsendi.
+ *
+ * MARKUP:
+ *   <div class="sekme-grubu" data-sekme-ad="sonuc">
+ *     <section class="sekme-bolum" data-sekme="Özet">...</section>
+ *     <section class="sekme-bolum" data-sekme="Adaylar" data-rozet="1">...</section>
+ *   </div>
+ * Grup içinde ikinci bir grup olabilir (Yapılar → 2B | 3B).
+ */
+(function () {
+  "use strict";
+  var gruplar = {};   // ad -> {serit, bolumler, tuslar}
+
+  function tus_sec(g, i, kaydir) {
+    for (var j = 0; j < g.bolumler.length; j += 1) {
+      var secili = j === i;
+      g.tuslar[j].setAttribute("aria-selected", secili ? "true" : "false");
+      g.tuslar[j].tabIndex = secili ? 0 : -1;
+      g.bolumler[j].hidden = !secili;
+    }
+    g.secili = i;
+    // Şeridin kendisi ekranın ÜSTÜNDE kaldıysa oraya dön: sayfanın
+    // ortasındayken sekme değiştirince yeni bölüm ortasından başlıyor ve
+    // okuyan kişi neye baktığını kaybediyor.
+    if (kaydir !== false) {
+      var k = g.serit.getBoundingClientRect();
+      if (k.top < 0) g.serit.scrollIntoView({ block: "start" });
+    }
+    if (window.OnkoSekme.degisti) window.OnkoSekme.degisti(g.ad, i);
+  }
+
+  function grubu_kur(kutu) {
+    var ad = kutu.getAttribute("data-sekme-ad") || "";
+    var bolumler = [];
+    for (var i = 0; i < kutu.children.length; i += 1) {
+      var c = kutu.children[i];
+      if (c.classList && c.classList.contains("sekme-bolum")) bolumler.push(c);
+    }
+    if (bolumler.length < 2) return;      // tek bölüme sekme gerekmez
+    var serit = document.createElement("div");
+    serit.className = "sekme-serit";
+    serit.setAttribute("role", "tablist");
+    var g = { ad: ad, serit: serit, bolumler: bolumler, tuslar: [], secili: 0 };
+
+    bolumler.forEach(function (b, i) {
+      var baslik = b.getAttribute("data-sekme") || ("Bölüm " + (i + 1));
+      var t = document.createElement("button");
+      t.type = "button";
+      t.className = "sekme-tus";
+      t.id = "sekme-" + ad + "-" + i;
+      t.setAttribute("role", "tab");
+      t.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      t.tabIndex = i === 0 ? 0 : -1;
+      t.appendChild(document.createTextNode(baslik));
+      if (b.getAttribute("data-rozet")) {
+        var r = document.createElement("span");
+        r.className = "sekme-rozet";
+        t.appendChild(r);
+        g.rozet = r;
+      }
+      if (!b.id) b.id = "sekme-panel-" + ad + "-" + i;
+      t.setAttribute("aria-controls", b.id);
+      b.setAttribute("role", "tabpanel");
+      b.setAttribute("aria-labelledby", t.id);
+      b.hidden = i !== 0;
+      t.addEventListener("click", function () { tus_sec(g, i); });
+      t.addEventListener("keydown", function (e) {
+        var yon = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        var hedef = -1;
+        if (yon) hedef = (g.secili + yon + bolumler.length) % bolumler.length;
+        else if (e.key === "Home") hedef = 0;
+        else if (e.key === "End") hedef = bolumler.length - 1;
+        if (hedef < 0) return;
+        e.preventDefault();
+        tus_sec(g, hedef);
+        g.tuslar[hedef].focus();
+      });
+      serit.appendChild(t);
+      g.tuslar.push(t);
+    });
+    kutu.insertBefore(serit, bolumler[0]);
+    gruplar[ad] = g;
+  }
+
+  function kur(kok) {
+    var kutular = (kok || document).querySelectorAll(".sekme-grubu");
+    for (var i = 0; i < kutular.length; i += 1) grubu_kur(kutular[i]);
+  }
+
+  /** Bir sekmeyi başlığıyla aç (örnek: tablodan "3B'de göster"). */
+  function ac(grup_adi, baslik) {
+    var g = gruplar[grup_adi];
+    if (!g) return false;
+    for (var i = 0; i < g.bolumler.length; i += 1) {
+      if (g.bolumler[i].getAttribute("data-sekme") === baslik) {
+        tus_sec(g, i);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Bir bölümü içinde barındıran BÜTÜN sekmeleri aç (iç içe gruplar). */
+  function gorunur_yap(el) {
+    var d = el;
+    while (d && d !== document.body) {
+      if (d.classList && d.classList.contains("sekme-bolum") && d.hidden) {
+        var ust = d.parentNode.getAttribute("data-sekme-ad");
+        ac(ust, d.getAttribute("data-sekme"));
+      }
+      d = d.parentNode;
+    }
+  }
+
+  /** Sekme başlığındaki küçük durum yazısı (örnek: "• çalışıyor"). */
+  function rozet(grup_adi, metin) {
+    var g = gruplar[grup_adi];
+    if (g && g.rozet) g.rozet.textContent = metin ? " • " + metin : "";
+  }
+
+  window.OnkoSekme = { kur: kur, ac: ac, rozet: rozet,
+                       gorunur_yap: gorunur_yap, gruplar: gruplar };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { kur(); });
+  } else {
+    kur();
+  }
+})();

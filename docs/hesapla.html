@@ -14,31 +14,51 @@
      adres degil: bir resim adresi uzerinden veri sizdirilamaz. `data:`
      BILEREK verilmedi, gerek yok. `frame-src` de verilmedi: paketten
      gelen HTML hicbir cerceveye konmuyor (gerekcesi hesapla-sonuc.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
+<!-- A62: `style-src`e 'self' EKLENDI. Sebep: renkler artik sitenin
+     kendi `temalar.css` dosyasindan geliyor ve 'unsafe-inline'
+     yalnizca SATIR ICI bicime izin veriyordu; dosya ENGELLENDI
+     ve sayfa renksiz acildi (25 Aralik 2026'da gercek tarayicida
+     goruldu). Bu bir GEVSEME DEGIL: 'unsafe-inline' zaten daha
+     genis bir izin; eklenen sey yalnizca AYNI SITEDEN gelen bir
+     dosya. Disaridan (CDN) hicbir sey inmiyor. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob:; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
 <title>OnkoSilico — kendi Colab'ında tara (önizleme)</title>
+<!-- A62: renkler ve sekmeler sitenin ORTAK dosyalarindan geliyor; ayni
+     dosyalari yayindaki sayfalar da kullaniyor (tek kaynak, A48).
+     Betikler KLASIK (modul degil) ve SITENIN KENDI dosyalari: CSP
+     `script-src 'self'` oldugu gibi duruyor, disaridan hicbir sey
+     inmiyor. `tema.js` ERTELENMEDEN yukleniyor: temanin sayfa boyanmadan
+     once uygulanmasi gerekiyor, yoksa koyu tema secen kullanici her
+     acilista bir an BEYAZ ekran goruyor. -->
+<link rel="stylesheet" href="temalar.css">
+<script src="tema.js"></script>
+<script src="sekme.js" defer></script>
 <style>
-:root { color-scheme: light dark; }
+/* A62: RENK YOK. Butun renkler `temalar.css`ten geliyor (tek kaynak).
+   ESKIDEN bu dosyada 59 ayri renk ve yirmiden fazla
+   `prefers-color-scheme` kurali vardi: her renk IKI kez yaziliyordu ve
+   biri unutulunca koyu kipte okunmaz bir kutu kaliyordu. Yeni bir renk
+   gerekiyorsa once `temalar.css`e bir degisken olarak eklenir; buraya
+   ham renk yazilirsa o renk temalarla DEGISMEZ. */
 * { box-sizing: border-box; }
 body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-       background:#fafafa; color:#1a1a1a; }
-@media (prefers-color-scheme: dark){ body{background:#15161a;color:#e8e8ea} }
+       background:var(--zemin); color:var(--yazi); }
 .kutu { max-width:48rem; margin:0 auto; }
 h1 { font-size:1.7rem; margin:0 0 .25rem; letter-spacing:-.02em; }
 h2 { font-size:1.1rem; margin:0 0 .5rem; }
-.alt { color:#666; margin:0 0 1.5rem; }
-@media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
-.kart { border:1px solid #d9d9de; border-radius:.6rem; padding:1rem 1.1rem; margin:1rem 0; background:#fff; }
-@media (prefers-color-scheme: dark){ .kart{background:#1c1d22;border-color:#34353c} }
-.onizleme { border-color:#d9a400; background:#fff8e1; color:#4a3b00; }
-@media (prefers-color-scheme: dark){ .onizleme{background:#2c2610;color:#f3e3a0;border-color:#8a6d00} }
-.uyari { border-color:#c0392b; background:#fdecea; color:#5b1a13; }
-@media (prefers-color-scheme: dark){ .uyari{background:#2c1512;color:#f4c2bc;border-color:#8c2a20} }
+.alt { color:var(--soluk); margin:0 0 1.5rem; }
+.kart { border:1px solid var(--kenar); border-radius:.6rem; padding:1rem 1.1rem;
+        margin:1rem 0; background:var(--kart); }
+.onizleme { border-color:var(--dikkat-kenar); background:var(--dikkat-zemin);
+            color:var(--dikkat-yazi); }
+.uyari { border-color:var(--uyari-kenar); background:var(--uyari-zemin);
+         color:var(--uyari-yazi); }
 .gizli { display:none; }
 label { display:block; font-weight:600; margin:.8rem 0 .25rem; }
 select, textarea, input[type=text] { width:100%; font:inherit; padding:.5rem; border-radius:.4rem;
-       border:1px solid #b8b8c0; background:inherit; color:inherit; }
+       border:1px solid var(--kenar-koyu); background:var(--kart); color:var(--yazi); }
 textarea { min-height:9rem; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9rem; }
-.ipucu { font-size:.88rem; color:#666; margin:.2rem 0 0; }
+.ipucu { font-size:.88rem; color:var(--soluk); margin:.2rem 0 0; }
 /* Kendi hedefini ekleme formu (A57/6). `details` icindeki her sey .9rem'e
    dusuyor; bu form dolduruluyor, okunmuyor -- kendi boyunu geri aliyor.
    Rol kutusu 2 satirlik bir CUMLE, SMILES listesi degil: 9rem'lik tek-aralikli
@@ -46,22 +66,23 @@ textarea { min-height:9rem; font-family:ui-monospace,Menlo,Consolas,monospace; f
 #ozel-hedef-kutu { font-size:1rem; }
 #ozel-hedef-kutu textarea { min-height:3.6rem; font-family:inherit; font-size:1rem; }
 #ozel-hedef-kutu .ipucu { font-size:.85rem; }
-.zorunlu { font-weight:400; color:#c0392b; font-size:.85em; }
-@media (prefers-color-scheme: dark){ .zorunlu{color:#f08a7c} }
-.tamam { border-color:#2e7d32; background:#eaf6ea; color:#17391a; }
-@media (prefers-color-scheme: dark){ .tamam{background:#14240f;color:#bfe3bc;border-color:#2c6b2f} }
-@media (prefers-color-scheme: dark){ .ipucu{color:#9a9aa2} }
-button { font:inherit; padding:.55rem 1rem; border-radius:.4rem; border:1px solid #2a6fdb;
-         background:#2a6fdb; color:#fff; cursor:pointer; margin:.3rem .3rem .3rem 0; }
-button.ikincil { background:transparent; color:inherit; border-color:#8a8a94; }
+.zorunlu { font-weight:400; color:var(--uyari-kenar); font-size:.85em; }
+.tamam { border-color:var(--iyi-kenar); background:var(--iyi-zemin); color:var(--iyi-yazi); }
+button { font:inherit; padding:.55rem 1rem; border-radius:.4rem;
+         border:1px solid var(--secili-zemin); background:var(--secili-zemin);
+         color:var(--secili-yazi); cursor:pointer; margin:.3rem .3rem .3rem 0; }
+button.ikincil { background:var(--tus-zemin); color:var(--tus-yazi);
+                 border-color:var(--tus-kenar); }
 button:disabled { opacity:.5; cursor:not-allowed; }
-code.dize { display:block; padding:.6rem; border-radius:.4rem; background:#eef0f4; color:#111;
-            word-break:break-all; font-size:.9rem; user-select:all; }
-@media (prefers-color-scheme: dark){ code.dize{background:#26272e;color:#e8e8ea} }
-.cubuk { height:.7rem; background:#e3e3e6; border-radius:1rem; overflow:hidden; }
-.cubuk > div { height:100%; width:0; background:#2a6fdb; transition:width .4s; }
+button:focus-visible { outline:3px solid var(--odak); outline-offset:2px; }
+a { color:var(--bag); }
+code.dize { display:block; padding:.6rem; border-radius:.4rem; background:var(--kart-2);
+            color:var(--yazi); word-break:break-all; font-size:.9rem; user-select:all; }
+.cubuk { height:.7rem; background:var(--kart-2); border-radius:1rem; overflow:hidden; }
+.cubuk > div { height:100%; width:0; background:var(--secili-zemin); transition:width .4s; }
 table { border-collapse:collapse; width:100%; font-size:.9rem; }
-th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; overflow-wrap:anywhere; }
+th,td { padding:.4rem .5rem; border-bottom:1px solid var(--kenar); text-align:left;
+        overflow-wrap:anywhere; }
 .tablo-kaydir { overflow-x:auto; }
 /* GENIS TABLOLAR (A57/4). Aday tablosunda 40 sutun var. Varsayilan
    davranisla tarayici tabloyu sayfa genisligine SIKISTIRIYOR: basliklar
@@ -88,74 +109,56 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
    ekranini bir ekran boyu uzatirdi. */
 .sema { display:flex; gap:.3rem; overflow-x:auto; padding:.1rem 0 .3rem;
         margin:.6rem 0 .2rem; }
-.sema .adim { flex:1 0 auto; min-width:5.4rem; border:1px solid #d7d7dd;
+.sema .adim { flex:1 0 auto; min-width:5.4rem; border:1px solid var(--kenar);
               border-radius:6px; padding:.3rem .4rem; font-size:.72rem;
-              color:#666; background:#f7f7f9; text-align:center; }
+              color:var(--soluk); background:var(--kart-2); text-align:center; }
 .sema .adim b { display:block; font-size:.68rem; font-weight:600;
-                color:#8a8a92; }
-.sema .adim.biten { border-color:#8fbf8f; background:#eef6ee; color:#2f5d2f; }
-.sema .adim.biten b { color:#2f5d2f; }
-.sema .adim.simdi { border-color:#2f6fed; background:#e8f0ff; color:#17428f;
-                    font-weight:600; }
-.sema .adim.simdi b { color:#17428f; }
-@media (prefers-color-scheme: dark){
-  .sema .adim { border-color:#3a3a42; background:#24242a; color:#9a9aa2 }
-  .sema .adim b { color:#8a8a92 }
-  .sema .adim.biten { border-color:#3f6b3f; background:#1e2a1e; color:#a8d8a8 }
-  .sema .adim.biten b { color:#a8d8a8 }
-  .sema .adim.simdi { border-color:#4b85ff; background:#1a2740; color:#bcd4ff }
-  .sema .adim.simdi b { color:#bcd4ff }
-}
+                color:var(--soluk); }
+.sema .adim.biten { border-color:var(--iyi-kenar); background:var(--iyi-zemin);
+                    color:var(--iyi-yazi); }
+.sema .adim.biten b { color:var(--iyi-yazi); }
+.sema .adim.simdi { border-color:var(--bilgi-kenar); background:var(--bilgi-zemin);
+                    color:var(--bilgi-yazi); font-weight:600; }
+.sema .adim.simdi b { color:var(--bilgi-yazi); }
 
 /* ILK ADAY KARTLARI (A61/2 cizim + A61/4 kart gorunumu). Cizimin zemini
    BEYAZ: SVG'deki baglar siyah ciziliyor, koyu kipte gorunmezdi. */
 /* A61/3b: 3B poz gorunumu. */
-.poz-durustluk { border-left:4px solid #c0392b; }
+.poz-durustluk { border-left:4px solid var(--uyari-kenar); }
 .poz-kontrol { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin:.4rem 0; }
 .poz-anahtarlar label { display:inline-flex; align-items:center; gap:.3rem; font-size:.9rem; }
 .poz-pozlar { display:inline-flex; flex-wrap:wrap; gap:.3rem; }
-.poz-pozlar button[aria-pressed="true"] { outline:2px solid #0b57d0; }
-/* 3Dmol tuvali olculu ve konumlandirilmis bir kutu istiyor. */
-/* OLCU SINIFTAN geliyor, kimlikten DEGIL: tek sayfada
-   (docs/index.html) kimliklerin sonuna `--<hedef>` ekleniyor, yani
-   kimlige bagli bir kural orada hicbir seye uymaz ve pencere 0 piksel
-   yuksekliginde kalir (24 Aralik 2026, canli sitede goruldu). */
-.poz-goruntu { position:relative; width:100%; height:440px; border-radius:8px;
-  overflow:hidden; background:#11161c; }
-@media (max-width:700px){ .poz-goruntu{height:320px} }
+.poz-pozlar button[aria-pressed="true"] { outline:2px solid var(--odak); }
+/* 3Dmol tuvali olculu ve konumlandirilmis bir kutu istiyor.
+   Olcu `temalar.css`te (tek yer): pencere BUYUK ve tam ekrana
+   acilabiliyor. Burada ikinci bir olcu yazsaydik ikisi ayrilirdi. */
 .kart-poz { font-size:.8rem; margin-top:.3rem; }
 tr.poz-var { cursor:pointer; }
-tr.poz-var:hover td { background:#eef4ff; }
-@media (prefers-color-scheme: dark){ tr.poz-var:hover td{background:#1f2735} }
+tr.poz-var:hover td { background:var(--bilgi-zemin); }
 #cizimler { display:grid; gap:.8rem;
             grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
-#cizimler article { margin:0; border:1px solid #d7d7dd; border-radius:8px;
+#cizimler article { margin:0; border:1px solid var(--kenar); border-radius:8px;
                     padding:.5rem; }
 #cizimler h4 { margin:0 0 .4rem; font-size:.85rem; overflow-wrap:anywhere; }
 #cizimler img { width:100%; height:auto; display:block; background:#fff;
                 border-radius:4px; }
 #cizimler dl { display:grid; grid-template-columns:1fr auto; gap:.1rem .6rem;
                margin:.5rem 0 0; font-size:.8rem; }
-#cizimler dt { color:#666; }
+#cizimler dt { color:var(--soluk); }
 #cizimler dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
 #cizimler p { font-size:.75rem; margin:.4rem 0 0; overflow-wrap:anywhere; }
-#cizimler .kart-not, #cizimler .kart-kontrol { color:#666; }
+#cizimler .kart-not, #cizimler .kart-kontrol { color:var(--soluk); }
 #cizimler .kart-kontrol { font-weight:normal; }
-@media (prefers-color-scheme: dark){
-  #cizimler article{border-color:#3a3a42}
-  #cizimler dt, #cizimler .kart-not, #cizimler .kart-kontrol{color:#9a9aa2}
-}
 #figurler figure { margin:1rem 0; }
-#figurler figcaption { font-size:.85rem; color:#666; }
-@media (prefers-color-scheme: dark){ #figurler figcaption{color:#9a9aa2} }
-fieldset { border:1px solid #d9d9de; border-radius:.4rem; margin:.4rem 0; }
+#figurler figcaption { font-size:.85rem; color:var(--soluk); }
+fieldset { border:1px solid var(--kenar); border-radius:.4rem; margin:.4rem 0; }
 fieldset label { display:inline-block; font-weight:400; margin:.2rem .8rem .2rem 0; }
 input[type=file] { width:100%; font:inherit; padding:.4rem; border-radius:.4rem;
-       border:1px dashed #b8b8c0; background:inherit; color:inherit; }
+       border:1px dashed var(--kenar-koyu); background:inherit; color:inherit; }
 .satir { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
 .satir select { flex:1 1 14rem; width:auto; }
 details { margin:.5rem 0 0; font-size:.9rem; }
-summary { cursor:pointer; color:#2a6fdb; }
+summary { cursor:pointer; color:var(--bag); }
 details ul { margin:.4rem 0; padding-left:1.2rem; }
 /* "Ne olacak?" kutusu: basmadan ONCE okunacak yer (A33 adim 3). */
 #ne-olacak p { margin:.5rem 0; }
@@ -163,53 +166,36 @@ details ul { margin:.4rem 0; padding-left:1.2rem; }
 /* Adim listesi (A33 adim 5): numara degil, sade ad one cikar. */
 ol.adimlar { list-style:none; margin:.5rem 0 0; padding:0; }
 ol.adimlar > li { padding:.45rem 0 .45rem 1.9rem; position:relative;
-       border-top:1px solid #e3e3e6; }
-@media (prefers-color-scheme: dark){ ol.adimlar > li { border-color:#34353c } }
+       border-top:1px solid var(--kenar); }
 ol.adimlar > li:first-child { border-top:0; }
-ol.adimlar > li::before { content:"○"; position:absolute; left:.3rem; color:#8a8a94; }
-ol.adimlar > li.biten::before { content:"✓"; color:#1f8a4c; }
-ol.adimlar > li.simdi::before { content:"▶"; color:#2a6fdb; }
+ol.adimlar > li::before { content:"○"; position:absolute; left:.3rem; color:var(--soluk); }
+ol.adimlar > li.biten::before { content:"✓"; color:var(--iyi-kenar); }
+ol.adimlar > li.simdi::before { content:"▶"; color:var(--bag); }
 ol.adimlar > li.simdi { font-weight:600; }
-ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:#666; }
-@media (prefers-color-scheme: dark){ ol.adimlar .nicin{color:#9a9aa2} }
+ol.adimlar .nicin { display:block; font-weight:400; font-size:.88rem; color:var(--soluk); }
 /* A59/3: "Sirada ne var" artik paragraf degil, numarali uc adim. */
 ol.sirada { margin:.6rem 0 .2rem; padding-left:1.5rem; }
 ol.sirada > li { margin:.3rem 0; }
 p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
-.teknik { font-size:.82rem; color:#8a8a94; }
-/* SEKMELER (A61 madde 1). Sayfa eskiden TEK UZUN AKISTI: alti form adimi,
-   durum, sonuc, tam rapor ve gizlilik alt alta. Yeni kullanici neyin nerede
-   bittigini goremiyordu. Sekmeler iceriktan hicbir sey SILMIYOR, yalnizca
-   dort basliga ayiriyor; her panelin icindeki kartlar ve metinler aynen
-   duruyor. */
-.sekmeler { display:flex; flex-wrap:wrap; gap:.25rem; margin:1.4rem 0 0;
-       border-bottom:1px solid #d9d9de; }
-@media (prefers-color-scheme: dark){ .sekmeler{border-color:#34353c} }
-button.sekme { background:transparent; color:inherit; border:1px solid transparent;
-       border-bottom:0; border-radius:.4rem .4rem 0 0; margin:0; padding:.5rem .9rem;
-       font-weight:600; opacity:.65; }
-button.sekme:hover { opacity:.9; }
-button.sekme[aria-selected="true"] { opacity:1; background:#fff; border-color:#d9d9de; }
-@media (prefers-color-scheme: dark){
-  button.sekme[aria-selected="true"]{ background:#1c1d22; border-color:#34353c } }
-button.sekme .rozet { font-weight:400; font-size:.82rem; color:#2a6fdb; }
-section[role="tabpanel"] { outline:none; }
-section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
+.teknik { font-size:.82rem; color:var(--soluk); }
+/* SEKMELER (A61 madde 1, A62'de ortak dosyaya tasindi). Sayfa eskiden TEK
+   UZUN AKISTI: alti form adimi, durum, sonuc, tam rapor ve gizlilik alt
+   alta. Sekmeler iceriktan hicbir sey SILMIYOR, yalnizca basliklara
+   ayiriyor. Sekme bicimi ve davranisi artik `temalar.css` + `sekme.js`te:
+   yayindaki sayfalar da ayni koddan okuyor (A48). */
+.sekme-bolum { outline:none; }
+.sekme-bolum > .kart:first-child { margin-top:1rem; }
 /* "Nasil calisiyor" sekmesi (A61 madde 1): tablolar okunmak icin, sikismasin. */
 #panel-nasil table { font-size:.88rem; }
 #panel-nasil th { white-space:nowrap; vertical-align:top; }
 #panel-nasil td { vertical-align:top; }
-#panel-nasil h3 { margin:1.4rem 0 .3rem; font-size:1rem; }
-#panel-nasil h3:first-of-type { margin-top:.6rem; }
-.sss > div { border-top:1px solid #e3e3e6; padding:.6rem 0; }
-@media (prefers-color-scheme: dark){ .sss > div { border-color:#34353c } }
-.sss > div:first-child { border-top:0; }
-.sss h3 { margin:0 0 .2rem; font-size:1rem; }
-.sss p { margin:0; }
 </style>
 </head>
 <body>
 <div class="kutu">
+<!-- Tema secici (A62): `tema.js` dolduruyor. Betik yoksa bos kaliyor,
+     yaniltici bos bir acilir liste gorunmuyor. -->
+<div class="tema-yeri" id="tema-yeri"></div>
 <h1>Kendi Colab'ında tara</h1>
 <p class="alt">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
 
@@ -228,18 +214,9 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
      olan ama hiçbiri çalışmayan bir sayfa demekti. Böyle bir durumda
      sayfa eski hâline, yani tek uzun akışa döner: hiçbir bölüm
      kaybolmaz. -->
-<div class="sekmeler" role="tablist" aria-label="Sayfa bölümleri">
-  <button type="button" class="sekme" id="sek-tara" role="tab"
-          aria-controls="panel-tara" aria-selected="true">Tara</button>
-  <button type="button" class="sekme" id="sek-sonuc" role="tab"
-          aria-controls="panel-sonuc" aria-selected="false">Sonuçlar<span class="rozet" id="sekme-rozet"></span></button>
-  <button type="button" class="sekme" id="sek-nasil" role="tab"
-          aria-controls="panel-nasil" aria-selected="false">Nasıl çalışıyor</button>
-  <button type="button" class="sekme" id="sek-gizlilik" role="tab"
-          aria-controls="panel-gizlilik" aria-selected="false">Gizlilik ve SSS</button>
-</div>
+<div class="sekme-grubu" data-sekme-ad="ana">
 
-<section id="panel-tara" role="tabpanel" aria-labelledby="sek-tara" tabindex="-1">
+<section id="panel-tara" class="sekme-bolum" data-sekme="Tara" tabindex="-1">
 
 <div class="kart onizleme" id="onizleme">
   <h2>Bu sayfa YENİ — uçtan uca bir kez çalıştı</h2>
@@ -448,7 +425,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
 
 </section>
 
-<section id="panel-sonuc" role="tabpanel" aria-labelledby="sek-sonuc" tabindex="-1">
+<section id="panel-sonuc" class="sekme-bolum" data-sekme="Sonuçlar" data-rozet="1" tabindex="-1">
 
 <div class="kart" id="sonuc-bos">
   <h2>Henüz bir iş yok</h2>
@@ -533,9 +510,33 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <h2>Tam rapor</h2>
     <p class="ipucu" id="rapor-eksik"></p>
 
+    <!-- A62: rapor da sekmelere bolundu. Yayindaki sayfayla AYNI
+         bolumler ve AYNI kod (`sekme.js`): kunye, adaylar, yapilar
+         (2B | 3B), grafikler, ham tablolar. Hicbir bolum silinmedi. -->
+    <div class="sekme-grubu" data-sekme-ad="rapor">
+
+    <section class="sekme-bolum" data-sekme="Özet">
     <h3>Bu koşum nasıl yapıldı</h3>
     <div class="tablo-kaydir"><table id="kunye-tablo"></table></div>
+    </section>
 
+    <section class="sekme-bolum" data-sekme="Adaylar">
+    <h3>Adaylar</h3>
+    <p class="ipucu suzgecler">
+      <label><input type="checkbox" id="suz-ref"> Yalnızca referans ilaçtan iyi bağlananlar</label>
+      <label><input type="checkbox" id="suz-yan"> Yan etki uyarısı olanları gizle</label>
+      <label>Ara: <input type="search" id="ara-aday" placeholder="kimlik, iskelet, SMILES"></label>
+    </p>
+    <p class="ipucu" id="aday-sayi"></p>
+    <div class="tablo-kaydir"><table id="aday-tablo"></table></div>
+    <p class="ipucu">Hiçbir satır silinmez: elenen molekül de, yolda düşen molekül de
+    tabloda <strong>nedeniyle</strong> durur. ⚠ yan etki uyarısı, ★ referans ilaçtan iyi.</p>
+
+    </section>
+
+    <section class="sekme-bolum" data-sekme="Yapılar">
+    <div class="sekme-grubu" data-sekme-ad="rapor-yapi">
+    <section class="sekme-bolum" data-sekme="2B çizimler">
     <h3>İlk adaylar</h3>
     <p class="ipucu" id="cizim-not"></p>
     <div id="cizimler"></div>
@@ -543,6 +544,9 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <!-- A61/3b: 3B yerlestirme pozu. Kutuphane (579 kB) ancak kullanici
          "ac" deyince iniyor; CSP'ye dokunulmadi, dosya sitenin kendi
          klasorunde duruyor (script-src 'self', CDN yok). -->
+    </section>
+
+    <section class="sekme-bolum" data-sekme="3B poz">
     <h3>3B yerleştirme pozu</h3>
     <div class="kart poz-durustluk" id="poz-durustluk">
       <p><strong>Bu bir TAHMİNDİR.</strong> Ekranda gördüğün duruş, bilgisayarın
@@ -571,31 +575,31 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
       <div id="poz-goruntu" class="poz-goruntu"></div>
       <p class="ipucu" id="poz-bilgi"></p>
       <p>
-        <button type="button" id="poz-png">Görüntüyü PNG indir</button>
+        <button type="button" id="poz-tam">Tam ekran</button>
+      <button type="button" id="poz-png">Görüntüyü PNG indir</button>
         <button type="button" id="poz-sdf">Bu pozu SDF indir</button>
         <button type="button" id="poz-pdb">Reseptörü PDB indir</button>
       </p>
     </div>
 
-    <h3>Adaylar</h3>
-    <p class="ipucu suzgecler">
-      <label><input type="checkbox" id="suz-ref"> Yalnızca referans ilaçtan iyi bağlananlar</label>
-      <label><input type="checkbox" id="suz-yan"> Yan etki uyarısı olanları gizle</label>
-      <label>Ara: <input type="search" id="ara-aday" placeholder="kimlik, iskelet, SMILES"></label>
-    </p>
-    <p class="ipucu" id="aday-sayi"></p>
-    <div class="tablo-kaydir"><table id="aday-tablo"></table></div>
-    <p class="ipucu">Hiçbir satır silinmez: elenen molekül de, yolda düşen molekül de
-    tabloda <strong>nedeniyle</strong> durur. ⚠ yan etki uyarısı, ★ referans ilaçtan iyi.</p>
+    </section>
+    </div><!-- /rapor-yapi -->
+    </section>
 
+    <section class="sekme-bolum" data-sekme="Grafikler">
     <h3>Grafikler</h3>
     <div id="figurler"></div>
+    </section>
 
+    <section class="sekme-bolum" data-sekme="Ham tablolar">
     <h3>Ham tablolar</h3>
     <p class="ipucu">Aşamaların bıraktığı tabloların tamamı. Seç, altında görünsün.</p>
     <select id="tablo-sec"></select>
     <p class="ipucu" id="ham-not"></p>
     <div class="tablo-kaydir"><table id="ham-tablo"></table></div>
+    </section>
+
+    </div><!-- /rapor sekmeleri -->
   </div>
 
 
@@ -606,7 +610,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
      da `src/hesapla_hedef_listesi.py` projenin tek kaynaklarindan uretiyor
      (config.py, filtreler.kaynak_tablosu(), admet_modelleri.HEDEFLER).
      Elle yazilsaydi bir esik degistiginde site eski sayiyi gosterirdi. -->
-<section id="panel-nasil" role="tabpanel" aria-labelledby="sek-nasil" tabindex="-1">
+<section id="panel-nasil" class="sekme-bolum" data-sekme="Nasıl çalışıyor" tabindex="-1">
 
 <!-- Bu uyarı, bu sekmedeki tablolar ÇİZİLİNCE kayboluyor. Çizilmediyse
      (betiğin eski bir kopyası önbellekten geldiyse) tablolar boş kalır ve
@@ -682,7 +686,7 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
 
 </section>
 
-<section id="panel-gizlilik" role="tabpanel" aria-labelledby="sek-gizlilik" tabindex="-1">
+<section id="panel-gizlilik" class="sekme-bolum" data-sekme="Gizlilik ve SSS" tabindex="-1">
 
 <div class="kart">
   <h2>Gizlilik — dürüst özet</h2>
@@ -697,6 +701,9 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
     o sitelere gösterir</strong>. Bu, katalogdaki hedefler için de böyledir; kendi hedefinde farklı
     olan tek şey, hedefin seçimini senin yapmış olman.</li>
     <li><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
+    <li><strong>Tema seçimin</strong> (renkler) yalnızca bu tarayıcıda, bu
+    cihazda saklanır — sunucuya gönderilmez. Tarayıcı verisini silersen
+    ayar da gider; sayfa o zaman cihazının açık/koyu ayarına döner.</li>
     <li><strong>Devam paketi:</strong> Colab oturumun kapanırsa iş baştan koşmasın diye işçi her adımdan sonra
     sunucuya küçük bir <em>devam paketi</em> bırakır (ara dosyalar ve yerleştirme çıktıları). Bu paket de
     <strong>senin anahtarınla şifrelenir</strong> ve işin geri kalanıyla birlikte 7 gün sonra silinir; sunucu
@@ -791,7 +798,8 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
 </div>
 
 </section>
-</div>
+</div><!-- /sekme-grubu -->
+</div><!-- /kutu -->
 <script type="module" src="hesapla.js"></script>
 </body>
 </html>

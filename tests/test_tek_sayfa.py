@@ -191,9 +191,13 @@ if paketler:
     # `</script>` kacirilmazsa sayfa ORTADAN ikiye bolunur.
     ko("gomulu JSON icinde ciplak </script> yok",
        "</script>" not in (_m.group(1) if _m else ""))
-    # Tek kip: iki CSS birlesince karanlik kipte govde okunamaz hale
-    # geliyordu (ekranda goruldu).
-    ko("sayfa tek renk kipine sabitlenmis", "color-scheme: light" in sayfa)
+    # A58'de bu sayfa TEK KIPE sabitlenmisti: iki CSS birlesince karanlik
+    # kipte govde okunamaz hale geliyordu. A62'de sebep ortadan kalkti --
+    # butun renkler `temalar.css`teki degiskenlerden geliyor -- ve sayfa
+    # artik hem cihazin ayarina uyuyor hem de tema secmeye izin veriyor.
+    ko("sayfa ortak tema dosyasini kullaniyor", 'href="temalar.css"' in sayfa)
+    ko("tema secici yeri var", 'id="tema-yeri"' in sayfa)
+    ko("sayfa tek kipe SABITLENMIS DEGIL", "color-scheme: light;" not in sayfa)
 
     # Paket VERILMEZSE eski davranis surmeli: hicbir yere gitmeyen
     # `#egfr` bagi birakmamaliyiz.

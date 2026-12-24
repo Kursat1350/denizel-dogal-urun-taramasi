@@ -42,7 +42,12 @@ from typing import Dict, List, Optional
 # Sayfa iskeletindeki sabit isaretler. 07_yayinla.SAYFA ile AYNI olmak
 # zorundalar; tests/test_tek_sayfa.py ikisini karsilastiriyor, yani bu
 # ikisi birbirinden sessizce ayrilamaz.
-BAS_ISARET = '<div class="kunye">'
+# A62: govde artik SEKME GRUBUYLA basliyor. Isaret kunye karti kalsaydi,
+# cikarilan parca grup etiketinin ICINDEN baslardi: acilmamis bir div
+# tek sayfaya girer, sekmeler kurulmaz ve sayfanin yapisi bozulurdu.
+# `tests/test_tek_sayfa.py` bu isaretin sablonda gercekten gectigini
+# olcuyor, yani ikisi sessizce ayrilamaz.
+BAS_ISARET = '<div class="sekme-grubu"'
 SON_ISARET = "<footer>"
 STIL_BAS = "<style>"
 STIL_SON = "</style>"
@@ -59,7 +64,7 @@ CAKISAN_IDLER = (
     "poz-ac", "poz-durum", "poz-not", "poz-alan", "poz-ligand",
     "poz-pozlar", "poz-goruntu", "poz-bilgi", "poz-durustluk-ek",
     "poz-kristal", "poz-etkilesim", "poz-rezidu", "poz-yuzey",
-    "poz-hidrojen", "poz-png", "poz-sdf", "poz-pdb",
+    "poz-hidrojen", "poz-tam", "poz-png", "poz-sdf", "poz-pdb",
 )
 
 

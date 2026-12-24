@@ -1347,8 +1347,10 @@ ko("poz bolumu asama 7'de var", "def poz_blogu" in _k7)
 ko("dosya listesi devam_paketi'nden geliyor",
    "devam_paketi.sonuc_docking_dosyalari" in _k7
    and "receptor_clean.pdb" not in _k7_kod)
+# A62: modulun yolu uretim sirasinda konuyor (`__MODUL__`). Sayfa ust
+# klasorde duruyorsa "../", kendi klasorune kopyalandiysa "./".
 ko("ekran mantigi ortak modulden (ikinci kopya yok)",
-   '"../poz-bolum.js"' in _k7 and "function dosyalari_isle" not in _k7)
+   "__MODUL__poz-bolum.js" in _k7 and "function dosyalari_isle" not in _k7)
 # Kimlikler `hesapla.html` ile AYNI olmali; biri degisip oteki kalirsa
 # yayindaki bolum SESSIZCE olu kalir.
 _hes = (SRC.parent / "docs" / "hesapla.html").read_text(encoding="utf-8")
@@ -1366,8 +1368,12 @@ ko("dosyadan (file://) acilinca sebebi yaziliyor",
    'location.protocol === "file:"' in _k7 and "guvenlik kurali" in _k7)
 ko("poz dosyasi yoksa bolum KONMUYOR ve sebebi yaziliyor",
    "poz dosyası yok, bölüm konmadı" in _k7)
+# A62: olcu ORTAK dosyada (temalar.css); sayfa kendi icine ikinci bir
+# olcu yazmiyor, yoksa ikisi ayrilirdi.
+_tema = (SRC.parent / "docs" / "temalar.css").read_text(encoding="utf-8")
 ko("goruntu kutusunun olcusu var (0x0 tuval gorunmez olurdu)",
-   ".poz-goruntu" in _k7 and "height: 440px" in _k7)
+   ".poz-goruntu {" in _tema and "height: clamp(" in _tema
+   and "height: 440px" not in _k7)
 # Tek sayfada kimlige `--<hedef>` ekleniyor: olcu kurali kimlige bagliysa
 # hicbir seye uymaz ve pencere 0 piksel kalir (24 Aralik, canli sitede).
 ko("olcu kurali SINIFA bagli (kimlige degil)",

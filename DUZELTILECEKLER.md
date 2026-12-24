@@ -2922,6 +2922,71 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A62. SAYFALAR ÇOK UZUN, TEMA YOK — KAPANDI (25 Aralık 2026; üç sayfada da yayında)
+
+**İstek (Arat, 25 Aralık):** *"site arayüzünde tüm sayfalar çok uzun kaydır
+kaydır bitmiyor. mesela 2d ve 3 de pozlama için ayrı bi sekme açabiliriz
+grafikler için de, farklı temalar ekleyebiliriz güzel bi arayüz haline
+getir."* Üç soru soruldu, kararlar:
+
+1. **Sekme düzeni:** "Yapılar" sekmesinin İÇİNDE `2B | 3B` alt sekmesi
+   (Arat: *"2d ve 3d aynı sekmelere koymak ta mantıklı belki sekme içinde
+   sekme ile ayırabiliriz"*). Ayrıca: *"3b görüntünün küçük bi ekrana
+   sıkışmasını istemiyorum, Vina gibi Schrödinger gibi büyük bi ekranda
+   güzel bi 3d verisi vermek istiyorum."*
+2. **Tema:** *"cihazın kendi ayarına göre açılsın ama farklı renklerde
+   olsun, hatta sadece renk değil tema olarak değişsin genel, mesela
+   yılbaşı gibi seçenekler olsun."*
+3. **Kapsam:** hepsi — yayındaki sayfalar + kendi koşum sayfası.
+
+**Yapılan.**
+
+- **Sekmeler tek koddan (`docs/sekme.js`).** Üç yüzeyin üçü de (kendi koşum
+  sayfası, `docs/<hedef>/sonuc.html`, tek sayfa `docs/index.html`) aynı
+  dosyayı kullanıyor. Yayın sayfası beş dış sekmeye bölündü: **Özet ·
+  Adaylar · Yapılar · Grafikler · Yöntem ve sınırlar**; "Yapılar"ın içinde
+  **2B çizimler | 3B poz** alt sekmesi. Kendi koşum sayfasındaki rapor da
+  aynı beşe bölündü (sonuncusu "Ham tablolar"). Üst sekmeler (Tara /
+  Sonuçlar / Nasıl çalışıyor / Gizlilik ve SSS) da artık bu ortak koddan;
+  `hesapla.js`teki ikinci sekme kodu (`SEKMELER`, `sekmeleri_kur`) silindi.
+  ARIA tablist/tab/tabpanel, ok tuşları, Home/End, roving tabindex.
+- **Boş sekme olmaz.** Çizim, grafik ya da poz yoksa sekme SEBEBİYLE
+  duruyor ("çizim yok: RDKit kurulu değildi" gibi) — boş bölüm "sonuç yok"
+  diye okunurdu (kusur 35 ailesi).
+- **Temalar (`docs/temalar.css` + `docs/tema.js`).** Varsayılan **cihazın
+  kendi ayarı**; seçenekler: Açık, Koyu, **Deniz**, **Yılbaşı**, **Yüksek
+  karşıtlık**. Seçim yalnızca tarayıcıda saklanıyor (`localStorage`),
+  sunucuya gitmiyor; bu artık gizlilik listesinde de **yazıyor**. Yılbaşı
+  temasında sayfanın üstünde kırmızı/yeşil/altın bir şerit var.
+- **Renkler TEK KAYNAK.** Üç sayfanın CSS'i ham renk yazmıyor; hepsi
+  `temalar.css`teki değişkenlerden geliyor (tek istisna: 2B çizim kartının
+  bilinçli beyaz zemini — SVG bağları siyah çiziliyor). Eskiden
+  `hesapla.html`de 59 renk ve 20'den fazla `prefers-color-scheme` kopyası
+  vardı. **A58'de tek sayfa karanlık kipe kapatılmıştı** (iki CSS
+  birleşince gövde okunmuyordu); sebep ortadan kalktığı için o kısıt
+  kaldırıldı.
+- **Okunabilirlik ÖLÇÜLÜYOR, iddia edilmiyor:** `tests/test_tema.py` her
+  temada 14 renk çiftinin WCAG karşıtlık oranını hesaplıyor (gövde yazısı
+  ≥ 4,5; ikincil ≥ 3,0). Altı kip × 14 çift ölçüldü, hepsi geçti.
+- **3B penceresi büyüdü.** Ölçü tek yerde (`temalar.css`):
+  `clamp(360px, 72vh, 900px)`; 768 px'lik pencerede 553 px ölçüldü (eskiden
+  440 px sabitti). **"Tam ekran" düğmesi** eklendi: tıklayınca pencere
+  bütün ekranı kaplıyor (1024×768'de ölçüldü, tuval 2048×1536), Esc ya da
+  aynı düğme kapatıyor. Tarayıcının kendi tam ekranı KULLANILMADI: sayfa
+  bir çerçeve içinde açıldığında `requestFullscreen()` ne açılıyor ne hata
+  veriyor, düğme sessizce hiçbir şey yapmış oluyordu (ölçüldü).
+- **CSP'ye `style-src 'self'` eklendi** (`hesapla.html`): ortak renk dosyası
+  engelleniyordu, sayfa renksiz açılıyordu. Gevşeme değil — `'unsafe-inline'`
+  zaten daha geniş bir izindi; dışarıdan (CDN) hâlâ hiçbir şey inmiyor.
+- **`file://` sözü duruyor:** `tema.js` ve `sekme.js` klasik betik (modül
+  değil), çift tıklamayla açılan sayfada da çalışıyorlar.
+
+**Ölçülen:** `tests/test_tema.py` 42 denetim; `test_is_kuyrugu` 526,
+`test_tek_sayfa` 172, `test_asama7` 346, `test_kapak` 110. Tarayıcıda:
+kendi koşum sayfası (iki kat sekme + 3B 731×553), `ache/sonuc.html`
+(yılbaşı teması, beş sekme), tek sayfa (`#met`, 3B tam ekran). Konsol temiz.
+**Ölçülmeyen:** gerçek bir telefonda görünüm; ekran okuyucuyla kullanım.
+
 ### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — KAPANDI (24 Aralık 2026; dört maddesi de yayında)
 
 **İstek (Arat, 24 Aralık, düz oturumda):** `hesapla.html` hâlâ eksik hissettiriyor.
@@ -4136,6 +4201,22 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 
 ## C. KAYIT
 
+- 25 Aralık 2026 — **A62 KAPANDI: sekmeler, temalar ve büyük 3B penceresi.**
+  Arat "sayfalar çok uzun, 2B/3B ve grafikler için ayrı sekme, farklı
+  temalar" dedi. Üç sayfa da artık **tek** sekme kodunu (`docs/sekme.js`) ve
+  **tek** renk kaynağını (`docs/temalar.css`) kullanıyor; yayın sayfası
+  Özet · Adaylar · Yapılar (2B | 3B) · Grafikler · Yöntem, kendi koşum
+  sayfasının raporu da aynı beşli. Temalar: cihaz ayarı (varsayılan), açık,
+  koyu, deniz, **yılbaşı**, yüksek karşıtlık; seçim yalnızca tarayıcıda
+  saklanıyor ve bu gizlilik listesine yazıldı. 3B penceresi 440 px'ten
+  `clamp(360px, 72vh, 900px)`e çıktı ve **tam ekran** düğmesi geldi
+  (tarayıcının kendi tam ekranı çerçeve içinde sessizce çalışmıyordu;
+  kendi büyütmemiz yazıldı). `hesapla.html`deki 59 ham renk ve 20+
+  `prefers-color-scheme` kopyası silindi; **A58'in "tek kip" kısıtı**
+  sebebi kalmadığı için kaldırıldı. CSP'ye `style-src 'self'` eklendi (ortak
+  dosya engelleniyordu). Yeni süit `tests/test_tema.py`: her temada 14 renk
+  çiftinin **WCAG karşıtlık oranı ölçülüyor** (42 denetim). Tam paket:
+  **33 süit, 3738 denetim, 0 kaldı** (+ Node 58).
 - 24 Aralık 2026 — **A61 KAPANDI: 3B poz görüntüleyici geldi (3b) ve yayındaki beş örnek koşuma da kondu.** Sonuç sayfasında "3B yerleştirme pozu" bölümü: reseptör gri kurdele, aday **mavi**, kristaldeki gerçek ilaç (istenirse) **turuncu**, PLIP etkileşimleri **kırmızı kesik çizgi + mesafe etiketi**, kilit rezidüler adıyla, cep yüzeyi, molekül başına üç poz düğmesi (her birinin kendi Vina skoru, en iyisi ★), tablodan/karttan seçince 3B oraya gidiyor, PNG + SDF + PDB indirme. **Dürüstlük kutusu bölümün başında:** "Bu bir TAHMİNDİR… deneyle ölçülmüş bir yapı değildir"; hedefin kendi uyarısı **katalogdan** (MAO-B'de FAD kofaktörü), etkileşimlerin hangi poz için olduğu, hidrojenlerin ekranda gizli olduğu yazılı. Başka poza geçilince çizgiler **kayboluyor** ve sebebi yazıyor. **Ekran mantığı tek dosyada** (`docs/poz-bolum.js`): bölüm üç yerde duruyor (kendi koşumun sayfası, `docs/<hedef>/sonuc.html`, tek sayfa) ama kod bir tane; tek sayfada kimliklere `--<hedef>` soneki ekleniyor, **olmasaydı** ilk hedef dışındaki dört bölüm ölü kalırdı. **İki gerçek kusur yolda bulundu:** `colorscheme: null` gerçek molekülde çöküyordu ve `display:none` kutuda kurulan WebGL tuvali 0×0 olup **sessizce** boş kalıyordu (ikisi de düzeltildi, denetimleri kondu); "cep yüzeyi (yavaş)" etiketi de ölçümle yanlış çıktı (0,1 sn), ekrana artık ölçülen süre yazılıyor. **BOYUT ÖLÇÜLDÜ:** yayına eklenen poz dosyaları **2,06 MB** (EGFR 397,0 · VEGFR2 365,9 · AChE 501,1 · MAO-B 486,5 · c-MET 363,4 kB), beş `sonuc.html` 744,3 → 764,0 kB, tek sayfa 554,9 → 568,5 kB, `docs/` toplamı 10,96 MB; kütüphane (579 kB) ve poz dosyaları **ancak "aç" denince** iniyor (ölçüldü: sayfa açılırken `docking/` altından hiçbir istek gitmiyor). ÖLÇÜLDÜ uçtan uca: kendi koşum ekranında ve yayındaki sayfalarda, iki hedef aynı anda açıkken, 375 px'te taşma yok, konsol temiz. `test_is_kuyrugu.py` 486 → **532**, `test_asama7.py` 320 → **345**, `test_tek_sayfa.py` 148 → **168**, `sonuc_paketi.test.mjs` 39 → **58**. Ayrıntı: `DEVAM.md` §2.66.
 - 24 Aralık 2026 — **Yayından sonra ikinci kusur: tek sayfada 3B penceresi 0 piksel yüksekliğindeydi.** Düğme çalışıyor, tuval kuruluyor, bilgi satırı doğru yazıyor ama **görünen hiçbir şey yok**. Sebep: yükseklik `#poz-goruntu` kuralıyla veriliyordu, tek sayfada ise kimliklerin sonuna `--<hedef>` ekleniyor ve o kural hiçbir şeye uymuyordu. Ölçü artık `.poz-goruntu` **sınıfından** geliyor (ölçüldü: kutu 896×440, tuval 1792×880); iki denetim kimliğe geri dönülmesini engelliyor. Bu oturumun **ikinci** "0 piksel" kusuru (ilki gizli kutuda kurulan tuvaldi); ikisi de çökmeden, sessizce boş ekran veriyor.
 - 24 Aralık 2026 — **Yayından hemen sonra bir kusur yakalandı ve kapatıldı: poz dosyalarının yarısı depoya hiç girmemişti.** `.gitignore` içindeki `*.sdf` kuralı (koşum çıktıları depoya girmesin diye) yayındaki `docs/<hedef>/docking/*.sdf` dosyalarını da eledi. Testler **geçti** (dosyalar diskte vardı), commit atıldı, site yayınlandı ve canlı sitede `docking_poses_top3.sdf` **404** verdi — yani "3B'yi aç" düğmesi yayında çalışmazdı. İstisna satırı eklendi (`!docs/*/docking/*.sdf`, örnek ZIP'teki gibi) ve `test_tek_sayfa.py` artık yayının göstereceği her poz dosyası için **git'e soruyor** (`git check-ignore`); denetimin gerçekten yakaladığı, kural geçici kaldırılarak ölçüldü. Diskte olmak yetmez, depoya da girmeli.

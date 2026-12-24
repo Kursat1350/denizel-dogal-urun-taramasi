@@ -39,20 +39,25 @@ import hedefler as H  # noqa: E402
 import sonuc_gorunumu as SG  # noqa: E402
 
 CSS = """
-:root { color-scheme: light dark; }
+/* A62: RENK YOK. Butun renkler `docs/temalar.css`ten geliyor; bu sayfa
+   da hedef bolumlerinin bicimi de ayni degiskenleri kullaniyor.
+   ONCEDEN: kapak karanlik kipe uyuyordu, hedef sayfalari yalnizca acik
+   kip icin yazilmisti; ikisi tek sayfada birlesince govde BEYAZ,
+   kapagin kutulari SIYAH cikiyordu. O yuzden tek sayfa karanlik kipi
+   TAMAMEN KAPATMISTI (CSS_TEK_KIP). Artik iki taraf da tek bir renk
+   kaynagindan okudugu icin kapatmaya gerek kalmadi ve Arat'in istedigi
+   temalar calisiyor. */
 * { box-sizing: border-box; }
 body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,
-       "Segoe UI",Roboto,sans-serif; background:#fafafa; color:#1a1a1a; }
-@media (prefers-color-scheme: dark){ body{background:#15161a;color:#e8e8ea} }
+       "Segoe UI",Roboto,sans-serif; background:var(--zemin); color:var(--yazi); }
 .kutu { max-width: 56rem; margin: 0 auto; }
 h1 { font-size: 2rem; margin:0 0 .25rem; letter-spacing:-.02em; }
 h2 { font-size: 1.15rem; margin:2.5rem 0 .25rem; letter-spacing:-.01em; }
-.alt { color:#666; margin:0 0 2rem; }
+.alt { color:var(--soluk); margin:0 0 2rem; }
 h2 + .alt { margin-bottom:.9rem; font-size:.9rem; }
-@media (prefers-color-scheme: dark){ .alt{color:#9a9aa2} }
 table { border-collapse: collapse; width:100%; font-size:.95rem; }
-th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left;
-        overflow-wrap:anywhere; }
+th,td { padding:.6rem .7rem; border-bottom:1px solid var(--kenar);
+        text-align:left; overflow-wrap:anywhere; }
 /* KUSUR 38 — sayfanin ekseni kaymisti. Tablo hucrelerinde bolunemeyen
    uzun parcalar var (ornek: doi:10.1016/j.ctrv.2019.101896). Tarayici
    boyle bir parcayi kirpmaz, tabloyu genisletir; tablo 1554 piksele
@@ -79,19 +84,14 @@ th,td { padding:.6rem .7rem; border-bottom:1px solid #e3e3e6; text-align:left;
 .tablo-kaydir th:nth-child(4) { width:7%; }
 .tablo-kaydir th:nth-child(5) { width:17%; }
 .tablo-kaydir th:nth-child(6) { width:10%; }
-@media (prefers-color-scheme: dark){ th,td{border-bottom-color:#2a2b31} }
 th { font-weight:600; font-size:.8rem; text-transform:uppercase;
-     letter-spacing:.04em; color:#666; }
-@media (prefers-color-scheme: dark){ th{color:#9a9aa2} }
+     letter-spacing:.04em; color:var(--soluk); }
 td.sayi { text-align:right; font-variant-numeric: tabular-nums; }
-a { color:#0b66c3; text-decoration:none; }
+a { color:var(--bag); text-decoration:none; }
 a:hover { text-decoration:underline; }
-@media (prefers-color-scheme: dark){ a{color:#5aa9f0} }
-.not { margin-top:2rem; padding:1rem 1.1rem; border-left:3px solid #d0d0d4;
-       background:#f2f2f4; font-size:.9rem; }
-@media (prefers-color-scheme: dark){
-  .not{background:#1d1e23;border-left-color:#3a3b42} }
-footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
+.not { margin-top:2rem; padding:1rem 1.1rem; border-left:3px solid var(--kenar);
+       background:var(--kart-2); font-size:.9rem; }
+footer { margin-top:2.5rem; font-size:.85rem; color:var(--soluk); }
 """
 
 # A33: tek sayfanin KENDI eklentileri. Hedef secici ve bolum gizleme
@@ -100,49 +100,29 @@ footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
 CSS_SECICI = """
 .hedef-secici { display:flex; flex-wrap:wrap; gap:.5rem; margin:.4rem 0 1.4rem; }
 .hedef-tus { font:inherit; font-size:.95rem; padding:.5rem .95rem; cursor:pointer;
-             border:1px solid #c9ccd4; border-radius:999px; background:#fff;
-             color:#1a1a1a; }
-.hedef-tus:hover { border-color:#0b66c3; }
-.hedef-tus[aria-selected="true"] { background:#1f4e79; border-color:#1f4e79;
-             color:#fff; font-weight:600; }
-.hedef-tus:focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
+             border:1px solid var(--tus-kenar); border-radius:999px;
+             background:var(--tus-zemin); color:var(--tus-yazi); }
+.hedef-tus:hover { border-color:var(--bag); }
+.hedef-tus[aria-selected="true"] { background:var(--secili-zemin);
+             border-color:var(--secili-zemin); color:var(--secili-yazi);
+             font-weight:600; }
+.hedef-tus:focus-visible { outline:3px solid var(--odak); outline-offset:2px; }
 .rozet { font-size:.72em; text-transform:uppercase; letter-spacing:.04em;
          opacity:.75; }
-@media (prefers-color-scheme: dark){
-  .hedef-tus{background:#1d1e23;color:#e8e8ea;border-color:#3a3b42}
-  .hedef-tus[aria-selected="true"]{background:#2f6ea8;border-color:#2f6ea8}
-}
 .hedef-bolum[hidden] { display:none; }
 .bolum-basligi { margin:0 0 .3rem; font-size:1.35rem; }
-.bolum-alt { color:#666; margin:0 0 1.2rem; font-size:.9rem; }
-@media (prefers-color-scheme: dark){ .bolum-alt{color:#9a9aa2} }
+.bolum-alt { color:var(--soluk); margin:0 0 1.2rem; font-size:.9rem; }
 @media print { .hedef-secici { display:none; } .hedef-bolum[hidden]{display:block} }
 """
 
-# KUSUR (tek sayfa ilk kez acildiginda ekranda goruldu): kapagin kendi
-# CSS'i karanlik kipe uyum sagliyordu, hedef sayfalarinin CSS'i ise
-# yalnizca ACIK kip icin yazilmisti. Ikisi tek sayfada birlesince
-# karanlik kipteki bir tarayicida govde BEYAZ, kapagin kutulari SIYAH
-# cikti -- "Ornek kosumlardir" uyarisi okunamaz bir kara seride dondu.
-#
-# Karar: tek sayfa HER ZAMAN acik kip. Sebebi, hedef sayfalarinin
-# bugune kadar da acik kip olmasi; yani degisen bir sey yok, yalnizca
-# kapagin karanlik kuralları artik govdeyle celismiyor. Karanlik kip
-# ayri bir is olarak yapilabilir (iki CSS'in de elden gecmesi gerekir),
-# ama yarim birakilip ekrani bozmasi kabul edilemezdi.
-CSS_TEK_KIP = """
-:root { color-scheme: light; }
-@media (prefers-color-scheme: dark){
-  body { background:#fff; color:#1a1f24; }
-  .alt, .bolum-alt, th { color:#5b6672; }
-  th, td { border-bottom-color:#d9dee5; }
-  a { color:#1f4e79; }
-  .not { background:#f7f9fb; border-left-color:#d9dee5; }
-  .hedef-tus { background:#fff; color:#1a1a1a; border-color:#c9ccd4; }
-  .hedef-tus[aria-selected="true"] { background:#1f4e79;
-      border-color:#1f4e79; color:#fff; }
-}
-"""
+# A62: ESKIDEN BURADA `CSS_TEK_KIP` VARDI -- tek sayfa karanlik kipi
+# TAMAMEN kapatiyordu. Sebep gercekti: kapagin CSS'i karanliga uyuyordu,
+# hedef sayfalarinin CSS'i yalnizca acik kip icin yazilmisti; ikisi
+# birlesince govde BEYAZ, kapagin kutulari SIYAH cikiyor ve "Ornek
+# kosumlardir" uyarisi okunamaz bir kara seride kaliyordu. 25 Aralik
+# 2026'da iki tarafin renkleri de `docs/temalar.css`e tasindi, yani
+# celiski ortadan kalkti; kip kapatmasi kaldirildi ve yerine Arat'in
+# istedigi temalar geldi. Bu notu siliyorsan once o dosyaya bak.
 
 # ---------------------------------------------------------------------------
 # A33 (3. parca) + A32: SITE ILE HESAPLAMA ARAYUZU TEK KAPI
@@ -254,21 +234,23 @@ if (location.protocol === "file:") {
 SUNUCU_JS = ""
 
 CSS_HESAPLA = """
-.hesapla { border:1px solid #c9dcf1; background:#eef4fb; border-radius:8px;
+.hesapla { border:1px solid var(--bilgi-kenar); background:var(--bilgi-zemin);
+           border-radius:8px;
            padding:1.1rem 1.2rem; margin:0 0 1.8rem; }
 .hesapla h2 { margin:0 0 .3rem; font-size:1.2rem; }
-.hesapla h3 { margin:0 0 .3rem; font-size:1rem; color:#4a5b6b; }
+.hesapla h3 { margin:0 0 .3rem; font-size:1rem; color:var(--soluk); }
 .hesapla p { margin:.45rem 0; }
-.hesapla-tus { display:inline-block; background:#1f4e79; color:#fff;
+.hesapla-tus { display:inline-block; background:var(--secili-zemin);
+               color:var(--secili-yazi);
                text-decoration:none; font-weight:600; padding:.6rem 1.1rem;
                border-radius:6px; margin:.5rem .5rem .2rem 0; }
-.hesapla-tus:hover { background:#163a5a; text-decoration:none; }
-.hesapla-tus:focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
-.hesapla-kucuk { font-size:.85rem; color:#4a5b6b; }
+.hesapla-tus:hover { filter:brightness(1.12); text-decoration:none; }
+.hesapla-tus:focus-visible { outline:3px solid var(--odak); outline-offset:2px; }
+.hesapla-kucuk { font-size:.85rem; color:var(--soluk); }
 /* Ikinci secenek (A32) gorunuyor ama kapali: griye cekiliyor ki ana yolla
    karistirilmasin. Gizlemiyoruz -- A56 "ikinci sirada yeri olsun" diyor. */
 #hesapla-ikinci { margin-top:1.2rem; padding-top:.9rem;
-                  border-top:1px solid #c9dcf1; color:#5c6b7a; }
+                  border-top:1px solid var(--bilgi-kenar); color:var(--soluk); }
 #hesapla-ikinci p { font-size:.9rem; }
 @media print { .hesapla { display:none; } }
 """
@@ -841,8 +823,7 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
         js_script = (f"<script>{JS}</script>\n"
                      f"<script>{SUNUCU_JS}</script>\n"
                      + poz_betigi(paketler))
-        ek_stil = (SG._stil_ortak(paketler) + CSS_SECICI + CSS_HESAPLA
-                   + CSS_TEK_KIP)
+        ek_stil = SG._stil_ortak(paketler) + CSS_SECICI + CSS_HESAPLA
         sayfa_sonu = ("Yöntem, sınırlar ve ham tablolar yukarıda, "
                       "seçilen hedefin kendi bölümünde.")
     else:
@@ -859,10 +840,17 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
 <title>OnkoSilico — denizel doğal ürün sanal taraması</title>
 <meta name="description" content="Hedefi seçilebilir denizel doğal ürün
 sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır.">
+<!-- A62: renkler ve sekmeler sitenin ORTAK dosyalarindan. Betikler
+     KLASIK (modul degil): bu sayfa cift tiklanarak da aciliyor ve
+     `file://` ile acilan sayfada modul ithali engellenir. -->
+<link rel="stylesheet" href="temalar.css">
+<script src="tema.js"></script>
+<script src="sekme.js" defer></script>
 <style>{CSS}{ek_stil}</style>
 </head>
 <body>
 <div class="kutu">
+<div class="tema-yeri" id="tema-yeri"></div>
 <h1>OnkoSilico</h1>
 <p class="alt">Hedefi seçilebilir denizel doğal ürün sanal tarama
 <strong>aracı</strong>. İlk hedefi glioblastoma.</p>

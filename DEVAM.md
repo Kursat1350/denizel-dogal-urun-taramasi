@@ -6478,3 +6478,64 @@ geri konunca 169 / 0).
 **Testler:** `tests/test_is_kuyrugu.py` 486 → **532** (yeni D13 bölümü),
 `tests/test_asama7.py` 320 → **345**, `tests/test_tek_sayfa.py` 148 →
 **169**, `sunucu/test/sonuc_paketi.test.mjs` 39 → **58**.
+### 2.67 A62: SEKMELER, TEMALAR, BÜYÜK 3B PENCERESİ (25 Aralık 2026)
+
+Arat: *"site arayüzünde tüm sayfalar çok uzun kaydır kaydır bitmiyor. mesela
+2d ve 3 de pozlama için ayrı bi sekme açabiliriz grafikler için de, farklı
+temalar ekleyebiliriz güzel bi arayüz haline getir."* Üç karar sorulup
+alındı: (1) **sekme içinde sekme** — "Yapılar"ın altında 2B | 3B, çünkü
+*"3b görüntünün küçük bi ekrana sıkışmasını istemiyorum, Vina gibi
+Schrödinger gibi büyük bi ekranda güzel bi 3d verisi vermek istiyorum"*;
+(2) tema **cihazın ayarıyla açılsın** ama değiştirilebilsin, *"sadece renk
+değil tema olarak"*, yılbaşı gibi; (3) hepsi: yayındaki sayfa + kendi koşum
+sayfası.
+
+**Üç yüzey, tek kod.** Sekmeleri `docs/sekme.js`, renkleri
+`docs/temalar.css`, tema seçiciyi `docs/tema.js` yapıyor. Aynı üç dosyayı
+`docs/hesapla.html` (kendi koşumun), `docs/<hedef>/sonuc.html` (aşama 7
+üretiyor, dosyaları hedef klasörüne kopyalıyor) ve tek sayfa
+`docs/index.html` (kapak.py) kullanıyor. Önceden sekme kodu yalnızca
+`hesapla.js`te vardı ve yayındaki sayfalarda sekme yoktu; şimdi tek
+kopyadan okunuyor (A48).
+
+**Bölümler.** Yayın sayfası: **Özet** (künye + "bu sayfada ne var"
+kılavuzu) · **Adaylar** (arama, süzgeçler, 40 sütunlu tablo, defter) ·
+**Yapılar** → *2B çizimler* | *3B poz* · **Grafikler** · **Yöntem ve
+sınırlar**. Kendi koşum sayfasının raporu da aynı beşli (sonuncusu "Ham
+tablolar"); sayfanın üst sekmeleri (Tara / Sonuçlar / Nasıl çalışıyor /
+Gizlilik ve SSS) aynı koda geçti, `hesapla.js`teki ikinci sekme kodu
+silindi. **Boş sekme bırakılmıyor:** çizim/grafik/poz yoksa yerinde SEBEBİ
+yazıyor — boş bölüm "sonuç yok" diye okunur.
+
+**Temalar.** Cihazın kendi ayarı (varsayılan), Açık, Koyu, Deniz, Yılbaşı,
+Yüksek karşıtlık. Seçim `localStorage`'da, yalnızca o tarayıcıda; gizlilik
+listesine bu **yazıldı**. Renk değişkenleri tek dosyada; üç sayfanın CSS'i
+ham renk yazmıyor (tek istisna 2B çizim kartının beyaz zemini: SVG bağları
+siyah). `hesapla.html`deki 59 ham renk ve 20'den fazla
+`prefers-color-scheme` kopyası gitti. **A58'de tek sayfa karanlık kipe
+kapatılmıştı** — sebebi (iki CSS birleşince okunmayan gövde) kalmadığı için
+o kısıt kaldırıldı.
+
+**Okunabilirlik ölçülüyor.** `tests/test_tema.py` her temada 14 renk
+çiftinin WCAG 2.1 karşıtlık oranını hesaplıyor: gövde yazısı en az 4,5,
+ikincil ve kenar en az 3,0. Altı kip × 14 çift geçti. Ayrıca: her temada
+bütün değişkenler var mı, `tema.js` listesi CSS ile aynı mı, kopyalanan
+ortak dosyalar aslıyla birebir mi, sekme adları kılavuzla aynı mı.
+
+**3B penceresi.** Ölçü tek yerde: `clamp(360px, 72vh, 900px)` (dar ekranda
+`60vh`, en az 300px). 768 px'lik pencerede **553 px** ölçüldü; eskiden 440
+px sabitti. **Tam ekran düğmesi** geldi: pencere bütün ekranı kaplıyor
+(1024×768'de ölçüldü, tuval 2048×1536), Esc ya da aynı düğme kapatıyor.
+Tarayıcının kendi `requestFullscreen()`i KULLANILMADI: sayfa bir çerçeve
+içinde açıldığında ne açılıyor ne hata veriyor — düğme sessizce hiçbir şey
+yapmış oluyordu. Bu ölçülüp kendi büyütmemiz yazıldı.
+
+**İki kusur yolda bulundu.** (1) CSP `style-src 'unsafe-inline'` yalnızca
+satır içi biçime izin veriyordu: ortak renk dosyası engellendi, sayfa
+renksiz açıldı → `'self'` eklendi (gevşeme değil; `'unsafe-inline'` zaten
+daha geniş). (2) Tek sayfada `poz-tam` kimliği beş hedefte aynıydı, tam
+ekran düğmesi bağlanmıyordu → `CAKISAN_IDLER` listesine eklendi.
+
+**Testler:** yeni `tests/test_tema.py` **42**; `test_is_kuyrugu` 533 →
+**526** (sekme denetimleri ortak koda taşındı), `test_asama7` **346**,
+`test_tek_sayfa` 169 → **172**, `test_kapak` **110**.

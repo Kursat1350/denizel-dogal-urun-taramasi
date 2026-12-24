@@ -368,6 +368,9 @@ export function git(kimlik, ek) {
   ek = ek || "";
   if (!pozu_var(kimlik, ek)) return;
   $("poz-ligand", ek).value = kimlik;
+  // 3B kendi sekmesinde duruyor (A62): önce o sekmeyi aç, yoksa düğme
+  // "hiçbir şey yapmadı" gibi görünür.
+  if (window.OnkoSekme) window.OnkoSekme.gorunur_yap($("poz-goruntu", ek));
   if (D(ek).gorunum) {
     ciz(kimlik, null, ek);
     $("poz-goruntu", ek).scrollIntoView({ block: "center" });
@@ -408,6 +411,35 @@ function pdb(ek) {
   if (d && d.reseptor) indir(d.reseptor, "chemical/x-pdb", POZ_DOSYA.reseptor);
 }
 
+/**
+ * Tam ekran (A62). Arat: "küçük bir ekrana sıkışmasını istemiyorum."
+ *
+ * KENDİ BÜYÜTMEMİZ, tarayıcının Fullscreen API'si DEĞİL. Sebebi ölçüldü:
+ * sayfa bir çerçeve içinde açıldığında (önizleme penceresi, gömülü
+ * görünüm) `requestFullscreen()` ne açılıyor ne de hata veriyor — düğme
+ * sessizce hiçbir şey yapmış olmuyor. Kutuyu pencerenin tamamına
+ * yaymak her yerde çalışıyor ve Esc ile kapanıyor.
+ */
+function tam_ekran(ek) {
+  const kutu = $("poz-goruntu", ek);
+  const tus = $("poz-tam", ek);
+  if (!kutu) return;
+  const acik = kutu.classList.toggle("poz-genis");
+  if (tus) tus.textContent = acik ? "Tam ekrandan çık" : "Tam ekran";
+  $("poz-durum", ek).textContent = acik
+    ? "Tam ekran: çıkmak için Esc'e bas ya da aynı düğmeye tekrar tıkla."
+    : "";
+  olcuyu_tazele(ek);
+}
+
+/** Pencere boyu değişince 3Dmol'ün tuvali de ölçülmeli, yoksa görüntü
+ *  gerilir ya da kenarda boşluk kalır. */
+function olcuyu_tazele(ek) {
+  const d = D(ek);
+  if (!d || !d.gorunum) return;
+  try { d.gorunum.g.resize(); d.gorunum.g.render(); } catch (e) { /* kapandı */ }
+}
+
 /** Düğmeleri bağla (bölüm başına bir kez). Satır içi betik YOK (CSP). */
 export function olaylari_bagla(ek) {
   ek = ek || "";
@@ -422,6 +454,19 @@ export function olaylari_bagla(ek) {
       if (d && d.gorunum && d.kimlik) ciz(d.kimlik, d.poz_no, ek);
     });
   }
+  if ($("poz-tam", ek)) {
+    $("poz-tam", ek).addEventListener("click", () => tam_ekran(ek));
+  }
+  // Tam ekrana girip çıkınca ve pencere boyu değişince tuval yeniden
+  // ölçülüyor (3Dmol tuvali kendiliğinden büyümüyor).
+  // Esc: büyütülmüş pencereyi kapatır (tarayıcının tam ekranında Esc
+  // zaten çıkartıyor; kendi büyütmemizde bunu biz yapıyoruz).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const kutu = $("poz-goruntu", ek);
+    if (kutu && kutu.classList.contains("poz-genis")) tam_ekran(ek);
+  });
+  window.addEventListener("resize", () => olcuyu_tazele(ek));
   $("poz-png", ek).addEventListener("click", () => png(ek));
   $("poz-sdf", ek).addEventListener("click", () => sdf(ek));
   $("poz-pdb", ek).addEventListener("click", () => pdb(ek));

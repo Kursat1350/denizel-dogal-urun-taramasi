@@ -1,0 +1,212 @@
+/* OnkoSilico — TEMALAR (A62).
+ *
+ * BU DOSYA RENKLERİN TEK KAYNAĞI. Üç sayfa da buradan okuyor:
+ *   docs/hesapla.html            (kendi koşumun ekranı)
+ *   docs/<hedef>/sonuc.html      (yayındaki örnek koşum, aşama 7 üretir)
+ *   docs/index.html              (tek sayfa, kapak.py üretir)
+ * Sayfaların kendi biçimi artık ham renk yazmıyor, buradaki değişkenleri
+ * kullanıyor. Önceden her sayfa açık/koyu kipi KENDİ içinde ikinci kez
+ * yazıyordu (hesapla.html'de 59 ayrı renk, yirmiden fazla
+ * `prefers-color-scheme` kuralı) ve tek sayfa karanlık kipi bu yüzden
+ * tamamen kapatmıştı: iki biçim birbiriyle çelişiyordu.
+ *
+ * VARSAYILAN CİHAZIN AYARI. Sayfa `data-tema` taşımıyorsa açık/koyu
+ * seçimi işletim sisteminden gelir. Kullanıcı bir tema seçerse
+ * `docs/tema.js` <html> üstüne `data-tema="..."` yazar ve seçimi
+ * tarayıcıda saklar (yalnızca tema adı; sunucuya gitmez).
+ *
+ * YENİ TEMA EKLERKEN: (1) aşağıya bir blok ekle, (2) `docs/tema.js`
+ * içindeki listeye adını ve etiketini yaz, (3) `tests/test_tema.py`
+ * karşıtlığı ölçsün diye BÜTÜN değişkenleri ver. Test iki listenin
+ * ayrılmasını ve okunamayan renk çiftini engelliyor.
+ */
+
+/* ---------- AÇIK (varsayılan) ------------------------------------- */
+:root {
+  color-scheme: light;
+  --zemin: #fafafa;         /* sayfanın zemini */
+  --kart: #ffffff;          /* kutular, kartlar, tablo zemini */
+  --kart-2: #f7f9fb;        /* ikinci düzey kutu (künye, not) */
+  --yazi: #1a1f24;          /* ana metin */
+  --soluk: #5b6672;         /* ikincil metin (alt başlık, ipucu) */
+  --kenar: #d9dee5;         /* çizgiler */
+  --kenar-koyu: #b8b8c0;    /* giriş kutularının çizgisi */
+  --mur: #1f4e79;           /* başlık rengi / birincil vurgu */
+  --bag: #0b57d0;           /* bağlantı */
+  --odak: #0b57d0;          /* klavye odağı halkası */
+  --tus-zemin: #ffffff;     /* düğme */
+  --tus-yazi: #1a1f24;
+  --tus-kenar: #c9ccd4;
+  --secili-zemin: #1f4e79;  /* seçili sekme / düğme */
+  --secili-yazi: #ffffff;
+  --uyari-zemin: #fdecea;   /* kırmızı: yanlış gidebilecek şey */
+  --uyari-yazi: #5b1a13;
+  --uyari-kenar: #c0392b;
+  --dikkat-zemin: #fff8e1;  /* sarı: dikkat, önizleme, sınır */
+  --dikkat-yazi: #4a3b00;
+  --dikkat-kenar: #d9a400;
+  --iyi-zemin: #eaf6ea;     /* yeşil: tamam, bitti */
+  --iyi-yazi: #17391a;
+  --iyi-kenar: #2e7d32;
+  --bilgi-zemin: #eef4fb;   /* mavi: bilgi, ilk 10 satırı */
+  --bilgi-yazi: #163a5a;
+  --bilgi-kenar: #c9dcf1;
+  --tuval: #11161c;         /* 3B penceresinin içi (hep koyu) */
+  --susleme: none;          /* temaya özel süs şeridi (yılbaşında var) */
+}
+
+/* ---------- CİHAZ KOYU DİYORSA (tema seçilmemişken) --------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    color-scheme: dark;
+    --zemin: #15161a; --kart: #1c1d22; --kart-2: #22232a;
+    --yazi: #e8e8ea; --soluk: #9a9aa2;
+    --kenar: #34353c; --kenar-koyu: #4a4b54;
+    --mur: #8ab4f8; --bag: #8ab4f8; --odak: #8ab4f8;
+    --tus-zemin: #26272e; --tus-yazi: #e8e8ea; --tus-kenar: #4a4b54;
+    --secili-zemin: #8ab4f8; --secili-yazi: #11131a;
+    --uyari-zemin: #2c1512; --uyari-yazi: #f4c2bc; --uyari-kenar: #8c2a20;
+    --dikkat-zemin: #2c2610; --dikkat-yazi: #f3e3a0; --dikkat-kenar: #8a6d00;
+    --iyi-zemin: #14240f; --iyi-yazi: #bfe3bc; --iyi-kenar: #2c6b2f;
+    --bilgi-zemin: #1a2740; --bilgi-yazi: #cfe0f7; --bilgi-kenar: #2b3f63;
+  }
+}
+
+/* ---------- AÇIK (kullanıcı seçtiyse) ----------------------------- */
+:root[data-tema="acik"] { color-scheme: light; }
+
+/* ---------- KOYU --------------------------------------------------- */
+:root[data-tema="koyu"] {
+  color-scheme: dark;
+  --zemin: #15161a; --kart: #1c1d22; --kart-2: #22232a;
+  --yazi: #e8e8ea; --soluk: #9a9aa2;
+  --kenar: #34353c; --kenar-koyu: #4a4b54;
+  --mur: #8ab4f8; --bag: #8ab4f8; --odak: #8ab4f8;
+  --tus-zemin: #26272e; --tus-yazi: #e8e8ea; --tus-kenar: #4a4b54;
+  --secili-zemin: #8ab4f8; --secili-yazi: #11131a;
+  --uyari-zemin: #2c1512; --uyari-yazi: #f4c2bc; --uyari-kenar: #8c2a20;
+  --dikkat-zemin: #2c2610; --dikkat-yazi: #f3e3a0; --dikkat-kenar: #8a6d00;
+  --iyi-zemin: #14240f; --iyi-yazi: #bfe3bc; --iyi-kenar: #2c6b2f;
+  --bilgi-zemin: #1a2740; --bilgi-yazi: #cfe0f7; --bilgi-kenar: #2b3f63;
+}
+
+/* ---------- DENİZ (projenin kendi rengi: denizel doğal ürünler) ---- */
+:root[data-tema="deniz"] {
+  color-scheme: dark;
+  --zemin: #06202a; --kart: #0c2f3c; --kart-2: #113a49;
+  --yazi: #e6f4f7; --soluk: #a7cbd4;
+  --kenar: #1d4c5c; --kenar-koyu: #2b6678;
+  --mur: #6fe0d2; --bag: #7fe3f0; --odak: #6fe0d2;
+  --tus-zemin: #113a49; --tus-yazi: #e6f4f7; --tus-kenar: #2b6678;
+  --secili-zemin: #6fe0d2; --secili-yazi: #04222c;
+  --uyari-zemin: #3a1512; --uyari-yazi: #ffc9c0; --uyari-kenar: #a8392c;
+  --dikkat-zemin: #33280d; --dikkat-yazi: #f7e3a8; --dikkat-kenar: #9c7a12;
+  --iyi-zemin: #0e2e22; --iyi-yazi: #b6ead1; --iyi-kenar: #2f8a63;
+  --bilgi-zemin: #0d3344; --bilgi-yazi: #c7e8f5; --bilgi-kenar: #245e75;
+}
+
+/* ---------- YILBAŞI (mevsimlik; kullanıcı seçer, kendiliğinden gelmez) */
+:root[data-tema="yilbasi"] {
+  color-scheme: dark;
+  --zemin: #0c1c15; --kart: #12281e; --kart-2: #183328;
+  --yazi: #f3ece0; --soluk: #c3b396;
+  --kenar: #2a4636; --kenar-koyu: #3c6049;
+  --mur: #f0c45a; --bag: #8fe0ad; --odak: #f0c45a;
+  --tus-zemin: #17311f; --tus-yazi: #f3ece0; --tus-kenar: #3c6049;
+  --secili-zemin: #f0c45a; --secili-yazi: #16210f;
+  --uyari-zemin: #3a1413; --uyari-yazi: #ffc9c3; --uyari-kenar: #b8352c;
+  --dikkat-zemin: #332a0e; --dikkat-yazi: #f7e2a6; --dikkat-kenar: #a07c16;
+  --iyi-zemin: #10301f; --iyi-yazi: #b7e9c6; --iyi-kenar: #2f8a4c;
+  --bilgi-zemin: #14303a; --bilgi-yazi: #c8e6f0; --bilgi-kenar: #2a5e6e;
+  --susleme: linear-gradient(90deg, #b8352c 0 33%, #2f8a4c 33% 66%,
+                                    #f0c45a 66% 100%);
+}
+
+/* ---------- YÜKSEK KARŞITLIK (az gören gözler için) ---------------- */
+:root[data-tema="karsitlik"] {
+  color-scheme: dark;
+  --zemin: #000000; --kart: #000000; --kart-2: #0d0d0d;
+  --yazi: #ffffff; --soluk: #e6e6e6;
+  --kenar: #ffffff; --kenar-koyu: #ffffff;
+  --mur: #ffe600; --bag: #66d9ff; --odak: #ffe600;
+  --tus-zemin: #000000; --tus-yazi: #ffffff; --tus-kenar: #ffffff;
+  --secili-zemin: #ffe600; --secili-yazi: #000000;
+  --uyari-zemin: #000000; --uyari-yazi: #ff9c8f; --uyari-kenar: #ff5c47;
+  --dikkat-zemin: #000000; --dikkat-yazi: #ffe600; --dikkat-kenar: #ffe600;
+  --iyi-zemin: #000000; --iyi-yazi: #7cff9c; --iyi-kenar: #35d65c;
+  --bilgi-zemin: #000000; --bilgi-yazi: #9cdcff; --bilgi-kenar: #66d9ff;
+}
+
+/* ---------- süs şeridi (yalnızca temanın verdiği yerde görünür) ---- */
+body::before {
+  content: ""; display: block; height: 4px; background: var(--susleme);
+  position: fixed; inset: 0 0 auto 0; z-index: 50; pointer-events: none;
+}
+:root:not([data-tema="yilbasi"]) body::before { display: none; }
+
+/* ---------- tema seçici (docs/tema.js dolduruyor) ------------------ */
+.tema-yeri { display: flex; justify-content: flex-end; gap: .4rem;
+             align-items: center; margin: 0 0 .6rem; flex-wrap: wrap; }
+.tema-yeri label { font-size: .85rem; color: var(--soluk);
+                   font-weight: 600; margin: 0; }
+/* Molekul secici satir icinde kalsin: sayfanin kendi `select{width:100%}`
+   kurali burada yanlis isi yapiyordu (acilir liste butun satiri kapliyor,
+   poz dugmeleri alt satira dusuyordu). */
+.poz-kontrol select { width: auto; max-width: 100%; }
+.tema-yeri select { font: inherit; font-size: .9rem; padding: .25rem .4rem;
+                    border-radius: .4rem; border: 1px solid var(--tus-kenar);
+                    background: var(--tus-zemin); color: var(--tus-yazi);
+                    width: auto; }
+
+/* ---------- sekmeler (docs/sekme.js kuruyor) ---------------------- */
+/* Şerit YAPIŞKAN: sayfalar uzun ve kullanıcı aşağıdayken sekmeleri
+   aramak zorunda kalmasın (A62'nin asıl şikâyeti: "kaydır kaydır
+   bitmiyor"). İç gruplar (Yapılar → 2B | 3B) yapışkan DEĞİL; iki şerit
+   üst üste yapışsaydı ekranın üçte biri sekmeye giderdi. */
+.sekme-grubu > .sekme-serit {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; gap: .3rem; flex-wrap: wrap;
+  background: var(--zemin); padding: .5rem 0 .4rem;
+  border-bottom: 1px solid var(--kenar); margin: 0 0 1rem;
+}
+.sekme-bolum .sekme-grubu > .sekme-serit {
+  position: static; border-bottom: 1px dashed var(--kenar);
+  padding-top: 0; margin-bottom: .8rem;
+}
+.sekme-tus {
+  font: inherit; font-size: .95rem; font-weight: 600;
+  padding: .45rem .9rem; border-radius: .5rem .5rem 0 0;
+  border: 1px solid transparent; border-bottom: none;
+  background: transparent; color: var(--soluk); cursor: pointer;
+}
+.sekme-tus:hover { color: var(--yazi); background: var(--kart-2); }
+.sekme-tus[aria-selected="true"] {
+  background: var(--kart); color: var(--mur);
+  border-color: var(--kenar); box-shadow: inset 0 -3px 0 0 var(--mur);
+}
+.sekme-tus:focus-visible { outline: 3px solid var(--odak); outline-offset: 2px; }
+.sekme-rozet { color: var(--soluk); font-weight: 400; font-size: .85em; }
+@media (max-width: 560px) {
+  .sekme-grubu > .sekme-serit { overflow-x: auto; flex-wrap: nowrap; }
+  .sekme-tus { white-space: nowrap; }
+}
+
+/* ---------- 3B poz penceresi ------------------------------------- */
+/* BUYUK OLSUN (Arat, 25 Aralik): "kucuk bir ekrana sikismasini
+   istemiyorum". Kendi sekmesinde olduguna gore ekranin cogunu
+   alabilir; `clamp` ile kucuk ekranda da mantikli kaliyor. Tam ekran
+   dugmesi `poz-bolum.js`de.
+   OLCU SINIFTAN, kimlikten DEGIL: tek sayfada kimliklerin sonuna
+   `--<hedef>` ekleniyor ve kimlige bagli kural hicbir seye uymazdi. */
+.poz-goruntu { position: relative; width: 100%;
+               height: clamp(360px, 72vh, 900px);
+               border-radius: 8px; overflow: hidden;
+               background: var(--tuval); }
+@media (max-width: 700px) {
+  .poz-goruntu { height: 60vh; min-height: 300px; }
+}
+/* "Tam ekran" dugmesi bu sinifi koyuyor. Tarayicinin kendi tam ekrani
+   DEGIL: sayfa bir cercevede acildiginda o calismiyor ve dugme sessizce
+   hicbir sey yapmis olmuyordu (25 Aralik 2026'da olculdu). */
+.poz-goruntu.poz-genis { position: fixed; inset: 0; width: 100vw;
+                         height: 100vh; border-radius: 0; z-index: 100; }

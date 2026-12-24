@@ -478,7 +478,7 @@ function is_ekranini_ac(dize) {
     + "önce dizeyi kaydet, sonra işi \u201cSil ve kapat\u201d ile kapat — ya da "
     + "bu sayfayı yeni bir sekmede aç.";
   kilit.classList.remove("gizli");
-  sekmeyi_ac("sek-sonuc");
+  sekmeyi_ac(SEKME_SONUC);
   yokla();
 }
 
@@ -1329,53 +1329,21 @@ async function sil_ve_kapat() {
   location.reload();
 }
 
-// --- sekmeler (A61/1) ------------------------------------------------------
-// Sayfa eskiden TEK UZUN AKISTI (form, durum, sonuc, tam rapor, gizlilik).
-// Sekmeler hicbir seyi silmiyor, yalnizca dorde boluyor. Sekme adi ADRESE
-// yazilmiyor: adresin "#" kismi eslestirme dizesini (anahtari) tasiyor.
-const SEKMELER = [
-  ["sek-tara", "panel-tara"],
-  ["sek-sonuc", "panel-sonuc"],
-  ["sek-nasil", "panel-nasil"],
-  ["sek-gizlilik", "panel-gizlilik"],
-];
+// --- sekmeler (A61/1, A62'de ortak dosyaya tasindi) ------------------------
+// Sekme kodu artik `docs/sekme.js`te ve UC SAYFA da ayni koddan okuyor
+// (bu sayfa, docs/<hedef>/sonuc.html, docs/index.html). Burada yalnizca
+// "hangi sekme acilsin" cagrilari kaldi. Sekme adi ADRESE yazilmiyor:
+// adresin "#" kismi eslestirme dizesini (anahtari) tasiyor.
+const ANA_GRUP = "ana";
+const SEKME_SONUC = "Sonuçlar";
 
-function sekmeyi_ac(dugme_id, kaydir = true) {
-  for (const [d, p] of SEKMELER) {
-    const secili = d === dugme_id;
-    const b = $(d);
-    if (!b) continue;
-    b.setAttribute("aria-selected", secili ? "true" : "false");
-    b.tabIndex = secili ? 0 : -1;
-    $(p).classList.toggle("gizli", !secili);
-  }
-  // Yeni panelin BASINA don. Sayfanin ortasindayken sekme degistirince
-  // yeni panel ortasindan basliyordu; kullanici neye baktigini kaybediyordu.
-  if (kaydir && window.scrollY > 0) window.scrollTo(0, 0);
-}
-
-function sekmeleri_kur() {
-  SEKMELER.forEach(([d], i) => {
-    const b = $(d);
-    if (!b) return;
-    b.addEventListener("click", () => sekmeyi_ac(d));
-    // Klavye: ok tuslariyla sekmeler arasinda gezinme (ARIA sekme kalibi).
-    b.addEventListener("keydown", (e) => {
-      const yon = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (!yon) return;
-      e.preventDefault();
-      const j = (i + yon + SEKMELER.length) % SEKMELER.length;
-      sekmeyi_ac(SEKMELER[j][0]);
-      $(SEKMELER[j][0]).focus();
-    });
-  });
-  sekmeyi_ac("sek-tara");
+function sekmeyi_ac(baslik) {
+  if (window.OnkoSekme) window.OnkoSekme.ac(ANA_GRUP, baslik);
 }
 
 /** Sekme basligindaki kucuk durum rozeti: is varken sekmeye bakmadan gorunur. */
 function rozeti_yaz(metin) {
-  const r = $("sekme-rozet");
-  if (r) r.textContent = metin ? " • " + metin : "";
+  if (window.OnkoSekme) window.OnkoSekme.rozet(ANA_GRUP, metin);
 }
 
 /**
@@ -1549,7 +1517,7 @@ async function basla() {
     try { await panoya_yaz(); $("kopyala").textContent = "Kopyalandı"; }
     catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }
   });
-  sekmeleri_kur();
+  // sekmeleri `sekme.js` kuruyor (A62)
   try { await hedefleri_yukle(); } catch (e) { hata_goster(anlasilir(e)); }
   ne_olacak_yenile();
   adim_listesini_ciz(null);
