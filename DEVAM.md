@@ -5717,3 +5717,39 @@ sayısının da en az 4 olduğunu doğruluyor.
 **Denetimin kusuru gerçekten yakaladığı ölçüldü:** aynı mantık git'teki
 düzeltilmemiş dosyaya uygulandığında **dört çağrının dördünü de** eksik
 buluyor (satır 80, 137, 365, 792); düzeltilmiş dosyada hiçbiri kalmıyor.
+
+### 2.56 KESİP-DEVAM DENEMESİ: İLK KOŞUM AŞAMA 1'DE DÜŞTÜ (Kusur 45, 24 Aralık 2026)
+
+A40'ı kapatacak "yarıda kes ve devam et" denemesi başlatıldı (iş
+`WMRA-SHFJ-M9QY`). **Deneme yapılamadı:** aşama 1, ChEMBL'in sunucusu
+(EBI) veri yerine bir web sayfası döndürdüğü için düştü. İş `hata`
+durumuna geçti, `ara_boyut: 0` — devam paketi hiç yazılmadı, dolayısıyla
+geri yüklenecek bir şey de yok. İşçi `hata` durumundaki bir işi yeniden
+koşturmayı reddediyor (`src/is_isci.py:1152`), yani bu işle devam
+denemesi mümkün değil; **yeni bir iş gerekiyor.**
+
+Çıkan kusur ayrıntısıyla `DUZELTMELER.md` **KUSUR 45**'te. Özeti: hata
+mesajı 122 843 karakterlik ham HTML'di, artık 379 karakterlik tek satır.
+
+#### Bu arada İKİNCİ bir kusur çıktı — benim kendi izleme betiğimde
+
+Kesme anını söyleyebilmek için sunucuyu dinleyen betik yazmıştım. Arama
+kalıbını boşluksuz yazmıştım (`"durum":"..."`), oysa sunucu iki nokta
+üstünden sonra boşluk koyuyor (`"durum": "..."`). Betik `durum= ara=?`
+yazıp duruyordu. **Devam paketi düşseydi fark etmeyecektim** ve Arat'a
+"şimdi kes" diyemeyecektim — yani denemeyi sessizce kaçıracaktık.
+
+Yeni betik JSON'u gerçekten ayrıştırıyor
+(`scratchpad/izle3.py`, depoya girmiyor: tek seferlik araç). Ders aynı
+kalıp: **metin araması bir ayrıştırıcı değildir.** Kusur 16 bunu kod
+denetimleri için söylüyordu; burada aynı hata sunucu yanıtı okunurken
+yapıldı.
+
+#### HÂLÂ YAPILMADI
+
+A40'ın kesip-devam denemesi. Devam yolunun kodda **kurulu ve sağlam**
+olduğu bu oturumda okundu (`src/is_isci.py:955-975`: hangi aşamadan
+sürüleceği paketin iddiasına değil **diske** bakılarak bulunuyor) ve
+kesmenin iki yolunun da işi `hata` yapmadığı doğrulandı (`KeyboardInterrupt`
+bir `BaseException`, `except Exception` onu yakalamıyor; süreç öldürülürse
+zaten kimse bir şey yazmıyor). Ama **hiçbiri gerçek koşumda denenmedi.**

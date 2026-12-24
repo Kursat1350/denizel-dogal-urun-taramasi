@@ -77,6 +77,8 @@ def plan(gecici: Path):
          "eski alan / onbellek temizligi"),
         ("test_konsensus.py", [str(KOK)],
          "konsensus kucuk girdide (hesaplanamaz)"),
+        ("test_chembl_hatasi.py", [str(KOK / "src")],
+         "ChEMBL sunucusu web sayfasi dondurunce hata okunur mu"),
         ("test_hata_bildirimi.py", [str(KOK)],
          "hata bildirimi (varsayilan kapali, veri sizmiyor)"),
         ("test_capraz_hedef.py", [str(KOK)],

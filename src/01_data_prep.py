@@ -44,6 +44,40 @@ TYPE_PRIORITY = {"IC50": 0, "Ki": 1, "Kd": 2}
 # ---------------------------------------------------------------------------
 # A) ChEMBL
 # ---------------------------------------------------------------------------
+def _chembl_hatasini_okunakli_yap(exc: Exception) -> str:
+    """Sunucunun YANITININ TAMAMINI tasiyan istisnayi okunur hale getir.
+
+    OLCULDU (24 Aralik 2026 — asama 1 gercek bir kosumda boyle dustu):
+    `chembl_webresource_client` hata durumunda sunucunun govdesini OLDUGU GIBI
+    istisnaya koyuyor:
+      * `http_errors.py:113` -> `exception_class(request.url, request.text)`
+      * `new_client.py:27`   -> `"...status {1} and msg {2}".format(..., res.text)`
+    EBI arizalandiginda o govde bir WEB SAYFASI oluyor. O zaman kullanicinin
+    gunlugune yuz kilobaytlik HTML dokuluyor ve ekranda gorunen son satirlar
+    Google Analytics betikleri ile `</html>` oluyor. Boyle bir mesaj
+    kullaniciya HICBIR SEY anlatmiyor; ustelik "kod bozuk" izlenimi veriyor,
+    oysa bozuk olan karsi taraf.
+
+    Burada yapilan sayfayi ATMAK degil, KISALTMAK ve ADINI KOYMAK: ham
+    govdenin ilk 120 karakteri teshis icin mesajda kaliyor.
+    """
+    ham = str(exc)
+    bas = ham.lstrip()[:4000].lower()
+    html_mi = ("<html" in bas or "<!doctype html" in bas or "<body" in bas
+               or "googletagmanager" in bas)
+    kirpik = " ".join(ham.split())[:120]
+    if html_mi:
+        return ("ChEMBL sunucusu (www.ebi.ac.uk) veri yerine bir WEB SAYFASI "
+                "dondurdu. Bu, sunucunun gecici olarak arizali ya da bakimda "
+                "oldugu anlamina gelir; molekullerinizde ya da ayarlarinizda "
+                "bir yanlislik YOK. Birkac dakika sonra yeniden deneyin. "
+                f"[{type(exc).__name__}; yanitin basi: {kirpik}]")
+    if len(ham) > 600:
+        return (f"ChEMBL indirmesi basarisiz ({type(exc).__name__}). Sunucunun "
+                f"yaniti cok uzun oldugu icin kisaltildi: {kirpik}")
+    return f"ChEMBL indirmesi basarisiz ({type(exc).__name__}): {ham}"
+
+
 def fetch_chembl(force: bool = False) -> pd.DataFrame:
     raw_path = config.INTERIM_DIR / f"chembl_{config.TARGET_CHEMBL_ID}_activities_raw.csv"
     if raw_path.exists() and not force:
@@ -418,7 +452,13 @@ def main() -> None:
         else:
             C.warn("ChEMBL hedefi dogrulanamadi "
                    f"({dogrulama.get('hata', 'ag yok')})")
-        raw = fetch_chembl(force=args.force_download)
+        try:
+            raw = fetch_chembl(force=args.force_download)
+        except Exception as exc:  # noqa: BLE001
+            # `from None` bilerek: istisna zinciri ayni HTML'i BIR KEZ DAHA
+            # basardi ("The above exception was the direct cause...") ve
+            # kirpma bosa giderdi. Turu ve govdenin basi mesajda duruyor.
+            raise RuntimeError(_chembl_hatasini_okunakli_yap(exc)) from None
         clean = clean_chembl(raw)
         clean.to_csv(chembl_path, index=False)
         C.check("egitim seti kaydedildi", chembl_path.name)

@@ -1642,3 +1642,58 @@ demek — ve 1,38 MB'lık sonuç paketi geri geldi. Ayrıntı: `DEVAM.md` §2.54
 §2.55.
 
 **Süit:** 31 süit, **3280 denetim**, hepsi geçiyor.
+
+## KUSUR 45 — sunucu web sayfasi dondurunce ekrana HTML doküluyordu (24 Aralık 2026)
+
+**Nasıl bulundu.** A40'ı kapatacak "yarıda kes ve devam et" denemesinin ilk
+koşumunda. Aşama 1 düştü ve Arat'ın ekranındaki son satırlar şunlardı:
+Google Analytics betikleri, `gtag('config', 'G-DGQJ9J085B')` ve `</html>`.
+Kullanıcı açısından bu "program bozuldu" demektir.
+
+**Ne bozuktu.** Aşama 1 eğitim verisini ChEMBL'den indiriyor; ChEMBL,
+EBI'nin sunucusunda duruyor. EBI o sırada veri yerine **kendi web sayfasını**
+döndürdü. `chembl_webresource_client` ise hata durumunda sunucunun gövdesini
+**olduğu gibi** istisnanın içine koyuyor — kütüphanenin kaynağından ölçüldü:
+
+    http_errors.py:113  raise exception_class(request.url, request.text)
+    new_client.py:27    '...status {1} and msg {2}'.format(url, ..., res.text)
+
+Yani yüz kilobaytlık bir web sayfası hata mesajı oluyor ve günlüğe dökülüyor.
+Ölçülen gövde **122 843 karakter**. Kullanıcıya hiçbir şey anlatmıyor,
+üstelik suçu yanlış yere atıyor: bozuk olan karşı taraftı.
+
+**Sayfanın EBI'den geldiği ölçüldü, tahmin edilmedi.** Yazıdaki
+`G-DGQJ9J085B` Analytics kimliği aranıp bulundu: **EBI'nin kendi ana
+sayfasında birebir aynısı var.** Kendi sitemizde yok, CMNPD'de yok, ChEMBL'in
+veri ucunda yok (o, biçim verilmezse XML döndürüyor).
+
+**ChEMBL'in o sırada gerçekten arızalı olduğu da ölçüldü** — dolaylı olarak:
+olaydan sonra üç ayrı sorgu (tek kayıt, 1000'lik sayfa, 5 kayıt) HTTP 200 ve
+düzgün JSON döndürdü (1,49 MB). Yani geçici bir aksaklıktı ve geçti.
+
+**Ne yapıldı.** `src/01_data_prep.py` içine `_chembl_hatasini_okunakli_yap`
+eklendi; `fetch_chembl` çağrısı sarmalandı. Sayfa **atılmıyor, kısaltılıyor
+ve adı konuyor**: 122 843 karakter → **379 karakter, tek satır**, sade
+Türkçe, "molekullerinizde ya da ayarlarinizda bir yanlislik YOK" ve "birkac
+dakika sonra yeniden deneyin" cümleleriyle. Teşhis için gövdenin ilk 120
+karakteri mesajda kalıyor.
+
+İki kenar koşul bilinçli:
+* **`raise ... from None`.** Zincir bırakılsaydı Python aynı HTML'i bir kez
+  daha basardı ("The above exception was the direct cause…") ve bütün kırpma
+  boşa giderdi. Tür adı ve gövdenin başı mesajda durduğu için bilgi kaybı yok.
+* **HTML olmayan hatalar etiketlenmiyor.** Her hataya "sunucu arızalı" demek
+  yeni bir yalan olurdu; sade hatalar bozulmadan geçiyor, yalnızca 600
+  karakteri aşarsa kırpılıyor.
+
+**Regresyon.** Yeni süit `tests/test_chembl_hatasi.py` (**20 denetim**),
+koşturucuya kaydedildi. Çağrı yerinin gerçekten sarmalandığı **AST ile**
+denetleniyor, metin aramasıyla değil (kusur 16'nın dersi): `fetch_chembl`
+çağrısı bir `try` gövdesinde mi, yakalayıcı yardımcıyı kullanıyor mu,
+`from None` var mı. Denetimlerin kusuru yakaladığı ölçüldü: düzeltmeden
+önceki dosyada **dördü birden kalıyor**.
+
+**Süitin kendi iki kusuru koşturunca bulundu ve düzeltildi:** deneme sayfası
+100 binin altında kalıyordu, ve dolgu metni sayfanın başında olduğu için
+teşhis alıntısına giriyordu — sayfanın başına uzun bir başlık konarak
+"gövde hiç dökülmedi mi" sorusu net sorulabilir hale getirildi.
