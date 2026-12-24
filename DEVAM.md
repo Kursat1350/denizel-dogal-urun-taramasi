@@ -6024,3 +6024,75 @@ fikirler) maddeleri — ikisi de Arat'ın kararını bekliyor.
 bir deneme işi açtı (sayfa yerel sunucuyu ancak `?sunucu=http://127.0.0.1:8787`
 ile kullanıyor). İş aynı dakika silindi; içinde yalnızca iki deneme
 molekülü (etanol, benzen) vardı ve şifreliydi.
+### 2.63 A61/4: İLK 10 ADAY İÇİN KART GÖRÜNÜMÜ (24 Aralık 2026)
+
+**İstek (Arat):** A61'in 4. maddesindeki isteğe bağlı fikirlerden kart
+görünümü.
+
+**Sorun neydi:** aday tablosunda **40 sütun** var. İlk adayları okumak için
+sağa sağa kaydırmak gerekiyordu; en önemli beş sayı (konsensüs, tahmini
+aktivite, Vina, referanstan fark, BBB) birbirinden uzak sütunlarda duruyordu.
+
+**Ne yapıldı:** ilk 10 adayın her biri için bir **kart**: yapı çizimi + beş
+sayı + filtre etiketleri + ADMET uyarıları + yan hedef durumu. Kart hem
+sitedeki sonuç ekranında (kendi koşumun) hem de yayındaki beş örnek koşumun
+sayfasında var. A61/2'nin çizim galerisi **kartın içine girdi**; iki ayrı
+yerde aynı çizimleri göstermek gereksizdi.
+
+**Kart tablonun YERİNE geçmiyor.** Tablo hemen altında, 40 sütunuyla
+duruyor; kartta yazan her sayı orada da var ve tablo hiçbir satırı
+atlamıyor. Kart bunu kendi başlığının altında **kendisi söylüyor** —
+"özetidir". Bir özetin özet olduğunu söylememesi, okuyana "liste bu kadar"
+dedirtirdi.
+
+**Dürüstlük kuralları kartın içinde**
+
+* **Boş hücre yok:** olmayan sayı "yok" diye yazılıyor. Boş hücre bu
+  projede defalarca "sonuç yok" diye okundu (kusur 35).
+* **ADMET etiketleri kademeye göre ayrılıyor:** uyarı taşıyanlar **tek tek**
+  yazılıyor (hangi uç nokta, hangi kademe, olasılığıyla), temiz olanların
+  **sayısı** veriliyor ("8 uç noktada uyarı yok"). Dokuz uzun etiketi karta
+  basmak kartı okunmaz yapardı; gizlemek ise uyarıyı saklamak olurdu.
+* **Ölçülmeyen uç nokta "temiz" sayılmıyor**, adıyla "ölçülmedi" diye
+  geçiyor.
+* **Ekstrapolasyon söyleniyor:** "9 uç noktada molekül modelin eğitim
+  kimyasının DIŞINDA (tahmin ekstrapolasyondur)". Bu cümle olmadan düşük bir
+  olasılık, taşıyamayacağı bir güvence verirdi.
+* **"Yan hedef taraması: ölçülmedi" bir temizlik belgesi değildir:** bunun
+  ne demek olmadığı bölüm başında bir kez yazıyor (her kartta tekrarlamak
+  kartları okunmaz yapardı).
+* **Pozitif kontrol** kartında "referans ilaç (aday değil)" yazıyor.
+
+**Tek kaynak (A48'in dersi) üç yerde korundu**
+
+1. **Kartta hangi sayılar var:** liste `src/07_yayinla.py` içinde
+   `KART_SAYILARI`, ve aynı liste `veri.json`'a (`kart_sayilari`) yazılıp
+   sayfaya gidiyor. Sayfa kendi listesini TUTMUYOR; eski bir pakette liste
+   yoksa kart sayısız çiziliyor ve sayfa sebebini söylüyor.
+2. **Sayıların başlığı ve ondalık basamağı:** `veri.json`'daki `kolonlar`
+   tanımından; karta elle yazılmadı.
+3. **ADMET kademelerinin sözcükleri** ("UYARI", "sınırda", "uyarı yok",
+   "MODELİN EĞİTİM KİMYASININ DIŞINDA") artık `src/admet_modelleri.py`
+   içinde adlandırılmış sabitler. Aşama 7 oradan alıyor; tarayıcı Python
+   okuyamadığı için aynı sözcükler katalog dosyasına da yazılıyor
+   (`hesapla-hedefler.json` → `nasil_calisiyor.kademeler`) — kaynak yine
+   tek. Sayfa kademe sözcüğünü **elle içermiyor**; katalog gelmezse
+   sınıflandırma yapmıyor, etiketlerin tamamını yazıyor (yanlış
+   sınıflandırmaktansa uzun yazmak iyidir). Denetimler bunu koruyor.
+
+**ÖLÇÜLDÜ:** gerçek EGFR paketi yerel Worker'a yüklendi ve sonuç ekranında
+**10 kart** çizildi (sayılar, filtreler, "⚠ CYP2C19 inhibisyonu: sınırda
+(olasılık 0.55)", "Yan hedef taraması: ölçülmedi", ekstrapolasyon notu);
+konsolda hata yok, 375 px'te yatay taşma yok. Yayındaki tek sayfa da
+yeniden üretildi: AChE'ye geçince 10 kart, kırık resim yok, ilk kart
+Donepezil kontrolünü "referans ilaç (aday değil)" diye işaretliyor.
+
+**Testler:** `tests/test_asama7.py` 307 → **320**,
+`tests/test_is_kuyrugu.py` 405 → **416**, `tests/test_tek_sayfa.py`
+128 → **131**. Tam paket: **32 süit, 3519 denetim, 0 kaldı.**
+
+**Yolda bir küçük tuzak:** test dosyasının başına `admet_modelleri`
+eklemek bütün süiti bozdu — o modül `config`i içe aktarıyor ve `config`
+proje kökünü **içe aktarma anında** donduruyor; süit kökü sonradan
+ayarladığı için bütün sınamalar yanlış klasöre bakmaya başladı. İçe aktarma
+geç yapıldı, sebebi dosyada yazılı.

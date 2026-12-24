@@ -83,19 +83,25 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
    gibi goruluyordu (gercek tarayicida gorulup duzeltildi). */
 .suzgecler { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; align-items:center; }
 .suzgecler label { display:inline-flex; align-items:center; gap:.3rem; }
-/* YAPI CIZIMLERI (A61/2). Zemin BEYAZ: SVG'deki baglar siyah ciziliyor,
-   koyu kipte koyu zeminde molekul gorunmezdi. */
+/* ILK ADAY KARTLARI (A61/2 cizim + A61/4 kart gorunumu). Cizimin zemini
+   BEYAZ: SVG'deki baglar siyah ciziliyor, koyu kipte gorunmezdi. */
 #cizimler { display:grid; gap:.8rem;
-            grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); }
-#cizimler figure { margin:0; border:1px solid #d7d7dd; border-radius:8px;
-                   padding:.4rem; }
+            grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
+#cizimler article { margin:0; border:1px solid #d7d7dd; border-radius:8px;
+                    padding:.5rem; }
+#cizimler h4 { margin:0 0 .4rem; font-size:.85rem; overflow-wrap:anywhere; }
 #cizimler img { width:100%; height:auto; display:block; background:#fff;
                 border-radius:4px; }
-#cizimler figcaption { font-size:.78rem; color:#666; margin-top:.3rem;
-                       text-align:center; overflow-wrap:anywhere; }
+#cizimler dl { display:grid; grid-template-columns:1fr auto; gap:.1rem .6rem;
+               margin:.5rem 0 0; font-size:.8rem; }
+#cizimler dt { color:#666; }
+#cizimler dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+#cizimler p { font-size:.75rem; margin:.4rem 0 0; overflow-wrap:anywhere; }
+#cizimler .kart-not, #cizimler .kart-kontrol { color:#666; }
+#cizimler .kart-kontrol { font-weight:normal; }
 @media (prefers-color-scheme: dark){
-  #cizimler figure{border-color:#3a3a42}
-  #cizimler figcaption{color:#9a9aa2}
+  #cizimler article{border-color:#3a3a42}
+  #cizimler dt, #cizimler .kart-not, #cizimler .kart-kontrol{color:#9a9aa2}
 }
 #figurler figure { margin:1rem 0; }
 #figurler figcaption { font-size:.85rem; color:#666; }
@@ -472,7 +478,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <h3>Bu koşum nasıl yapıldı</h3>
     <div class="tablo-kaydir"><table id="kunye-tablo"></table></div>
 
-    <h3>İlk adayların yapısı</h3>
+    <h3>İlk adaylar</h3>
     <p class="ipucu" id="cizim-not"></p>
     <div id="cizimler"></div>
 

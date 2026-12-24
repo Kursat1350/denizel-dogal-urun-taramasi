@@ -1817,6 +1817,7 @@ ok("cizimi iscinin urettigi KOD ICINDE yazili (sonraki oturum geri almasin)",
 # calismaz. Paket sunucudan geliyor: icerigi guvenilmez sayiliyor. Bu,
 # "paketteki index.html'i cerceveye koyma" kararinin aynisi.
 _c9 = _j9[_j9.index("function cizimleri_ciz"):_j9.index("function figurleri_ciz")]
+_kart9 = _j9[_j9.index("function kart_etiketleri"):_j9.index("function cizimleri_ciz")]
 ok("cizim <img> olarak gosteriliyor",
    'createElement("img")' in _c9 and "blob" not in _c9.lower()
    or "URL.createObjectURL" in _c9)
@@ -1830,8 +1831,8 @@ ok("cizim blob adresleri de birakiliyor (bellek sizmasin)",
    "figur_urlleri.push(url)" in _c9)
 
 # --- ekranda ne var -----------------------------------------------------
-ok("sayfada cizim bolumu var",
-   'id="cizimler"' in _h9 and "İlk adayların yapısı" in _h9)
+ok("sayfada ilk adaylar bolumu var",
+   'id="cizimler"' in _h9 and "İlk adaylar" in _h9)
 ok("cizim notu icin yer var", 'id="cizim-not"' in _h9)
 ok("rapor acilinca cizimler de ciziliyor", "cizimleri_ciz();" in _j9)
 ok("acilis ozetinde kac cizim geldigi yaziliyor",
@@ -1848,6 +1849,42 @@ ok("cizilemeyen molekulun sebebi tek tek yaziliyor", "cizim_notu" in _j9)
 # 3) Pozitif kontrol bir ADAY DEGIL; cizimi de oyle etiketleniyor.
 ok("referans ilacin cizimi ADAY diye gosterilmiyor",
    "referans ilaç (aday değil)" in _j9)
+
+# --- A61/4: KART GORUNUMU ------------------------------------------------
+# Kart, 40 sutunlu tablonun ilk satirlarini okunur hale getiriyor. Tablonun
+# YERINE GECMIYOR: tablo altinda duruyor ve kart bunu kendisi soyluyor.
+ok("kartlar <article> olarak ciziliyor",
+   'createElement("article")' in _c9 and 'createElement("dl")' in _c9)
+ok("kartin bir OZET oldugu ekranda yaziyor",
+   "ÖZETİDİR" in _c9 and "tabloda da var" in _c9)
+# Sayilarin ANAHTAR listesi pakette geliyor (veri.json -> kart_sayilari),
+# basliklari ve ondaligi `kolonlar`dan. Sayfaya ikinci bir liste yazsaydik
+# aşama 7 ile sessizce ayrisirdi (A48).
+ok("kart sayilari PAKETTEN geliyor, sayfada liste yok",
+   "kart_sayilari" in _c9 and "consensus_z" not in _c9,
+   [l.strip()[:60] for l in _c9.split("\n") if "consensus_z" in l][:2])
+ok("eski paket (kart_sayilari yok) SESSIZ gecilmiyor",
+   "kart görünümünden önce üretilmiş" in _c9)
+ok("sayi yoksa hucre BOS birakilmiyor",
+   'return "yok"' in _j9)
+# ADMET kademelerinin SOZCUKLERI katalogdan; sayfaya elle yazilsaydi biri
+# degisince kart "uyari yok" diyeni UYARI sanardi.
+ok("kademe sozcukleri KATALOGDAN okunuyor",
+   "kademeler" in _kart9 and "k.uyari_yok" in _kart9 and "k.ekstrapolasyon" in _kart9)
+ok("kademe sozcukleri sayfaya ELLE yazilmamis",
+   "uyarı yok" not in _kart9 and "MODELİN EĞİTİM" not in _kart9)
+ok("katalog yoksa SINIFLANDIRMIYOR, etiketlerin tamamini yaziyor",
+   "if (!etiketler.length || !k)" in _kart9)
+ok("katalogda kademe sozcukleri var",
+   set(_k8["nasil_calisiyor"]["kademeler"]) >= {"uyari", "sinirda",
+                                                "uyari_yok", "ekstrapolasyon"},
+   str(_k8["nasil_calisiyor"].get("kademeler")))
+# Olculmeyen uc nokta "temiz" sayilmiyor; yan hedef "olculmedi" bir
+# temizlik belgesi degil (kusur 31/35 ailesi).
+ok("olculmeyen uc nokta sayiliyor ve soyleniyor",
+   "uç nokta ölçülmedi" in _kart9)
+ok("'yan hedef olculmedi' ne demek OLMADIGI yaziliyor",
+   "anlamına GELMEZ" in _c9)
 
 # --- TEK KAYNAK ---------------------------------------------------------
 # Cizim sayisi (10) sayfaya ELLE yazilmiyor; "Nasil calisiyor" sekmesindeki

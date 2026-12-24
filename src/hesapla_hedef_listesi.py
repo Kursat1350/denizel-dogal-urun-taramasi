@@ -215,6 +215,16 @@ def nasil_calisiyor():
         "filtreler": FL.kaynak_tablosu(),
         "eklenmeyenler": dict(FL.EKLENMEYENLER),
         "etiket_uclari": uclar,
+        # A61/4: kart gorunumu etiketleri KADEMEYE gore ayiriyor ("uyari
+        # yok" olanlari sayiyor, otekileri tek tek yaziyor). Sozcukler
+        # `admet_modelleri.py`'den geliyor; sayfaya ELLE yazilsaydi, biri
+        # degisince kart "uyari yok" diyeni uyari sanardi.
+        "kademeler": {
+            "uyari": AM.KADEME_UYARI,
+            "sinirda": AM.KADEME_SINIRDA,
+            "uyari_yok": AM.KADEME_UYARI_YOK,
+            "ekstrapolasyon": AM.EKSTRAPOLASYON_ISARETI,
+        },
     }
 
 

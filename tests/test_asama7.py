@@ -1230,12 +1230,13 @@ ko("kunye kac cizim uretildigini tasiyor",
    _vd["kunye"].get("cizim_sayisi") == len(_svgler),
    str(_vd["kunye"].get("cizim_sayisi")))
 _h7 = idx.read_text(encoding="utf-8")
-ko("sayfada cizim bolumu var", 'class="cizimler"' in _h7
-   and "İlk adayların yapısı" in _h7)
+_k7 = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
+ko("sayfada ilk adaylar bolumu var", 'class="kartlar"' in _h7
+   and "İlk adaylar" in _h7)
 ko("sayfa cizimin POZ OLMADIGINI soyluyor (karistirilmasin)",
-   "düz şemasıdır" in _h7 and "Yerleştirme pozu" in _h7)
-ko("cizim sayisi sayfaya ELLE yazilmiyor (tek kaynak config)",
-   f"ilk {config.SITE_CIZIM_SAYISI} adayı" in _h7)
+   "düz şemasıdır" in _h7 and "yerleştirme pozu ayrı bir şeydir" in _h7)
+ko("kart sayisi sayfaya ELLE yazilmiyor (tek kaynak config)",
+   f"ilk {config.SITE_CIZIM_SAYISI} satırının" in _h7)
 
 # --- cizilemeyen molekul: SEBEBI yaziliyor (kusur 35 ailesi) -------------
 # Dogrudan fonksiyonu cagiriyoruz: bozuk SMILES'i boru hattina sokmak
@@ -1268,15 +1269,71 @@ ko("dosya adinda tehlikeli karakter kalmiyor",
    all(c.isalnum() or c in "-_." for c in
        Path(str(_veri["satirlar"][3]["cizim"])).name),
    str(_veri["satirlar"][3].get("cizim")))
-_blok = _ym.cizim_blogu(_veri, {"kontrol_adi": "IYI"})
+_blok = _ym.kart_blogu(_veri, {"kontrol_adi": "IYI"})
 ko("cizilemeyen molekul SAYFADA da sebebiyle duruyor",
    "okuyamadı" in _blok and "SMILES yok" in _blok)
-ko("cizim bloku kontrolu isaretliyor", "referans ilaç (aday değil)" in _blok)
+ko("kart bloku kontrolu isaretliyor", "referans ilaç (aday değil)" in _blok)
 ko("veri yoksa blok BOS donuyor (bos basliga yer yok)",
-   _ym.cizim_blogu({"satirlar": []}) == "")
+   _ym.kart_blogu({"satirlar": []}) == "")
+
+# --- A61/4: KART GORUNUMU ------------------------------------------------
+# AM7 BURADA ithal ediliyor, dosyanin basinda DEGIL: `admet_modelleri`
+# `config`i ithal ediyor ve config koku ITHAL ANINDA donduruyor. Basta
+# ithal edilince butun suit gercek proje koku yerine varsayilan koke
+# bakiyordu (24 Aralik 2026'da bir kez oldu).
+import admet_modelleri as AM7  # noqa: E402
+# Kart tablonun YERINE GECMIYOR; bir OZET ve bunu kendisi soyluyor.
+ko("kartlar sayfada var", 'class="kart-aday"' in _h7 and "İlk adaylar" in _h7)
+ko("kartin bir OZET oldugu yaziyor",
+   "özetidir" in _h7 and "tabloda da var" in _h7)
+# Sayilarin BASLIGI ve ondaligi KOLONLAR'dan geliyor, karta elle yazilmiyor.
+ko("kart sayilari kolon basliklariyla yaziliyor",
+   "<dt>Konsensüs Z</dt>" in _h7 and "<dt>Vina (kcal/mol)</dt>" in _h7)
+ko("kart sayilarinin listesi veriye de yaziliyor (sayfa ayni sayilari gostersin)",
+   _vd.get("kart_sayilari") == list(_ym.KART_SAYILARI),
+   str(_vd.get("kart_sayilari")))
+ko("kart sayilari 07_yayinla'da TEK listede",
+   "KART_SAYILARI" in _k7 and _k7.count("KART_SAYILARI = (") == 1)
+
+# Kademe sozcukleri TEK KAYNAKTAN (admet_modelleri); 07_yayinla elle
+# yazmiyor. Yazsaydi, sozcuk degisince kart "uyari yok" diyeni uyari
+# sanardi ve kimse fark etmezdi.
+ko("kademe sozcukleri admet_modelleri'nden okunuyor",
+   "AM.KADEME_UYARI_YOK" in _k7 and "AM.EKSTRAPOLASYON_ISARETI" in _k7)
+_k7_kod = "\n".join(l for l in _k7.split("\n")
+                    if not l.strip().startswith("#"))
+ko("kademe sozcukleri 07_yayinla'ya ELLE yazilmamis",
+   AM7.KADEME_UYARI_YOK not in _k7_kod
+   and AM7.EKSTRAPOLASYON_ISARETI not in _k7_kod,
+   [l.strip()[:70] for l in _k7_kod.split("\n")
+    if AM7.KADEME_UYARI_YOK in l or AM7.EKSTRAPOLASYON_ISARETI in l][:2])
+
+# Etiket ozeti: uyari TEK TEK yaziliyor, temizlerin SAYISI veriliyor,
+# olculmeyen "temiz" sayilmiyor.
+_sat = {"pgp_etiket": f"P-gp: {AM7.KADEME_UYARI_YOK} (olasılık 0.10)",
+        "herg_etiket": f"hERG: {AM7.KADEME_SINIRDA} (olasılık 0.55) — "
+                       f"{AM7.EKSTRAPOLASYON_ISARETI} (en yakın komşu 0.10)"}
+_uy, _no = _ym._kart_etiket_ozeti(_sat)
+ko("uyari tasiyan etiket KARTA yaziliyor",
+   any("hERG" in u for u in _uy), str(_uy))
+ko("uyari yok olan etiket karta YAZILMIYOR (sayisi yaziliyor)",
+   not any("P-gp" in u for u in _uy) and any("uyarı yok" in n for n in _no),
+   str(_uy) + str(_no))
+ko("olculmeyen uc nokta 'temiz' sayilmiyor, adiyla yaziliyor",
+   any("ölçülmedi" in n for n in _no), str(_no))
+ko("ekstrapolasyon kartta soyleniyor",
+   any("DIŞINDA" in n for n in _no), str(_no))
+
+# "olculmedi" bir TEMIZLIK BELGESI DEGILDIR: bolum basinda bir kez yaziyor.
+_blok2 = _ym.kart_blogu({"satirlar": [
+    {"ligand_id": "A", "cizim": "cizimler/01-A.svg",
+     "yan_hedef_durum": "ölçülmedi"}]})
+ko("'yan hedef olculmedi' karta YAZILIYOR",
+   "Yan hedef taraması: ölçülmedi" in _blok2)
+ko("'olculmedi'nin ne demek OLMADIGI da yaziliyor",
+   "GELMEZ" in _blok2, _blok2[-300:])
 
 # Tek kaynak: sayi config'de, baska yerde ELLE yazili degil.
-_k7 = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
 ko("cizim sayisi 07_yayinla'da elle yazili degil",
    "config.SITE_CIZIM_SAYISI" in _k7 and "en_cok = 10" not in _k7)
 

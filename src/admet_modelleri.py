@@ -985,6 +985,21 @@ def tahmin(clf, smiles_listesi):
     return clf.predict_proba(X)[:, 1]
 
 
+# ---------------------------------------------------------------------------
+# ETİKET KADEMELERİNİN SÖZCÜKLERİ (A61 madde 4, 24 Aralık 2026)
+# ---------------------------------------------------------------------------
+# Bu sözcükler `etiket_metni()` çıktısının İÇİNDE gidiyor ve iki yer onları
+# ARIYOR: aşama 7'nin kart bloğu (Python) ve sitedeki sonuç ekranının kart
+# görünümü (JavaScript). JS bu dosyayı okuyamadığı için sözcükler katalog
+# dosyasına (`docs/hesapla-hedefler.json`) da yazılıyor — kaynak YİNE burası,
+# `src/hesapla_hedef_listesi.py` buradan alıyor. Elle iki yere yazılsaydı biri
+# değişince kartlar "uyarı yok" diyeni uyarı sanardı (A48'in dersi).
+KADEME_UYARI = "UYARI"
+KADEME_SINIRDA = "sınırda"
+KADEME_UYARI_YOK = "uyarı yok"
+EKSTRAPOLASYON_ISARETI = "MODELİN EĞİTİM KİMYASININ DIŞINDA"
+
+
 def etiket_metni(ad: str, olasilik: float,
                 yakinlik: Optional[float] = None) -> str:
     """Kullaniciya gosterilecek kisa etiket.
@@ -1000,14 +1015,14 @@ def etiket_metni(ad: str, olasilik: float,
     """
     h = HEDEFLER[ad]
     if olasilik >= 0.70:
-        govde = f"{h['kisa']}: UYARI (olasılık {olasilik:.2f})"
+        govde = f"{h['kisa']}: {KADEME_UYARI} (olasılık {olasilik:.2f})"
     elif olasilik >= 0.40:
-        govde = f"{h['kisa']}: sınırda (olasılık {olasilik:.2f})"
+        govde = f"{h['kisa']}: {KADEME_SINIRDA} (olasılık {olasilik:.2f})"
     else:
-        govde = f"{h['kisa']}: uyarı yok (olasılık {olasilik:.2f})"
+        govde = f"{h['kisa']}: {KADEME_UYARI_YOK} (olasılık {olasilik:.2f})"
     if yakinlik is not None and yakinlik == yakinlik:   # NaN degilse
         if yakinlik < UZAK_TANIMOTO:
-            govde += (f" — MODELİN EĞİTİM KİMYASININ DIŞINDA "
+            govde += (f" — {EKSTRAPOLASYON_ISARETI} "
                       f"(en yakın komşu {yakinlik:.2f}); bu tahmin "
                       f"ekstrapolasyondur, güvence değildir")
     return govde

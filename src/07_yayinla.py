@@ -64,6 +64,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+# A61/4: kart gorunumu ADMET etiketlerini KADEMEYE gore ayiriyor; kademe
+# sozcukleri tek kaynakta (admet_modelleri) duruyor, burada yazilmiyor.
+import admet_modelleri as AM
 
 STAGE = "07_yayinla"
 
@@ -906,7 +909,8 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
                 "Yani modeller bu adayların neredeyse hepsi için "
                 "tanımadıkları bir araziye tahmin yapıyor "
                 "(EKSTRAPOLASYON). Bunun pratik sonucu şudur: düşük bir "
-                "olasılık ya da \"uyarı yok\" etiketi, o molekülde risk "
+                f"olasılık ya da \"{AM.KADEME_UYARI_YOK}\" etiketi, "
+                "o molekülde risk "
                 "OLMADIĞI anlamına GELMEZ — yalnızca modelin güvenle "
                 "konuşamadığı anlamına gelir. Tablodaki yakınlık kolonu "
                 "her aday için bu uzaklığı tek tek gösteriyor; "
@@ -1123,19 +1127,24 @@ SAYFA = """<!DOCTYPE html>
   .figurler img { width: 100%; height: auto; display: block; }
   .figurler figcaption { font-size: 12px; color: var(--soluk);
                          margin-top: 8px; text-align: center; }
-  /* YAPI CIZIMLERI (A61/2). Cizimin ZEMINI BEYAZ: SVG'deki baglar siyah
-     ciziliyor ve koyu kipte zemin koyu olsaydi molekul gorunmezdi. */
-  .cizimler { display: grid; gap: 14px;
-              grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-  .cizimler figure { margin: 0; border: 1px solid var(--kenar);
-                     border-radius: 8px; padding: 8px; }
-  .cizimler img { width: 100%; height: auto; display: block;
-                  background: #fff; border-radius: 4px; }
-  .cizimler figcaption { font-size: 12px; color: var(--soluk);
-                         margin-top: 6px; text-align: center;
-                         overflow-wrap: anywhere; }
-  .cizimler .cizim-yok { font-size: 12px; color: var(--soluk); margin: 0;
-                         padding: 24px 6px; text-align: center; }
+  /* ILK ADAYLARIN KARTLARI (A61/2 cizim + A61/4 kart gorunumu).
+     Cizimin ZEMINI BEYAZ: SVG'deki baglar siyah ciziliyor ve koyu kipte
+     koyu zeminde molekul gorunmezdi. */
+  .kartlar { display: grid; gap: 14px;
+             grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .kart-aday { margin: 0; border: 1px solid var(--kenar);
+               border-radius: 8px; padding: 10px; }
+  .kart-aday h3 { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+  .kart-aday img { width: 100%; height: auto; display: block;
+                   background: #fff; border-radius: 4px; }
+  .kart-aday dl { display: grid; grid-template-columns: 1fr auto;
+                  gap: 2px 10px; margin: 10px 0 0; font-size: 13px; }
+  .kart-aday dt { color: var(--soluk); }
+  .kart-aday dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .kart-aday p { font-size: 12px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .kart-aday .kart-not, .kart-aday .cizim-yok { color: var(--soluk); }
+  .kart-aday .cizim-yok { padding: 24px 6px; text-align: center; }
+  .kart-kontrol { font-weight: normal; color: var(--soluk); }
   /* "Kendi molekulunu dene" seridi — tek satir kalmali ki tablo ilk ekranda
      kalsin; dar ekranda alt alta duser. */
   .kolab { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
@@ -1698,45 +1707,150 @@ def cizimleri_uret(cikti: Path, veri: Dict[str, Any],
     return yazilan, not_
 
 
-def cizim_blogu(veri: Dict[str, Any],
-                kunye: Optional[Dict[str, Any]] = None) -> str:
-    """İlk adayların yapı çizimleri (A61 madde 2).
+# Kartta GOSTERILEN sayilar. Anahtarlar KOLONLAR'da tanimli: baslik ve
+# ondalik basamak oradan geliyor, burada TEKRAR yazilmiyor. Liste
+# veri.json'a da yaziliyor (`kart_sayilari`), cunku sitedeki sonuc ekrani
+# AYNI sayilari gostermeli ve ikinci bir liste tutmak (A48) iki tarafin
+# sessizce ayrismasi demekti.
+KART_SAYILARI = ("consensus_z", "chemprop_pred", "vina_affinity",
+                 "ref_delta", "bbb_prob")
 
-    UYARI METNİ ZORUNLU: bu çizim molekülün DÜZ ŞEMASIDIR, yerleştirme
-    pozu değildir. İkisini karıştıran okuyucu, bir tahmini "proteine şöyle
+
+def _kart_etiket_ozeti(satir: Dict[str, Any]) -> Tuple[List[str], List[str]]:
+    """Satırın ADMET etiketlerini kademeye göre ayır.
+
+    Döner: (uyarı taşıyan etiketler, not satırları).
+
+    NEDEN HEPSİ YAZILMIYOR: dokuz uç noktanın tam metni bir kartı
+    okunmaz yapardı. NEDEN GİZLENMİYOR: temiz kademenin dışında kalan her
+    etiket tek tek yazılıyor; geri kalanların SAYISI da yazılıyor, yani
+    kaç ölçüm yapıldığı görünüyor. (Kademenin sözcüğü burada bilerek
+    yazılmıyor; tek kaynağı `admet_modelleri.KADEME_*`.) Ölçülmeyen uç nokta "temiz" sayılmıyor,
+    adıyla "ölçülmedi" diye geçiyor (kusur 35 ailesi).
+    """
+    uyarilar: List[str] = []
+    temiz = 0
+    olculmeyen: List[str] = []
+    ekstrapolasyon = 0
+    for anahtar, baslik, _ in _ADMET_ETIKET_KOLONLARI:
+        if not anahtar.endswith("_etiket"):
+            continue
+        deger = satir.get(anahtar)
+        if deger in (None, ""):
+            olculmeyen.append(baslik.replace(" etiketi", ""))
+            continue
+        metin = str(deger)
+        if AM.EKSTRAPOLASYON_ISARETI in metin:
+            ekstrapolasyon += 1
+        if AM.KADEME_UYARI_YOK in metin:
+            temiz += 1
+        else:
+            # Olasılık ve ekstrapolasyon notu tabloda duruyor; kartta
+            # kademenin kendisi ve hangi uç nokta olduğu yazıyor.
+            uyarilar.append(metin.split(" — ")[0])
+    notlar: List[str] = []
+    if temiz:
+        notlar.append(f"{temiz} uç noktada {AM.KADEME_UYARI_YOK}")
+    if olculmeyen:
+        notlar.append("ölçülmedi: " + ", ".join(olculmeyen))
+    if ekstrapolasyon:
+        notlar.append(f"{ekstrapolasyon} uç noktada molekül modelin eğitim "
+                      "kimyasının DIŞINDA (tahmin ekstrapolasyondur)")
+    return uyarilar, notlar
+
+
+def kart_blogu(veri: Dict[str, Any],
+               kunye: Optional[Dict[str, Any]] = None) -> str:
+    """İlk adayların kart görünümü: çizim + sayılar + etiketler (A61/4).
+
+    NEDEN KART: aday tablosunda 40 sütun var; ilk adayları okumak için
+    sağa kaydırmak gerekiyordu. Kart, tablonun YERİNE geçmiyor — tablo
+    altında aynen duruyor ve kartta yazan her sayı orada da var. Kart bir
+    ÖZETTIR ve bunu kendisi söylüyor.
+
+    UYARI METNİ ZORUNLU: çizim molekülün DÜZ ŞEMASIDIR, yerleştirme pozu
+    değildir. İkisini karıştıran okuyucu, bir tahmini "proteine şöyle
     oturuyor" diye okur.
     """
     satirlar = [s for s in (veri.get("satirlar") or [])
                 if s.get("cizim") or s.get("cizim_notu")]
     if not satirlar:
         return ""
+    kolonlar = {k["anahtar"]: k for k in (veri.get("kolonlar") or [])}
     # Pozitif kontrol (referans ilac) siralamaya KATILIYOR ama bir ADAY
-    # DEGIL. Cizimi aday gibi gostermek, bilinen bir ilaci "aday" diye
-    # okutmak olurdu; bu yuzden karti acikca isaretleniyor.
+    # DEGIL. Karti aday gibi gostermek, bilinen bir ilaci "aday" diye
+    # okutmak olurdu.
     kontrol = str((kunye or {}).get("kontrol_adi") or "")
     kartlar = []
     for s in satirlar:
         kimlik = _kacir(str(s.get("ligand_id") or "?"))
-        ad = s.get("source_name")
-        altyazi = kimlik + (f" — {_kacir(str(ad))}" if ad else "")
+        baslik = kimlik
         sira = s.get("consensus_rank")
         if sira not in (None, ""):
-            altyazi = f"#{_kacir(str(sira))} · " + altyazi
+            baslik = f"#{_kacir(str(sira))} · " + baslik
+        ad = s.get("source_name")
+        if ad:
+            baslik += f" — {_kacir(str(ad))}"
         if kontrol and str(s.get("ligand_id")) == kontrol:
-            altyazi += " · referans ilaç (aday değil)"
+            baslik += ' <span class="kart-kontrol">referans ilaç (aday değil)</span>'
         if s.get("cizim"):
             gorsel = (f'<img src="{_kacir(str(s["cizim"]))}" '
                       f'alt="{kimlik} molekülünün yapı çizimi" loading="lazy">')
         else:
-            gorsel = (f'<p class="cizim-yok">{_kacir(str(s.get("cizim_notu")))}</p>')
-        kartlar.append(f'<figure>{gorsel}<figcaption>{altyazi}</figcaption></figure>')
-    return ("<h2>İlk adayların yapısı</h2>"
-            "<p class=\"alt\">Bu çizimler molekülün <strong>düz şemasıdır</strong> — "
-            "proteine nasıl oturduğunu göstermez. Yerleştirme pozu ayrı bir şeydir "
-            "ve bu sayfada yoktur. Çizim, sıralamanın ilk "
-            f"{config.SITE_CIZIM_SAYISI} adayı için yapılır; geri kalan adaylar "
-            "tabloda SMILES'larıyla duruyor.</p>"
-            "<div class=\"cizimler\">" + "".join(kartlar) + "</div>")
+            gorsel = f'<p class="cizim-yok">{_kacir(str(s.get("cizim_notu")))}</p>'
+        # Sayilar: baslik ve ondalik KOLONLAR'dan. Eksik deger BOS
+        # BIRAKILMIYOR -- bos hucre "sonuc yok" diye okunur (kusur 35).
+        sayilar = []
+        for anahtar in KART_SAYILARI:
+            k = kolonlar.get(anahtar)
+            if not k:
+                continue
+            deger = s.get(anahtar)
+            if deger is None or deger == "":
+                metin = "yok"
+            elif isinstance(deger, (int, float)) and k.get("ondalik") is not None:
+                metin = f"{deger:.{int(k['ondalik'])}f}"
+            else:
+                metin = str(deger)
+            sayilar.append(f'<dt>{_kacir(str(k.get("baslik") or anahtar))}</dt>'
+                           f'<dd>{_kacir(metin)}</dd>')
+        uyarilar, notlar = _kart_etiket_ozeti(s)
+        satir_html = [f'<h3>{baslik}</h3>', gorsel,
+                      "<dl>" + "".join(sayilar) + "</dl>"]
+        if s.get("filtre_etiketleri"):
+            satir_html.append('<p class="kart-etiket">Filtreler: '
+                              f'{_kacir(str(s["filtre_etiketleri"]))}</p>')
+        if uyarilar:
+            satir_html.append('<p class="kart-uyari">⚠ '
+                              + _kacir(" · ".join(uyarilar)) + "</p>")
+        if s.get("yan_hedef_liste"):
+            satir_html.append('<p class="kart-uyari">⚠ Yan hedef: '
+                              f'{_kacir(str(s["yan_hedef_liste"]))}</p>')
+        elif s.get("yan_hedef_durum"):
+            satir_html.append('<p class="kart-not">Yan hedef taraması: '
+                              f'{_kacir(str(s["yan_hedef_durum"]))}</p>')
+        if notlar:
+            satir_html.append('<p class="kart-not">'
+                              + _kacir(" · ".join(notlar)) + "</p>")
+        kartlar.append('<article class="kart-aday">'
+                       + "".join(satir_html) + "</article>")
+    return ("<h2>İlk adaylar</h2>"
+            '<p class="alt">Bu kartlar aşağıdaki tablonun ilk '
+            f"{config.SITE_CIZIM_SAYISI} satırının <strong>özetidir</strong>; "
+            "kartta yazan her sayı tabloda da var, tablo hiçbir satırı "
+            "atlamıyor. Çizimler molekülün <strong>düz şemasıdır</strong> — "
+            "proteine nasıl oturduğunu göstermez; yerleştirme pozu ayrı bir "
+            "şeydir ve bu sayfada yoktur.</p>"
+            # "olculmedi" bir TEMIZLIK BELGESI DEGILDIR. Kartta tek sozcuk
+            # ("ölçülmedi") duruyor; o sozcugun ne demek OLMADIGI burada,
+            # bir kez yaziliyor -- her kartta tekrarlamak kartlari okunmaz
+            # yapardi.
+            + ('<p class="alt">Kartlarda "Yan hedef taraması: ölçülmedi" '
+               "yazıyorsa bu, o molekülün yan etkisi olmadığı anlamına "
+               "GELMEZ; o ölçüm bu koşumda yapılmadı demektir.</p>"
+               if any("ölçülmedi" in str(s0.get("yan_hedef_durum") or "")
+                      for s0 in satirlar) else "")
+            + '<div class="kartlar">' + "".join(kartlar) + "</div>")
 
 
 def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
@@ -1962,7 +2076,11 @@ def main() -> None:
     kunye["cizim_sayisi"] = cizim_n
 
     C.step("2) veri.json")
-    paket = {"kunye": kunye, **veri}
+    # `kart_sayilari`: sitedeki sonuc ekrani kartlarda AYNI sayilari
+    # gostersin diye anahtar listesi veriyle birlikte gidiyor. Sayfaya
+    # ikinci bir liste yazsaydik (A48) biri degisince iki taraf sessizce
+    # ayrisirdi. Basliklar ve ondalik yine `kolonlar` icinde.
+    paket = {"kunye": kunye, "kart_sayilari": list(KART_SAYILARI), **veri}
     # allow_nan=False: NaN sizarsa SESSIZCE gecersiz JSON uretmek yerine
     # burada patlasin (tarayicida JSON.parse hatasi olarak gormek beterdi).
     gomulu = json.dumps(paket, ensure_ascii=False, allow_nan=False)
@@ -1991,7 +2109,7 @@ def main() -> None:
              .replace("__YONTEM__", yontem)
              .replace("__BASLIKLAR__", basliklar)
              .replace("__SUZGECLER__", suzgec_blogu(veri))
-             .replace("__CIZIMLER__", cizim_blogu(veri, kunye))
+             .replace("__CIZIMLER__", kart_blogu(veri, kunye))
              .replace("__DEFTER__", defter_blogu(kunye, defter_notu))
              .replace("__FIGURLER__", figur_blogu(cikti, config.FIG_DIR))
              .replace("__TARIH__", _kacir(kunye["tarih"]))

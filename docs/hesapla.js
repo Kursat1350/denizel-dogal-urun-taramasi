@@ -785,52 +785,173 @@ function adaylari_ciz() {
  * adini soyluyor (adi asama 7 koydu, burada TAHMIN EDILMIYOR). Boylece
  * altyaziya sira numarasi ve molekulun adi yazilabiliyor.
  */
+function kart_sayisi(deger, ondalik) {
+  // BOS BIRAKMA: bos bir hucre "sonuc yok" diye okunur (kusur 35). Olmayan
+  // sayi "yok" diye yaziliyor.
+  if (deger === null || deger === undefined || deger === "") return "yok";
+  if (typeof deger === "number" && ondalik != null) return deger.toFixed(ondalik);
+  return String(deger);
+}
+
+/**
+ * Bir satirin ADMET etiketlerini kademeye gore ayir (A61/4).
+ *
+ * KADEME SOZCUKLERI KATALOGDAN GELIYOR (`admet_modelleri.py` tek kaynak).
+ * Burada elle yazilsaydi, "uyari yok" ifadesi bir gun degisince kart onu
+ * UYARI sanardi ve kimse fark etmezdi. Katalog yoksa SINIFLANDIRMIYORUZ:
+ * etiketlerin tamami oldugu gibi yaziliyor -- yanlis siniflandirmaktansa
+ * uzun yazmak iyidir.
+ */
+function kart_etiketleri(r) {
+  const k = son_katalog && son_katalog.nasil_calisiyor
+    && son_katalog.nasil_calisiyor.kademeler;
+  const uclar = (son_katalog && son_katalog.nasil_calisiyor
+    && son_katalog.nasil_calisiyor.etiket_uclari) || [];
+  const etiketler = [];
+  for (const u of uclar) {
+    const anahtar = (u && u.anahtar) ? u.anahtar + "_etiket" : null;
+    if (anahtar && r[anahtar]) etiketler.push(String(r[anahtar]));
+  }
+  if (!etiketler.length || !k) return { uyarilar: etiketler, notlar: [] };
+  const uyarilar = [];
+  let temiz = 0, uzak = 0;
+  for (const e of etiketler) {
+    if (e.includes(k.ekstrapolasyon)) uzak += 1;
+    if (e.includes(k.uyari_yok)) temiz += 1;
+    else uyarilar.push(e.split(" — ")[0]);
+  }
+  const notlar = [];
+  // Cumledeki kademe sozcugu de KATALOGDAN: elle yazsaydik, sozcuk
+  // degisince kart etiketleri bir sey, ozeti baska sey derdi.
+  if (temiz) notlar.push(`${temiz} uç noktada ${k.uyari_yok}`);
+  const eksik = uclar.length - etiketler.length;
+  if (eksik > 0) notlar.push(`${eksik} uç nokta ölçülmedi`);
+  if (uzak) {
+    notlar.push(`${uzak} uç noktada molekül modelin eğitim kimyasının ` +
+                "DIŞINDA (tahmin ekstrapolasyondur)");
+  }
+  return { uyarilar, notlar };
+}
+
+/**
+ * Ilk adaylarin KART gorunumu: cizim + sayilar + etiketler (A61 madde 4).
+ *
+ * NEDEN KART: aday tablosunda 40 sutun var, ilk adaylari okumak icin saga
+ * kaydirmak gerekiyordu. Kart tablonun YERINE GECMIYOR -- tablo hemen
+ * altinda duruyor ve kartta yazan her sayi orada da var; kart bir OZETTIR
+ * ve bunu kendisi soyluyor.
+ *
+ * CIZIMI ISCI YAPTI, TARAYICI YAPMIYOR (Arat'in karari, 24 Aralik 2026):
+ * tarayicida cizmek RDKit'in tarayici surumunu (~5-10 MB) her ziyaretciye
+ * indirtirdi. Burada yapilan tek is, pakette hazir gelen SVG'yi gostermek.
+ *
+ * SVG SAYFAYA GOMULMUYOR, `<img src="blob:">` olarak gosteriliyor: gomulu
+ * bir SVG'nin icindeki betik CALISIR, <img> icindeki calismaz. Paket
+ * sunucudan geliyor ve icerigi guvenilmez kabul ediliyor.
+ *
+ * Kartlar veri.json'daki satirla ESLESIYOR: satirin `cizim` alani dosya
+ * adini soyluyor (adi asama 7 koydu, burada TAHMIN EDILMIYOR), sayilarin
+ * anahtar listesi `kart_sayilari`, basliklari ve ondaligi `kolonlar`dan.
+ */
 function cizimleri_ciz() {
   const yer = $("cizimler");
   while (yer.firstChild) yer.removeChild(yer.firstChild);
   const cizimler = (paket && paket.cizimler) || [];
-  const satirlar = (paket && paket.veri && paket.veri.satirlar) || [];
+  const v = (paket && paket.veri) || {};
+  const satirlar = v.satirlar || [];
+  const kolonlar = {};
+  for (const k of (v.kolonlar || [])) kolonlar[k.anahtar] = k;
+  const sayi_anahtarlari = Array.isArray(v.kart_sayilari) ? v.kart_sayilari : null;
   const bilgi = new Map();
   for (const r of satirlar) {
     if (!r.cizim) continue;
     bilgi.set(String(r.cizim).replace(/^.*\//, ""), r);
   }
-  const kontrol = paket && paket.veri && paket.veri.kunye
-    ? paket.veri.kunye.kontrol_adi : null;
+  const kontrol = v.kunye ? v.kunye.kontrol_adi : null;
+  let yan_olculmedi = false;
   for (const c of cizimler) {
     const url = URL.createObjectURL(new Blob([c.bayt], { type: "image/svg+xml" }));
     figur_urlleri.push(url);
-    const r = bilgi.get(c.ad);
-    const kimlik = r ? String(r.ligand_id ?? "?") : c.ad.replace(/\.svg$/i, "");
-    let altyazi = kimlik;
-    if (r && r.source_name) altyazi += " — " + r.source_name;
-    if (r && r.consensus_rank != null && r.consensus_rank !== "") {
-      altyazi = "#" + r.consensus_rank + " · " + altyazi;
+    const r = bilgi.get(c.ad) || {};
+    const kimlik = r.ligand_id != null ? String(r.ligand_id)
+      : c.ad.replace(/\.svg$/i, "");
+    const kart = document.createElement("article");
+
+    const bas = document.createElement("h4");
+    let metin = kimlik;
+    if (r.consensus_rank != null && r.consensus_rank !== "") {
+      metin = "#" + r.consensus_rank + " · " + metin;
     }
+    if (r.source_name) metin += " — " + r.source_name;
+    bas.textContent = metin;
     // Pozitif kontrol siralamaya KATILIYOR ama bir ADAY DEGIL. Isaretsiz
     // birakmak, bilinen bir ilaci "aday" diye okutmak olurdu.
-    if (kontrol && r && String(r.ligand_id) === String(kontrol)) {
-      altyazi += " · referans ilaç (aday değil)";
+    if (kontrol && String(r.ligand_id) === String(kontrol)) {
+      const im = document.createElement("span");
+      im.className = "kart-kontrol";
+      im.textContent = " · referans ilaç (aday değil)";
+      bas.appendChild(im);
     }
-    const sekil = document.createElement("figure");
+    kart.appendChild(bas);
+
     const img = document.createElement("img");
     img.src = url;
     img.alt = kimlik + " molekülünün yapı çizimi";
     img.loading = "lazy";
-    const alt = document.createElement("figcaption");
-    alt.textContent = altyazi;
-    sekil.appendChild(img); sekil.appendChild(alt);
-    yer.appendChild(sekil);
+    kart.appendChild(img);
+
+    if (sayi_anahtarlari) {
+      const dl = document.createElement("dl");
+      for (const a of sayi_anahtarlari) {
+        const k = kolonlar[a];
+        if (!k) continue;
+        const dt = document.createElement("dt");
+        dt.textContent = k.baslik || a;
+        const dd = document.createElement("dd");
+        dd.textContent = kart_sayisi(r[a], k.ondalik);
+        dl.appendChild(dt); dl.appendChild(dd);
+      }
+      kart.appendChild(dl);
+    }
+
+    const p = (metin2, sinif) => {
+      const el = document.createElement("p");
+      el.className = sinif;
+      el.textContent = metin2;
+      kart.appendChild(el);
+    };
+    if (r.filtre_etiketleri) p("Filtreler: " + r.filtre_etiketleri, "kart-etiket");
+    const { uyarilar, notlar } = kart_etiketleri(r);
+    if (uyarilar.length) p("⚠ " + uyarilar.join(" · "), "kart-uyari");
+    if (r.yan_hedef_liste) p("⚠ Yan hedef: " + r.yan_hedef_liste, "kart-uyari");
+    else if (r.yan_hedef_durum) {
+      p("Yan hedef taraması: " + r.yan_hedef_durum, "kart-not");
+      if (String(r.yan_hedef_durum).includes("ölçülmedi")) yan_olculmedi = true;
+    }
+    if (notlar.length) p(notlar.join(" · "), "kart-not");
+    yer.appendChild(kart);
   }
   // Cizilemeyen molekulun SEBEBI yaziliyor: bos birakmak "molekul yok" diye
   // okunurdu (kusur 35).
   const cizilemeyen = satirlar.filter((r) => !r.cizim && r.cizim_notu);
   const notlar = [];
   if (cizimler.length) {
-    notlar.push(`Bu çizimler molekülün DÜZ ŞEMASIDIR: proteine nasıl ` +
-                "oturduğunu göstermez, yerleştirme pozu ayrı bir şeydir ve " +
-                "bu sayfada yoktur. Çizimi senin Colab'ın üretti; tarayıcıya " +
-                "hiçbir kimya kütüphanesi inmedi.");
+    notlar.push("Bu kartlar aşağıdaki tablonun ilk satırlarının ÖZETİDİR; " +
+                "kartta yazan her sayı tabloda da var. Çizimler molekülün " +
+                "DÜZ ŞEMASIDIR: proteine nasıl oturduğunu göstermez, " +
+                "yerleştirme pozu ayrı bir şeydir ve bu sayfada yoktur. " +
+                "Çizimi senin Colab'ın üretti; tarayıcıya hiçbir kimya " +
+                "kütüphanesi inmedi.");
+    if (!sayi_anahtarlari) {
+      // Eski paket: hangi sayilarin karta girecegi veride yok. UYDURMUYORUZ.
+      notlar.push("Bu paket kart görünümünden önce üretilmiş: kartlarda " +
+                  "sayı yok, hepsi aşağıdaki tabloda.");
+    }
+    if (yan_olculmedi) {
+      notlar.push("\"Yan hedef taraması: ölçülmedi\" o molekülün yan etkisi " +
+                  "olmadığı anlamına GELMEZ; o ölçüm bu koşumda yapılmadı " +
+                  "demektir.");
+    }
   } else {
     notlar.push("Bu pakette yapı çizimi yok. Sebebi yukarıda 'Pakette " +
                 "bulunmayanlar' satırında yazıyor.");

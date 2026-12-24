@@ -451,6 +451,12 @@
         "esik_notu": "EŞİK YOK: etiket deneyin kendisinden İKİLİ olarak geliyor. KAPSAM: Ames testi BAKTERİDE mutasyon ölçer; insanda kanser yapıp yapmadığını SÖYLEMEZ. Mutajen çıkmayan bir molekül kanserojen olabilir, tersi de olabilir. Test bir ilk elemedir, son söz değil.",
         "madde": "A2"
       }
-    ]
+    ],
+    "kademeler": {
+      "uyari": "UYARI",
+      "sinirda": "sınırda",
+      "uyari_yok": "uyarı yok",
+      "ekstrapolasyon": "MODELİN EĞİTİM KİMYASININ DIŞINDA"
+    }
   }
 }

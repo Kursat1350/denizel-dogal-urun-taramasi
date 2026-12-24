@@ -425,7 +425,13 @@ else:
        str(_eksik[:3]))
     # Cizim BIR POZ DEGIL: bu cumle sayfada durmali.
     ko("tek sayfa cizimin POZ OLMADIGINI yaziyor",
-       "düz şemasıdır" in _tek and "Yerleştirme pozu" in _tek)
+       "düz şemasıdır" in _tek and "yerleştirme pozu ayrı bir şeydir" in _tek)
+    # A61/4: kartlar tablonun YERINE gecmiyor, OZET oldugunu kendisi soyluyor.
+    ko("tek sayfada ilk aday kartlari var", 'class="kart-aday"' in _tek)
+    ko("kartin bir OZET oldugu yaziyor",
+       "özetidir" in _tek and "tabloda da var" in _tek)
+    ko("kartlar tablonun yerine GECMIYOR (tablo duruyor)",
+       _tek.count('id="tablo"') or 'class="kaydir"' in _tek)
     # Her hedefin cizimi KENDI klasorunden gelmeli (kopyala-yapistir
     # hatasinda hepsi ayni hedefi gosterirdi).
     _hedefler = {y.split("/")[0] for y in _cizim_yollari}
