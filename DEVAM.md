@@ -5412,26 +5412,42 @@ Toplam **32 dakika**.
 maddenin kendi kuralı yarıda kesip devam etmeyi şart koşuyor ve bu koşum hiç
 kesilmedi — devam paketi bırakıldı ama hiç **kullanılmadı**.
 
-#### Sonuç ekranında görülen üç şey — AÇIK, ölçülmedi
+#### Sonuç ekranında görülen üç şey — ÜÇÜ DE ÖLÇÜLDÜ (aynı gün)
 
-Paketin içi Arat'ın anahtarıyla şifreli; aşağıdakiler ekran görüntüsünden
-okundu, veriden değil.
+Ekran görüntüsünden üç şey şüpheli görünmüştü. Arat tam raporu açtı ve
+`results/tum_ligandlar_durum.csv` (ligand defteri) ile aday tablosunun sağ
+tarafı okundu. **Üçünün de yanıtı alındı; ikisi doğru davranış çıktı.**
 
-1. **Sıralama 1, 3, 4, 5, 6, 7 — 2 yok.** En güçlü açıklama: 2 numara
-   **pozitif kontrol** (referans ilaç). `src/06_consensus_ranking.py:159`
-   kontrolü sıralamaya kendi satırı olarak koyuyor
-   (`aday = df["ligand_id"] != kontrol_ad`), aday tablosu da onu dışarıda
-   bırakıyor olmalı. Doğrulanmadı.
-2. **Son dört molekülün (CMNPD29896, CMNPD4717, CMNPD11748, CMNPD4214)
-   hiçbir değeri yok ve SEBEBİ YAZMIYOR.** En güçlü açıklama: EGFR'nin BBB
-   kapısından geçemediler, bu yüzden hiç yerleştirilmediler — doğru davranış.
-   Ama ekranda boş hücre olarak duruyorlar; bu **kusur 35'in ailesinden**
-   ("boş tablo 'sonuç yok' diye okunur") ve projenin "hiçbir ligand sessizce
-   düşmez" ilkesiyle gerilimde. Bilgi var: tam rapordaki **ligand defteri**
-   tablosu her molekülün akıbetini taşıyor. Eksik olan, önizleme tablosunun
-   o sebebi göstermemesi.
-3. **`source_name` sütunu her satırda boş.** Sebebi bilinmiyor.
+**1. Sıralamada 2 yok — SEBEBİ: 2 numara POZİTİF KONTROL.** Ligand defteri
+10 molekülü sayıyor, altısı `tamam`. Aday tablosunda bu altısının sıraları
+1, 3, 4, 5, 6, 7. Yani 1-7 arasında tek eksik olan 2, adaylar arasında
+değil: referans ilaç. Kod bunu doğruluyor —
+`src/06_consensus_ranking.py:159` kontrolü sıralamaya koyuyor ama aday
+hesabından çıkarıyor (`aday = df["ligand_id"] != kontrol_ad`), künye de
+referansı yazıyor (`src/07_yayinla.py:583`). **Doğru davranış**, ve anlamı
+şu: altı adaydan **yalnızca biri (CMNPD20632) referanstan iyi**, beşi değil.
+**Kalan sorun kozmetik ama gerçek:** sayfada sıra 1'den 3'e atlıyor ve
+sebebi o tablonun yanında yazmıyor.
 
-Üçü de ölçülmeden düzeltilmeyecek. **Karar Arat'a:** ÖNİZLEME uyarılarının
-sayfalardan kalkıp kalkmayacağı da (uçtan uca deneme artık yapıldı) düz bir
-oturumda konuşulmalı.
+**2. Dört molekülün değerleri boş — SEBEBİ: AŞAMA 2'de elendiler.** Ligand
+defteri açıkça yazıyor: CMNPD29896, CMNPD4717, CMNPD11748, CMNPD4214 →
+`durum: elemeden_gecmedi`, `durdugu_asama: AŞAMA 2`, `yerlestirildi: False`,
+açıklama *"ADMET/BBB kuralını g…"*. EGFR'nin BBB kapısından geçemedikleri
+için hiç yerleştirilmediler. **Doğru davranış ve proje sözü tutuluyor:**
+"hiçbir ligand sessizce düşmez" — defter her birinin akıbetini taşıyor.
+
+**Üstelik bilgi aday tablosunda DA var:** en sağdaki `durum` sütununda o dört
+satırda `elemeden_gecmedi` yazıyor. Yani kusur 35'in ailesinden saydığım şey
+veri eksikliği değil, **yerleşim**: `durum` sütunu `ligand_id`'den yedi sütun
+uzakta, kullanıcı yatay kaydırmadan göremiyor ve satırlar bomboş görünüyor.
+İlk bakışta ben de "sebebi yazmıyor" diye okudum — tam olarak kullanıcının
+okuyacağı gibi.
+
+**3. `source_name` her satırda boş — HÂLÂ AÇIK.** Sebebi bilinmiyor. Deneme
+kütüphanesi CSV'sinde o alan dolu gelmiyor olabilir; ölçülmedi.
+
+**ARAT'A KARAR (düz oturum):** (a) elenen satırların sebebi tablonun solunda
+ya da satır üstünde gösterilsin mi; (b) sıra atlamasının yanına "2 =
+referans ilaç" notu düşülsün mü; (c) `source_name` boşsa sütun hiç
+gösterilmesin mi; (d) ÖNİZLEME uyarıları sayfalardan kalksın mı — uçtan uca
+deneme artık yapıldı. Kod oturumu kendi karar vermiyor.
