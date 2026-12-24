@@ -122,6 +122,12 @@ _y = SG._yollari_tasi('<img src="figures/a.png"><a href="veri.json">v</a>',
 ko("figur yolu hedef klasorune tasindi", 'src="egfr/figures/a.png"' in _y, _y)
 ko("veri.json yolu hedef klasorune tasindi",
    'href="egfr/veri.json"' in _y, _y)
+# A61/2: yapi cizimleri de tasinmali. Tasinmazsa tek sayfa cizimleri
+# `docs/cizimler/...` adresinde arar ve HEPSI KIRIK RESIM olur; sayfa
+# cokmedigi icin bu yalnizca BAKARAK gorulur.
+_yc = SG._yollari_tasi('<img src="cizimler/01-X.svg">', "egfr")
+ko("yapi cizimi yolu hedef klasorune tasindi",
+   'src="egfr/cizimler/01-X.svg"' in _yc, _yc)
 
 
 # ===========================================================================
@@ -396,6 +402,35 @@ if _sj and _sj.exists():
            "sunucu.json" not in _m2)
 else:
     print("  [ATLANDI] docs/sunucu.json yok")
+
+
+# ===========================================================================
+baslik("9) A61/2: yayinlanan ornek kosumlarda yapi cizimleri")
+_tek = (docs / "index.html").read_text(encoding="utf-8") if (docs / "index.html").exists() else ""
+if not _tek:
+    print("  [ATLANDI] docs/index.html yok")
+else:
+    _cizim_yollari = re.findall(r'src="([^"]*cizimler/[^"]+)"', _tek)
+    ko("tek sayfada yapi cizimleri var", len(_cizim_yollari) >= 10,
+       str(len(_cizim_yollari)))
+    # Her yol bir HEDEF klasoruyle baslamali; kok `cizimler/...` kalmissa
+    # resim kirilir.
+    ko("her cizim yolu hedef klasoruyle basliyor",
+       all(re.match(r"^[a-z0-9]+/cizimler/", y) for y in _cizim_yollari),
+       str([y for y in _cizim_yollari if not re.match(r"^[a-z0-9]+/cizimler/", y)][:3]))
+    # DOSYALAR GERCEKTEN ORADA MI: sayfada bag var ama dosya yoksa
+    # ziyaretci kirik resim gorur ve sebebini anlayamaz.
+    _eksik = [y for y in _cizim_yollari if not (docs / y).exists()]
+    ko("sayfanin gosterdigi her cizim dosyasi yerinde", not _eksik,
+       str(_eksik[:3]))
+    # Cizim BIR POZ DEGIL: bu cumle sayfada durmali.
+    ko("tek sayfa cizimin POZ OLMADIGINI yaziyor",
+       "düz şemasıdır" in _tek and "Yerleştirme pozu" in _tek)
+    # Her hedefin cizimi KENDI klasorunden gelmeli (kopyala-yapistir
+    # hatasinda hepsi ayni hedefi gosterirdi).
+    _hedefler = {y.split("/")[0] for y in _cizim_yollari}
+    ko(f"cizimler hedef basina ayri ({len(_hedefler)} hedef)",
+       len(_hedefler) >= 2, str(sorted(_hedefler)))
 
 
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")

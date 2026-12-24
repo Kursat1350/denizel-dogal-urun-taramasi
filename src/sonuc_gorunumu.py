@@ -93,6 +93,10 @@ def _yollari_tasi(parca: str, anahtar: str) -> str:
     """
     parca = parca.replace('src="figures/', f'src="{anahtar}/figures/')
     parca = parca.replace('href="figures/', f'href="{anahtar}/figures/')
+    # A61/2 (24 Aralik 2026): yapi cizimleri de ayni yolu izliyor. Bu satir
+    # OLMAZSA cizimler tek sayfada KIRIK RESIM olarak cikar -- sayfa
+    # cokmedigi icin yalnizca BAKARAK gorulur.
+    parca = parca.replace('src="cizimler/', f'src="{anahtar}/cizimler/')
     parca = parca.replace('href="veri.json"', f'href="{anahtar}/veri.json"')
     return parca
 

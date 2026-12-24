@@ -5981,12 +5981,44 @@ Bugünkü paket 0,6–3,4 MB olduğuna göre artış **yüzde bir civarı**.
 **Testler:** `tests/test_asama7.py` 285 → **306**, `tests/test_is_kuyrugu.py`
 386 → **405**, `sunucu/test/sonuc_paketi.test.mjs` 19 → **25**.
 
-**YAPILMADI — Arat'ın kararını bekliyor:** sitedeki **beş örnek koşumun**
-sayfalarında çizim yok. Onlar `docs/<hedef>/sonuc.html` olarak donmuş
-durumda; çizim eklemek beş hedefin aşama 7'sini yeniden koşturmayı,
-çizimleri `docs/` altına kopyalamayı (~0,9 MB) ve `src/kapak.py`'nin yol
-taşıyıcısına bir satır eklemeyi gerektirir. Ayrıca A61'in 3. (3B poz) ve
-4. (isteğe bağlı fikirler) maddeleri açık.
+**SİTEDEKİ BEŞ ÖRNEK KOŞUMA DA EKLENDİ (Arat: "evet, ekle").** Beş
+hedefin (EGFR, VEGFR2, AChE, MAO-B, c-MET) aşama 7'si yeniden koştu,
+çizimler `docs/<hedef>/cizimler/` altına kondu ve tek sayfa (`docs/index.html`)
+yeniden üretildi: **5 × 10 = 50 çizim**, toplam **0,7 MB**.
+
+* **`src/sonuc_gorunumu.py`'ye bir satır:** tek sayfada her hedefin
+  gövdesi bir klasör yukarı taşınıyor; `figures/` için bu vardı,
+  `cizimler/` için yoktu. Olmasaydı **elli resmin hepsi kırık** çıkardı ve
+  sayfa çökmediği için bu yalnızca bakarak görülürdü.
+* **Yeniden üretim WSL2'de yapıldı, bilerek.** Künyedeki "Koşum platformu"
+  satırı sayfayı ÜRETEN makineyi yazıyor; Windows'ta üretseydim yayındaki
+  doğru kayıt (`WSL2`) sessizce `Windows` olacaktı. Beş koşum gerçekten
+  WSL2'de yapılmıştı. (Asıl kusur şurada: aşama 0 özetini tutmayan bir
+  koşumda bu alan üretim makinesine düşüyor. Ayrı bir madde hak ediyor.)
+* **Yolda bir YANLIŞ CÜMLE yakalandı ve kaldırıldı.** Aşama 7'nin ürettiği
+  şeritte "**ÖNİZLEME:** bu yol henüz uçtan uca denenmedi" yazıyordu. O
+  cümle 23 Aralık'ta eklenmiş, 24 Aralık'ta yol baştan sona koşunca
+  **yanlış** olmuştu; sayfalar yeniden üretilmediği için yanlış hâli
+  yayına çıkmamıştı — yani bu yeniden üretimle sessizce yayınlanacaktı.
+  Artık şerit denenme durumu hakkında hiçbir şey iddia etmiyor; ölçülmüş
+  ve tam hâli düğmenin götürdüğü `hesapla.html`'in en üstünde duruyor
+  (tek kaynak). Cümlenin geri gelmesini engelleyen denetim kondu.
+* **Yayınlanan sayfalarda başka ne değişti:** üretim tarihi (23 → 24
+  Aralık) ve A56'nın şerit değişikliği — düğme artık doğrudan Colab'a
+  değil, sitenin kendi `hesapla.html` sayfasına gidiyor. Bu değişiklik 23
+  Aralık'ta koda girmişti ama sayfalar yeniden üretilmediği için
+  yayınlanmamıştı. **Hiçbir sayı değişmedi** (aday sayıları, künye, BBB
+  kartı, ligand defteri aynı).
+* **ÖLÇÜLDÜ:** tek sayfa tarayıcıda açıldı, **50 çizimin hepsi yüklendi,
+  kırık resim yok**; hedef değiştirilince (`#met`) yalnızca o hedefin 10
+  çizimi görünüyor ve ilk kart onun kendi kontrolünü (Crizotinib)
+  "referans ilaç (aday değil)" diye işaretliyor. 375 px'te yatay taşma yok.
+  `tests/test_tek_sayfa.py` 122 → **128** (çizim yolları hedef klasörüyle
+  başlıyor mu, dosyalar gerçekten yerinde mi, cümle duruyor mu).
+  Tam paket: **32 süit, 3492 denetim, 0 kaldı.**
+
+**YAPILMADI:** A61'in 3. (3B poz görüntüleyici) ve 4. (isteğe bağlı
+fikirler) maddeleri — ikisi de Arat'ın kararını bekliyor.
 
 **Yan not (temizlendi):** ölçüm sırasında sayfa yanlışlıkla CANLI Worker'a
 bir deneme işi açtı (sayfa yerel sunucuyu ancak `?sunucu=http://127.0.0.1:8787`

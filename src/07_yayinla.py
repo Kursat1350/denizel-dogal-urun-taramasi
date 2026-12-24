@@ -311,7 +311,14 @@ def colab_blogu(baglanti: Optional[str]) -> str:
         'Bu tarama senin SMILES\'inle, <b>senin kendi ücretsiz Colab '
         'kotanla</b> koşar — bu sayfa hiçbir hesaplama yapmaz, sunucusu '
         'yoktur. Taramayı sitede kurarsın, hesap senin Colab\'ında döner. '
-        '<b>ÖNİZLEME:</b> bu yol henüz uçtan uca denenmedi. '
+        # YOLUN DENENME DURUMU BURADA YAZMIYOR, BILEREK (24 Aralik 2026).
+        # Burada "bu yol henuz uctan uca denenmedi" yaziyordu; o cumle 24
+        # Aralik'ta YANLIS oldu (yol o gun bastan sona kostu) ve bu sayfalar
+        # yeniden uretilmedigi icin yanlis hali YAYINLANMAMISTI -- yani bir
+        # sonraki uretimde sessizce yayina cikacakti. Olcum tek yerde
+        # dursun diye (A48'in dersi) seridin isi yalnizca yonlendirmek:
+        # durumun TAM ve OLCULMUS hali, dugmenin goturdugu hesapla.html
+        # sayfasinin en ustunde duruyor.
         f'(İşçi defterini doğrudan açmak istersen: '
         f'<a href="{_kacir(baglanti)}" target="_blank" '
         'rel="noopener noreferrer">BASLA.ipynb</a>)</span>'

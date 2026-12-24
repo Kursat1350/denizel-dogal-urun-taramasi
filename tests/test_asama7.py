@@ -341,8 +341,15 @@ _serit = y7.colab_blogu(baglanti)
 ko("serit ANA dugmesi hesapla.html'e gidiyor",
    'href="../hesapla.html"' in _serit, _serit[:120])
 ko("serit defter baglantisini da tasiyor", baglanti in _serit)
-ko("serit ONIZLEME oldugunu yaziyor",
-   "ÖNİZLEME" in _serit and "denenmedi" in _serit)
+# DENENME DURUMU SERITTE YAZMIYOR (24 Aralik 2026). Eski hali "bu yol
+# henuz uctan uca denenmedi" diyordu; yol o gun bastan sona kostu, yani
+# cumle yanlis oldu ve bu sayfalar yeniden uretilmedigi icin yanlis hali
+# yayina cikmamisti. Olcum tek yerde (hesapla.html) duruyor; serit oraya
+# goturuyor. Bu denetim cumlenin GERI GELMESINI engelliyor.
+ko("serit ESKIMEYE ACIK bir denenme iddiasi tasimiyor",
+   "denenmedi" not in _serit and "ÖNİZLEME" not in _serit, _serit[:200])
+ko("durumun yazdigi sayfa seritten ERISILEBILIR",
+   'href="../hesapla.html"' in _serit)
 
 # --- gercek kosum: serit sayfaya girdi mi
 # KUSUR (19 Aralik 2026, Arat'in Colab'inda patladi): asama 7 depo adini
