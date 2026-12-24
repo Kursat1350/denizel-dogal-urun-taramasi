@@ -6452,6 +6452,16 @@ MAO-B aynı anda açık, her biri kendi dosyalarını kendi klasöründen indiri
 MAO-B'nin FAD uyarısı kutuda, AChE'nin `sonuc.html` sayfası da aynı şekilde
 çalışıyor; konsol her ölçümde temiz.
 
+**YAYINDAN HEMEN SONRA DÖRDÜNCÜ KUSUR: tek sayfada pencere 0 piksel.**
+Canlı siteye bakınca 3B penceresi **yoktu** — düğme çalışıyor, tuval
+kuruluyor, bilgi satırı doğru yazıyor ama görünen hiçbir şey yok. Sebep:
+pencerenin yüksekliği `#poz-goruntu` kuralıyla veriliyordu; tek sayfada
+kimliklerin sonuna `--<hedef>` eklendiği için o kural **hiçbir şeye
+uymuyordu**. Ölçü artık `.poz-goruntu` **sınıfından** geliyor (kutu
+896×440, tuval 1792×880 ölçüldü) ve iki denetim kimliğe geri dönülmesini
+engelliyor. Bu, bu oturumun ikinci "0 piksel" kusuru: ilki gizli kutuda
+kurulan tuvaldi. İkisi de **çökmeden, sessizce** boş ekran veriyor.
+
 **YAYINDAN HEMEN SONRA ÜÇÜNCÜ KUSUR: dosyalar depoya hiç girmemişti.**
 Push'tan sonra canlı siteyi yokladım: `poz-bolum.js` 200, kütüphane 200,
 `receptor_clean.pdb` 200 — ama `docking_poses_top3.sdf` **404**. Sebep

@@ -116,9 +116,13 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
 .poz-pozlar { display:inline-flex; flex-wrap:wrap; gap:.3rem; }
 .poz-pozlar button[aria-pressed="true"] { outline:2px solid #0b57d0; }
 /* 3Dmol tuvali olculu ve konumlandirilmis bir kutu istiyor. */
-#poz-goruntu { position:relative; width:100%; height:440px; border-radius:8px;
+/* OLCU SINIFTAN geliyor, kimlikten DEGIL: tek sayfada
+   (docs/index.html) kimliklerin sonuna `--<hedef>` ekleniyor, yani
+   kimlige bagli bir kural orada hicbir seye uymaz ve pencere 0 piksel
+   yuksekliginde kalir (24 Aralik 2026, canli sitede goruldu). */
+.poz-goruntu { position:relative; width:100%; height:440px; border-radius:8px;
   overflow:hidden; background:#11161c; }
-@media (max-width:700px){ #poz-goruntu{height:320px} }
+@media (max-width:700px){ .poz-goruntu{height:320px} }
 .kart-poz { font-size:.8rem; margin-top:.3rem; }
 tr.poz-var { cursor:pointer; }
 tr.poz-var:hover td { background:#eef4ff; }
@@ -564,7 +568,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
         <label><input type="checkbox" id="poz-yuzey"> Cep yüzeyi</label>
         <label><input type="checkbox" id="poz-hidrojen"> Hidrojenler</label>
       </div>
-      <div id="poz-goruntu"></div>
+      <div id="poz-goruntu" class="poz-goruntu"></div>
       <p class="ipucu" id="poz-bilgi"></p>
       <p>
         <button type="button" id="poz-png">Görüntüyü PNG indir</button>

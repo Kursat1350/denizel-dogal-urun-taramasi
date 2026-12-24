@@ -1140,9 +1140,13 @@ SAYFA = """<!DOCTYPE html>
                           gap: 5px; font-size: 13px; }
   .poz-pozlar { display: inline-flex; flex-wrap: wrap; gap: 5px; }
   .poz-pozlar button[aria-pressed="true"] { outline: 2px solid #0b57d0; }
-  #poz-goruntu { position: relative; width: 100%; height: 440px;
+  /* OLCU SINIFTAN geliyor, kimlikten DEGIL: tek sayfada
+     (docs/index.html) kimliklerin sonuna `--<hedef>` ekleniyor, yani
+     kimlige bagli bir kural orada hicbir seye uymaz ve pencere 0 piksel
+     yuksekliginde kalir (24 Aralik 2026, canli sitede goruldu). */
+  .poz-goruntu { position: relative; width: 100%; height: 440px;
                  border-radius: 8px; overflow: hidden; background: #11161c; }
-  @media (max-width: 700px) { #poz-goruntu { height: 320px; } }
+  @media (max-width: 700px) { .poz-goruntu { height: 320px; } }
   .gizli { display: none; }
   .kartlar { display: grid; gap: 14px;
              grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -1945,7 +1949,7 @@ def poz_blogu(cikti: Path, hedef_kok: Path) -> Tuple[str, str]:
       <label><input type="checkbox" id="poz-yuzey"> Cep yüzeyi</label>
       <label><input type="checkbox" id="poz-hidrojen"> Hidrojenler</label>
     </div>
-    <div id="poz-goruntu"></div>
+    <div id="poz-goruntu" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi"></p>
     <p>
       <button type="button" id="poz-png">Görüntüyü PNG indir</button>

@@ -147,9 +147,13 @@ footer { margin-top:2.5rem; font-size:.85rem; color:#777; }
                           gap: 5px; font-size: 13px; }
   .poz-pozlar { display: inline-flex; flex-wrap: wrap; gap: 5px; }
   .poz-pozlar button[aria-pressed="true"] { outline: 2px solid #0b57d0; }
-  #poz-goruntu { position: relative; width: 100%; height: 440px;
+  /* OLCU SINIFTAN geliyor, kimlikten DEGIL: tek sayfada
+     (docs/index.html) kimliklerin sonuna `--<hedef>` ekleniyor, yani
+     kimlige bagli bir kural orada hicbir seye uymaz ve pencere 0 piksel
+     yuksekliginde kalir (24 Aralik 2026, canli sitede goruldu). */
+  .poz-goruntu { position: relative; width: 100%; height: 440px;
                  border-radius: 8px; overflow: hidden; background: #11161c; }
-  @media (max-width: 700px) { #poz-goruntu { height: 320px; } }
+  @media (max-width: 700px) { .poz-goruntu { height: 320px; } }
   .gizli { display: none; }
   .kartlar { display: grid; gap: 14px;
              grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -364,7 +368,7 @@ dene</em> kutusundan.
       <label><input type="checkbox" id="poz-yuzey--egfr"> Cep yüzeyi</label>
       <label><input type="checkbox" id="poz-hidrojen--egfr"> Hidrojenler</label>
     </div>
-    <div id="poz-goruntu--egfr"></div>
+    <div id="poz-goruntu--egfr" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi--egfr"></p>
     <p>
       <button type="button" id="poz-png--egfr">Görüntüyü PNG indir</button>
@@ -423,7 +427,7 @@ dene</em> kutusundan.
       <label><input type="checkbox" id="poz-yuzey--vegfr2"> Cep yüzeyi</label>
       <label><input type="checkbox" id="poz-hidrojen--vegfr2"> Hidrojenler</label>
     </div>
-    <div id="poz-goruntu--vegfr2"></div>
+    <div id="poz-goruntu--vegfr2" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi--vegfr2"></p>
     <p>
       <button type="button" id="poz-png--vegfr2">Görüntüyü PNG indir</button>
@@ -482,7 +486,7 @@ dene</em> kutusundan.
       <label><input type="checkbox" id="poz-yuzey--ache"> Cep yüzeyi</label>
       <label><input type="checkbox" id="poz-hidrojen--ache"> Hidrojenler</label>
     </div>
-    <div id="poz-goruntu--ache"></div>
+    <div id="poz-goruntu--ache" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi--ache"></p>
     <p>
       <button type="button" id="poz-png--ache">Görüntüyü PNG indir</button>
@@ -541,7 +545,7 @@ dene</em> kutusundan.
       <label><input type="checkbox" id="poz-yuzey--maob"> Cep yüzeyi</label>
       <label><input type="checkbox" id="poz-hidrojen--maob"> Hidrojenler</label>
     </div>
-    <div id="poz-goruntu--maob"></div>
+    <div id="poz-goruntu--maob" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi--maob"></p>
     <p>
       <button type="button" id="poz-png--maob">Görüntüyü PNG indir</button>
@@ -600,7 +604,7 @@ dene</em> kutusundan.
       <label><input type="checkbox" id="poz-yuzey--met"> Cep yüzeyi</label>
       <label><input type="checkbox" id="poz-hidrojen--met"> Hidrojenler</label>
     </div>
-    <div id="poz-goruntu--met"></div>
+    <div id="poz-goruntu--met" class="poz-goruntu"></div>
     <p class="not" id="poz-bilgi--met"></p>
     <p>
       <button type="button" id="poz-png--met">Görüntüyü PNG indir</button>

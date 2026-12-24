@@ -2315,8 +2315,13 @@ for _id in ("poz-ac", "poz-ligand", "poz-pozlar", "poz-goruntu", "poz-bilgi",
             "poz-kristal", "poz-etkilesim", "poz-rezidu", "poz-yuzey",
             "poz-hidrojen", "poz-png", "poz-sdf", "poz-pdb", "poz-durustluk"):
     ok(f"sayfada {_id} var", f'id="{_id}"' in _h9)
+# OLCU SINIFTAN gelmeli: tek sayfada kimlige `--<hedef>` ekleniyor ve
+# kimlige bagli bir kural hicbir seye uymuyor (pencere 0 piksel kalir).
 ok("goruntu kutusunun OLCUSU var (0x0 tuval gorunmez olurdu)",
-   "#poz-goruntu" in _h9 and "height:440px" in _h9.replace(" ", ""))
+   ".poz-goruntu" in _h9 and "height:440px" in _h9.replace(" ", ""))
+ok("olcu kurali SINIFA bagli (kimlige degil)",
+   'id="poz-goruntu" class="poz-goruntu"' in _h9
+   and "#poz-goruntu" not in _h9)
 ok("alan ONCE gorunur olup SONRA tuval kuruluyor",
    _pb.index('$("poz-alan", ek).classList.remove("gizli")')
    < _pb.index("POZ.gorunum_kur("))

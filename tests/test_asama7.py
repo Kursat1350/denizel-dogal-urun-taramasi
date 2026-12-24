@@ -1367,7 +1367,11 @@ ko("dosyadan (file://) acilinca sebebi yaziliyor",
 ko("poz dosyasi yoksa bolum KONMUYOR ve sebebi yaziliyor",
    "poz dosyası yok, bölüm konmadı" in _k7)
 ko("goruntu kutusunun olcusu var (0x0 tuval gorunmez olurdu)",
-   "#poz-goruntu" in _k7 and "height: 440px" in _k7)
+   ".poz-goruntu" in _k7 and "height: 440px" in _k7)
+# Tek sayfada kimlige `--<hedef>` ekleniyor: olcu kurali kimlige bagliysa
+# hicbir seye uymaz ve pencere 0 piksel kalir (24 Aralik, canli sitede).
+ko("olcu kurali SINIFA bagli (kimlige degil)",
+   'id="poz-goruntu" class="poz-goruntu"' in _k7 and "#poz-goruntu" not in _k7)
 
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)
