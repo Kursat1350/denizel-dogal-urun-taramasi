@@ -5325,6 +5325,28 @@ ile çöküyor (`r.stdout` boş). Benim değişikliğimden DEĞİL: dokunulmamı
 koşturucuyla dün tam paket 0 hatayla geçmişti; doğrudan çağırmayla toplu
 çağırma arasındaki fark bulunmadı.
 
+**CEVABI BULUNDU (24 Aralık akşamı, A59 deney defterini yazarken): fark
+`-X utf8`.** Üç koşum yan yana ölçüldü, aynı dosya ve aynı argümanlarla:
+
+| nasıl çağrıldı | sonuç |
+|---|---|
+| `py -3 tests/test_asama7.py ...` | **GEÇTİ** (283) |
+| `py -3 -I tests/test_asama7.py ...` (koşturucunun yaptığı) | **GEÇTİ** (283) |
+| `py -3 -X utf8 ...` (ister `-I` ile, ister `-I`siz) | **ÇÖKTÜ** |
+
+Yani suçlu `-I` değil, **`-X utf8`**. Sebep: UTF-8 kipinde `subprocess`'in
+`text=True` okuması UTF-8'i **katı** uyguluyor; alt süreçlerden biri
+(`python -m plip.plipcmd`) Windows'un cp1254 kodlamasında bir bayt yazıyor
+(`0x97`, uzun tire) ve çözme `UnicodeDecodeError` veriyor. UTF-8 kipi yokken
+aynı bayt yerel kodlamayla sorunsuz çözülüyor. `TypeError` bunun sonucu:
+çözme patlayınca `r.stdout` `None` kalıyor, test de onu dilimliyor.
+
+Önceki oturum çıktıdaki Türkçe harfler bozulmasın diye `-X utf8`
+kullanmıştı; "fark bulunamadı" denmesinin sebebi bu — fark kodda değil,
+çağrıda. **Düzeltme yapılmadı**, çünkü bu testin kendi işi değil ve
+`hepsini_kostur.py` zaten `errors="replace"` kullanıyor; aynısını bu teste
+de koymak bir satırlık iş ama ayrı bir karar: `DUZELTILECEKLER.md` **A60**.
+
 #### KUSUR 44'NİN KARDEŞLERİ ARANDI (aynı gün) — bulunmadı, ama artık denetleniyor
 
 Kusur 44'nin kalıbı şuydu: işçi bir aşama betiğini çağırıyor, betik komut
@@ -5618,3 +5640,41 @@ kopyalamadığı. Tam paket: **31 süit, 3324 denetim, 0 kaldı** (koştu).
 `.ipynb` içinde tırnaklı metin arayarak denetlemiştim; `.ipynb` bir JSON
 dosyası olduğu için kod satırları kaçışlı duruyor ve denetim haksız yere
 "KALDI" dedi. Koşturunca bulundu, okuyarak değil.
+
+#### A59/2 için deney defteri yazıldı — ARAT KOŞACAK
+
+A59'un 2. maddesi "**önce dene, varsayma**" diyor: Colab'daki bir hücre,
+adres çubuğundaki `#` parçasını okuyabiliyor mu? Okuyabiliyorsa yapıştırma
+adımı tamamen kalkar. Bunu kod oturumu ölçemez — gerçek bir Colab hesabı
+gerekiyor — bu yüzden ölçümü yapan defter yazıldı:
+`notebooks/A59_ADRES_DENEYI.ipynb`.
+
+**Defter ne yapıyor:** hiçbir şey kurmuyor, hiçbir yere bağlanmıyor,
+Drive'a dokunmuyor, gerçek anahtar kullanmıyor. Tek yaptığı tarayıcıya
+sekiz soru sorup cevabı yazmak: çerçevenin kendi adresi, çerçevenin `#`
+parçası, **üst sayfanın** `#` parçası, en üst sayfanın `#` parçası, üst
+sayfanın `?` parçası, `referrer`, pencere adı ve üst kökenler. Her yol ayrı
+ayrı deneniyor ve hata **yutulmuyor**: `ERISILEMEDI` de bir ölçümdür.
+
+**Nasıl kullanılacak:** defter, sonunda `#A59DENEME` işareti olan bir
+adresle açılıyor (adres defterin kendi girişinde yazılı), Arat adres
+çubuğuna bakıp işaretin durup durmadığını not ediyor, ▶'ya basıyor ve çıkan
+özeti olduğu gibi geri veriyor. İşaret hangi satırda görünürse defter kendi
+hükmünü de yazıyor: okunabiliyorsa "A59/2 yapılabilir", okunamıyorsa
+"A59/2 kapanır, düğme son hâl".
+
+**Bir yol baştan reddedildi, ölçülse bile:** `?` parçası (sorgu). Deney onu
+da okuyor ama defter açıkça "**bu yol kullanılmaz**" diyor, çünkü `?`
+parçası sunucuya **gider** — anahtarı oraya koymak A43'ün "anahtar sunucuya
+hiç gitmez" sözünü bozardı. Bunu deneyin sonucuna bırakmak yanlış olurdu;
+karar ölçümden önce verilebilir.
+
+**Gizlilik, ölçüm olumlu çıksa bile:** `#` parçası sunucuya gitmez ama
+**tarayıcı geçmişine yazılır.** Defter bunu hem girişte hem sonuçta
+söylüyor ve "bu bir karardır" diyor — Arat'ın.
+
+**NE ÖLÇÜLMEDİ:** deneyin kendisi. Defterin kod hücresinin sözdizimi
+denetlendi ve depo genelindeki defter denetimleri geçiyor
+(`test_asama7.py` 283, `test_hiz_kaydi.py` 64, `test_kismi_kayit.py` 122,
+`test_giris.py` 86, satır sonu 10 — hepsi 0 kaldı), ama defter **Colab'da
+koşmadı**; `google.colab` burada yok ve defter bunu söyleyip duruyor.
