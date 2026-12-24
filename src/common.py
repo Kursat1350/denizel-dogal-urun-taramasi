@@ -1290,7 +1290,13 @@ def rule_flags(desc: Dict[str, float]) -> Dict[str, Any]:
         desc["MW"] > 500, desc["cLogP"] > 5,
         desc["HBD"] > 5, desc["HBA"] > 10,
     ])
-    veber_ok = desc["RotB"] <= 10 and desc["TPSA"] <= 140
+    # TEK KAYNAK (A48): esikler `src/filtreler.py` icindeki VEBER
+    # sozlugunden okunuyor. Eskiden 10 ve 140 BURAYA da elle yazilmisti;
+    # biri degisse oteki sessizce eski sinirla olcmeye devam ederdi.
+    # `filtreler` yalnizca standart kutuphaneyi import ediyor, dongu yok.
+    import filtreler as _filt  # noqa: PLC0415
+    veber_ok = (desc["RotB"] <= _filt.VEBER["rotb_max"]
+                and desc["TPSA"] <= _filt.VEBER["tpsa_max"])
     bbb_rule_ok = (
         desc["MW"] <= r["mw_max"]
         and desc["TPSA"] <= r["tpsa_max"]

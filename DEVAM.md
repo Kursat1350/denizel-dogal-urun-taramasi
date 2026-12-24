@@ -6574,3 +6574,44 @@ arasında iki gün fark çıktı: EGFR 23 Aralık'ta koşmuş, sayfa 24 Aralık'
 hiçbir şey uydurulmaması, künyede sebebin yazılması, üreten makinenin ayrı
 satırda olması. `tests/test_is_kuyrugu.py`'ye 4 denetim (kendi koşum sayfasının
 künyesi). `test_asama7` 346 → **357**, `test_is_kuyrugu` 526 → **530**.
+
+### 2.69 VEBER SINIRI KAYNAĞINDAN DOĞRULANDI; İKİ MADDE KAPANDI (25 Aralık 2026)
+
+**A24 neydi.** Veber kuralı ağızdan alım için iki sayı veriyor; bu projedeki
+kod "dönebilen bağ ≤ 10, kutupsal yüzey ≤ 140 Å²" kullanıyordu, ama bazı
+kaynaklarda "< 12" yazıyordu ve hangisinin özgün makaledeki sınır olduğu
+doğrulanmamıştı. Makale ücretli olduğu için not "doğrulanacak" diye duruyordu.
+
+**Doğrulandı.** PubMed'den özgün makalenin özeti okundu (Veber D.F. ve ark.,
+J. Med. Chem. 2002, 45(12), 2615-2623, doi:10.1021/jm020017n, PubMed 12036371).
+Özet, ölçütü şöyle veriyor: **(1) 10 ya da daha az dönebilen bağ** ve
+**(2) kutupsal yüzey alanı ≤ 140 Å² (ya da 12 ya da daha az hidrojen bağı
+verici + alıcı)**. Yani koddaki iki sayı doğruymuş ve karışıklığın sebebi de
+belli oldu: **"12" dönebilen bağ değil, hidrojen bağı sayısıdır** — kutupsal
+yüzeye alternatif olan daldır.
+
+**Yolda bir şey daha çıktı (A64 olarak açıldı).** Makaledeki ölçüt (2) bir
+"ya da"; kod yalnızca TPSA dalını uyguluyor, yani makaleden biraz daha sıkı.
+Ölçüldü: 4 268 moleküllük CMNPD kütüphanesinde Veber 1 115 molekülü (%26,1)
+düşürüyor ve alternatif dal bunların **109'unu (%2,55)** kurtarırdı. Veber,
+CNS dışı hedeflerde **eleyen kapının** parçası olduğu için bu bir davranış
+değişikliğidir — kod oturumu kendi karar vermedi, Arat'a bırakıldı.
+
+**Tek kaynak düzeltmesi.** Eşikler iki yerde yazılıydı: `filtreler.VEBER` ve
+`common.rule_flags()` içinde elle (`RotB <= 10 and TPSA <= 140`). Biri değişse
+öteki sessizce eski sınırla ölçmeye devam ederdi. `common.py` artık
+`filtreler.VEBER`den okuyor; sayılar değişmedi, davranış birebir aynı (üç
+örnekle sınandı). `tests/test_filtreler.py` 74 → **78**.
+
+**A44 doğrulanıp kapatıldı.** "BBB modelinin kaynağı ve başarısı sitede
+yazmıyor" maddesi açık duruyordu ama istediği üç şeyin üçü de yapılmıştı:
+künyede model kartı, yöntem metninde kaynak + bölme + ROC-AUC + eşik
+paragrafı, ve tabloda molekül başına `bbb_yakinlik` kolonu. Kodda ve üretilmiş
+sayfada tek tek ölçülüp kapatıldı — liste bayatmıştı (A53/A54 oturumları
+işaretlemeyi atlamış).
+
+**Yayındaki sayfalar.** DOI oraya **henüz çıkmadı**: yayın sayfalarındaki
+filtre kaynakları aşama 2'nin özetinden geliyor ve o özetler günler önce
+yazılmış. Aşama 2 bir sonraki koşumda yeniden koştuğunda kendiliğinden
+girecek. Kendi koşum sayfasının listesi (`docs/hesapla-hedefler.json`) bugün
+güncellendi.

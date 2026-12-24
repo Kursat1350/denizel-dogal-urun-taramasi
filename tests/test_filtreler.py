@@ -93,9 +93,26 @@ ok("Veber kaynaginda makale kunyesi var",
 ok("ikincil kaynak OLDUGU yaziyor (ChemAxon)",
    "ChemAxon" in FL.GHOSE["kaynak"] and "ChemAxon" in FL.MUEGGE["kaynak"],
    "sinir degerleri makaleden degil belgeden alindi, bu gizlenmiyor")
-ok("Veber'deki surum FARKI yazili",
-   "< 12" in FL.VEBER.get("not", "") or "12" in FL.VEBER.get("not", ""),
-   "ChemAxon <12 diyor, kod <=10 kullaniyor")
+# A24 (25 Aralik 2026): sinir OZGUN MAKALEDEN dogrulandi. Ozet aynen
+# "10 or fewer rotatable bonds" ve "polar surface area equal to or less
+# than 140 A(2) (or 12 or fewer H-bond donors and acceptors)" diyor.
+ok("Veber sinirlari makaledeki gibi", FL.VEBER["rotb_max"] == 10
+   and FL.VEBER["tpsa_max"] == 140.0,
+   f"{FL.VEBER['rotb_max']} / {FL.VEBER['tpsa_max']}")
+ok("Veber kaynaginda MAKALENIN kimligi (doi) var",
+   "10.1021/jm020017n" in FL.VEBER["kaynak"])
+ok("'12' karisikligi COZULMUS olarak yazili (donebilen bag degil, H-bagi)",
+   "hidrojen bağı" in FL.VEBER.get("not", "")
+   and "doğrulandı" in FL.VEBER.get("not", ""))
+ok("uygulanmayan alternatif dal SAYIYLA yazili (sessizce sikilastirma yok)",
+   FL.VEBER.get("hbd_hba_toplam_max") == 12
+   and "109" in FL.VEBER.get("not", "")
+   and "UYGULANMIYOR" in FL.VEBER.get("not", ""))
+# TEK KAYNAK: common.py esikleri kendi icine yazmamali.
+_common = (PROJE / "src" / "common.py").read_text(encoding="utf-8")
+ok("common.py Veber esiklerini filtreler.py'den okuyor",
+   'desc["RotB"] <= 10' not in _common
+   and 'VEBER["rotb_max"]' in _common and 'VEBER["tpsa_max"]' in _common)
 
 # ===========================================================================
 baslik("3) Ghose: HIDROJEN DAHIL atom sayisi")

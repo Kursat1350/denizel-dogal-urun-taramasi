@@ -55,6 +55,28 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
   sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
+### A64. Veber'in "ya da" dalı uygulanmıyor: 109 molekül bu yüzden düşüyor — ARAT'IN KARARI BEKLENİYOR — ORTA
+
+- **Durum:** AÇIK, karar maddesi (kod oturumu kendi karar vermedi).
+- **Olan:** Veber 2002'nin ölçütü (2) bir **"ya da"**dır: *kutupsal yüzey
+  ≤ 140 Å² **ya da** hidrojen bağı verici + alıcı ≤ 12*. Bu projedeki kod
+  yalnızca birinci dalı uyguluyor; ikinci dal yok. Yani kural makaledekinden
+  daha sıkı.
+- **Ölçüldü (25 Aralık 2026, `input/CMNPD-birlesik-4269.sdf`, 4 268 okunabilir
+  molekül, RDKit):** Veber şu an **1 115 molekülü (%26,1)** düşürüyor;
+  alternatif dal eklenirse bunların **109'u (%2,55)** geri gelir. Örnek:
+  CMNPD24316 (TPSA 147,8; HBD 1 + HBA 11 = 12; dönebilen bağ 6) — makaleye göre
+  geçer, bugünkü kodda düşer.
+- **Neden kendiliğinden değiştirilmedi:** Veber, **CNS dışı** hedeflerde
+  (VEGFR2 gibi) Lipinski ile birlikte **eleyen kapının** parçası. Dalı eklemek
+  kapıyı gevşetir ve aday havuzunu değiştirir — sonucu değiştiren bir karardır.
+- **Seçenekler:** (1) makaleye birebir uy, alternatif dalı ekle (109 molekül
+  geri gelir, hepsi kütüphanenin kutupsal ucundan); (2) bugünkü sıkı hâlde kal,
+  sebebi sitede yazılı dursun; (3) dalı yalnızca **etiket** olarak hesapla,
+  eleme değişmesin (tabloda "Veber: alternatif dalla geçer" diye görünür).
+- **Kaynak:** `src/filtreler.py` → `VEBER` (`hbd_hba_toplam_max` orada duruyor,
+  kullanılmıyor); `src/common.py` → `rule_flags()`.
+
 ### A2. ADMET VE FİLTRE KAPSAMI — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
 - **KAPANAN KISIM (ilaç benzerliği kuralları + yapısal uyarılar + doğal ürün
   skorları):** Arat'ın onayladığı karar tablosu uygulandı. Yeni modül
@@ -609,15 +631,6 @@ olasılık` sayısı var; okuyucu bu sayının nereden geldiğini ve ne kadar
 güvenilir olduğunu göremiyor. P-gp ve hERG artık söylüyor, BBB söylemiyor —
 bu tutarsız. **Kural 7'ye göre eksik:** kaynağı gösterilemeyen eşik eşik
 sayılmaz. Ayrı madde olarak açıldı: **A44**.
-
-### A24. Veber kuralının sınırında sürüm farkı var — DÜŞÜK
-- **Sorun:** ChemAxon'un belgesi Veber'i "dönebilen bağ < 12" diye yazıyor;
-  bu projedeki kod ve yaygın kullanım "<= 10". İkisi farklı ve hangisinin
-  özgün makaledeki sınır olduğu doğrulanmadı (makale paywall).
-- **Etkisi:** Küçük ama gerçek: CNS dışı hedeflerde Veber eleyen kapının
-  parçası, yani bu sayı molekül kaybettirebilir.
-- **Ne yapılacak:** Veber 2002 makalesi okunup sınır doğrulansın. Kodda
-  `src/filtreler.py` → `VEBER["not"]` içinde uyarı olarak duruyor.
 
 ### A26. Katalog ve kapak "başka hastalık" gibi okunuyor — KAPANDI (18 Aralık 2026)
 - **Sorun (kodda doğrulandı):** `hedefler.py` her hedefe bir `hastalik` metni
@@ -2922,6 +2935,251 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A24. Veber kuralının sınırında sürüm farkı var — KAPANDI (25 Aralık 2026; sınır özgün makaleden doğrulandı) — DÜŞÜK
+
+- **Soruydu:** ChemAxon'un belgesi Veber'i "dönebilen bağ < 12" diye yazıyor,
+  bu projedeki kod "≤ 10" kullanıyor. Hangisi özgün makaledeki sınır?
+- **Cevap (PubMed, 25 Aralık 2026):** Veber D.F. ve ark., *Molecular properties
+  that influence the oral bioavailability of drug candidates*, J. Med. Chem.
+  2002, 45(12), 2615-2623, doi:10.1021/jm020017n (PubMed 12036371). Özet aynen
+  şöyle diyor: moleküller yalnızca şu iki ölçütü karşılıyorsa — **(1) 10 ya da
+  daha az dönebilen bağ** ve **(2) kutupsal yüzey alanı 140 Å² ya da altı (ya da
+  12 ya da daha az hidrojen bağı verici + alıcı)** — sıçanda iyi ağızdan alım
+  olasılığı yüksektir.
+- **Sonuç:** koddaki **10 ve 140 DOĞRU.** Karışıklığın sebebi de ortaya çıktı:
+  başka kaynaklarda geçen **"12", dönebilen bağ değil**, kutupsal yüzeye
+  ALTERNATİF olan hidrojen bağı sayısıdır.
+- **Yolda çıkan ikinci şey (A64 olarak açıldı):** makaledeki ölçüt (2) bir
+  **"ya da"**dır; bu projedeki kod yalnızca TPSA dalını uyguluyor, yani kural
+  makaledekinden **biraz daha sıkı**. Ölçüldü: 4 268 moleküllük CMNPD
+  kütüphanesinde Veber'in düşürdüğü 1 115 molekülün **109'unu (%2,55)**
+  alternatif dal kurtarırdı. Davranış **değiştirilmedi** (eleyen kapıyı
+  gevşetmek Arat'ın kararı).
+- **Yapılan:** `src/filtreler.py` → `VEBER["kaynak"]`a DOI eklendi,
+  `VEBER["not"]` doğrulanmış metinle değiştirildi, uygulanmayan alternatif
+  `hbd_hba_toplam_max: 12` olarak kayda geçti. `src/common.py` artık eşikleri
+  **kendi içine yazmıyor**, `filtreler.VEBER`den okuyor (A48: tek kaynak; iki
+  yerde yazılıyken biri değişse öteki sessizce eski sınırla ölçerdi).
+  `tests/test_filtreler.py` 74 → **78** denetim.
+- **Not:** DOI yayındaki beş sayfaya **henüz çıkmadı**: oradaki filtre
+  kaynakları aşama 2'nin özetinden geliyor ve o özetler günler önce yazıldı.
+  Aşama 2 bir sonraki koşumda yeniden koştuğunda kendiliğinden girecek. Kendi
+  koşum sayfasının listesi (`docs/hesapla-hedefler.json`) bugün güncellendi.
+
+### A44. BBB modelinin kaynağı ve başarısı SİTEDE YAZMIYOR — KAPANDI (25 Aralık 2026; doğrulandı, iş zaten yapılmıştı) — ORTA
+
+**25 Aralık 2026 — KAPANIŞ.** Madde "AÇIK" duruyordu ama istediği üç şeyin
+**üçü de** yapılmıştı; liste bayatmış. Kodda ve üretilmiş sayfada tek tek
+ölçüldü:
+1. **Künyede model kartı var:** `src/07_yayinla.py` künyeye `bbb_kart` koyuyor
+   ve yöntem metnine *"BBB MODELİ (bu koşumda ELEME YAPAN ölçüt)"* paragrafını
+   yazıyor: kaynak B3DB, 7 592 molekül (6 073 eğitim / 1 519 test), bölme
+   Bemis-Murcko iskelet 80/20, test ROC-AUC 0,9191, dengeli doğruluk, MCC,
+   eşik p ≥ 0,50 — eşiğin bir **sözleşme** olduğu da yazılı.
+2. **Uygulanabilirlik ölçülüyor ve yazılıyor:** *"BBB MODELİNİN KAPSAMI"*
+   paragrafı ("166 / 201 molekül (%83) eğitim setindeki en benzer moleküle
+   0,3'ten uzak") ve devamı: *"BBB olasılığı bir tahmin değil bir
+   EKSTRAPOLASYONDUR."*
+3. **Tabloda molekül başına kolon var:** `bbb_yakinlik` — başlığı "BBB modeline
+   yakınlık", P-gp/hERG/CYP/DILI/Ames kolonlarıyla aynı biçimde.
+
+Kapanış A53/A54 çalışmalarında (23-24 Aralık) olmuş; o oturumlar maddeyi
+işaretlemeyi atlamış. Maddenin tamamı aşağıda duruyor.
+
+**Maddenin ilk hâli (kayıt için duruyor):**
+
+- **Durum:** AÇIK. 23 Aralık 2026'da A22/A23'ü siteye taşırken bulundu.
+- **Sorun:** Aşama 2 BBB modelinin künyesini (`bbb_model_card`: kaynak
+  B3DB, eğitim seti 7 742 molekül, iskelet bölmesinde test ROC-AUC 0,9125)
+  özetine yazıyor ama **aşama 7 bunu hiç okumuyor.** Sitede tabloda
+  yalnızca `BBB olasılık` sayısı görünüyor; okuyucu bu sayının hangi
+  veriyle eğitilmiş bir modelden geldiğini, ne kadar isabetli olduğunu ve
+  hangi eşikle kullanıldığını göremiyor.
+- **Neden önemli:** kural 7 — "her eşik ve filtre kaynaklı olmalı".
+  Dahası artık tutarsızlık var: P-gp ve hERG kendi kaynağını, eşiğini ve
+  ölçülen başarısını sitede yazıyor (23 Aralık), BBB yazmıyor. BBB bu
+  projede ELEME yapan bir ölçüt — yani P-gp/hERG'den daha ağır bir
+  sorumluluk taşıyor ve daha az şeffaf.
+- **Uygulanabilirlik de eksik:** P-gp/hERG için her molekülün modele
+  yakınlığı ölçülüp yazılıyor. BBB modeli de aynı sorunu taşıyor olabilir
+  (B3DB de ağırlıklı olarak sentetik ilaç kimyası); ölçülmedi. Ölçülmeli.
+- **Ne yapılacak:** aşama 7'nin künyesine `bbb_model_card` eklensin, yöntem
+  metnine P-gp/hERG'inkine benzer bir paragraf yazılsın (kaynak + eşik +
+  ölçülen başarı), ve BBB modeli için de uygulanabilirlik (eğitim setine
+  yakınlık) ölçülüp tabloya bir kolon olarak eklensin.
+- **Kaynak:** `src/07_yayinla.py` → `koken_bilgisi()`;
+  `src/02_bbb_admet.py` → özetteki `bbb_model_card`.
+
+**ÖLÇÜLDÜ — 23 Aralık 2026 (Arat'ın isteğiyle).** A44 açılırken iki şüphe
+vardı. İkisi de ölçüldü; biri doğrulandı, biri ÇÜRÜTÜLDÜ.
+
+**(1) Uygulanabilirlik — DOĞRULANDI.** Kütüphaneden BBB eğitim setine
+(B3DB, 7 742 molekül) en yakın komşu Tanimoto benzerliği:
+
+| | P-gp | hERG | **BBB** |
+|---|---|---|---|
+| Kütüphaneden eğitim setine (ortanca) | 0,197 | 0,197 | **0,224** |
+| 0,30'un altında kalan | %90 | %93 | **%83 (166/200)** |
+| Kütüphanenin en benzer molekülü | 0,46 | 0,42 | **0,80** |
+
+BBB de aynı sorunu taşıyor, birazcık daha hafif. Önemli fark: BBB'de tavan
+0,80'e çıkıyor (ötekilerde 0,46'ydı), yani kütüphanenin KÜÇÜK bir kısmı
+gerçekten BBB eğitim verisine yakın. Demek ki BBB modeli bu kütüphanenin bir
+bölümünde meşru konuşuyor, çoğunda konuşmuyor — ve bu ayrım şu an sitede hiç
+görünmüyor, her adaya aynı güvenle bir sayı veriliyor. **Sonuç: eklenecek
+şey tek bir cümle değil, molekül başına bir yakınlık kolonu olmalı** (P-gp ve
+hERG'de yapıldığı gibi; hazır kod `src/admet_modelleri.py` →
+`uygulanabilirlik()`).
+
+**(2) "0,9125 şişmiş olabilir" şüphesi — ÇÜRÜTÜLDÜ, sızıntı YOK.**
+Eğitim verisinde bulunan çelişki (aşağıda) ROC-AUC'yi şişirmiş olabilir diye
+düşünüldü. Bölme birebir yeniden üretildi
+(`C.scaffold_split(sizes=(0.8, 0.0, 0.2))`, `tr = tr + va`) ve model yeniden
+eğitildi:
+
+| Ölçüm | Sonuç |
+|---|---|
+| Eğitim / test | 6 193 / 1 549 |
+| **Girdi satırı eğitimde de bulunan test molekülü** | **0 (%0,00)** |
+| ROC-AUC, tam test seti | 0,9125 |
+| ROC-AUC, sızıntısız test seti | **0,9125 (aynı)** |
+| Çelişkili grupların bölmeyi aşanı | **0** (92'si tamamen eğitimde, 39'u tamamen testte) |
+
+İki sayının birebir aynı olmasının sebebi: çıkarılacak bir şey yok. Kart
+değerinin (0,9125) birebir yeniden üretilebilmesi, bölmenin doğru
+kopyalandığının kanıtı. **Sebep de anlaşıldı:** iskelet bölmesi koruyor —
+stereoizomerler aynı Bemis-Murcko iskeletini paylaştığı için hep aynı kovaya
+düşüyorlar. **A44'ten bu şüphe düşürülmüştür.**
+
+**(3) Eğitim verisinde çelişki — GERÇEK, ama suçu sızıntı değil.** Modelin
+KENDİ girdisi üzerinden ölçüldü (sayım parmak izi + 8 tanımlayıcı; ilk
+ölçümdeki bit parmak izi değil, çünkü model neyi görüyorsa çakışma da onun
+üzerinden tanımlanmalı):
+
+- 7 742 molekül → yalnızca **3 975 benzersiz girdi satırı**
+- **5 250 molekül (%67,8)** bir başkasıyla aynı satıra düşüyor
+- **131 çelişkili grup, 429 molekül (%5,54):** aynı girdi, zıt etiket
+- Geçersiz SMILES: **0** — yani çakışmalar gerçek, sıfır satırından doğan
+  sahte çakışma değil (bu yanlış alarm özellikle elendi)
+- Tekrar eden SMILES: **0** — veri o anlamda temiz
+
+Sebebi örneklerde apaçık, stereoizomerler ve E/Z izomerleri:
+
+```
+O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 0
+O=C1CN(N=Cc2ccc([N+](=O)[O-])o2)C(=O)N1     etiket 0
+O=C1CN(/N=C\c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 1
+```
+
+B3DB bunları ayrı satır sayıp farklı BBB etiketi veriyor; Morgan parmak izi
+(kiralite kapalı) ayırt edemiyor. **Bu bir ölçüm hatası değil, bir TEMSİL
+eksikliği:** modelin girdisi, veri kaynağının anlamlı saydığı bir bilgiyi
+görmüyor.
+
+**Etkisi TERS YÖNDE, ve ölçüldü.** Çelişkili satırlar skoru şişirmez,
+DÜŞÜRÜR: test setinde aynı girdiye zıt iki cevap varsa model ikisini birden
+doğru bilemez.
+
+- Test setindeki çelişkili molekül: **123 / 1 549 (%7,94)**
+- Eğitim setindeki: 306 / 6 193 (%4,94)
+- Test setinde **kaçınılmaz yanlış: 45 molekül**
+- **Ulaşılabilir en iyi doğruluk: %97,09** — model ne kadar iyi olursa olsun
+  bu tavanı aşamaz
+
+**Karşılaştırma, kendi modellerim de denetlendi** (ROC-AUC sayılarını bu
+oturum yayınladı, sorumluluğu burada):
+
+| | Çakışan molekül | Çelişkili etiket |
+|---|---|---|
+| P-gp | %10 | **%0,7** |
+| hERG | %8 | **%1,3** |
+| **BBB** | **%67,8** | **%5,54** |
+
+P-gp/hERG normal gürültü seviyesinde. Sebebi de belli: `admet_modelleri.py`
+bir molekülün birden çok ölçümünde **ortanca** alıp tek satıra indiriyor, o
+yüzden aynı molekül iki kez girmiyor. `load_bbb_dataset()` böyle bir adım
+yapmıyor.
+
+**ÖNERİ (karar verilmedi):** `load_bbb_dataset()`'e, aynı girdi satırına
+düşüp çelişkili etiket taşıyan grupları birleştiren ya da atan bir adım; ve
+atılan sayının model kartına **yazılması** (sessizce atmak yasak, kural 7).
+Bunun ROC-AUC'yi yükseltmesi beklenmez — tavanı kaldırır, gürültüyü azaltır.
+
+**Ölçüm betikleri:** bu ölçüm tek seferlik koşuldu ve depoya alınmadı; sayılar
+yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_features`
+ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
+
+**Durum: KAPANDI (23 Aralık 2026).** Üç iş de yapıldı, bir de ölçerken yeni
+bir şey bulundu.
+
+**(a) Künye artık sitede.** Aşama 7 `bbb_model_card`'ı okumuyordu; şimdi
+okuyor. Sayfada BBB modelinin kaynağı (B3DB), eğitim/test bölmesi
+(6 193 / 1 549), bölme türü (iskelet, 80/20), girdisi ve **ölçülen başarısı**
+(ROC-AUC 0,9125, dengeli doğruluk 0,8221, MCC 0,6428) yazıyor; eşiğin
+(p ≥ 0,50) bir ölçüm değil **sözleşme** olduğu da. Hiçbir sayı sabit
+yazılmadı: hepsi o koşumun kendi kartından geliyor. Kart yoksa sayfa bunu
+söylüyor ("BBB model künyesi YOK ... doğru söz 'bilinmiyor'dur") — boş bir
+künye yazmaktansa künyenin olmadığını söylemek.
+
+**(b) %97,09 tavanı artık her koşumda ölçülüyor.** Yukarıdaki çelişki
+ölçümü tek seferlikti ve depoda değildi; şimdi `_celiski_olc()` olarak boru
+hattının içinde ve her eğitimde yeniden hesaplanıyor (satırlar haslenerek
+gruplanıyor; `np.unique(axis=0)` 7 742 × 2 056'lık matriste gereksiz
+pahalı). **Dokuz sayının dokuzu da yukarıdaki ölçümle birebir tuttu:**
+benzersiz girdi 3 975, çakışan 5 250 (%67,81), çelişkili 131 grup / 429
+molekül (%5,54), testte çelişkili 123, kaçınılmaz yanlış 45, tavan 0,9709.
+Sayfa bunu yazıyor ve çelişkinin skoru **şişirmediğini, düşürdüğünü**
+söylüyor.
+
+**(c) Molekül başına yakınlık kolonu eklendi.** `bbb_yakinlik`, P-gp/hERG'in
+kullandığı aynı makineden (`admet_modelleri.uygulanabilirlik`) geliyor; BBB
+eğitim seti zaten `bbb_training_set.csv` adıyla duruyordu, paylaşılan
+önbellekte de o dosya var. Kolon aşama 2 → 6 → 7 boyunca taşınıyor
+(iki listeye de eklenmesi gerekti, yoksa sayfaya hiç ulaşmıyordu) ve
+arayüzün iki görünümünde de yazıyor (A18: Arat dışarıdan bakandan az şey
+görmemeli). Ölçülen: **166 / 201 molekül (%83) eğitim setine 0,3'ten uzak,
+yakınlık ortancası 0,224.**
+
+**(d) ÖLÇERKEN BULUNAN YENİ ŞEY: pozitif kontrol BBB eğitim verisinin
+İÇİNDE.** İlk koşumda kütüphanenin en yakın molekülü **1,0** çıktı; oysa bu
+maddenin kendi ölçümü 0,80 diyordu. Bakıldı: 1,0 olan tek molekül
+**Erlotinib, yani pozitif kontrol** — onaylı bir ilaç olduğu için B3DB'nin
+içinde. Kütüphanenin gerçek tavanı 0,80 (CMNPD4192), yani maddedeki sayı
+doğruymuş; benim özetim kontrolü kütüphaneye karıştırıyordu. İki sonucu
+oldu:
+1. Özet artık en yükseği **yalnızca kütüphaneden** hesaplıyor, kontrolü ayrı
+   alanda tutuyor.
+2. Sayfaya yeni bir paragraf eklendi: **kontrolün BBB olasılığı bir tahmin
+   değildir**, modelin ezberinden gelebilir; adaylarınki gelemez. Bu yüzden
+   tablodaki BBB sayıları kontrol ile adaylar arasında doğrudan
+   kıyaslanmamalı. Docking/konsensüs tarafındaki referans karşılaştırması
+   bundan etkilenmiyor — orada ölçülen şey bağlanma, BBB değil.
+
+**(e) A48'in tuzağı burada da vardı ve kapatıldı.** `train_bbb_model` de
+diskte model+kart görünce kartın güncelliğini sormadan erken dönüyordu;
+yani karta eklediğim alanlar hiç görünmeyecekti. `config.BBB_KART_SURUMU`
+tek kaynak oldu (hem kartın içinde, hem paylaşılan önbelleğin parmak
+izinde), kart eskiyse model sessizce kullanılmak yerine yeniden eğitiliyor.
+
+**Ölçülen sonuç: hiçbir eski sayı değişmedi.** BBB modeli yeniden eğitildi
+ve kartın bütün sayıları birebir aynı çıktı (ROC-AUC 0,9125, doğruluk
+0,8199, dengeli 0,8221, MCC 0,6428, 7 742 / 6 193 / 1 549). Beş hedefin
+`veri.json` dosyalarında ortak kolon tanımlarının **hiçbiri** değişmedi,
+silinen kolon yok, 21 molekül satırının **hiçbir alanı** değişmedi;
+eklenen tek şey `bbb_yakinlik`.
+
+**ÖNERİ hâlâ AÇIK ve bilerek yapılmadı:** `load_bbb_dataset()`'te çelişkili
+grupları birleştirme/atma adımı. Karar verilmemişti; bu iş yalnızca durumu
+**görünür** kıldı, veriyi değiştirmedi. Tavanı kaldırmak isteyen için ölçüm
+artık hazır. **Bu öneri artık kendi maddesi: A53** (dört yol ve her birinin
+bedeli orada yazılı; karar Arat'ın).
+
+**Testler:** `test_asama7.py` 273 kontrol (23'ü yeni: künyenin dört
+paragrafı, fikstürden gelen sayılar, kart yoksa dürüstlük cümlesi, kontrol
+paragrafı, sürüm denetimi), `test_onbellek.py` 144 (4 yeni: parmak izinde
+kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit,
+**2 846 kontrol, 0 başarısız.**
+
 ### A63. KÜNYEDEKİ "KOŞUM PLATFORMU" SAYFAYI ÜRETEN MAKİNEYİ YAZIYORDU — KAPANDI (25 Aralık 2026) — ORTA
 
 - **Kusur:** `src/07_yayinla.py` künyeyi kurarken
@@ -4042,202 +4300,24 @@ eskir ve yarın eklenen süit atlanırdı), ve koşturucunun `plan()`'ının
 verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 **29 süit, 2 808 kontrol, 0 başarısız.**
 
-### A44. BBB modelinin kaynağı ve başarısı SİTEDE YAZMIYOR
-
-- **Durum:** AÇIK. 23 Aralık 2026'da A22/A23'ü siteye taşırken bulundu.
-- **Sorun:** Aşama 2 BBB modelinin künyesini (`bbb_model_card`: kaynak
-  B3DB, eğitim seti 7 742 molekül, iskelet bölmesinde test ROC-AUC 0,9125)
-  özetine yazıyor ama **aşama 7 bunu hiç okumuyor.** Sitede tabloda
-  yalnızca `BBB olasılık` sayısı görünüyor; okuyucu bu sayının hangi
-  veriyle eğitilmiş bir modelden geldiğini, ne kadar isabetli olduğunu ve
-  hangi eşikle kullanıldığını göremiyor.
-- **Neden önemli:** kural 7 — "her eşik ve filtre kaynaklı olmalı".
-  Dahası artık tutarsızlık var: P-gp ve hERG kendi kaynağını, eşiğini ve
-  ölçülen başarısını sitede yazıyor (23 Aralık), BBB yazmıyor. BBB bu
-  projede ELEME yapan bir ölçüt — yani P-gp/hERG'den daha ağır bir
-  sorumluluk taşıyor ve daha az şeffaf.
-- **Uygulanabilirlik de eksik:** P-gp/hERG için her molekülün modele
-  yakınlığı ölçülüp yazılıyor. BBB modeli de aynı sorunu taşıyor olabilir
-  (B3DB de ağırlıklı olarak sentetik ilaç kimyası); ölçülmedi. Ölçülmeli.
-- **Ne yapılacak:** aşama 7'nin künyesine `bbb_model_card` eklensin, yöntem
-  metnine P-gp/hERG'inkine benzer bir paragraf yazılsın (kaynak + eşik +
-  ölçülen başarı), ve BBB modeli için de uygulanabilirlik (eğitim setine
-  yakınlık) ölçülüp tabloya bir kolon olarak eklensin.
-- **Kaynak:** `src/07_yayinla.py` → `koken_bilgisi()`;
-  `src/02_bbb_admet.py` → özetteki `bbb_model_card`.
-
-**ÖLÇÜLDÜ — 23 Aralık 2026 (Arat'ın isteğiyle).** A44 açılırken iki şüphe
-vardı. İkisi de ölçüldü; biri doğrulandı, biri ÇÜRÜTÜLDÜ.
-
-**(1) Uygulanabilirlik — DOĞRULANDI.** Kütüphaneden BBB eğitim setine
-(B3DB, 7 742 molekül) en yakın komşu Tanimoto benzerliği:
-
-| | P-gp | hERG | **BBB** |
-|---|---|---|---|
-| Kütüphaneden eğitim setine (ortanca) | 0,197 | 0,197 | **0,224** |
-| 0,30'un altında kalan | %90 | %93 | **%83 (166/200)** |
-| Kütüphanenin en benzer molekülü | 0,46 | 0,42 | **0,80** |
-
-BBB de aynı sorunu taşıyor, birazcık daha hafif. Önemli fark: BBB'de tavan
-0,80'e çıkıyor (ötekilerde 0,46'ydı), yani kütüphanenin KÜÇÜK bir kısmı
-gerçekten BBB eğitim verisine yakın. Demek ki BBB modeli bu kütüphanenin bir
-bölümünde meşru konuşuyor, çoğunda konuşmuyor — ve bu ayrım şu an sitede hiç
-görünmüyor, her adaya aynı güvenle bir sayı veriliyor. **Sonuç: eklenecek
-şey tek bir cümle değil, molekül başına bir yakınlık kolonu olmalı** (P-gp ve
-hERG'de yapıldığı gibi; hazır kod `src/admet_modelleri.py` →
-`uygulanabilirlik()`).
-
-**(2) "0,9125 şişmiş olabilir" şüphesi — ÇÜRÜTÜLDÜ, sızıntı YOK.**
-Eğitim verisinde bulunan çelişki (aşağıda) ROC-AUC'yi şişirmiş olabilir diye
-düşünüldü. Bölme birebir yeniden üretildi
-(`C.scaffold_split(sizes=(0.8, 0.0, 0.2))`, `tr = tr + va`) ve model yeniden
-eğitildi:
-
-| Ölçüm | Sonuç |
-|---|---|
-| Eğitim / test | 6 193 / 1 549 |
-| **Girdi satırı eğitimde de bulunan test molekülü** | **0 (%0,00)** |
-| ROC-AUC, tam test seti | 0,9125 |
-| ROC-AUC, sızıntısız test seti | **0,9125 (aynı)** |
-| Çelişkili grupların bölmeyi aşanı | **0** (92'si tamamen eğitimde, 39'u tamamen testte) |
-
-İki sayının birebir aynı olmasının sebebi: çıkarılacak bir şey yok. Kart
-değerinin (0,9125) birebir yeniden üretilebilmesi, bölmenin doğru
-kopyalandığının kanıtı. **Sebep de anlaşıldı:** iskelet bölmesi koruyor —
-stereoizomerler aynı Bemis-Murcko iskeletini paylaştığı için hep aynı kovaya
-düşüyorlar. **A44'ten bu şüphe düşürülmüştür.**
-
-**(3) Eğitim verisinde çelişki — GERÇEK, ama suçu sızıntı değil.** Modelin
-KENDİ girdisi üzerinden ölçüldü (sayım parmak izi + 8 tanımlayıcı; ilk
-ölçümdeki bit parmak izi değil, çünkü model neyi görüyorsa çakışma da onun
-üzerinden tanımlanmalı):
-
-- 7 742 molekül → yalnızca **3 975 benzersiz girdi satırı**
-- **5 250 molekül (%67,8)** bir başkasıyla aynı satıra düşüyor
-- **131 çelişkili grup, 429 molekül (%5,54):** aynı girdi, zıt etiket
-- Geçersiz SMILES: **0** — yani çakışmalar gerçek, sıfır satırından doğan
-  sahte çakışma değil (bu yanlış alarm özellikle elendi)
-- Tekrar eden SMILES: **0** — veri o anlamda temiz
-
-Sebebi örneklerde apaçık, stereoizomerler ve E/Z izomerleri:
-
-```
-O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 0
-O=C1CN(N=Cc2ccc([N+](=O)[O-])o2)C(=O)N1     etiket 0
-O=C1CN(/N=C\c2ccc([N+](=O)[O-])o2)C(=O)N1   etiket 1
-```
-
-B3DB bunları ayrı satır sayıp farklı BBB etiketi veriyor; Morgan parmak izi
-(kiralite kapalı) ayırt edemiyor. **Bu bir ölçüm hatası değil, bir TEMSİL
-eksikliği:** modelin girdisi, veri kaynağının anlamlı saydığı bir bilgiyi
-görmüyor.
-
-**Etkisi TERS YÖNDE, ve ölçüldü.** Çelişkili satırlar skoru şişirmez,
-DÜŞÜRÜR: test setinde aynı girdiye zıt iki cevap varsa model ikisini birden
-doğru bilemez.
-
-- Test setindeki çelişkili molekül: **123 / 1 549 (%7,94)**
-- Eğitim setindeki: 306 / 6 193 (%4,94)
-- Test setinde **kaçınılmaz yanlış: 45 molekül**
-- **Ulaşılabilir en iyi doğruluk: %97,09** — model ne kadar iyi olursa olsun
-  bu tavanı aşamaz
-
-**Karşılaştırma, kendi modellerim de denetlendi** (ROC-AUC sayılarını bu
-oturum yayınladı, sorumluluğu burada):
-
-| | Çakışan molekül | Çelişkili etiket |
-|---|---|---|
-| P-gp | %10 | **%0,7** |
-| hERG | %8 | **%1,3** |
-| **BBB** | **%67,8** | **%5,54** |
-
-P-gp/hERG normal gürültü seviyesinde. Sebebi de belli: `admet_modelleri.py`
-bir molekülün birden çok ölçümünde **ortanca** alıp tek satıra indiriyor, o
-yüzden aynı molekül iki kez girmiyor. `load_bbb_dataset()` böyle bir adım
-yapmıyor.
-
-**ÖNERİ (karar verilmedi):** `load_bbb_dataset()`'e, aynı girdi satırına
-düşüp çelişkili etiket taşıyan grupları birleştiren ya da atan bir adım; ve
-atılan sayının model kartına **yazılması** (sessizce atmak yasak, kural 7).
-Bunun ROC-AUC'yi yükseltmesi beklenmez — tavanı kaldırır, gürültüyü azaltır.
-
-**Ölçüm betikleri:** bu ölçüm tek seferlik koşuldu ve depoya alınmadı; sayılar
-yukarıda duruyor. Yeniden ölçmek isteyen `C.scaffold_split` + `C.morgan_features`
-ile birebir tekrarlayabilir (0,9125 çıkıyorsa bölme doğru kopyalanmıştır).
-
-**Durum: KAPANDI (23 Aralık 2026).** Üç iş de yapıldı, bir de ölçerken yeni
-bir şey bulundu.
-
-**(a) Künye artık sitede.** Aşama 7 `bbb_model_card`'ı okumuyordu; şimdi
-okuyor. Sayfada BBB modelinin kaynağı (B3DB), eğitim/test bölmesi
-(6 193 / 1 549), bölme türü (iskelet, 80/20), girdisi ve **ölçülen başarısı**
-(ROC-AUC 0,9125, dengeli doğruluk 0,8221, MCC 0,6428) yazıyor; eşiğin
-(p ≥ 0,50) bir ölçüm değil **sözleşme** olduğu da. Hiçbir sayı sabit
-yazılmadı: hepsi o koşumun kendi kartından geliyor. Kart yoksa sayfa bunu
-söylüyor ("BBB model künyesi YOK ... doğru söz 'bilinmiyor'dur") — boş bir
-künye yazmaktansa künyenin olmadığını söylemek.
-
-**(b) %97,09 tavanı artık her koşumda ölçülüyor.** Yukarıdaki çelişki
-ölçümü tek seferlikti ve depoda değildi; şimdi `_celiski_olc()` olarak boru
-hattının içinde ve her eğitimde yeniden hesaplanıyor (satırlar haslenerek
-gruplanıyor; `np.unique(axis=0)` 7 742 × 2 056'lık matriste gereksiz
-pahalı). **Dokuz sayının dokuzu da yukarıdaki ölçümle birebir tuttu:**
-benzersiz girdi 3 975, çakışan 5 250 (%67,81), çelişkili 131 grup / 429
-molekül (%5,54), testte çelişkili 123, kaçınılmaz yanlış 45, tavan 0,9709.
-Sayfa bunu yazıyor ve çelişkinin skoru **şişirmediğini, düşürdüğünü**
-söylüyor.
-
-**(c) Molekül başına yakınlık kolonu eklendi.** `bbb_yakinlik`, P-gp/hERG'in
-kullandığı aynı makineden (`admet_modelleri.uygulanabilirlik`) geliyor; BBB
-eğitim seti zaten `bbb_training_set.csv` adıyla duruyordu, paylaşılan
-önbellekte de o dosya var. Kolon aşama 2 → 6 → 7 boyunca taşınıyor
-(iki listeye de eklenmesi gerekti, yoksa sayfaya hiç ulaşmıyordu) ve
-arayüzün iki görünümünde de yazıyor (A18: Arat dışarıdan bakandan az şey
-görmemeli). Ölçülen: **166 / 201 molekül (%83) eğitim setine 0,3'ten uzak,
-yakınlık ortancası 0,224.**
-
-**(d) ÖLÇERKEN BULUNAN YENİ ŞEY: pozitif kontrol BBB eğitim verisinin
-İÇİNDE.** İlk koşumda kütüphanenin en yakın molekülü **1,0** çıktı; oysa bu
-maddenin kendi ölçümü 0,80 diyordu. Bakıldı: 1,0 olan tek molekül
-**Erlotinib, yani pozitif kontrol** — onaylı bir ilaç olduğu için B3DB'nin
-içinde. Kütüphanenin gerçek tavanı 0,80 (CMNPD4192), yani maddedeki sayı
-doğruymuş; benim özetim kontrolü kütüphaneye karıştırıyordu. İki sonucu
-oldu:
-1. Özet artık en yükseği **yalnızca kütüphaneden** hesaplıyor, kontrolü ayrı
-   alanda tutuyor.
-2. Sayfaya yeni bir paragraf eklendi: **kontrolün BBB olasılığı bir tahmin
-   değildir**, modelin ezberinden gelebilir; adaylarınki gelemez. Bu yüzden
-   tablodaki BBB sayıları kontrol ile adaylar arasında doğrudan
-   kıyaslanmamalı. Docking/konsensüs tarafındaki referans karşılaştırması
-   bundan etkilenmiyor — orada ölçülen şey bağlanma, BBB değil.
-
-**(e) A48'in tuzağı burada da vardı ve kapatıldı.** `train_bbb_model` de
-diskte model+kart görünce kartın güncelliğini sormadan erken dönüyordu;
-yani karta eklediğim alanlar hiç görünmeyecekti. `config.BBB_KART_SURUMU`
-tek kaynak oldu (hem kartın içinde, hem paylaşılan önbelleğin parmak
-izinde), kart eskiyse model sessizce kullanılmak yerine yeniden eğitiliyor.
-
-**Ölçülen sonuç: hiçbir eski sayı değişmedi.** BBB modeli yeniden eğitildi
-ve kartın bütün sayıları birebir aynı çıktı (ROC-AUC 0,9125, doğruluk
-0,8199, dengeli 0,8221, MCC 0,6428, 7 742 / 6 193 / 1 549). Beş hedefin
-`veri.json` dosyalarında ortak kolon tanımlarının **hiçbiri** değişmedi,
-silinen kolon yok, 21 molekül satırının **hiçbir alanı** değişmedi;
-eklenen tek şey `bbb_yakinlik`.
-
-**ÖNERİ hâlâ AÇIK ve bilerek yapılmadı:** `load_bbb_dataset()`'te çelişkili
-grupları birleştirme/atma adımı. Karar verilmemişti; bu iş yalnızca durumu
-**görünür** kıldı, veriyi değiştirmedi. Tavanı kaldırmak isteyen için ölçüm
-artık hazır. **Bu öneri artık kendi maddesi: A53** (dört yol ve her birinin
-bedeli orada yazılı; karar Arat'ın).
-
-**Testler:** `test_asama7.py` 273 kontrol (23'ü yeni: künyenin dört
-paragrafı, fikstürden gelen sayılar, kart yoksa dürüstlük cümlesi, kontrol
-paragrafı, sürüm denetimi), `test_onbellek.py` 144 (4 yeni: parmak izinde
-kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit,
-**2 846 kontrol, 0 başarısız.**
-
 ## C. KAYIT
 
+- 25 Aralık 2026 — **A24 KAPANDI, A44 doğrulanıp kapatıldı, A64 açıldı.**
+  (a) Veber'in sınırı **özgün makaleden** doğrulandı (PubMed 12036371,
+  doi:10.1021/jm020017n): "10 ya da daha az dönebilen bağ" ve "TPSA ≤ 140 Å²
+  (ya da 12 ya da daha az hidrojen bağı verici + alıcı)". Koddaki 10 ve 140
+  **doğruymuş**; karışıklığın sebebi de belli oldu — başka kaynaklardaki "12"
+  dönebilen bağ değil, **hidrojen bağı sayısı**. DOI kaynağa eklendi, not
+  doğrulanmış metinle değişti, `common.py` eşikleri artık `filtreler.py`den
+  okuyor (iki yerde yazılıydı, biri değişse öteki sessizce eski sınırla
+  ölçerdi). `test_filtreler` 74 → 78.
+  (b) **A44 bayatmış:** istediği üç şeyin (künyede model kartı, yöntem
+  paragrafı, molekül başına uygulanabilirlik kolonu) üçü de yapılmıştı; kodda
+  ve üretilmiş sayfada tek tek doğrulanıp kapatıldı.
+  (c) **A64 açıldı:** Veber'in "ya da" dalı uygulanmıyor; ölçüldü, 4 268
+  moleküllük kütüphanede **109 molekülü (%2,55)** bu yüzden düşürüyoruz.
+  Eleyen kapıyı gevşetmek karar olduğu için **değiştirilmedi**, Arat'a soruldu.
+  Tam paket: **33 süit, 3757 denetim, 0 kaldı**.
 - 25 Aralık 2026 — **A63 KAPANDI: künyedeki "Koşum platformu" yanlış makineyi
   yazıyordu.** Aşama 0'ın özeti yoksa alan sayfayı ÜRETEN makineye düşüyordu;
   yayındaki beş örnek sayfanın hepsinde "WSL2" yazıyordu ve bu, koşumun değil

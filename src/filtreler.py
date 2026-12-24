@@ -87,7 +87,8 @@ VEBER = {
     "ne_ise_yarar": "ağızdan alımda bağırsaktan geçiş; molekülün "
                     "esnekliğini ve kutupsal yüzeyini cezalandırır",
     "rotb_max": 10, "tpsa_max": 140.0,
-    "kaynak": "Veber D.F. ve ark., J. Med. Chem. 2002, 45(12), 2615-2623",
+    "kaynak": ("Veber D.F. ve ark., J. Med. Chem. 2002, 45(12), 2615-2623, "
+               "doi:10.1021/jm020017n (PubMed 12036371)"),
     "dogal_urunde": "KISMEN — makrosiklikler esneklik yüzünden haksız düşer",
     # DIKKAT: Veber yalnizca CNS DISI hedeflerde (Lipinski ile birlikte)
     # eleyen kapinin parcasi; CNS hedeflerinde eleyen kapi BBB'dir ve Veber
@@ -98,10 +99,28 @@ VEBER = {
     "kapi": False,
     "kapi_notu": "CNS DIŞI hedeflerde Lipinski ile birlikte eleyen kapıdır; "
                  "CNS hedeflerinde yalnızca etikettir",
-    "not": "ChemAxon'un belgesi bu kuralı 'dönebilen bağ < 12' diye "
-           "yazıyor; yaygın kullanım ve bu projedeki kod '<= 10'. İkisi "
-           "farklı; makale okunup hangisinin özgün sınır olduğu "
-           "doğrulanacak (DUZELTILECEKLER.md A2).",
+    # SINIR DOGRULANDI (25 Aralik 2026, A24). Ozgun makalenin ozeti
+    # (PubMed 12036371, doi:10.1021/jm020017n) aynen soyle diyor:
+    # "compounds which meet only the two criteria of (1) 10 or fewer
+    # rotatable bonds and (2) polar surface area equal to or less than
+    # 140 A(2) (or 12 or fewer H-bond donors and acceptors) will have a
+    # high probability of good oral bioavailability in the rat".
+    # Yani buradaki 10 ve 140 DOGRU. Karisikligin sebebi de ortaya cikti:
+    # ChemAxon'un yazdigi "12", donebilen bag degil, kutupsal yuzeye
+    # ALTERNATIF olan hidrojen bagi sayisidir (verici + alici <= 12).
+    "not": ("Sınır özgün makaleden doğrulandı (25 Aralık 2026): dönebilen "
+            "bağ ≤ 10 ve TPSA ≤ 140 Å². Karışıklığın sebebi: başka "
+            "kaynaklarda geçen '12', dönebilen bağ değil, TPSA'ya "
+            "ALTERNATİF olan hidrojen bağı sayısıdır (verici + alıcı ≤ 12). "
+            "Bu projede o alternatif dal UYGULANMIYOR, yani kural "
+            "makaledekinden BİRAZ DAHA SIKI: ölçüldü, 4 268 moleküllük "
+            "CMNPD kütüphanesinde alternatif dal 109 molekülü (%2,55) "
+            "kurtarırdı. Uygulanıp uygulanmayacağı Arat'ın kararına "
+            "bırakıldı (DUZELTILECEKLER.md A64)."),
+    # Makalenin alternatif dali: TPSA yerine hidrojen bagi sayisi.
+    # Kodda KULLANILMIYOR (bkz. "not"); burada duruyor ki karar verilince
+    # sayi yeniden aranmasin.
+    "hbd_hba_toplam_max": 12,
 }
 
 MUEGGE = {
