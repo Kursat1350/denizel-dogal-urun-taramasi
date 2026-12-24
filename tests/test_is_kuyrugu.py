@@ -1152,6 +1152,158 @@ else:
         d_surec.terminate()
         d_surec.wait(timeout=20)
 
+# ---------------------------------------------------------------------------
+# D5) ASAMA 0'IN GIRDI KAPISI — isci bu kapiya takilmamali
+#     (A57 sonrasi, 24 Aralik 2026; GERCEK UCTAN UCA KOSUMDA OLCULDU)
+#
+# OLCULEN KUSUR: ilk gercek Colab kosumu asama 0'da durdu. Sebep: isci
+# molekulleri asama 0'DAN SONRA yaziyor (RDKit'i o asama kuruyor, SMILES'lar
+# ancak ondan sonra GERCEKTEN okunabiliyor), ama `00_setup.py` "input/
+# klasorunde kutuphane yok" deyip cikis kodu 1 donuyordu. `--girdi-gerekli`
+# bayragi tam bu ayrimi yapmak icin vardi ve erken denetim ona bakiyordu;
+# `ready` ise BAKMIYORDU, yani bayraksiz cagiran da dusuyordu.
+#
+# NEDEN AST: "su cagri kaynakta gecmiyor" diye metin aramak kusur 16'nin
+# dersidir (yorum satirindaki bir kelime denetimi kandirir). Asama 0 bu
+# bilgisayarda hic kosmuyor -- Windows'ta AutoDock Vina yok, betik en basta
+# cikis kodu 2 ile reddediyor -- bu yuzden burada KARARIN YAPISI AST ile
+# dogrulaniyor; davranisin kendisi gercek kosumda olculdu.
+print("\nD5) Asama 0'in girdi kapisi")
+import ast as _ast  # noqa: E402
+
+_kaynak0 = (KOK / "src" / "00_setup.py").read_text(encoding="utf-8")
+_agac0 = _ast.parse(_kaynak0)
+
+
+def _adlar(dugum):
+    return {n.id for n in _ast.walk(dugum) if isinstance(n, _ast.Name)}
+
+
+def _nitelikler(dugum):
+    return {f"{n.value.id}.{n.attr}"
+            for n in _ast.walk(dugum)
+            if isinstance(n, _ast.Attribute) and isinstance(n.value, _ast.Name)}
+
+
+_atamalar = {}
+for _d in _ast.walk(_agac0):
+    if isinstance(_d, _ast.Assign):
+        for _h in _d.targets:
+            if isinstance(_h, _ast.Name):
+                _atamalar.setdefault(_h.id, []).append(_d)
+
+_kb = _atamalar.get("kutuphane_bloklar", [])
+ok("asama 0'da 'kutuphane_bloklar' TEK bir yerde kuruluyor (A48: tek kaynak)",
+   len(_kb) == 1, f"{len(_kb)} atama")
+
+if len(_kb) == 1:
+    _deger = _kb[0].value
+    ok("'kutuphane_bloklar' hem kutuphanenin yokluguna hem BAYRAGA bakiyor",
+       "girdi_var" in _adlar(_deger)
+       and "args.girdi_gerekli" in _nitelikler(_deger),
+       _ast.dump(_deger)[:140])
+    ok("'kutuphane_bloklar' yokluk kosulunu TERSLIYOR (not girdi_var)",
+       any(isinstance(n, _ast.UnaryOp) and isinstance(n.op, _ast.Not)
+           and "girdi_var" in _adlar(n)
+           for n in _ast.walk(_deger)))
+
+_rd = _atamalar.get("ready", [])
+ok("asama 0'da 'ready' TEK bir yerde kuruluyor", len(_rd) == 1, f"{len(_rd)} atama")
+if len(_rd) == 1:
+    # A30'UN OLGUSU KORUNDU. "Asama 1 SU AN kosabilir mi?" sorusu kutuphaneyi
+    # hala sayiyor (18 Aralik 2026'da olculen kusur bunu gerektirdi). Kusur 42
+    # bu olguyu degistirmekle degil, CIKIS KODUNU ona baglamakla ilgiliydi:
+    # olgu bayragi bilmez, karar bilir.
+    ok("'ready' A30'un olgusunu koruyor (hala 'girdi_var'a bakiyor)",
+       "girdi_var" in _adlar(_rd[0].value), _ast.dump(_rd[0].value)[:140])
+
+_bcg = _atamalar.get("bu_cagri_gecti", [])
+ok("asama 0'da 'bu_cagri_gecti' TEK bir yerde kuruluyor (A48)",
+   len(_bcg) == 1, f"{len(_bcg)} atama")
+if len(_bcg) == 1:
+    ok("'bu_cagri_gecti' 'kutuphane_bloklar'i okuyor",
+       "kutuphane_bloklar" in _adlar(_bcg[0].value),
+       _ast.dump(_bcg[0].value)[:140])
+    ok("'bu_cagri_gecti' DOGRUDAN 'girdi_var'a bakmiyor (karar, olgu degil)",
+       "girdi_var" not in _adlar(_bcg[0].value),
+       _ast.dump(_bcg[0].value)[:140])
+
+# KUSUR 42'NIN TA KENDISI: cikis kodu `ready`ye bagliydi, `ready` ise bayragi
+# bilmeyen bir olgudur; bu yuzden "dosyayi sonra koyacagim" diyen cagiran da
+# dusuyordu. Artik cikis kodu KARARA bagli.
+_cikislar = [n for n in _ast.walk(_agac0)
+             if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Attribute)
+             and n.func.attr == "exit" and isinstance(n.func.value, _ast.Name)
+             and n.func.value.id == "sys" and n.args]
+_son_cikis = max(_cikislar, key=lambda c: c.lineno) if _cikislar else None
+ok("asama 0 sys.exit ile bitiyor", _son_cikis is not None)
+if _son_cikis is not None:
+    _ca = _adlar(_son_cikis)
+    ok("cikis kodu 'bu_cagri_gecti'ye bagli", "bu_cagri_gecti" in _ca,
+       str(sorted(_ca)))
+    ok("cikis kodu artik 'ready'ye bagli DEGIL (kusurun kendisi buydu)",
+       "ready" not in _ca, str(sorted(_ca)))
+
+# Eksiklik raporundaki "ASAMA 1 CALISMAZ" satiri da ayni karara bagli olmali.
+_blok_if = [n for n in _ast.walk(_agac0)
+            if isinstance(n, _ast.If) and isinstance(n.test, _ast.Name)
+            and n.test.id == "kutuphane_bloklar"
+            and any("bloklayan.append" in _nitelikler(_g) or
+                    (isinstance(_g, _ast.Expr) and isinstance(_g.value, _ast.Call)
+                     and "bloklayan.append" in _nitelikler(_g.value))
+                    for _g in _ast.walk(n))]
+ok("'ASAMA 1 CALISMAZ' satiri da 'kutuphane_bloklar'a bagli",
+   len(_blok_if) >= 1, f"{len(_blok_if)} blok")
+
+# DURUSTLUK: kutuphanenin gercekten var olup olmadigi ozete HALA yaziliyor.
+# Kapiyi gevsetmek, olguyu gizlemek demek degil.
+_ozet_alan = [n for n in _ast.walk(_agac0)
+              if isinstance(n, _ast.Constant) and n.value == "girdi_kutuphanesi_var"]
+ok("ozet hala 'girdi_kutuphanesi_var' olgusunu kaydediyor (olgu gizlenmedi)",
+   len(_ozet_alan) >= 1, f"{len(_ozet_alan)} gecis")
+
+# --- Iscinin tarafi: sira ve bayraklar -------------------------------------
+_kaynakI = (KOK / "src" / "is_isci.py").read_text(encoding="utf-8")
+_agacI = _ast.parse(_kaynakI)
+_fn = next((n for n in _ast.walk(_agacI)
+            if isinstance(n, _ast.FunctionDef) and n.name == "isi_kostur"), None)
+ok("is_isci.py'de 'isi_kostur' bulundu", _fn is not None)
+
+if _fn is not None:
+    _asama_cagrilari = [n for n in _ast.walk(_fn)
+                        if isinstance(n, _ast.Call)
+                        and isinstance(n.func, _ast.Attribute)
+                        and n.func.attr == "asama_kostur"]
+    _ilk = min(_asama_cagrilari, key=lambda c: c.lineno) if _asama_cagrilari else None
+    ok("isi_kostur asama betiklerini asama_kostur ile cagiriyor",
+       _ilk is not None, f"{len(_asama_cagrilari)} cagri")
+
+    if _ilk is not None:
+        _sabitler = {n.value for n in _ast.walk(_ilk)
+                     if isinstance(n, _ast.Constant) and isinstance(n.value, str)}
+        ok("asama 0 cagrisi '--install-deps' veriyor",
+           "--install-deps" in _sabitler, str(sorted(_sabitler))[:140])
+        # SOZLESME: isci bu bayragi VERMEZ, cunku molekulleri asama 0'dan
+        # SONRA yaziyor. Verirse asama 0 hakli olarak duser.
+        ok("asama 0 cagrisi '--girdi-gerekli' VERMIYOR (sozlesme)",
+           "--girdi-gerekli" not in _sabitler, str(sorted(_sabitler))[:140])
+
+        # SIRA: once asama 0, SONRA molekul dosyasi. Bu sira kusurun sebebiydi
+        # ve bilerek boyle; tersine cevrilirse SMILES'lar RDKit'siz yazilir.
+        _yazma = [n for n in _ast.walk(_fn)
+                  if isinstance(n, _ast.Call)
+                  and isinstance(n.func, _ast.Attribute)
+                  and n.func.attr == "write_text"
+                  and isinstance(n.func.value, _ast.Name)
+                  and n.func.value.id == "smi"]
+        ok("molekul dosyasi 'smi.write_text' ile yaziliyor", len(_yazma) == 1,
+           f"{len(_yazma)} yazma")
+        if _yazma:
+            ok("molekuller asama 0'DAN SONRA yaziliyor (kusurun sebebi: bilerek)",
+               _yazma[0].lineno > _ilk.lineno,
+               f"asama0 satir {_ilk.lineno}, yazma satir {_yazma[0].lineno}")
+
+
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
 # yaziyordu. `tests/hepsini_kostur.py` ise "GECEN: n   KALAN: m" ariyor, bu

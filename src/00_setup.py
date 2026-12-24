@@ -688,7 +688,28 @@ def main() -> None:
         C.check("boyut (MB)", f"{src.stat().st_size/1e6:.2f}")
     except FileNotFoundError as exc:
         print(f"    {exc}")
-        C.check("molekul kutuphanesi", "YOK", ok=False)
+        # Kutuphanenin YOKLUGU her cagiran icin kusur DEGIL; karari asagidaki
+        # `kutuphane_bloklar` veriyor. Bayrak yoksa bu bir bilgi satiridir.
+        C.check("molekul kutuphanesi", "YOK",
+                ok=False if args.girdi_gerekli else None)
+
+    # TEK KAYNAK (A48): "kutuphanenin yoklugu bu kosumu bloklar mi?" sorusu
+    # bir kez burada yanitlaniyor; eksiklik raporu, `ready` ve ekranin son
+    # satirlari hep bunu okuyor. Daha once yanit UC AYRI yerde ortuk duruyordu
+    # ve biri -- `ready` -- bayragi unutmustu.
+    #
+    # 24 Aralik 2026, GERCEK UCTAN UCA KOSUMDA OLCULDU: `--girdi-gerekli`
+    # VERILMEDEN cagrilan asama 0 da cikis kodu 1 donuyordu. Oysa bayragin
+    # kendi yardim metni o cagiranin "engellenmez" oldugunu soyluyor. Iki
+    # cagiran birden kiriliyordu:
+    #   * Is kuyrugundan kosan isci: molekulleri asama 0'DAN SONRA yaziyor
+    #     (RDKit'i o asama kuruyor, SMILES'lar ancak ondan sonra gercekten
+    #     okunabiliyor -- bkz. `src/is_isci.py`). Gercek bir Colab kosumu bu
+    #     yuzden asama 0'da, hicbir molekul taranmadan durdu.
+    #   * Komut satiri: kodun bu dosyada ekrana yazdigi
+    #     `python src/00_setup.py --install-deps` komutu da kutuphanesiz
+    #     kosuldugunda 1 donuyordu.
+    kutuphane_bloklar = (not girdi_var) and args.girdi_gerekli
 
     # ---- DÜZELTME: eksiklik raporu artık HANGİ AŞAMANIN kırılacağını söyler
     # ve aşama sıfır olmayan çıkış kodu döndürür. Eskiden "KURULUM EKSIK"
@@ -713,7 +734,7 @@ def main() -> None:
         bloklayan.append(f"ASAMA 4 (docking) CALISMAZ — eksik: {', '.join(dock_eksik)}")
     if resc_eksik and gnina_etkin:
         bloklayan.append(f"ASAMA 5 (GNINA/PLIP) CALISMAZ — eksik: {', '.join(resc_eksik)}")
-    if not girdi_var:
+    if kutuphane_bloklar:
         # A30: eksiklik en basta soylenir ve kosum BASLAMAZ. Mesaj, kisinin
         # gercekten yapabilecegi seyi gosterir: web kullanicisi sunucudaki
         # `input/` klasorune dosya koyamaz, ama ya kendi dosyasini
@@ -785,7 +806,21 @@ def main() -> None:
     # A30: girdi dosyasi artik HAZIRLIGIN parcasi. Eskiden `ready` yalnizca
     # paketlere ve vina'ya bakiyordu; kutuphane yoksa "KURULUM TAMAM" yazip
     # rc=0 donuyordu ve kosum bos yere basliyordu.
-    ready = not zorunlu and bool(bin_ok.get("vina", True)) and girdi_var
+    # IKI AYRI SORU, IKI AYRI CEVAP. Bunlari tek degiskende birlestirmek
+    # Kusur 42'nin ta kendisiydi:
+    #   * `ready`  : "asama 1 SU AN kosabilir mi?" -- OLGU. A30 kutuphaneyi
+    #                bilerek bu hesaba soktu (18 Aralik 2026'da olculen kusur:
+    #                kutuphane yokken rc=0 donuyordu, run_all devam ediyor,
+    #                ChEMBL 6,5 dakika iniyor, asama 1 cokuyordu). Degismedi.
+    #   * cikis kodu: "BU CAGRI dusmeli mi?" -- KARAR. Kutuphanesi olmayan ama
+    #                 `--girdi-gerekli` DEMEYEN cagiran (is kuyrugundan kosan
+    #                 isci, ya da `--install-deps` ile kurulum yapan kisi)
+    #                 dusmemeli; dosyayi bu asamadan SONRA koyacagini zaten
+    #                 soylemis oluyor.
+    # Ortak kosul tek yerde duruyor (A48): `ortam_tamam`.
+    ortam_tamam = not zorunlu and bool(bin_ok.get("vina", True))
+    ready = ortam_tamam and girdi_var
+    bu_cagri_gecti = ortam_tamam and not kutuphane_bloklar
     C.write_summary(STAGE, {"binaries": bins, "versions": versions, "gpu": gpu,
                             "ready": bool(ready),
                             "platform": config.platform_adi(),
@@ -804,14 +839,24 @@ def main() -> None:
                             "docking_missing": dock_eksik,
                             "rescoring_missing": resc_eksik,
                             "blocking": bloklayan})
-    C.banner("KURULUM " + ("TAMAM" if ready else "EKSIK — yukaridaki [DIKKAT] satirlarina bak"))
+    # Banner CIKIS KODUYLA ayni seyi soylemeli: dosyasini sonra koyacagini
+    # soyleyen cagirana "EKSIK" demek, olmayan bir hatayi aratir.
+    C.banner("KURULUM " + ("TAMAM" if bu_cagri_gecti
+                           else "EKSIK — yukaridaki [DIKKAT] satirlarina bak"))
     if not girdi_var:
-        print(f"  >>> Molekul kutuphanesini buraya koy: {config.INPUT_DIR}/")
-        print("  >>> Web arayuzunde: 'Dosya yukle' sekmesi ya da hazir "
-              "deneme kumeleri")
+        if kutuphane_bloklar:
+            print(f"  >>> Molekul kutuphanesini buraya koy: {config.INPUT_DIR}/")
+            print("  >>> Web arayuzunde: 'Dosya yukle' sekmesi ya da hazir "
+                  "deneme kumeleri")
+        else:
+            # Cagiran dosyayi sonra koyacagini soyledi; "eksik" demek yanlis
+            # olurdu ve kullaniciyi olmayan bir hatayi aramaya gonderirdi.
+            print("  >>> Molekul kutuphanesi HENUZ yok; cagiran onu bu")
+            print("      asamadan SONRA koyacak (is kuyrugundan kosan")
+            print("      tarama boyle calisir).")
     print("  >>> Sonra: python src/01_data_prep.py")
     # rc != 0 -> run_all.py pipeline'i burada durdurur (eskiden devam ediyordu)
-    sys.exit(0 if ready else 1)
+    sys.exit(0 if bu_cagri_gecti else 1)
 
 
 if __name__ == "__main__":

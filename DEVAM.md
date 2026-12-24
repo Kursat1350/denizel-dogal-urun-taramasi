@@ -5203,3 +5203,112 @@ denemeleri (`/etc/passwd`, `../../hedefim.json`, `CHEMBL; rm -rf /`,
 **NE ÖLÇÜLMEDİ:** kendi eklenen bir hedefte **gerçek** bir tarama
 (ChEMBL/PDB indirme, redocking denetiminin gerçekten çalışması). Gerçek bir
 Colab koşumu gerekiyor; A40'ın uçtan uca denemesi hâlâ açık.
+
+### 2.54 İLK GERÇEK UÇTAN UCA DENEME: AŞAMA 0'DA DURDU (Kusur 42, 24 Aralık 2026)
+
+Arat siteden (<https://onkosilico.me>) gerçek bir iş bıraktı: hedef EGFR, 10
+moleküllük hazır deneme kümesi, hızlı kip, GNINA kapalı; işçi defteri kendi
+Colab'ında koştu. **Taşıma zinciri baştan sona İLK KEZ çalıştı** ve bu
+sunucudan ölçüldü: sayfa molekülleri şifreleyip yükledi (`girdi_boyut: 1241`),
+sunucu kabul etti, Colab'daki işçi işi buldu, kimliğini doğrulattı, içeriği
+**kullanıcının kendi Colab'ında** çözdü, koştu ve hatasını şifreleyip geri
+bildirdi (`ozet_boyut: 960`). A43'ün bütün şifreleme düzeni ve 24 Aralık'ta
+dağıtılan sunucu ayakta çıktı.
+
+**Ama iş aşama 0'da durdu.** Sayfanın "Durum" kutusundaki (yani işçinin
+bildirdiği) metin: `Asama 0: 00_setup.py cikis kodu 1`, son satırlarında
+`Bilesik kutuphanesi dosyasi bulunamadi` ve `ASAMA 1 CALISMAZ — molekul
+kutuphanesi YOK`.
+
+#### Kusur 42 — aşama 0'ın girdi kapısı kendi bayrağını unutmuştu
+
+Sıra bilerek şöyle (`src/is_isci.py`): **önce aşama 0, sonra moleküller.**
+Sebebi sağlam — RDKit'i aşama 0 kuruyor, yani SMILES'ların gerçekten
+okunabildiği ancak ondan sonra bilinir; işçi bu yüzden molekülleri aşama
+0'dan **sonra** `<kök>/input/is_kuyrugu_molekulleri.smi` dosyasına yazıyor.
+
+`00_setup.py`'de bu ayrımı yapmak için zaten bir bayrak vardı:
+`--girdi-gerekli`. Yardım metni ve A30 yorumu açıkça şöyle diyor: bayrak
+yalnızca ardından aşama 1+ gelecekse verilir, "sadece kurulum yap" diye
+çağıran **engellenmez, çünkü orada dosya daha sonra yükleniyor**. Erken
+denetim (`:546`) bayrağa gerçekten bakıyordu. Ama:
+
+* `ready = not zorunlu and bool(bin_ok.get("vina", True)) and girdi_var`
+  — bayrağa **hiç bakmıyordu**,
+* eksiklik raporundaki `if not girdi_var:` da bakmıyordu,
+* ve dosya `sys.exit(0 if ready else 1)` ile bitiyordu.
+
+Yani bayrağın "engellenmez" dediği çağıran da çıkış kodu 1 alıyordu. İşçi
+sıfırdan farklı her çıkış kodunu `AsamaHatasi` sayıyor, dolayısıyla iş tek
+molekül taranmadan düştü.
+
+**İkinci kurban: komut satırı.** Aynı dosya ekrana
+`Paketleri kurmak icin: python src/00_setup.py --install-deps` yazıyor; o
+komutu kütüphanesiz koşturan herkes de 1 alıyordu. Yani kusur yalnızca iş
+kuyruğunu değil, kodun kendi önerdiği kurulum adımını da vuruyordu.
+
+**Düzeltme: İKİ AYRI SORU, iki ayrı cevap.** Kusur, bu iki sorunun tek bir
+değişkende birleştirilmiş olmasıydı:
+
+* **`ready` — OLGU:** "aşama 1 **şu an** koşabilir mi?" Kütüphane bu hesaba
+  **girmeye devam ediyor**; A30'un 18 Aralık'ta ölçtüğü kusur bunu
+  gerektiriyor. **Değişmedi.**
+* **Çıkış kodu — KARAR:** "**bu çağrı** düşmeli mi?" Kütüphanesi olmayan ama
+  `--girdi-gerekli` **demeyen** çağıran düşmemeli; dosyayı bu aşamadan sonra
+  koyacağını zaten söylemiş oluyor.
+
+Kod:
+
+    kutuphane_bloklar = (not girdi_var) and args.girdi_gerekli
+    ortam_tamam = not zorunlu and bool(bin_ok.get("vina", True))
+    ready = ortam_tamam and girdi_var            # OLGU (A30, degismedi)
+    bu_cagri_gecti = ortam_tamam and not kutuphane_bloklar   # KARAR
+    ...
+    sys.exit(0 if bu_cagri_gecti else 1)
+
+Ortak koşul (`ortam_tamam`) tek yerde duruyor (A48); eksiklik raporundaki
+"ASAMA 1 CALISMAZ" satırı ve ekranın son satırları da `kutuphane_bloklar`'ı
+okuyor. Kusur tarifte değil, **olguyla kararın aynı değişkende
+birleştirilmesindeydi**.
+
+**İLK DÜZELTMEM FAZLASINI YAPMIŞTI, VE ONU VAR OLAN BİR DENETİM YAKALADI.**
+Önce `ready`'yi de değiştirmiştim (`ready = ... and not kutuphane_bloklar`).
+Tam paket bunu `test_asama7.py`'deki A30 denetimiyle düşürdü: *"girdi dosyasi
+artik 'ready' hesabina giriyor"*. O denetim bir **metin araması**
+(`"and girdi_var" in _s0`) — yani kusur 16'nın yasakladığı biçimde yazılmış —
+ama **haklıydı**: A30'un olgusunu korumak gerekiyordu. Denetimi gevşetmek
+yerine düzeltmeyi daralttım; o denetim şimdi dokunulmadan geçiyor.
+
+**Dürüstlük korundu:** özete `girdi_kutuphanesi_var` hâlâ ham olguyu
+yazıyor. Kapıyı gevşetmek, olguyu gizlemek değil. Kütüphane yokken ve bayrak
+verilmemişken ekran artık "KURULUM EKSİK" demiyor; "kütüphane HENÜZ yok,
+çağıran onu bu aşamadan SONRA koyacak" diyor — kullanıcıyı olmayan bir
+hatayı aramaya göndermesin.
+
+**NASIL ÖLÇÜLDÜ.** `tests/test_is_kuyrugu.py`'ye D5 bölümü: 19 denetim,
+süit 240 → 259. Denetimler **AST ile** yazıldı, metin aramasıyla değil
+(kusur 16'nın dersi). Sebebi: aşama 0 bu bilgisayarda hiç koşmuyor —
+Windows'ta AutoDock Vina yok, betik en başta çıkış kodu 2 ile reddediyor
+(ölçüldü) — ve WSL'de de koşamıyor, çünkü `common.py` en başta numpy'ı içe
+aktarıyor, o da orada kurulu değil (ölçüldü). Denetimlerin kusuru
+**gerçekten yakaladığı** ayrıca ölçüldü: aynı denetimler düzeltmeden önceki
+dosyaya uygulandığında **altıdan beşi kalıyor** (`kutuphane_bloklar` ataması
+yok, `bu_cagri_gecti` ataması yok, çıkış kodu ona bağlı değil, çıkış kodu
+hâlâ `ready`ye bağlı, `if kutuphane_bloklar:` bloğu yok). Geçen tek denetim
+"`ready` hâlâ `girdi_var`a bakıyor" — doğru, çünkü **A30 zaten kusurlu
+değildi.**
+
+**NE ÖLÇÜLMEDİ:** düzeltmenin gerçek bir koşumda işe yaradığı. İkinci bir
+Colab koşumu gerekiyor. Aşama 1-7 de hâlâ uçtan uca hiç koşmadı; bu deneme
+aşama 0'ı geçemediği için onlar hakkında **hiçbir şey** öğrenilmedi.
+
+**Yan gözlem:** `ara_boyut: 0` — hiç devam paketi bırakılmamış. Beklenen:
+paket her aşamadan **sonra** bırakılıyor, hiçbir aşama bitmedi. Yani bu
+ikinci bir kusur değil.
+
+**Ayrı bir açık soru (bu kusurla ilgisiz):** `tests/test_asama7.py`
+doğrudan çağrıldığında `TypeError: 'NoneType' object is not subscriptable`
+ile çöküyor (`r.stdout` boş). Benim değişikliğimden DEĞİL: dokunulmamış eski
+`00_setup.py` kopyasıyla da birebir aynı çöküyor (ölçüldü). Toplu
+koşturucuyla dün tam paket 0 hatayla geçmişti; doğrudan çağırmayla toplu
+çağırma arasındaki fark bulunmadı.
