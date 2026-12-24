@@ -491,5 +491,27 @@ if _tek:
     ko("tek sayfada durustluk kutusu da var",
        _tek.count("Bu bir TAHMİNDİR") >= 2)
 
+    # ---------------------------------------------------------------
+    # DOSYA DISKTE OLMASI YETMEZ: DEPOYA DA GIRMELI.
+    #
+    # 24 Aralik 2026'da tam bu oldu: `.gitignore` icindeki `*.sdf`
+    # kurali (kosum ciktilari depoya girmesin diye) yayindaki poz
+    # dosyalarini da eledi. Testler GECTI (dosyalar diskte vardi),
+    # commit atildi, site yayinlandi ve "3B'yi ac" dugmesi 404 aldi.
+    # Artik yayinin parcasi olan her dosya icin git'e SORULUYOR.
+    # ---------------------------------------------------------------
+    import shutil as _sh, subprocess as _sp
+    if not _sh.which("git") or not (KOK / ".git").exists():
+        print("  [ATLANDI] git yok: yayin dosyalarinin depoda olup "
+              "olmadigi DENETLENMEDI")
+    elif _harita:
+        _yollar = [f"docs/{a}/docking/{ad}" for a, b in _h.items()
+                   for ad in b["adlar"]]
+        _c = _sp.run(["git", "check-ignore"] + _yollar, cwd=str(KOK),
+                     capture_output=True, text=True)
+        _dis = [y for y in _c.stdout.splitlines() if y.strip()]
+        ko("yayindaki poz dosyalarinin hicbiri .gitignore ile elenmiyor",
+           not _dis, str(_dis[:3]))
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

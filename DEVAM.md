@@ -6452,6 +6452,19 @@ MAO-B aynı anda açık, her biri kendi dosyalarını kendi klasöründen indiri
 MAO-B'nin FAD uyarısı kutuda, AChE'nin `sonuc.html` sayfası da aynı şekilde
 çalışıyor; konsol her ölçümde temiz.
 
+**YAYINDAN HEMEN SONRA ÜÇÜNCÜ KUSUR: dosyalar depoya hiç girmemişti.**
+Push'tan sonra canlı siteyi yokladım: `poz-bolum.js` 200, kütüphane 200,
+`receptor_clean.pdb` 200 — ama `docking_poses_top3.sdf` **404**. Sebep
+`.gitignore`'daki `*.sdf` kuralıydı (koşum çıktıları depoya girmesin diye
+konmuş); yayındaki poz dosyalarını da eliyordu. Testler geçmişti çünkü
+hepsi **diskteki** dosyalara bakıyordu. Yani 3B düğmesi yayında
+çalışmayacaktı ve bunu ancak siteyi deneyen biri görürdü. İstisna satırı
+eklendi (`!docs/*/docking/*.sdf`, örnek ZIP'te aynısı var) ve
+`tests/test_tek_sayfa.py` artık sayfanın indireceği her poz dosyası için
+**git'e soruyor** (`git check-ignore`); denetimin gerçekten yakaladığı,
+kural geçici kaldırılıp ölçülerek doğrulandı (168 geçti / 1 kaldı → kural
+geri konunca 169 / 0).
+
 **Testler:** `tests/test_is_kuyrugu.py` 486 → **532** (yeni D13 bölümü),
 `tests/test_asama7.py` 320 → **345**, `tests/test_tek_sayfa.py` 148 →
-**168**, `sunucu/test/sonuc_paketi.test.mjs` 39 → **58**.
+**169**, `sunucu/test/sonuc_paketi.test.mjs` 39 → **58**.

@@ -70,6 +70,14 @@ venv/
 # gizleniyor. Depoda durmazsa düğme yayında 404 verir.
 !docs/ornek/sonuc-paketi.zip
 *.sdf
+# TEK ISTISNA (A61/3b): yayindaki ornek kosumlarin poz dosyalari. Bunlar
+# YAYININ PARCASI -- 3B goruntuleyici onlari siteden indiriyor; gecici
+# cikti degiller. Depoda durmazlarsa sayfadaki "3B'yi ac" dugmesi 404
+# alir ve kullanici SEBEBINI goremez (24 Aralik 2026'da tam bu oldu:
+# testler gecti, dosyalar diskte vardi, ama commit'e GIRMEDILER).
+# Yalnizca `docs/<hedef>/docking/` altindakiler; kosum koklerindeki
+# SDF'ler (ornek: `egfr/docking/`) yine depo disinda kaliyor.
+!docs/*/docking/*.sdf
 *.log
 .DS_Store
 Thumbs.db
