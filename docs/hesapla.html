@@ -489,6 +489,13 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
      Elle yazilsaydi bir esik degistiginde site eski sayiyi gosterirdi. -->
 <section id="panel-nasil" role="tabpanel" aria-labelledby="sek-nasil" tabindex="-1">
 
+<!-- Bu uyarı, bu sekmedeki tablolar ÇİZİLİNCE kayboluyor. Çizilmediyse
+     (betiğin eski bir kopyası önbellekten geldiyse) tablolar boş kalır ve
+     boş bir tablo "veri yok" diye okunur; o yüzden sebebini söylüyor. -->
+<p class="kart uyari" id="nasil-bos">Bu sekmedeki tablolar sayfanın kendi betiğiyle
+çiziliyor ve şu an <strong>çizilmediler</strong>. Büyük ihtimalle tarayıcın bu sayfanın
+eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybolmadı.</p>
+
 <div class="kart">
   <h2>Bu araç ne yapıyor?</h2>
   <p>Elindeki molekül listesini seçtiğin reseptöre karşı <strong>bilgisayarda</strong> tarar:

@@ -1712,6 +1712,11 @@ for _kap in ("nasil-adimlar", "nasil-kapi", "nasil-bbb-tablo", "nasil-filtre",
 ok("adim listesi TEK kurucudan geliyor (ikinci kopya yok)",
    "function adim_listesi_kur" in _j8
    and _j8.count("Teknik ayrıntı: aşama") == 1)
+# Bos tablo "veri yok" diye okunur (kusur 35'in ailesi). Tablolar
+# cizilmediyse sebebi ekranda yaziyor ve uyari CIZILINCE kalkiyor.
+ok("tablolar cizilmediyse sebebi yaziliyor",
+   'id="nasil-bos"' in _h8 and "eski bir kopyasını" in _h8
+   and '$("nasil-bos").classList.add("gizli")' in _j8)
 ok("'Nasil calisiyor' katalogtan ciziliyor (elle yazilmiyor)",
    "nasil_calisiyor_ciz" in _j8 and "nasil_calisiyor" in _j8)
 ok("sayfa yerlestirmenin TAHMIN oldugunu yaziyor",

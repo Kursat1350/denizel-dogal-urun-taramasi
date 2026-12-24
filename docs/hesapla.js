@@ -1028,6 +1028,8 @@ function nasil_calisiyor_ciz(n) {
       ? (u.esik_notu || "eşik YOK — etiket deneyden ikili geliyor")
       : `${u.esik_um} µM` + (u.esik_notu ? " — " + u.esik_notu : ""));
   }
+  // Tablolar ciziLDI: "cizilmediler" uyarisi kalkiyor.
+  $("nasil-bos").classList.add("gizli");
 }
 
 // --- baslangic -------------------------------------------------------------
