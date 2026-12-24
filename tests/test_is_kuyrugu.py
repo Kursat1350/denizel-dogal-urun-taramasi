@@ -1658,6 +1658,19 @@ ok("sekmeler ARIA kalibini kullaniyor (tablist/tab/tabpanel)",
 # gizlenirse kullanici sessizce yarim kalmis bir sayfayla kalir.
 ok("hata kutusu sekmelerin DISINDA (hep gorunur)",
    _h8.find('id="hata"') < _h8.find('<section id="panel-tara"'))
+# PANELLER HTML'DE GIZLI BASLAMAMALI. Tarayicida sayfanin ESKI bir
+# kopyasi onbellekte kalabilir (GitHub Pages: max-age=600); yeni HTML +
+# eski betik, sekmeleri olan ama hicbiri calismayan bir sayfa demekti.
+# Gizlemeyi JS yapiyor: betik kosmazsa sayfa eski haline, tek uzun akisa
+# doner ve hicbir bolum kaybolmaz.
+_panel_gizli = [p for p in ("panel-sonuc", "panel-nasil", "panel-gizlilik")
+                if f'id="{p}"' in _h8
+                and 'class="gizli"' in _h8[_h8.index(f'id="{p}"'):
+                                           _h8.index(f'id="{p}"') + 160]]
+ok("paneller HTML'de gizli BASLAMIYOR (betik kosmazsa sayfa okunur kalir)",
+   not _panel_gizli, _panel_gizli)
+ok("gizlemeyi acilista JS yapiyor",
+   'sekmeyi_ac("sek-tara")' in _j8 and "sekmeleri_kur();" in _j8)
 ok("sayfa sekme degistirmeyi JS'te yapiyor", "function sekmeyi_ac" in _j8
    and "function sekmeleri_kur" in _j8)
 ok("klavyeyle sekme degistirilebiliyor (ok tuslari)",

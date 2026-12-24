@@ -5841,6 +5841,12 @@ sekme değişince sayfa başa dönüyor.
   (`sekmeyi_ac` gövdesinde `hash`/`history` geçmiyor).
 * **Hata kutusu sekmelerin DIŞINDA.** Panelin içinde olsaydı, başka bir
   sekmedeyken gelen hata sessizce gizlenirdi.
+* **Paneller HTML'de gizli BAŞLAMIYOR; gizlemeyi betik yapıyor.** Bu
+  yayından sonra ölçüldü: tarayıcıda sayfanın eski bir kopyası
+  önbellekte kalabiliyor (GitHub Pages `max-age=600` diyor) ve yeni HTML
+  ile eski betik birleşince **sekmeleri olan ama hiçbiri çalışmayan** bir
+  sayfa çıkıyordu — canlı sitede bizzat görüldü. Artık betik koşmazsa
+  sayfa eski hâline, tek uzun akışa döner ve **hiçbir bölüm kaybolmaz**.
 
 **Davranış değişikliği (açıkça).** Eskiden iş bırakılınca **form
 kayboluyordu**. Artık kaybolmuyor, "Tara" sekmesinde duruyor; ama
@@ -5899,7 +5905,7 @@ Worker'a karşı) ve sayfa kendiliğinden "Sonuçlar"a geçti, düğme kilidi ve
 sebebi göründü, rozet `• bekliyor` oldu, konsolda yeni hata yok. Telefon
 genişliğinde (375 px) **yatay taşma yok**; geniş filtre tablosu kendi
 kutusunda kayıyor. **Tam paket commit'ten önce bir kez koştu:
-32 süit, 3442 denetim, 0 kaldı, atlanan süit yok.** `tests/test_is_kuyrugu.py` **325 → 383 denetim** (+58; bu süitin 24 Aralık kaydındaki "303" sayısı o gün eksik yazılmış, ölçülen değer 325'ti).
+32 süit, 3442 denetim, 0 kaldı, atlanan süit yok.** `tests/test_is_kuyrugu.py` **325 → 385 denetim** (+60; bu süitin 24 Aralık kaydındaki "303" sayısı o gün eksik yazılmış, ölçülen değer 325'ti).
 
 **YAPILMADI (Arat'ın kararını bekliyor):** A61'in 2. maddesi (moleküllerin
 2B çizimi — işçi SVG üretsin mi, yoksa tarayıcıya ~5-10 MB'lık RDKit mi

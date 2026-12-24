@@ -158,7 +158,14 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
 
 <!-- A61/1: dört sekme. Hiçbir metin silinmedi; sayfa yalnızca bölündü.
      Sekme durumu adrese YAZILMIYOR: adresin "#" kısmı eşleştirme dizesini
-     (yani şifre anahtarını) taşıyor, oraya sekme adı yazmak dizeyi bozardı. -->
+     (yani şifre anahtarını) taşıyor, oraya sekme adı yazmak dizeyi bozardı.
+
+     PANELLER HTML'DE GİZLİ BAŞLAMIYOR, bilerek: gizleyen şey JavaScript.
+     Tarayıcıda bu sayfanın ESKİ bir kopyası önbellekte kalabilir (GitHub
+     Pages 10 dakika önbellek diyor); yeni HTML + eski betik, sekmeleri
+     olan ama hiçbiri çalışmayan bir sayfa demekti. Böyle bir durumda
+     sayfa eski hâline, yani tek uzun akışa döner: hiçbir bölüm
+     kaybolmaz. -->
 <div class="sekmeler" role="tablist" aria-label="Sayfa bölümleri">
   <button type="button" class="sekme" id="sek-tara" role="tab"
           aria-controls="panel-tara" aria-selected="true">Tara</button>
@@ -379,7 +386,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
 
 </section>
 
-<section id="panel-sonuc" role="tabpanel" aria-labelledby="sek-sonuc" tabindex="-1" class="gizli">
+<section id="panel-sonuc" role="tabpanel" aria-labelledby="sek-sonuc" tabindex="-1">
 
 <div class="kart" id="sonuc-bos">
   <h2>Henüz bir iş yok</h2>
@@ -480,7 +487,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
      da `src/hesapla_hedef_listesi.py` projenin tek kaynaklarindan uretiyor
      (config.py, filtreler.kaynak_tablosu(), admet_modelleri.HEDEFLER).
      Elle yazilsaydi bir esik degistiginde site eski sayiyi gosterirdi. -->
-<section id="panel-nasil" role="tabpanel" aria-labelledby="sek-nasil" tabindex="-1" class="gizli">
+<section id="panel-nasil" role="tabpanel" aria-labelledby="sek-nasil" tabindex="-1">
 
 <div class="kart">
   <h2>Bu araç ne yapıyor?</h2>
@@ -549,7 +556,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
 
 </section>
 
-<section id="panel-gizlilik" role="tabpanel" aria-labelledby="sek-gizlilik" tabindex="-1" class="gizli">
+<section id="panel-gizlilik" role="tabpanel" aria-labelledby="sek-gizlilik" tabindex="-1">
 
 <div class="kart">
   <h2>Gizlilik — dürüst özet</h2>
