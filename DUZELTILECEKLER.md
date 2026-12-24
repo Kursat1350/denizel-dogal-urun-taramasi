@@ -2327,62 +2327,6 @@ yüzden `-I` onu bastırmıyor.
 dürüstçe atladığını yazıyordu ama kimse okumuyordu; atlanan şey de
 özelliğin can damarıydı. Atlama, hata kadar görünür olmalı.
 
-### A55. Eski `/v1/oturum` ucu da 90 MB'ı belleğe okuyor — ORTA (23 Aralık 2026, A43'ten çıktı)
-
-**Ne:** `sunucu/src/index.js` → `parca_yaz()`, gövdeyi
-`await request.arrayBuffer()` ile **belleğe okuyor**, sonra R2'ye veriyor.
-`PARCA_TAVANI` 90 MiB; Worker'ın bellek sınırı 128 MB. Yani tavana yakın bir
-parça hem gövde hem R2 kopyası olarak bellekte durur ve Worker
-"exceeded memory limit" ile düşer.
-
-**Nasıl bulundu:** A43'te `is.js`'in blob uçlarında **aynı** kusur vardı ve
-orada düzeltildi (gövde artık R2'ye akıtılıyor, boyut `content-length`'ten
-denetleniyor). Düzeltirken eski ucun da aynı kalıbı kullandığı görüldü.
-
-**Neden DOKUNULMADI:** `/v1/oturum` **canlı** ve her kullanıcıda açık
-(A41). `is.js` henüz dağıtılmadı, yani orada yanlış bir şey yaparsam kimse
-etkilenmez; `index.js`'te yaparsam çalışan devam-kodu yolu kırılır. Ayrıca
-`content-length`'i zorunlu kılmak, bugün çalışan bir istemciyi (gönderdiği
-başlığa bakmadan) reddedebilir.
-
-**ÖLÇÜLMEDİ:** bu uçtan gerçekten 90 MB'lık bir parça yüklenip
-yüklenemediği denenmedi. `devam_paketi.py` paketi parçalara bölüyor;
-parçaların gerçek boyutu ölçülürse kusurun pratikte tetiklenip
-tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
-
-**ÖLÇÜLDÜ (24 Aralık 2026) — kusur pratikte TETİKLENMİYORDU.** Maddenin
-istediği ölçüm yapıldı: istemcinin parça boyutu `src/sunucu_istemci.py`
-içinde **8 MiB** (`PARCA_BOYUTU = 8 * 1024 * 1024`), sunucu tavanı ise
-90 MiB. Yani kendi yazılımımız gövde + R2 kopyası olarak en çok ~16 MiB
-tutuyor; Worker'ın 128 MB sınırının çok altında. Uç yine de 90 MiB'a kadar
-kabul ediyordu, dolayısıyla kusur gerçekti ama bizim yolumuzdan
-erişilemiyordu.
-
-**KOD DÜZELTİLDİ, HENÜZ DAĞITILMADI (24 Aralık 2026).** `parca_yaz()` artık
-`content-length` başlığı varsa gövdeyi **R2'ye akıtıyor** (`request.body`),
-bellekte biriktirmiyor. Başlık **zorunlu kılınmadı** — `is.js`'ten bilerek
-ayrıldık: bu uç **canlı** ve her kullanıcıda açık; başlığı göndermeyen bir
-istemciyi bugün reddetmek, ölçümle "tetiklenmiyor" dediğimiz bir sorunu
-çözmek uğruna çalışan bir yolu kırardı. Başlık yoksa eski yol aynen duruyor.
-Akıtmanın güvenli olduğu ayrıca doğrulandı: gövde başka hiçbir şey için
-kullanılmıyor, parça özeti (`x-onko-ozet`) istemciden geliyor, sunucu
-gövdeyi özetlemiyor. Regresyon: `tests/test_sunucu.py` +5 denetim.
-
-**KALAN:** `cd sunucu && npx wrangler deploy`. Dağıtılmadan canlıda hiçbir
-şey değişmez.
-
-**İki yol:**
-1. `is.js`'teki ile aynı: `content-length` zorunlu + `request.body`'yi R2'ye
-   akıt. Doğru çözüm; `sunucu_istemci.py` başlığı zaten gönderiyor mu diye
-   bakmak gerekir.
-2. `PARCA_TAVANI`'yı bellekte güvenle durabilecek bir değere indir
-   (ör. 25 MB) ve `devam_paketi.py`'nin parça boyutunu da oraya çek.
-   Basit ama yüklenebilir paket boyutunu düşürür ve `GIZLILIK.md`'deki
-   sayılar da değişir.
-
-**Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
-`sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
-
 ### A57. GRADIO'DAN YENİ SİTE YOLUNA TAŞINMAYAN ÖZELLİKLER (KAYIP LİSTESİ) — YAPILDI: (1)(2)(3)(4)(5)(6) BİTTİ (23 Aralık 2026, Arat'ın şikâyeti) — YÜKSEK
 
 **ARAT'IN KARARLARI (23 Aralık, soruldu ve cevaplandı):**
@@ -2977,6 +2921,67 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 Colab'da koşması.
 
 ## B. KAPANANLAR
+
+### A55. Eski `/v1/oturum` ucu da 90 MB'ı belleğe okuyor — KAPANDI (24 Aralık 2026)
+
+**Ne:** `sunucu/src/index.js` → `parca_yaz()`, gövdeyi
+`await request.arrayBuffer()` ile **belleğe okuyor**, sonra R2'ye veriyor.
+`PARCA_TAVANI` 90 MiB; Worker'ın bellek sınırı 128 MB. Yani tavana yakın bir
+parça hem gövde hem R2 kopyası olarak bellekte durur ve Worker
+"exceeded memory limit" ile düşer.
+
+**Nasıl bulundu:** A43'te `is.js`'in blob uçlarında **aynı** kusur vardı ve
+orada düzeltildi (gövde artık R2'ye akıtılıyor, boyut `content-length`'ten
+denetleniyor). Düzeltirken eski ucun da aynı kalıbı kullandığı görüldü.
+
+**Neden DOKUNULMADI:** `/v1/oturum` **canlı** ve her kullanıcıda açık
+(A41). `is.js` henüz dağıtılmadı, yani orada yanlış bir şey yaparsam kimse
+etkilenmez; `index.js`'te yaparsam çalışan devam-kodu yolu kırılır. Ayrıca
+`content-length`'i zorunlu kılmak, bugün çalışan bir istemciyi (gönderdiği
+başlığa bakmadan) reddedebilir.
+
+**ÖLÇÜLMEDİ:** bu uçtan gerçekten 90 MB'lık bir parça yüklenip
+yüklenemediği denenmedi. `devam_paketi.py` paketi parçalara bölüyor;
+parçaların gerçek boyutu ölçülürse kusurun pratikte tetiklenip
+tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
+
+**ÖLÇÜLDÜ (24 Aralık 2026) — kusur pratikte TETİKLENMİYORDU.** Maddenin
+istediği ölçüm yapıldı: istemcinin parça boyutu `src/sunucu_istemci.py`
+içinde **8 MiB** (`PARCA_BOYUTU = 8 * 1024 * 1024`), sunucu tavanı ise
+90 MiB. Yani kendi yazılımımız gövde + R2 kopyası olarak en çok ~16 MiB
+tutuyor; Worker'ın 128 MB sınırının çok altında. Uç yine de 90 MiB'a kadar
+kabul ediyordu, dolayısıyla kusur gerçekti ama bizim yolumuzdan
+erişilemiyordu.
+
+**KOD DÜZELTİLDİ, HENÜZ DAĞITILMADI (24 Aralık 2026).** `parca_yaz()` artık
+`content-length` başlığı varsa gövdeyi **R2'ye akıtıyor** (`request.body`),
+bellekte biriktirmiyor. Başlık **zorunlu kılınmadı** — `is.js`'ten bilerek
+ayrıldık: bu uç **canlı** ve her kullanıcıda açık; başlığı göndermeyen bir
+istemciyi bugün reddetmek, ölçümle "tetiklenmiyor" dediğimiz bir sorunu
+çözmek uğruna çalışan bir yolu kırardı. Başlık yoksa eski yol aynen duruyor.
+Akıtmanın güvenli olduğu ayrıca doğrulandı: gövde başka hiçbir şey için
+kullanılmıyor, parça özeti (`x-onko-ozet`) istemciden geliyor, sunucu
+gövdeyi özetlemiyor. Regresyon: `tests/test_sunucu.py` +5 denetim.
+
+**DAĞITILDI VE CANLI SUNUCUDA ÖLÇÜLDÜ (24 Aralık 2026).** Sürüm
+`e178f4ed-db92-4022-8826-04501d91a8e0`. Uçtan uca denendi: oturum açıldı
+(HTTP 201), 322 baytlık bir parça **akıtma yoluyla** yüklendi (HTTP 200,
+`content-length` gönderildi), künye `yuklenen: 322` dedi — yani boyut
+`content-length`'ten doğru alındı — parça geri okundu ve **içerik birebir
+aynı** çıktı, sonra silindi; ardından künye 404 verdi. **Canlı sunucuda
+kalıntı bırakılmadı.**
+
+**İki yol:**
+1. `is.js`'teki ile aynı: `content-length` zorunlu + `request.body`'yi R2'ye
+   akıt. Doğru çözüm; `sunucu_istemci.py` başlığı zaten gönderiyor mu diye
+   bakmak gerekir.
+2. `PARCA_TAVANI`'yı bellekte güvenle durabilecek bir değere indir
+   (ör. 25 MB) ve `devam_paketi.py`'nin parça boyutunu da oraya çek.
+   Basit ama yüklenebilir paket boyutunu düşürür ve `GIZLILIK.md`'deki
+   sayılar da değişir.
+
+**Nerede:** `sunucu/src/index.js` → `parca_yaz()`; karşılaştırma için
+`sunucu/src/is.js` → `blob_yaz()` (düzeltilmiş hâli).
 
 ### A8. Hata mesajı yanlış yeri suçluyor (`find_binary`) — KAPANDI (24 Aralık 2026) — DÜŞÜK
 - **Sorun:** "Kurulum hücresini çalıştır" diyor; asıl sebep çoğu zaman venv'in
@@ -4184,7 +4189,8 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 - 24 Aralık 2026 — **A60 KAPANDI: `-X utf8` ile çağrılan test süiti artık çökmüyor.** Arat "yap" dedi. Dört alt süreç okumasına `errors="replace"` kondu (`hepsini_kostur.py`'nin zaten kullandığı kalıp). **`encoding` BİLEREK verilmedi:** vermek daha temiz görünürdü ama UTF-8 kipi olmayan normal çağrıda bugün doğru çözülen Türkçe harfleri bozardı — düzeltmenin işi çökmeyi kaldırmak, var olan davranışı değiştirmek değil. **ÖLÇÜLDÜ, iki çağrı biçimiyle:** `py -3 -I ...` 283 → **285 geçti**; `py -3 -I -X utf8 ...` **çöküyordu** → **285 geçti**. Geri dönüşü engelleyen denetim AST ile yazıldı (metin araması değil, kusur 16'nın dersi): `text=True` veren her `subprocess.run` `errors=` de vermeli; boş tarama sahte başarı olmasın diye çağrı sayısının en az 4 olduğu da doğrulanıyor. **Denetimin kusuru gerçekten yakaladığı ölçüldü:** aynı mantık git'teki düzeltilmemiş dosyaya uygulandığında dört çağrının dördünü de eksik buluyor (satır 80, 137, 365, 792). Tam paket: 31 süit, **3326 denetim**, 0 kaldı. Ayrıntı: `DEVAM.md` §2.57.
 - 24 Aralık 2026 — **A59/2 İÇİN DENEY DEFTERİ YAZILDI (`notebooks/A59_ADRES_DENEYI.ipynb`), ve §2.54'ÜN AÇIK SORUSU CEVAPLANDI.** Defter A59'un "önce dene, varsayma" maddesini ölçüyor: Colab'daki bir hücre adres çubuğundaki `#` parçasını okuyabiliyor mu? Hiçbir şey kurmaz, hiçbir yere bağlanmaz, Drive'a dokunmaz, **gerçek anahtar kullanmaz** (`A59DENEME` uydurma işaret); tarayıcıya sekiz soru sorar (çerçevenin adresi, çerçevenin `#`'i, **üst sayfanın** `#`'i, en üst sayfanın `#`'i, üst sayfanın `?`'si, referrer, pencere adı, üst kökenler), her yolu ayrı dener ve hatayı **yutmaz** — `ERISILEMEDI` de bir ölçümdür. İşaret hangi satırda görünürse defter kendi hükmünü yazar. **Bir yol ölçümden ÖNCE reddedildi:** `?` (sorgu) parçası okunsa bile kullanılmayacak, çünkü o parça sunucuya **gider** ve A43'ün "anahtar sunucuya hiç gitmez" sözünü bozar. Olumlu çıksa bile gizlilik metnine "anahtar tarayıcı geçmişine yazılır" satırı eklenmeden uygulanmaz. **ÖLÇÜLMEDİ: deneyin kendisi** — defter Colab'da koşmadı, koşacak olan Arat. Depo genelindeki defter denetimleri geçiyor (test_asama7 283, test_hiz_kaydi 64, test_kismi_kayit 122, test_giris 86, satır sonu 10; hepsi 0 kaldı). **Yolda §2.54'ün açık sorusu çözüldü ve A60 açıldı:** `test_asama7.py`'nin doğrudan çağrılınca çökmesinin sebebi `-I` değil **`-X utf8`** imiş; üç koşum yan yana ölçüldü (`py -3` geçti 283, `py -3 -I` geçti 283, `-X utf8` olan iki biçim çöktü). UTF-8 kipinde `subprocess`'in `text=True` okuması katı davranıyor, `plip` alt süreci cp1254'te `0x97` yazıyor, çözme patlıyor ve `r.stdout` None kalınca `TypeError` geliyor. Önceki oturum Türkçe harfler bozulmasın diye `-X utf8` kullandığı için "fark bulunamadı" demişti. **Düzeltme YAPILMADI** (bir satır: `errors="replace"`, `hepsini_kostur.py`'nin kendi kalıbı) — bir testin çıktı okumasını gevşetmek gerçek bir bozulmayı gizleyebilir, karar Arat'ın. Ayrıntı: `DEVAM.md` §2.54 ve §2.56.
 - 24 Aralık 2026 — **A59'un KOD TARAFI YAPILDI: (1)(3)(4)(5) bitti, (2) Arat'ta.** (1) Sayfadaki tek düğme (`Colab'ı aç — dizeyi kopyalar`) hem dizeyi panoya kopyalıyor hem işçi defterini açıyor; eski düğme `Yalnızca kopyala` adıyla yedek kaldı. Pano çağrısı ile sekme açma **aynı tıklamanın içinde, beklemeden** yapılıyor — `await`ten sonra tarayıcı o anı kullanıcı jesti saymaz ve sekmeyi engeller; sıra bozulursa düğme sessizce yarım çalışacağı için bunu koruyan denetim kondu. Sekme `window.open` ile değil sayfadaki `rel="noopener"` bağlantısı tıklanarak açılıyor (`window.open(..., "noopener")` başarıda da null dönebiliyor). (3) Yönlendirme paragraftan üç numaralı adıma indi (① aç ② ▶ ③ Ctrl+V); paragraftaki uyarılar silinmedi, altta duruyor. (4) **ÖLÇÜLDÜ:** eski kod on kurtarılabilir yapıştırmadan **dördünü** reddediyordu (adresin tamamı `...#KOD.ANAHTAR`, sondaki nokta, baştaki nokta, ikilenmiş nokta); kalan altısı (tırnak, satır sonu, boşluk, küçük harf, parantez) `base32_duzelt` sayesinde **zaten çalışıyordu** ve bunu düzeltme diye yazmak yanlış olurdu. Yeni `eslestirme_duzelt()` kural **TEK YERDE** (`src/is_sifre.py`): defter onu içe aktarıyor (kendi kopyasını yazmıyor), `docs/hesapla-sifre.js` aynısını uyguluyor ve **iki tarafın aynı 15 girdiye aynı kararı verdiği** ölçülüyor — sayfanın kabul ettiğini işçi reddederse kullanıcı çıkmaza girerdi. Anahtar hiçbir hata metnine girmiyor (ayrı denetim, iki tarafta). (5) Sayfadaki tıklama 2 → **1**; ▶, yapıştırma ve Enter aynı. **GERÇEK TARAYICIDA ÖLÇÜLDÜ:** düğmeye basıldı, bağlantı tıklandı, pano taklidiyle panoya yazılan değer dizenin kendisi çıktı; Claude'un tarayıcı bölmesi `clipboard-write` iznini **reddettiği** için yedek yol da gerçekten ölçüldü (ekranda "panoya yazmayı reddetti" göründü, defter yine açıldı). Telefon genişliğinde düzen bozulmuyor, konsolda yeni hata yok. **ÖLÇÜLMEDİ:** gerçek bir tarayıcıda panonun çalıştığı, ve yeni defterin gerçek bir Colab'da koşması. **Yolda iki yanlış cümle düzeltildi** (defterde): "bu yol henüz uçtan uca denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar" (A57/5'ten sonra yanlış); **sitedeki ÖNİZLEME cümlesine dokunulmadı**, onu `src/kapak.py` üretiyor ve kalkması zaten Arat'ın kararı. **Kendi denetimimde kusur buldum:** `.ipynb` bir JSON dosyası olduğu için kod satırları kaçışlı duruyor, tırnaklı aradığım denetim haksız yere "KALDI" dedi; koşturunca bulundu. `test_is_kuyrugu.py` 268 → 303 (D7, 35 denetim); tam paket **31 süit, 3324 denetim, 0 kaldı**. DEVAM.md'deki "3261" sayısı eksikmiş (D5+D6'nın 28 denetimi yazılmamış), düzeltildi. Ayrıntı: `DEVAM.md` §2.56.
-- 24 Aralık 2026 — **A55 ÖLÇÜLDÜ VE KOD DÜZELTİLDİ (dağıtılmadı).** Maddenin istediği ölçüm yapıldı: istemci **8 MiB**'lık parçalar gönderiyor, sunucu tavanı 90 MiB — yani bellek kusuru gerçekti ama **kendi yolumuzdan tetiklenmiyordu**. `parca_yaz()` artık `content-length` varsa gövdeyi R2'ye **akıtıyor**; başlık **zorunlu kılınmadı**, çünkü bu uç canlı ve başlıksız bir istemciyi reddetmek olmayan bir sorun için çalışan bir yolu kırardı. Akıtma güvenli: sunucu gövdeyi özetlemiyor, özet istemciden geliyor. +5 denetim. **KALAN: `npx wrangler deploy`.**
+- 24 Aralık 2026 — **A55 KAPANDI: DAĞITILDI VE CANLI SUNUCUDA ÖLÇÜLDÜ.** Sürüm `e178f4ed`. Uçtan uca denendi: oturum açıldı, 322 baytlık parça **akıtma yoluyla** yüklendi, künye doğru boyutu gösterdi, geri okunan içerik **birebir aynı** çıktı, sonra silindi ve 404 döndü — canlı sunucuda kalıntı yok. Madde B bölümüne taşındı.
+- 24 Aralık 2026 — **A55 ÖLÇÜLDÜ VE KOD DÜZELTİLDİ.** Maddenin istediği ölçüm yapıldı: istemci **8 MiB**'lık parçalar gönderiyor, sunucu tavanı 90 MiB — yani bellek kusuru gerçekti ama **kendi yolumuzdan tetiklenmiyordu**. `parca_yaz()` artık `content-length` varsa gövdeyi R2'ye **akıtıyor**; başlık **zorunlu kılınmadı**, çünkü bu uç canlı ve başlıksız bir istemciyi reddetmek olmayan bir sorun için çalışan bir yolu kırardı. Akıtma güvenli: sunucu gövdeyi özetlemiyor, özet istemciden geliyor. +5 denetim. **KALAN: `npx wrangler deploy`.**
 - 24 Aralık 2026 — **A42 KAPANDI: kararsız denetim bir OLGUYA bağlandı.** `test_docking_sinir.py`'deki `sure2 < sure1` duvar saatine bakıyordu ve tam paket koşarken makine yüklü olduğu için iki kez sebepsiz düşmüştü. Yerine `ikinci kosu daha AZ is yapti (vina cagrisi dustu)` kondu — önbelleğin işi süre kısaltmak değil iş atlamak. Süit: 29/0. Madde B bölümüne taşındı.
 - 24 Aralık 2026 — **A8 KAPANDI: 'ikili bulunamadi' hatası artık doğru yeri gösteriyor.** Mesaj **bakılan yerleri** sayıyor (PATH dahil), etkin sanal ortamı yazıyor ve tek sebep dayatmıyor: kurulum hiç koşmadı / koştu ama sanal ortam etkin değil — ikisini de gösteriyor, hangisi olduğunu **uydurmuyor**. +7 denetim. Madde B bölümüne taşındı.
 - 24 Aralık 2026 — **A46 ZATEN KAPALIYMIŞ.** Düz oturumun "açık küçük işler" listesinde geçiyordu; denetledim, gövdesi 23 Aralık'ta kapanmış ve madde **zaten B bölümünde**. Yapılacak bir şey yoktu.

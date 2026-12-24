@@ -5808,3 +5808,12 @@ vermediği bir karar duruyor (sayfa 1000 moleküle izin veriyor).
 * **A5 ve A7 yapılmadı:** ikisi de ölçüm ve karar isteyen büyük maddeler
   (ML modelinin türü; yerleştirme zaman aşımının aday kaybettirmesi), kod
   oturumunun tek başına kapatacağı işler değil.
+
+#### A55 DAĞITILDI VE CANLI SUNUCUDA ÖLÇÜLDÜ (24 Aralık 2026)
+
+Sürüm `e178f4ed-db92-4022-8826-04501d91a8e0`. Dağıtım tek başına bir kanıt
+değil, o yüzden canlı uç denendi: oturum açıldı (201), 322 baytlık parça
+`content-length` ile yüklendi (200) — yani **yeni akıtma yolundan geçti** —
+künye `yuklenen: 322` dedi, parça geri okundu ve **birebir aynı** çıktı,
+sonra silindi; ardından künye 404 verdi. **Canlı sunucuda kalıntı
+bırakılmadı.** A55 kapandı.
