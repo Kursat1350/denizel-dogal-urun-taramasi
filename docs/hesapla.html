@@ -115,12 +115,62 @@ ol.sirada { margin:.6rem 0 .2rem; padding-left:1.5rem; }
 ol.sirada > li { margin:.3rem 0; }
 p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 .teknik { font-size:.82rem; color:#8a8a94; }
+/* SEKMELER (A61 madde 1). Sayfa eskiden TEK UZUN AKISTI: alti form adimi,
+   durum, sonuc, tam rapor ve gizlilik alt alta. Yeni kullanici neyin nerede
+   bittigini goremiyordu. Sekmeler iceriktan hicbir sey SILMIYOR, yalnizca
+   dort basliga ayiriyor; her panelin icindeki kartlar ve metinler aynen
+   duruyor. */
+.sekmeler { display:flex; flex-wrap:wrap; gap:.25rem; margin:1.4rem 0 0;
+       border-bottom:1px solid #d9d9de; }
+@media (prefers-color-scheme: dark){ .sekmeler{border-color:#34353c} }
+button.sekme { background:transparent; color:inherit; border:1px solid transparent;
+       border-bottom:0; border-radius:.4rem .4rem 0 0; margin:0; padding:.5rem .9rem;
+       font-weight:600; opacity:.65; }
+button.sekme:hover { opacity:.9; }
+button.sekme[aria-selected="true"] { opacity:1; background:#fff; border-color:#d9d9de; }
+@media (prefers-color-scheme: dark){
+  button.sekme[aria-selected="true"]{ background:#1c1d22; border-color:#34353c } }
+button.sekme .rozet { font-weight:400; font-size:.82rem; color:#2a6fdb; }
+section[role="tabpanel"] { outline:none; }
+section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
+/* "Nasil calisiyor" sekmesi (A61 madde 1): tablolar okunmak icin, sikismasin. */
+#panel-nasil table { font-size:.88rem; }
+#panel-nasil th { white-space:nowrap; vertical-align:top; }
+#panel-nasil td { vertical-align:top; }
+#panel-nasil h3 { margin:1.4rem 0 .3rem; font-size:1rem; }
+#panel-nasil h3:first-of-type { margin-top:.6rem; }
+.sss > div { border-top:1px solid #e3e3e6; padding:.6rem 0; }
+@media (prefers-color-scheme: dark){ .sss > div { border-color:#34353c } }
+.sss > div:first-child { border-top:0; }
+.sss h3 { margin:0 0 .2rem; font-size:1rem; }
+.sss p { margin:0; }
 </style>
 </head>
 <body>
 <div class="kutu">
 <h1>Kendi Colab'ında tara</h1>
 <p class="alt">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
+
+<!-- Hata kutusu sekmelerin DISINDA duruyor: hata hangi sekmedeyken olursa
+     olsun görünmeli. Panelin içinde olsaydı, başka bir sekmedeyken gelen
+     hata sessizce gizlenirdi. -->
+<div class="kart uyari gizli" id="hata" role="alert"></div>
+
+<!-- A61/1: dört sekme. Hiçbir metin silinmedi; sayfa yalnızca bölündü.
+     Sekme durumu adrese YAZILMIYOR: adresin "#" kısmı eşleştirme dizesini
+     (yani şifre anahtarını) taşıyor, oraya sekme adı yazmak dizeyi bozardı. -->
+<div class="sekmeler" role="tablist" aria-label="Sayfa bölümleri">
+  <button type="button" class="sekme" id="sek-tara" role="tab"
+          aria-controls="panel-tara" aria-selected="true">Tara</button>
+  <button type="button" class="sekme" id="sek-sonuc" role="tab"
+          aria-controls="panel-sonuc" aria-selected="false">Sonuçlar<span class="rozet" id="sekme-rozet"></span></button>
+  <button type="button" class="sekme" id="sek-nasil" role="tab"
+          aria-controls="panel-nasil" aria-selected="false">Nasıl çalışıyor</button>
+  <button type="button" class="sekme" id="sek-gizlilik" role="tab"
+          aria-controls="panel-gizlilik" aria-selected="false">Gizlilik ve SSS</button>
+</div>
+
+<section id="panel-tara" role="tabpanel" aria-labelledby="sek-tara" tabindex="-1">
 
 <div class="kart onizleme" id="onizleme">
   <h2>Bu sayfa YENİ — uçtan uca bir kez çalıştı</h2>
@@ -146,8 +196,6 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
   makine olmadığı için hiç ölçülmedi. Beklemene gerek yok; bu sayfadaki yol
   hesaplamayı zaten senin kendi Colab'ında koşturuyor.</p>
 </div>
-
-<div class="kart uyari gizli" id="hata" role="alert"></div>
 
 <div id="form-bolumu">
   <div class="kart">
@@ -321,7 +369,25 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <p>Moleküllerin ve ayarların tarayıcında <strong>AES-256-GCM</strong> ile şifrelenir; sunucuya yalnızca
     şifreli baytlar gider. Şifre anahtarı sunucuya hiç gitmez.</p>
     <button id="olustur">İşi oluştur ve şifreli gönder</button>
+    <!-- A61/1: iş bırakıldıktan sonra form KAYBOLMUYOR (eskiden kayboluyordu),
+         ama ikinci bir iş bu sayfadan açılamıyor: adres çubuğundaki eşleştirme
+         dizesi ikincisiyle değişirdi ve birincinin anahtarı geri getirilemezdi.
+         Düğme kilitleniyor ve sebebi burada yazıyor. -->
+    <p class="ipucu gizli" id="olustur-kilit"></p>
   </div>
+</div>
+
+</section>
+
+<section id="panel-sonuc" role="tabpanel" aria-labelledby="sek-sonuc" tabindex="-1" class="gizli">
+
+<div class="kart" id="sonuc-bos">
+  <h2>Henüz bir iş yok</h2>
+  <p>&ldquo;Tara&rdquo; sekmesinden bir iş bıraktığında bu sekme kendiliğinden açılır: eşleştirme
+  dizesi, durum, adım listesi ve biten koşumun tam raporu burada görünür.</p>
+  <p class="ipucu">Daha önce bıraktığın bir işi yeniden açmak için eşleştirme dizesini adresin
+  sonuna <code>#</code> ile ekleyip sayfayı aç — Colab'a yapıştırdığın dizenin aynısı.
+  İşler <strong>7 gün</strong> sonra sunucudan silinir.</p>
 </div>
 
 <div id="is-bolumu" class="gizli">
@@ -407,6 +473,84 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
   </div>
 </div>
 
+</section>
+
+<!-- A61/1: "Nasil calisiyor". Buradaki hicbir sayi ve kaynak SAYFAYA ELLE
+     yazilmadi: hepsi `docs/hesapla-hedefler.json` icinden geliyor, o dosyayi
+     da `src/hesapla_hedef_listesi.py` projenin tek kaynaklarindan uretiyor
+     (config.py, filtreler.kaynak_tablosu(), admet_modelleri.HEDEFLER).
+     Elle yazilsaydi bir esik degistiginde site eski sayiyi gosterirdi. -->
+<section id="panel-nasil" role="tabpanel" aria-labelledby="sek-nasil" tabindex="-1" class="gizli">
+
+<div class="kart">
+  <h2>Bu araç ne yapıyor?</h2>
+  <p>Elindeki molekül listesini seçtiğin reseptöre karşı <strong>bilgisayarda</strong> tarar:
+  önce bir ön eleme kapısından geçirir, sonra öğrenilmiş bir modelle hangilerinin bağlanma
+  ihtimali yüksek olduğunu tahmin eder, en umut verici olanları proteinin cebine
+  <strong>yerleştirir</strong> ve bütün puanları tek bir sıralamada birleştirir.</p>
+  <p><strong>Ne değildir:</strong> bu bir laboratuvar sonucu değildir. Yerleştirme skoru da,
+  model tahmini de <em>tahmindir</em>; bir molekülün gerçekten etki ettiğini yalnızca deney
+  gösterir. Çıkan liste &ldquo;önce bunlara bakılabilir&rdquo; listesidir.</p>
+  <p class="ipucu">Hedef katalogdaki 14 reseptörün hepsinde yerleştirme yöntemi
+  <strong>redocking</strong> ile doğrulanmıştır: kristal yapıdaki ligand kendi cebine geri
+  konur ve 2&nbsp;Å'den yakın çıkması beklenir. Geçmeyen hedefte koşum durur.</p>
+</div>
+
+<div class="kart">
+  <h2>Sekiz adım</h2>
+  <p class="ipucu">Aşağıdaki liste boru hattının <strong>gerçek</strong> adımlarıdır — koşum
+  sırasında &ldquo;Sonuçlar&rdquo; sekmesinde hangisinde olduğunu da aynı liste gösterir.</p>
+  <ol class="adimlar" id="nasil-adimlar"></ol>
+</div>
+
+<div class="kart">
+  <h2>Hangi molekül elenir, hangisi yalnızca işaretlenir?</h2>
+  <p id="nasil-eleyen"></p>
+  <p id="nasil-etiketleyen"></p>
+  <p class="ipucu">Elenen molekül de rapordan <strong>silinmez</strong>: tabloda nedeniyle
+  durur. Bu aracın kuralı, hiçbir molekülün sessizce kaybolmamasıdır.</p>
+
+  <h3>Hedefe göre ön eleme kapısı</h3>
+  <p class="ipucu">Kapıyı hedefin kendisi belirler: beyinde etki etmesi gereken bir hedefte
+  kan-beyin bariyeri, beyin dışındakilerde ilaç benzerliği. Her hedefin gerekçesi
+  <strong>kaynağıyla</strong> yazılıdır; kaynak gösterilemediyse o da yazılıdır.</p>
+  <!-- Tablo KAPALI baslıyor: on dört hedefin gerekçesi uzun ve sayfanın
+       geri kalanını bastırıyordu. Icerikten hicbir sey cikarilmadi. -->
+  <details>
+    <summary>14 hedefin kapısı ve gerekçesi</summary>
+    <div class="tablo-kaydir"><table id="nasil-kapi"></table></div>
+  </details>
+
+  <h3>Kan-beyin bariyeri modeli</h3>
+  <p id="nasil-bbb"></p>
+  <div class="tablo-kaydir"><table id="nasil-bbb-tablo"></table></div>
+  <p class="ipucu" id="nasil-bbb-not"></p>
+</div>
+
+<div class="kart">
+  <h2>Filtreler, eşikleri ve kaynakları</h2>
+  <p class="ipucu">Bu projenin kuralı: <strong>kaynağı gösterilemeyen bir eşik eşik
+  sayılmaz.</strong> Aşağıdaki tablo aşama 2, 6 ve 7'nin okuduğu tablonun aynısıdır.</p>
+  <div class="tablo-kaydir"><table id="nasil-filtre"></table></div>
+
+  <h3>Bilerek eklenmeyenler</h3>
+  <p class="ipucu">&ldquo;Bakmadık&rdquo; ile &ldquo;bakmamaya karar verdik, sebebi şu&rdquo;
+  aynı şey değildir.</p>
+  <div class="tablo-kaydir"><table id="nasil-eklenmeyen"></table></div>
+</div>
+
+<div class="kart">
+  <h2>ADMET etiketleri</h2>
+  <p class="ipucu">Bu uç noktaların <strong>hiçbiri eleme yapmaz</strong>; her molekülün yanına
+  bir uyarı yazarlar. Ölçülen başarıları (ROC-AUC ve güven aralığı) koşumun kendi künyesinde
+  görünür.</p>
+  <div class="tablo-kaydir"><table id="nasil-etiket"></table></div>
+</div>
+
+</section>
+
+<section id="panel-gizlilik" role="tabpanel" aria-labelledby="sek-gizlilik" tabindex="-1" class="gizli">
+
 <div class="kart">
   <h2>Gizlilik — dürüst özet</h2>
   <ul>
@@ -427,12 +571,93 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <strong>kaldığı yerden</strong> sürer.</li>
     <li><strong>Sınır:</strong> kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini
     ele geçiren herkes içeriği açabilir.</li>
-    <li><strong>Henüz ölçülmeyenler:</strong> gerçek Cloudflare'da davranış, gerçek bir tarayıcıda bu sayfa,
-    Colab'ın bu tür bir işçiyi ne kadar süre ayakta bırakacağı (A43 deneyi).</li>
+    <!-- Bu satır 24 Aralık'a kadar sunucunun canlı davranışını ve bu sayfanın
+         bir tarayıcıda denenmesini "ölçülmedi" diye sayıyordu; ikisi de o gün
+         ölçüldü, ama satır güncellenmemişti. Yanlış kalan kısım çıkarıldı,
+         ölçülmeyenler olduğu gibi duruyor. (Eski cümle burada ANILMIYOR:
+         testi onu arıyor, yorumda geçse denetim kendi kendini kapatırdı.) -->
+    <li><strong>Ölçülenler:</strong> sunucu gerçek Cloudflare'a dağıtıldı ve canlı sunucuya karşı
+    denendi; bu sayfa gerçek bir tarayıcıda çalıştırıldı; araç 24 Aralık 2026'da uçtan uca
+    <strong>bir kez</strong> koştu (10 molekül, hızlı kip, GNINA kapalı, 32 dakika).
+    <strong>Henüz ölçülmeyenler:</strong> yüzlerce moleküllük bir koşum, GNINA açık koşum,
+    yarıda kesilip devam etme, ve Colab'ın böyle bir işçiyi ne kadar süre ayakta bırakacağı
+    (A43 deneyi).</li>
     <li><strong>İşçi ne görür:</strong> her şeyi — moleküllerin, ayarların ve sonuçların senin Colab'ında
     <em>açık</em> durur. Şifreleme sunucuya karşıdır, kendi bilgisayarına karşı değil.</li>
   </ul>
 </div>
+
+<!-- A61/1: SSS. Buradaki her cevap ya olculen bir seye ya da projenin kendi
+     kuralina dayaniyor; olculmemis olan "olculmedi" diye yaziliyor. -->
+<div class="kart sss">
+  <h2>Sık sorulanlar</h2>
+
+  <div>
+    <h3>Moleküllerim kimin eline geçer?</h3>
+    <p>Molekül listen <strong>senin tarayıcında</strong> şifrelenir. Sunucu yalnızca şifreli
+    baytları taşır, anahtar ona hiç gitmez. Hesaplama senin Colab hesabında koşar; orada —
+    kendi ekranında — içerik açıktır.</p>
+  </div>
+
+  <div>
+    <h3>Google hesabı şart mı? Para ödüyor muyum?</h3>
+    <p>Hesaplama Google Colab'da koştuğu için bir Google hesabı gerekir. <strong>Ücret
+    ödemiyorsun:</strong> Colab'ın ücretsiz kotası kullanılıyor. Colab ücretsiz oturumları
+    uyarısız kapatabilir; bu bizim elimizde değil.</p>
+  </div>
+
+  <div>
+    <h3>Ne kadar sürer?</h3>
+    <p>Ölçülen tek koşum: <strong>10 molekül, hızlı kip, GNINA kapalı → 32 dakika</strong>
+    (24 Aralık 2026). Yüzlerce moleküllük bir koşum <strong>ölçülmedi</strong>; süresini
+    bilmiyoruz ve bir sayı uydurmuyoruz. &ldquo;Tara&rdquo; sekmesindeki &ldquo;Ne
+    olacak?&rdquo; kutusu, seçtiğin molekül sayısına göre bir tahmin verir ve o tahminin
+    <em>nerede</em> ölçüldüğünü de yazar.</p>
+  </div>
+
+  <div>
+    <h3>En fazla kaç molekül gönderebilirim?</h3>
+    <p>Sayfa <strong>1000</strong> moleküle izin verir. Ama bir koşumda en fazla
+    <strong>200</strong> ligand işlenir (donanım sınırı): daha fazlasını gönderirsen bu iş
+    <strong>ilk partiyi</strong> kapsar, kalanı kuyruğa yazılır ve özet bunu açıkça söyler.</p>
+  </div>
+
+  <div>
+    <h3>Sekmeyi kapatırsam iş durur mu?</h3>
+    <p>Hayır. İş senin Colab'ında koşar; bu sayfa yalnızca izler. Eşleştirme dizesini
+    adresin sonuna <code>#</code> ile ekleyip sayfayı yeniden açtığında aynı işin başına
+    dönersin.</p>
+  </div>
+
+  <div>
+    <h3>Colab oturumum kapanırsa baştan mı koşar?</h3>
+    <p>Koşmaması için işçi her adımdan sonra sunucuya şifreli bir <em>devam paketi</em>
+    bırakır ve aynı dizeyle açılan yeni bir Colab kaldığı yerden sürer. <strong>Bu
+    kurtarma gerçek bir Colab'da hiç denenmedi</strong> — paket bırakılıyor, ama bir kez
+    bile kullanılmadı.</p>
+  </div>
+
+  <div>
+    <h3>Eşleştirme dizesini kaybedersem?</h3>
+    <p>İşi kimse açamaz — ben de, sunucu da. Anahtar yalnızca o dizede durur, sunucuda
+    kopyası yoktur. İş 7 gün sonra kendiliğinden silinir.</p>
+  </div>
+
+  <div>
+    <h3>Çıkan sıralama bir buluş mu?</h3>
+    <p>Hayır. Hepsi bilgisayar tahminidir ve deneyle doğrulanmamıştır. &ldquo;Hızlı&rdquo;
+    kipte çıkan sıralama <strong>bilimsel bir sıralama bile sayılmaz</strong>; o kip aracın
+    çalıştığını görmek içindir.</p>
+  </div>
+
+  <div>
+    <h3>Kendi bilgisayarımda koşturabilir miyim?</h3>
+    <p>Tasarımda ikinci sırada duruyor ama <strong>bugün açık değil</strong>: denenebilecek
+    ikinci bir makine olmadığı için hiç ölçülmedi.</p>
+  </div>
+</div>
+
+</section>
 </div>
 <script type="module" src="hesapla.js"></script>
 </body>

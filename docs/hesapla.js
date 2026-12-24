@@ -25,6 +25,7 @@ let hedefler = [];
 let ozel_hedef = null;
 let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
 let tahmin = null;            // olculen sure/eleme sabitleri (A57)
+let son_katalog = null;       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
 let aktif = null;             // {kod, anahtar}
 let zamanlayici = null;
@@ -53,6 +54,7 @@ async function hedefleri_yukle() {
   if (!y.ok) throw new Error("Hedef listesi yüklenemedi.");
   const d = await y.json();
   hedefler = d.hedefler;
+  son_katalog = d;
   // A57: adim listesi ve olculen sabitler de ayni dosyadan geliyor. YOKSA
   // sayfa yine calisir, yalnizca "Ne olacak?" kutusu ve adim listesi
   // gorunmez -- eski bir dosyayla acilsa diye sessizce cokmuyoruz.
@@ -451,10 +453,24 @@ async function olustur() {
 }
 
 function is_ekranini_ac(dize) {
-  $("form-bolumu").classList.add("gizli");
-  $("onizleme").classList.add("gizli");
+  // A61/1: FORM ARTIK KAYBOLMUYOR. Eskiden `form-bolumu` gizleniyordu ve
+  // kullanici ne secmis oldugunu bir daha goremiyordu; simdi "Tara"
+  // sekmesinde duruyor. Ama ikinci bir is BU SAYFADAN acilamaz: adres
+  // cubugundaki dize ikincisiyle degisir ve birincinin anahtari geri
+  // getirilemez. Bu yuzden dugme kilitleniyor ve SEBEBI yaziliyor --
+  // sessizce calismayan bir dugme birakmak en kotusu olurdu.
+  $("sonuc-bos").classList.add("gizli");
   $("is-bolumu").classList.remove("gizli");
   $("dize").textContent = dize;
+  $("olustur").disabled = true;
+  const kilit = $("olustur-kilit");
+  kilit.textContent = "Şu anda izlenen bir iş var (\u201cSonuçlar\u201d sekmesi). "
+    + "Aynı sayfada ikinci bir iş açarsan birincinin eşleştirme dizesi adres "
+    + "çubuğundan silinir ve onu kimse geri getiremez. Yeni bir tarama için "
+    + "önce dizeyi kaydet, sonra işi \u201cSil ve kapat\u201d ile kapat — ya da "
+    + "bu sayfayı yeni bir sekmede aç.";
+  kilit.classList.remove("gizli");
+  sekmeyi_ac("sek-sonuc");
   yokla();
 }
 
@@ -474,6 +490,10 @@ async function yokla() {
     const k = await is.kunye(aktif.kod, aktif.anahtar);
     son_kunye = k;
     $("durum").textContent = DURUM_METNI[k.durum] || k.durum;
+    // A61/1: baska bir sekmedeyken de durumu gorebilmek icin sekme
+    // basliginda kisa bir rozet duruyor.
+    rozeti_yaz({ bekliyor: "bekliyor", calisiyor: "çalışıyor", bitti: "bitti",
+                 hata: "hata", iptal: "iptal" }[k.durum] || k.durum);
     if (k.son_yoklama == null) {
       $("isci-durum").textContent = "Henüz hiçbir işçi bağlanmadı.";
     } else {
@@ -515,27 +535,35 @@ async function yokla() {
 // gonderiyordu ama sayfa onu kullanmiyordu. Simdi butun adimlar bastan
 // gorunuyor: kullanici daha ilk ekranda neyin olacagini biliyor ve "simdi
 // hangisindeyim" sorusunun cevabi ekranda duruyor.
+/**
+ * Adim listesini bir <ol>'ye KURAR (bir kez). Iki yer kullaniyor: ilerleme
+ * ekrani ve "Nasil calisiyor" sekmesi (A61/1). Ikinci bir kopya yazilmadi:
+ * ayni liste iki yerde ayri yazilsaydi biri degisince oteki eskirdi (A48).
+ */
+function adim_listesi_kur(ol) {
+  if (!ol || !adimlar.length || ol.dataset.kuruldu === "1") return;
+  ol.textContent = "";
+  for (const a of adimlar) {
+    const li = document.createElement("li");
+    li.dataset.no = String(a.no);
+    li.appendChild(document.createTextNode(a.ad));
+    const n = document.createElement("span");
+    n.className = "nicin";
+    n.textContent = a.nicin;
+    li.appendChild(n);
+    const t = document.createElement("span");
+    t.className = "nicin teknik";
+    t.textContent = `Teknik ayrıntı: aşama ${a.no} — ${a.teknik}`;
+    li.appendChild(t);
+    ol.appendChild(li);
+  }
+  ol.dataset.kuruldu = "1";
+}
+
 export function adim_listesini_ciz(simdiki) {
   const ol = $("adim-listesi");
   if (!ol || !adimlar.length) return;
-  if (ol.dataset.kuruldu !== "1") {
-    ol.textContent = "";
-    for (const a of adimlar) {
-      const li = document.createElement("li");
-      li.dataset.no = String(a.no);
-      li.appendChild(document.createTextNode(a.ad));
-      const n = document.createElement("span");
-      n.className = "nicin";
-      n.textContent = a.nicin;
-      li.appendChild(n);
-      const t = document.createElement("span");
-      t.className = "nicin teknik";
-      t.textContent = `Teknik ayrıntı: aşama ${a.no} — ${a.teknik}`;
-      li.appendChild(t);
-      ol.appendChild(li);
-    }
-    ol.dataset.kuruldu = "1";
-  }
+  adim_listesi_kur(ol);
   for (const li of ol.children) {
     const no = Number(li.dataset.no);
     li.classList.toggle("simdi", simdiki != null && no === simdiki);
@@ -849,6 +877,159 @@ async function sil_ve_kapat() {
   location.reload();
 }
 
+// --- sekmeler (A61/1) ------------------------------------------------------
+// Sayfa eskiden TEK UZUN AKISTI (form, durum, sonuc, tam rapor, gizlilik).
+// Sekmeler hicbir seyi silmiyor, yalnizca dorde boluyor. Sekme adi ADRESE
+// yazilmiyor: adresin "#" kismi eslestirme dizesini (anahtari) tasiyor.
+const SEKMELER = [
+  ["sek-tara", "panel-tara"],
+  ["sek-sonuc", "panel-sonuc"],
+  ["sek-nasil", "panel-nasil"],
+  ["sek-gizlilik", "panel-gizlilik"],
+];
+
+function sekmeyi_ac(dugme_id, kaydir = true) {
+  for (const [d, p] of SEKMELER) {
+    const secili = d === dugme_id;
+    const b = $(d);
+    if (!b) continue;
+    b.setAttribute("aria-selected", secili ? "true" : "false");
+    b.tabIndex = secili ? 0 : -1;
+    $(p).classList.toggle("gizli", !secili);
+  }
+  // Yeni panelin BASINA don. Sayfanin ortasindayken sekme degistirince
+  // yeni panel ortasindan basliyordu; kullanici neye baktigini kaybediyordu.
+  if (kaydir && window.scrollY > 0) window.scrollTo(0, 0);
+}
+
+function sekmeleri_kur() {
+  SEKMELER.forEach(([d], i) => {
+    const b = $(d);
+    if (!b) return;
+    b.addEventListener("click", () => sekmeyi_ac(d));
+    // Klavye: ok tuslariyla sekmeler arasinda gezinme (ARIA sekme kalibi).
+    b.addEventListener("keydown", (e) => {
+      const yon = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!yon) return;
+      e.preventDefault();
+      const j = (i + yon + SEKMELER.length) % SEKMELER.length;
+      sekmeyi_ac(SEKMELER[j][0]);
+      $(SEKMELER[j][0]).focus();
+    });
+  });
+  sekmeyi_ac("sek-tara");
+}
+
+/** Sekme basligindaki kucuk durum rozeti: is varken sekmeye bakmadan gorunur. */
+function rozeti_yaz(metin) {
+  const r = $("sekme-rozet");
+  if (r) r.textContent = metin ? " • " + metin : "";
+}
+
+/**
+ * "Nasil calisiyor" sekmesi (A61/1).
+ *
+ * BURADAKI HICBIR ESIK, KAYNAK YA DA SAYI BU DOSYADA YAZMIYOR: hepsi
+ * `hesapla-hedefler.json` icinden geliyor ve o dosyayi projenin kendi tek
+ * kaynaklari uretiyor (config.py, filtreler.kaynak_tablosu(),
+ * admet_modelleri.HEDEFLER). Boylece bir esik degistiginde sayfa
+ * kendiliginden degisiyor; elle yazilsaydi eskirdi (A48).
+ */
+function nasil_calisiyor_ciz(n) {
+  adim_listesi_kur($("nasil-adimlar"));
+  // Kapi tablosu KATALOGDAN: hangi hedefte hangi kapi ve NEDEN.
+  const kt = $("nasil-kapi");
+  tabloyu_bosalt(kt);
+  const kbas = kt.insertRow();
+  for (const b of ["Hedef", "Kapı", "Neden bu kapı", "Kaynak"]) hucre(kbas, b, "th");
+  for (const h of hedefler) {
+    const s = kt.insertRow();
+    hucre(s, h.ad + (h.rol === "yan" ? " (yan hedef)" : ""));
+    hucre(s, h.kapi_adi);
+    hucre(s, h.kapi_gerekcesi);
+    hucre(s, h.kapi_kaynagi);
+  }
+  if (!n) {
+    // Eski bir katalog dosyasiyla acilmis olabilir: sessizce bos birakmak
+    // yerine sebebini yaziyoruz.
+    $("nasil-bbb").textContent =
+      "Bu bölümün verisi katalog dosyasında yok (dosya eski olabilir).";
+    return;
+  }
+  $("nasil-eleyen").textContent = n.eleme_ve_etiket.eleyen;
+  $("nasil-etiketleyen").textContent = n.eleme_ve_etiket.etiketleyen;
+
+  const b = n.bbb_modeli;
+  $("nasil-bbb").textContent = b.ne;
+  const bt = $("nasil-bbb-tablo");
+  tabloyu_bosalt(bt);
+  const kural = Object.entries(b.kural_sinirlari)
+    .map(([k, v]) => `${k} = ${v}`).join(", ");
+  for (const [ad, deger] of [
+    ["Kural kapısının sınırları", kural],
+    ["Eğitim verisi", b.veri_kaynagi],
+    ["Verinin adresi", (b.veri_adresleri || []).join("  |  ")],
+    ["Yedek veri", b.yedek_veri],
+    ["Bölme", b.bolme],
+    ["Eşik", `p ≥ ${b.esik} (bir SÖZLEŞME, ölçüm değil)`],
+    ["En az eğitim satırı", `${b.en_az_egitim_satiri} (altında kalırsa künyeye UYARI yazılır)`],
+    ["Kodu nerede", b.kaynak_dosya],
+  ]) {
+    const s = bt.insertRow();
+    hucre(s, ad, "th");
+    hucre(s, deger);
+  }
+  $("nasil-bbb-not").textContent = b.olculen_basari_nerede;
+
+  const ft = $("nasil-filtre");
+  tabloyu_bosalt(ft);
+  const fbas = ft.insertRow();
+  for (const x of ["Filtre", "Ne işe yarar", "Eşik", "Eler mi?",
+                   "Doğal üründe", "Kaynak"]) hucre(fbas, x, "th");
+  for (const [, f] of Object.entries(n.filtreler)) {
+    const s = ft.insertRow();
+    hucre(s, f.ad);
+    hucre(s, f.ne_ise_yarar);
+    hucre(s, f.esik);
+    // `eler` uc degerli: true = kapinin parcasi, false = yalnizca etiket,
+    // null = HEDEFE BAGLI (Lipinski beyin disi hedeflerde kapinin parcasi).
+    hucre(s, f.eler === true ? "ELER — kapının parçası"
+      : f.eler === false ? "hayır, yalnızca etiket"
+        : "hedefe göre: beyin dışı hedeflerde kapının parçası");
+    hucre(s, f.dogal_urunde);
+    hucre(s, f.kaynak);
+  }
+
+  const et = $("nasil-eklenmeyen");
+  tabloyu_bosalt(et);
+  const ebas = et.insertRow();
+  for (const x of ["Eklenmeyen", "Neden"]) hucre(ebas, x, "th");
+  for (const [ad, sebep] of Object.entries(n.eklenmeyenler)) {
+    const s = et.insertRow();
+    hucre(s, ad, "th");
+    hucre(s, sebep);
+  }
+
+  const ut = $("nasil-etiket");
+  tabloyu_bosalt(ut);
+  const ubas = ut.insertRow();
+  for (const x of ["Uç nokta", "Neyi soruyor", "Veri kaynağı", "Eşik"]) {
+    hucre(ubas, x, "th");
+  }
+  for (const u of n.etiket_uclari) {
+    const s = ut.insertRow();
+    hucre(s, u.kisa);
+    hucre(s, u.soru);
+    hucre(s, u.veri_kaynagi);
+    // Esik YOKSA bosluk birakmiyoruz: "esik yok" ile "esigi bilmiyoruz"
+    // ayni sey degil. DILI/Ames'te etiket deneyden IKILI geliyor ve bunu
+    // zaten `esik_notu` anlatiyor -- ikinci kez yazmiyoruz.
+    hucre(s, u.esik_um == null
+      ? (u.esik_notu || "eşik YOK — etiket deneyden ikili geliyor")
+      : `${u.esik_um} µM` + (u.esik_notu ? " — " + u.esik_notu : ""));
+  }
+}
+
 // --- baslangic -------------------------------------------------------------
 async function basla() {
   $("molekuller").addEventListener("input", sayac_guncelle);
@@ -911,9 +1092,15 @@ async function basla() {
     try { await panoya_yaz(); $("kopyala").textContent = "Kopyalandı"; }
     catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }
   });
+  sekmeleri_kur();
   try { await hedefleri_yukle(); } catch (e) { hata_goster(anlasilir(e)); }
   ne_olacak_yenile();
   adim_listesini_ciz(null);
+  // "Nasil calisiyor" sekmesi katalog dosyasindan cizilir; hedef listesi
+  // inmediyse hedefler bos olur ve kapi tablosu bos kalir -- sayfa yine
+  // acilir, cunku bu sekme taramayi engellemez.
+  try { nasil_calisiyor_ciz(son_katalog && son_katalog.nasil_calisiyor); }
+  catch (e) { hata_goster("Nasıl çalışıyor bölümü çizilemedi: " + anlasilir(e)); }
   // Adreste eslestirme dizesi varsa dogrudan ilerleme ekranina don.
   if (location.hash.length > 1) {
     try {

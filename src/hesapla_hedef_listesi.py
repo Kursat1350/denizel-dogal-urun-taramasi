@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config      # noqa: E402
 import hedefler as H  # noqa: E402
 import is_isci  # noqa: E402
+import filtreler as FL  # noqa: E402
+import admet_modelleri as AM  # noqa: E402
 from sade_adimlar import SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
@@ -88,7 +90,8 @@ def uret():
             "varsayilan": H.VARSAYILAN_ANAHTAR,
             "hedefler": liste,
             "adimlar": adimlar(),
-            "tahmin": tahmin()}
+            "tahmin": tahmin(),
+            "nasil_calisiyor": nasil_calisiyor()}
 
 
 def adimlar():
@@ -137,6 +140,81 @@ def tahmin():
             "hepsini_yerlestir_siniri":
                 int(getattr(config, "HEPSINI_YERLESTIR_SINIRI", 0) or 0),
         },
+    }
+
+
+def nasil_calisiyor():
+    """"Nasil calisiyor" sekmesinin verisi (A61 madde 1).
+
+    SAYFA BU METINLERI KENDI YAZMIYOR. Hepsi projenin kendi tek
+    kaynaklarindan geliyor: eleme kapisinin esikleri `config.py`'den,
+    filtrelerin esigi ve KAYNAGI `filtreler.kaynak_tablosu()`'ndan (asama
+    2, 6 ve 7 ayni tabloyu okuyor), bilerek EKLENMEYENLER
+    `filtreler.EKLENMEYENLER`'den, etiket uc noktalari
+    `admet_modelleri.HEDEFLER`'den. Sayfaya ikinci bir kopya yazmak,
+    yarin bir esik degisince sitenin eski sayiyi gostermesi demekti
+    (A48'in dersi).
+
+    OLCULEN BASARI (ROC-AUC) BURADA YOK, bilerek: o sayi modelin EGITIM
+    ANINDA olculuyor ve kosumun kendi kunyesine yaziliyor. Burada sabit
+    bir sayi yazmak, baska bir kutuphaneyle egitilmis bir modelin
+    basarisini bugunku kosuma mal etmek olurdu. Sayfa bunun yerine
+    sayinin NEREDE durdugunu soyluyor.
+    """
+    uclar = []
+    for anahtar, h in AM.HEDEFLER.items():
+        chembl = h.get("chembl")
+        uclar.append({
+            "anahtar": anahtar,
+            "kisa": h.get("kisa") or anahtar,
+            "soru": h.get("soru") or "",
+            # ChEMBL hedefi olanlarda veri ChEMBL'den IC50 olarak iniyor ve
+            # 10 uM sozlesmesiyle ikilestiriliyor; DILI/Ames'te boyle bir
+            # sozlesme YOK (etiket deneyden ikili geliyor) -- bu yuzden
+            # esik alani orada None kaliyor ve sayfa "esik yok" yaziyor.
+            "veri_kaynagi": (f"ChEMBL {chembl} — {h.get('hedef_adi', '')}"
+                             if chembl else (h.get("veri_kaynagi") or "")),
+            "esik_um": AM.ESIK_UM if chembl else None,
+            "esik_notu": h.get("esik_notu") or "",
+            "madde": h.get("madde") or "",
+        })
+    return {
+        # Kapı: NE ELER, ne ETİKETLER. Bu ayrım sayfanın en önemli
+        # cümlesi -- kullanıcı "uyarı var" ile "elendi"yi karıştırırsa
+        # sonuç tablosunu yanlış okur.
+        "eleme_ve_etiket": {
+            "eleyen": ("Yalnızca ÖN ELEME KAPISI eler: hedef beyinle "
+                       "ilgiliyse kan-beyin bariyeri kapısı, değilse "
+                       "ilaç-benzerliği kapısı (Lipinski + Veber)."),
+            "etiketleyen": ("Geri kalan her şey ETİKETTİR: PAINS, Brenk, "
+                            "NIH, Ghose, Muegge, QED, SA/NP skorları ve "
+                            "dokuz ADMET uç noktası hiçbir molekülü "
+                            "elemez, yalnızca yanına yazılır."),
+        },
+        "bbb_modeli": {
+            "ne": ("Kan-beyin bariyeri kapısı iki parçadır: önce KURAL "
+                   "kapısı (aşağıdaki sınırlar), sonra öğrenilmiş bir "
+                   "sınıflandırıcının verdiği olasılık."),
+            "kural_sinirlari": dict(config.BBB_RULES),
+            "veri_kaynagi": "B3DB (theochem/B3DB)",
+            "veri_adresleri": list(config.B3DB_URLS),
+            "yedek_veri": config.BBBP_FALLBACK_URL,
+            "esik": config.BBB_PROB_THRESHOLD,
+            "en_az_egitim_satiri": config.BBB_MIN_TRAIN_ROWS,
+            "bolme": ("iskelet (Bemis-Murcko) bölmesi — aynı iskeleti "
+                      "taşıyan moleküller eğitim ve sınav kümesine "
+                      "BÖLÜNMEZ; yoksa modelin ezberini başarı sanardık"),
+            "kaynak_dosya": "src/02_bbb_admet.py",
+            "olculen_basari_nerede": (
+                "Modelin ölçülen başarısı (ROC-AUC, eğitim/sınav sayıları, "
+                "kullanılabilirlik) her koşumun KENDİ künyesinde yazıyor: "
+                "\"Sonuçlar\" sekmesindeki tam raporda ve indirdiğin "
+                "pakette. Burada sabit bir sayı yazmıyoruz, çünkü o sayı "
+                "modelin eğitildiği ana aittir."),
+        },
+        "filtreler": FL.kaynak_tablosu(),
+        "eklenmeyenler": dict(FL.EKLENMEYENLER),
+        "etiket_uclari": uclar,
     }
 
 

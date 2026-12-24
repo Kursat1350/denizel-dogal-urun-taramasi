@@ -5817,3 +5817,92 @@ değil, o yüzden canlı uç denendi: oturum açıldı (201), 322 baytlık parç
 künye `yuklenen: 322` dedi, parça geri okundu ve **birebir aynı** çıktı,
 sonra silindi; ardından künye 404 verdi. **Canlı sunucuda kalıntı
 bırakılmadı.** A55 kapandı.
+
+
+### 2.61 A61/1: SAYFA DÖRT SEKMEYE AYRILDI, "NASIL ÇALIŞIYOR" GELDİ (24 Aralık 2026)
+
+**Neden.** `docs/hesapla.html` tek uzun akıştı: altı form adımı, durum,
+sonuç, tam rapor ve gizlilik alt alta. Yeni gelen biri neyin nerede
+bittiğini göremiyordu; aracın *ne yaptığını* anlatan bir yer de yoktu.
+Arat 24 Aralık'ta "genel bir geliştirme lazım" dedi (A61).
+
+**Ne yapıldı — dört sekme.** ① **Tara** (bugünkü form, önizleme uyarısıyla
+birlikte) ② **Sonuçlar** (eşleştirme dizesi, durum, adım listesi, sonuç
+tablosu, tam rapor) ③ **Nasıl çalışıyor** ④ **Gizlilik ve SSS**.
+**Hiçbir metin silinmedi**, sayfa yalnızca bölündü. Sekmeler ARIA kalıbını
+kullanıyor (`tablist`/`tab`/`tabpanel`), ok tuşlarıyla gezilebiliyor ve
+sekme değişince sayfa başa dönüyor.
+
+**İki tuzak bilerek yenildi:**
+
+* **Sekme adı adrese YAZILMIYOR.** Adresin `#` kısmı eşleştirme dizesini,
+  yani şifre anahtarını taşıyor; oraya sekme adı yazan bir kod dizeyi
+  bozardı ve kullanıcı işini bir daha açamazdı. Bunu koruyan denetim var
+  (`sekmeyi_ac` gövdesinde `hash`/`history` geçmiyor).
+* **Hata kutusu sekmelerin DIŞINDA.** Panelin içinde olsaydı, başka bir
+  sekmedeyken gelen hata sessizce gizlenirdi.
+
+**Davranış değişikliği (açıkça).** Eskiden iş bırakılınca **form
+kayboluyordu**. Artık kaybolmuyor, "Tara" sekmesinde duruyor; ama
+**ikinci bir iş aynı sayfadan açılamıyor**: adres çubuğundaki dize
+ikincisiyle değişir ve birincinin anahtarı geri getirilemezdi. "İşi
+oluştur" düğmesi kilitleniyor ve **sebebi ekranda yazıyor** — sessizce
+çalışmayan bir düğme bırakmak en kötüsü olurdu. İş bırakılınca sayfa
+kendiliğinden "Sonuçlar" sekmesine geçiyor; sekme başlığında küçük bir
+durum rozeti (`• çalışıyor`, `• bitti`) duruyor, yani başka sekmedeyken de
+durum görünüyor. İş yokken "Sonuçlar" boş değil: ne yapılacağını ve işlerin
+7 gün sonra silindiğini yazıyor.
+
+**"Nasıl çalışıyor" sekmesi — hepsi TEK KAYNAKTAN.** Sayfaya tek bir eşik,
+kaynak ya da sayı elle yazılmadı. `src/hesapla_hedef_listesi.py` yeni bir
+`nasil_calisiyor` bölümü üretiyor ve onu projenin kendi tek
+kaynaklarından okuyor:
+
+* **Sekiz adım** — `src/sade_adimlar.py` + işçinin kendi `ASAMALAR`
+  tablosu (ilerleme ekranıyla **aynı kurucu**; ikinci bir kopya yazılmadı).
+* **Hangi hedefte hangi kapı ve NEDEN** — katalogdan, her birinin
+  kaynağıyla; 14 hedefin tamamı (uzun olduğu için açılır kutuda).
+* **Kan-beyin bariyeri modeli** — kural sınırları `config.BBB_RULES`,
+  eğitim verisi ve adresleri `config.B3DB_URLS`, eşik
+  `config.BBB_PROB_THRESHOLD`, bölme ve kodun yeri. **ROC-AUC sayısı
+  sayfaya YAZILMADI, bilerek:** o sayı modelin eğitildiği ana aittir ve
+  koşumun kendi künyesinde durur; sabit yazmak başka bir kütüphaneyle
+  eğitilmiş bir modelin başarısını bugünkü koşuma mal etmek olurdu. Sayfa
+  bunun yerine sayının **nerede** durduğunu söylüyor. (A44'ün sayfa
+  tarafına denk gelen kısım budur; A44'ün kendisi — aşama 7'nin künyeye
+  `bbb_model_card` yazması ve uygulanabilirlik kolonu — **açık kaldı**.)
+* **Filtreler, eşikleri ve kaynakları** — `filtreler.kaynak_tablosu()`,
+  yani aşama 2/6/7'nin okuduğu tablonun aynısı. Her satırda "eler mi,
+  yoksa yalnızca etiket mi" yazıyor; Lipinski'nin üç değerli durumu
+  ("hedefe göre") ayrıca anlatılıyor.
+* **Bilerek eklenmeyenler** — `filtreler.EKLENMEYENLER` (Egan,
+  lead-likeness, üçler kuralı, ADMET'in kalanı), sebebiyle.
+* **Dokuz ADMET ucu** — `admet_modelleri.HEDEFLER`; DILI ve Ames'te eşik
+  alanı **boş değil**, "eşik YOK, etiket deneyden ikili geliyor" yazıyor.
+
+**SSS (dokuz soru).** Moleküller kimin eline geçer, Google hesabı/ücret,
+ne kadar sürer (ölçülen 32 dakika + ölçülmeyen yüzlerce molekül), en fazla
+kaç molekül (**sayfa 1000 kabul ediyor ama bir koşumda 200 ligand
+işleniyor** — bu artık kullanıcının önünde), sekme kapanırsa, Colab
+kapanırsa (devam paketi var ama **bir kez bile kullanılmadı**), dize
+kaybolursa, sıralama bir buluş mu, kendi bilgisayarımda.
+
+**Yolda bir YANLIŞ CÜMLE bulundu ve düzeltildi.** Gizlilik bölümü "henüz
+ölçülmeyenler" arasında sunucunun canlı davranışını ve bu sayfanın bir
+tarayıcıda denenmesini sayıyordu; ikisi de 24 Aralık'ta ölçülmüştü, satır
+güncellenmemişti. Artık ölçülen ayrı, ölçülmeyen (yüzlerce molekül, GNINA
+açık koşum, yarıda kesip devam etme, Colab'ın işçiyi ne kadar ayakta
+bıraktığı) ayrı yazıyor. Geri dönüşü engelleyen denetim kondu.
+
+**ÖLÇÜLDÜ, gerçek tarayıcıda:** dört sekme açıldı, iş bırakıldı (yerel
+Worker'a karşı) ve sayfa kendiliğinden "Sonuçlar"a geçti, düğme kilidi ve
+sebebi göründü, rozet `• bekliyor` oldu, konsolda yeni hata yok. Telefon
+genişliğinde (375 px) **yatay taşma yok**; geniş filtre tablosu kendi
+kutusunda kayıyor. **Tam paket commit'ten önce bir kez koştu:
+32 süit, 3442 denetim, 0 kaldı, atlanan süit yok.** `tests/test_is_kuyrugu.py` **325 → 383 denetim** (+58; bu süitin 24 Aralık kaydındaki "303" sayısı o gün eksik yazılmış, ölçülen değer 325'ti).
+
+**YAPILMADI (Arat'ın kararını bekliyor):** A61'in 2. maddesi (moleküllerin
+2B çizimi — işçi SVG üretsin mi, yoksa tarayıcıya ~5-10 MB'lık RDKit mi
+insin), 3. maddesi (3B poz görüntüleyici — pozlar pakete girmeli, paket
+büyür; kütüphane siteye konmalı ve lisansı A35 kapsamında doğrulanmalı) ve
+4. maddesindeki isteğe bağlı fikirler.

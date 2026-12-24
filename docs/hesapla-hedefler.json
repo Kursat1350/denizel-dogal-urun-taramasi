@@ -259,5 +259,198 @@
       "en_cok": 200,
       "hepsini_yerlestir_siniri": 50
     }
+  },
+  "nasil_calisiyor": {
+    "eleme_ve_etiket": {
+      "eleyen": "Yalnızca ÖN ELEME KAPISI eler: hedef beyinle ilgiliyse kan-beyin bariyeri kapısı, değilse ilaç-benzerliği kapısı (Lipinski + Veber).",
+      "etiketleyen": "Geri kalan her şey ETİKETTİR: PAINS, Brenk, NIH, Ghose, Muegge, QED, SA/NP skorları ve dokuz ADMET uç noktası hiçbir molekülü elemez, yalnızca yanına yazılır."
+    },
+    "bbb_modeli": {
+      "ne": "Kan-beyin bariyeri kapısı iki parçadır: önce KURAL kapısı (aşağıdaki sınırlar), sonra öğrenilmiş bir sınıflandırıcının verdiği olasılık.",
+      "kural_sinirlari": {
+        "mw_max": 600.0,
+        "tpsa_max": 120.0,
+        "hbd_max": 5,
+        "hba_max": 12,
+        "clogp_min": -1.0,
+        "clogp_max": 6.0,
+        "rotb_max": 12,
+        "abs_charge_max": 1
+      },
+      "veri_kaynagi": "B3DB (theochem/B3DB)",
+      "veri_adresleri": [
+        "https://raw.githubusercontent.com/theochem/B3DB/main/B3DB/B3DB_classification.tsv",
+        "https://raw.githubusercontent.com/theochem/B3DB/main/B3DB/B3DB_classification_external.tsv"
+      ],
+      "yedek_veri": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/BBBP.csv",
+      "esik": 0.5,
+      "en_az_egitim_satiri": 500,
+      "bolme": "iskelet (Bemis-Murcko) bölmesi — aynı iskeleti taşıyan moleküller eğitim ve sınav kümesine BÖLÜNMEZ; yoksa modelin ezberini başarı sanardık",
+      "kaynak_dosya": "src/02_bbb_admet.py",
+      "olculen_basari_nerede": "Modelin ölçülen başarısı (ROC-AUC, eğitim/sınav sayıları, kullanılabilirlik) her koşumun KENDİ künyesinde yazıyor: \"Sonuçlar\" sekmesindeki tam raporda ve indirdiğin pakette. Burada sabit bir sayı yazmıyoruz, çünkü o sayı modelin eğitildiği ana aittir."
+    },
+    "filtreler": {
+      "lipinski": {
+        "ad": "Lipinski (beşler kuralı)",
+        "ne_ise_yarar": "ağızdan alınan ilaçlarda emilim; en yaygın ilaç-benzerliği ölçütü",
+        "esik": "MW<=500, cLogP<=5, HBD<=5, HBA<=10; en fazla 1 ihlal",
+        "kaynak": "Lipinski C.A. ve ark., Adv. Drug Deliv. Rev. 2001, 46, 3-26 (ilk yayın 1997, Adv. Drug Deliv. Rev. 23, 3-25)",
+        "dogal_urunde": "KISMEN — bu yüzden 1 ihlale izin veriliyor",
+        "eler": null
+      },
+      "qed": {
+        "ad": "QED (nicel ilaç benzerliği)",
+        "ne_ise_yarar": "sekiz özelliği tek bir 0-1 skoruna sıkıştırır",
+        "esik": "eşik YOK — skor olarak kullanılıyor",
+        "kaynak": "Bickerton G.R. ve ark., Nat. Chem. 2012, 4(2), 90-98 (RDKit QED)",
+        "dogal_urunde": "skor olarak uygun, eşik olarak değil (eşik 0.5 olsa kütüphanenin %38.8'i kalırdı)",
+        "eler": false
+      },
+      "ghose": {
+        "ad": "Ghose",
+        "ne_ise_yarar": "Lipinski'nin daha dar hâli: bilinen ilaçların fizikokimyasal aralığı (6304 bileşikle çıkarıldı)",
+        "kaynak": "Ghose A.K. ve ark., J. Comb. Chem. 1999, 1(1), 55-68 (sınır değerleri ChemAxon JChem belgesinden birebir alındı, 21 Aralık 2022 sürümü)",
+        "dogal_urunde": "GÜVENİLMEZ — tek başına kütüphanenin %30.1'i geçiyor",
+        "eler": false
+      },
+      "veber": {
+        "ad": "Veber",
+        "ne_ise_yarar": "ağızdan alımda bağırsaktan geçiş; molekülün esnekliğini ve kutupsal yüzeyini cezalandırır",
+        "kaynak": "Veber D.F. ve ark., J. Med. Chem. 2002, 45(12), 2615-2623",
+        "dogal_urunde": "KISMEN — makrosiklikler esneklik yüzünden haksız düşer",
+        "eler": false
+      },
+      "muegge": {
+        "ad": "Muegge",
+        "ne_ise_yarar": "ilaç / ilaç-olmayan ayrımı; Lipinski'ye göre molekülün iskelet çeşitliliğine de bakar",
+        "kaynak": "Muegge I. ve ark., J. Med. Chem. 2001, 44(12), 1841-1846 (sınır değerleri ChemAxon JChem belgesinden birebir alındı; o sayfa kuralı veriyor ama kaynak künyesi vermiyor, künye ayrıca doğrulanacak)",
+        "dogal_urunde": "KISMEN — %52.2 geçiyor",
+        "eler": false
+      },
+      "pains": {
+        "ad": "PAINS",
+        "ne_ise_yarar": "deneylerde sahte 'etkili' görünen yapılar (girişim yapan boyalar, çelat yapıcılar, reaktifler)",
+        "kaynak": "Baell J.B., Holloway G.A., J. Med. Chem. 2010, 53(7), 2719-2740 (RDKit FilterCatalog PAINS)",
+        "dogal_urunde": "UYGUN — kütüphanenin %5.4'ünü işaretliyor",
+        "eler": false
+      },
+      "brenk": {
+        "ad": "Brenk",
+        "ne_ise_yarar": "reaktif, kararsız ya da toksisiteyle ilişkili istenmeyen kimyasal gruplar (105 desen)",
+        "kaynak": "Brenk R. ve ark., ChemMedChem 2008, 3(3), 435-444 (RDKit FilterCatalog BRENK)",
+        "dogal_urunde": "ELEME OLARAK KULLANILAMAZ — %89.4'ü işaretli",
+        "eler": false
+      },
+      "nih": {
+        "ad": "NIH uyarıları",
+        "ne_ise_yarar": "NIH'in tarama kütüphanelerinde istenmeyen yapı listesi (reaktif ve girişim yapan gruplar)",
+        "kaynak": "Jadhav A. ve ark. / NIH MLSMR istenmeyen yapı listesi (RDKit FilterCatalog NIH)",
+        "dogal_urunde": "ELEME OLARAK KULLANILAMAZ — %44'ü işaretli",
+        "eler": false
+      },
+      "sa_skoru": {
+        "ad": "SA skoru (sentez zorluğu)",
+        "ne_ise_yarar": "sentetik ulaşılabilirlik: molekülü laboratuvarda yapmak ne kadar zor (1 = kolay, 10 = çok zor)",
+        "kaynak": "Ertl P., Schuffenhauer A., J. Cheminform. 2009, 1:8 (RDKit Contrib/SA_Score)",
+        "dogal_urunde": "Doğal ürün zaten doğadan elde edilebilir; yüksek SA skoru bir ELEME sebebi DEĞİL, yalnızca 'sentezi zor, izolasyon gerekebilir' bilgisidir.",
+        "eler": false
+      },
+      "np_skoru": {
+        "ad": "NP skoru (doğal ürün benzerliği)",
+        "ne_ise_yarar": "doğal ürün benzerliği: molekül ne kadar 'doğal ürün' görünümlü (kabaca -5 ile +5 arası)",
+        "kaynak": "Ertl P. ve ark., J. Chem. Inf. Model. 2008, 48(1), 68-74 (RDKit Contrib/NP_Score)",
+        "dogal_urunde": "Kütüphanemizin gerçekten doğal ürün olduğunu doğrulayan sağlık kontrolü. Ölçüldü: %88.5'i >= 1.",
+        "eler": false
+      }
+    },
+    "eklenmeyenler": {
+      "egan": "Sayısal sınırı (PSA 131.6 / logP 5.88) erişilebilir kaynakta doğrulanamadı; Egan'ın özgün yöntemi kutu değil elips. Kaynağı gösterilemeyen eşik eklenmiyor.",
+      "lead_likeness": "Belgelenen sürümü pH 7.4'te LogD istiyor; LogD açık kaynakla güvenilir hesaplanamıyor (tam CNS-MPO ile aynı sınır). Ayrıca kütüphanenin yalnızca %8.6'sı geçiyor: kural başlangıç molekülleri için.",
+      "rule_of_3": "Fragman taraması kuralı; bu proje fragman taraması değil (kütüphanenin %3.1'i geçiyor).",
+      "admet_kalan": "Emilim (HIA, Caco-2, logS), dağılım (plazma proteinine bağlanma, dağılım hacmi), atılım (klerens, yarı ömür) ve toksisite (DILI, Ames) tahminleri YOK; her biri ayrı bir eğitilmiş model ve ayrı bir veri kümesi gerektiriyor. Bunlar ChEMBL'in hedef-IC50 sorgusuyla GELMEZ: protein hedefi değil, molekül özelliğidirler ve çoğu sayı tahmini (regresyon) ister, evet/hayır değil. METABOLİZMA (CYP450) 23 Aralık 2026'da EKLENDİ: beş enzim (CYP3A4, 2D6, 2C9, 2C19, 1A2) için inhibisyon etiketi var — ama YALNIZCA inhibisyon (ilaç-ilaç etkileşimi); molekülün o enzimde YIKILIP yıkılmadığı (substrat olması) hâlâ ölçülmüyor. TOKSİSİTENİN İKİ UCU da 23 Aralık 2026'da EKLENDİ: karaciğer hasarı (DILI) ve mutasyon riski (Ames). İkisinin de kendi sınırı var: DILI yalnızca 475 molekülle eğitildi (projenin kendi 500 ölçütünün altında) ve etiketi insandaki bildirimlerden geliyor, yani hiç denenmemiş bir molekülde 'bildirilmemiş' demek 'güvenli' demek değildir; Ames ise bakteride mutasyon ölçer, insanda kanser yapıp yapmadığını SÖYLEMEZ. Toksisitenin kalanı (kalp dışı organ toksisitesi, üreme toksisitesi, uzun süreli maruziyet) hâlâ YOK. Harici CSV ile verilebilir: --external-admet."
+    },
+    "etiket_uclari": [
+      {
+        "anahtar": "pgp",
+        "kisa": "P-gp",
+        "soru": "Molekül beyinden geri atılıyor olabilir mi?",
+        "veri_kaynagi": "ChEMBL CHEMBL4302 — ATP-dependent translocase ABCB1 (P-gp)",
+        "esik_um": 10.0,
+        "esik_notu": "Özgün Broccatelli (2011) derlemesi ikili eşik değil BOŞLUK kullanır (inhibitör <= 15 µM, inhibitör olmayan >= 100 µM). Buradaki 10 µM ikili eşiği 2021 tarihli çok hedefli ABCB1/ABCC1/ABCG2 derlemesinin ölçütüdür.",
+        "madde": "A22"
+      },
+      {
+        "anahtar": "herg",
+        "kisa": "hERG",
+        "soru": "Molekül kalp ritmi için risk taşıyor olabilir mi?",
+        "veri_kaynagi": "ChEMBL CHEMBL240 — Voltage-gated potassium channel KCNH2 (hERG)",
+        "esik_um": 10.0,
+        "esik_notu": "10 µM ikili sınıflandırmada en yaygın varsayılan, ama tek bir yetkili eşik YOK: bazı gruplar 1 µM'yi savunuyor, birden çok eşikle çalışan yayınlar var ve hiçbir düzenleyici kılavuz eşiği sabitlemiyor.",
+        "madde": "A23"
+      },
+      {
+        "anahtar": "cyp3a4",
+        "kisa": "CYP3A4 inhibisyonu",
+        "soru": "Molekül CYP3A4'ü baskılayarak başka ilaçların yıkımını yavaşlatabilir mi? Bu enzim insan ilaçlarının en büyük bölümünü metabolize eder, yani etkileşim riski en geniş olan izoform budur.",
+        "veri_kaynagi": "ChEMBL CHEMBL340 — Cytochrome P450 3A4",
+        "esik_um": 10.0,
+        "esik_notu": "KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), molekülün bu enzimde YIKILIP yıkılmadığı DEĞİL; substrat olma başka bir deney türüdür ve bu sorguda yoktur. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında yerleşik varsayılan. Yetkili ya da düzenleyici bir eşik DEĞİL: bir sözleşme, ölçüm değil.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp2d6",
+        "kisa": "CYP2D6 inhibisyonu",
+        "soru": "Molekül CYP2D6'yı baskılayabilir mi? Bu enzimin etkinliği kişiden kişiye genetik olarak çok değişir, yani aynı doz farklı hastalarda farklı sonuç verebilir.",
+        "veri_kaynagi": "ChEMBL CHEMBL289 — Cytochrome P450 2D6",
+        "esik_um": 10.0,
+        "esik_notu": "KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp2c9",
+        "kisa": "CYP2C9 inhibisyonu",
+        "soru": "Molekül CYP2C9'u baskılayabilir mi? Bu enzim dar güvenlik aralığı olan ilaçları metabolize eder, yani küçük bir etkileşim bile sonucu değiştirebilir.",
+        "veri_kaynagi": "ChEMBL CHEMBL3397 — Cytochrome P450 2C9",
+        "esik_um": 10.0,
+        "esik_notu": "KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp2c19",
+        "kisa": "CYP2C19 inhibisyonu",
+        "soru": "Molekül CYP2C19'u baskılayabilir mi?",
+        "veri_kaynagi": "ChEMBL CHEMBL3622 — Cytochrome P450 2C19",
+        "esik_um": 10.0,
+        "esik_notu": "KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp1a2",
+        "kisa": "CYP1A2 inhibisyonu",
+        "soru": "Molekül CYP1A2'yi baskılayabilir mi?",
+        "veri_kaynagi": "ChEMBL CHEMBL3356 — Cytochrome P450 1A2",
+        "esik_um": 10.0,
+        "esik_notu": "KAPSAM: ölçülen şey İNHİBİSYON (ilaç-ilaç etkileşimi), yıkılma DEĞİL. EŞİK: 10 µM, CYP inhibisyonu ikili sınıflandırmasında yerleşik varsayılan; yetkili bir eşik değil, bir sözleşme.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "dili",
+        "kisa": "Karaciğer hasarı (DILI)",
+        "soru": "Molekül karaciğeri hırpalayabilir mi? İlaç geliştirmede projelerin en sık durma sebeplerinden biri budur ve beyne ulaşmak için verilen yüksek dozlarda önem kazanır.",
+        "veri_kaynagi": "TDC 'DILI' derlemesi (Xu ve ark. 2015; ABD FDA Ulusal Toksikolojik Araştırma Merkezi verisi), scikit-fingerprints'in Hugging Face aynasından",
+        "esik_um": null,
+        "esik_notu": "EŞİK YOK: etiket deneyin kendisinden İKİLİ olarak geliyor, bir derişim eşiğiyle üretilmiyor. ASIL SINIR BAŞKA: bu derlemede yalnızca 475 molekül var — projenin kendi 'en az 500 satır' ölçütünün ALTINDA. Model kartında bu yüzden ZAYIF uyarısı duruyor. Ayrıca etiket İNSANDAKİ bildirimlerden geliyor, yani yalnızca piyasaya çıkmış ilaçlar için bilinebilir; hiç denenmemiş bir molekülde 'hasar bildirilmemiş' demek, 'güvenli' demek DEĞİLDİR.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "ames",
+        "kisa": "Mutasyon riski (Ames)",
+        "soru": "Molekül DNA'da mutasyon yapabilir mi? Ames testi bu sorunun standart ilk elemesidir ve düzenleyici dosyalarda istenir.",
+        "veri_kaynagi": "TDC 'AMES' derlemesi (Xu ve ark. 2012 Ames mutajenisite derlemesi), scikit-fingerprints'in Hugging Face aynasından",
+        "esik_um": null,
+        "esik_notu": "EŞİK YOK: etiket deneyin kendisinden İKİLİ olarak geliyor. KAPSAM: Ames testi BAKTERİDE mutasyon ölçer; insanda kanser yapıp yapmadığını SÖYLEMEZ. Mutajen çıkmayan bir molekül kanserojen olabilir, tersi de olabilir. Test bir ilk elemedir, son söz değil.",
+        "madde": "A2"
+      }
+    ]
   }
 }

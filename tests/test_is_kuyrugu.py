@@ -1638,6 +1638,145 @@ ok("sorun yoksa not bos kaliyor",
 ok("eksik sira 1..enbuyuk araliginda araniyor",
    re.search(r'for \(let n = 1; n <= siralar\[siralar\.length - 1\]', _j7) is not None)
 
+print("\nD8) A61 madde 1: sekmeler, 'Nasil calisiyor', SSS")
+_h8 = oku("docs/hesapla.html")
+_j8 = oku("docs/hesapla.js")
+_k8 = _json.loads((KOK / "docs/hesapla-hedefler.json").read_text(encoding="utf-8"))
+
+# --- sekmelerin kendisi ----------------------------------------------------
+for _sek, _pan, _ad in (("sek-tara", "panel-tara", "Tara"),
+                        ("sek-sonuc", "panel-sonuc", "Sonuclar"),
+                        ("sek-nasil", "panel-nasil", "Nasil calisiyor"),
+                        ("sek-gizlilik", "panel-gizlilik", "Gizlilik ve SSS")):
+    ok(f"sekme dugmesi var: {_ad}",
+       f'id="{_sek}"' in _h8 and f'aria-controls="{_pan}"' in _h8)
+    ok(f"paneli var: {_ad}",
+       f'id="{_pan}" role="tabpanel"' in _h8)
+ok("sekmeler ARIA kalibini kullaniyor (tablist/tab/tabpanel)",
+   'role="tablist"' in _h8 and 'role="tab"' in _h8 and 'role="tabpanel"' in _h8)
+# HATA KUTUSU PANELLERIN DISINDA olmali: baska bir sekmedeyken gelen hata
+# gizlenirse kullanici sessizce yarim kalmis bir sayfayla kalir.
+ok("hata kutusu sekmelerin DISINDA (hep gorunur)",
+   _h8.find('id="hata"') < _h8.find('<section id="panel-tara"'))
+ok("sayfa sekme degistirmeyi JS'te yapiyor", "function sekmeyi_ac" in _j8
+   and "function sekmeleri_kur" in _j8)
+ok("klavyeyle sekme degistirilebiliyor (ok tuslari)",
+   "ArrowRight" in _j8 and "ArrowLeft" in _j8)
+# SEKME ADI ADRESE YAZILMAZ: adresin "#" kismi eslestirme dizesini, yani
+# SIFRE ANAHTARINI tasiyor. Oraya sekme adi yazan bir kod dizeyi bozar ve
+# kullanici isini bir daha acamaz.
+_sek_govde = _j8[_j8.index("function sekmeyi_ac"):_j8.index("function sekmeleri_kur")]
+ok("sekme adi ADRESE yazilmiyor (dize bozulmasin)",
+   "hash" not in _sek_govde and "history" not in _sek_govde
+   and "pushState" not in _sek_govde)
+
+# --- is birakilinca ne oluyor ---------------------------------------------
+_ise = _j8[_j8.index("function is_ekranini_ac"):_j8.index("// --- ilerleme")]
+ok("is birakilinca SONUCLAR sekmesine geciliyor",
+   'sekmeyi_ac("sek-sonuc")' in _ise)
+# A61/1 ONCESI form GIZLENIYORDU; artik "Tara" sekmesinde duruyor.
+ok("form artik gizlenmiyor (Tara sekmesinde duruyor)",
+   '$("form-bolumu").classList.add' not in _ise)
+# Ama ikinci is ayni sayfadan acilamaz: adresteki dize degisirdi ve
+# birincinin anahtari GERI GETIRILEMEZDI. Dugme kilitleniyor VE sebebi
+# yaziliyor -- sessizce calismayan dugme birakilmiyor.
+ok("ikinci is engelleniyor: dugme kilitleniyor",
+   '$("olustur").disabled = true' in _ise)
+ok("kilidin SEBEBI ekranda yaziyor",
+   'id="olustur-kilit"' in _h8 and "olustur-kilit" in _ise
+   and "geri getiremez" in _ise)
+ok("sekme basliginda durum rozeti var",
+   'id="sekme-rozet"' in _h8 and "function rozeti_yaz" in _j8)
+ok("Sonuclar sekmesi is yokken bos degil (ne yapilacagini soyluyor)",
+   'id="sonuc-bos"' in _h8 and "Henüz bir iş yok" in _h8)
+
+# --- "Nasil calisiyor" -----------------------------------------------------
+for _kap in ("nasil-adimlar", "nasil-kapi", "nasil-bbb-tablo", "nasil-filtre",
+             "nasil-eklenmeyen", "nasil-etiket"):
+    ok(f"'Nasil calisiyor' kabi sayfada: {_kap}", f'id="{_kap}"' in _h8)
+    ok(f"'Nasil calisiyor' kabi JS'te dolduruluyor: {_kap}", _kap in _j8)
+# ADIM LISTESI IKINCI KEZ YAZILMADI: ayni kurucu iki <ol> icin kullaniliyor.
+ok("adim listesi TEK kurucudan geliyor (ikinci kopya yok)",
+   "function adim_listesi_kur" in _j8
+   and _j8.count("Teknik ayrıntı: aşama") == 1)
+ok("'Nasil calisiyor' katalogtan ciziliyor (elle yazilmiyor)",
+   "nasil_calisiyor_ciz" in _j8 and "nasil_calisiyor" in _j8)
+ok("sayfa yerlestirmenin TAHMIN oldugunu yaziyor",
+   "laboratuvar sonucu değildir" in _h8 and "tahmindir" in _h8)
+
+_n8 = _k8.get("nasil_calisiyor") or {}
+ok("katalogta 'nasil_calisiyor' bolumu var", bool(_n8))
+ok("eleme/etiket ayrimi katalogtan geliyor",
+   "eleyen" in (_n8.get("eleme_ve_etiket") or {})
+   and "etiketleyen" in (_n8.get("eleme_ve_etiket") or {}))
+_bbb = _n8.get("bbb_modeli") or {}
+ok("BBB modelinin kaynagi, bolmesi ve esigi katalogta (A44'un sayfa tarafi)",
+   _bbb.get("veri_kaynagi") and _bbb.get("bolme") and _bbb.get("esik") is not None
+   and _bbb.get("veri_adresleri"))
+# OLCULEN BASARI (ROC-AUC) SAYFAYA SABIT YAZILMAZ: o sayi modelin egitim
+# anina aittir ve kosumun kendi kunyesinde durur. Sabit yazilsaydi baska
+# bir kutuphaneyle egitilmis bir modelin basarisi bugunku kosuma mal
+# edilirdi.
+ok("ROC-AUC sayisi sayfaya SABIT yazilmamis",
+   not re.search(r"ROC-AUC\s*[0-9]", _h8)
+   and not re.search(r"ROC-AUC\s*[0-9]", _j8))
+ok("sayfa olculen basarinin NEREDE oldugunu soyluyor",
+   "kunyesinde" in (_bbb.get("olculen_basari_nerede") or "")
+   or "künyesinde" in (_bbb.get("olculen_basari_nerede") or ""))
+ok("filtre tablosu katalogta ve bos degil",
+   isinstance(_n8.get("filtreler"), dict) and len(_n8["filtreler"]) >= 10)
+# KURAL 7: kaynagi gosterilemeyen esik esik sayilmaz. Sayfaya cikan her
+# filtre satirinin kaynagi OLMAK ZORUNDA.
+_kaynaksiz = [k for k, v in (_n8.get("filtreler") or {}).items()
+              if not (v.get("kaynak") or "").strip()]
+ok("her filtrenin KAYNAGI var (kural 7)", not _kaynaksiz, _kaynaksiz)
+ok("bilerek eklenmeyenler de sayfaya cikiyor",
+   isinstance(_n8.get("eklenmeyenler"), dict) and len(_n8["eklenmeyenler"]) >= 4)
+ok("dokuz ADMET uc noktasi katalogta",
+   isinstance(_n8.get("etiket_uclari"), list) and len(_n8["etiket_uclari"]) == 9)
+# DILI/Ames'te 10 uM sozlesmesi YOK: olmayan bir esigi varmis gibi
+# gostermek bu projenin reddettigi tek sey (A2-T).
+_esiksiz = [u["anahtar"] for u in (_n8.get("etiket_uclari") or [])
+            if u.get("esik_um") is None]
+ok("esigi OLMAYAN uc noktalar esiksiz yaziliyor (DILI, Ames)",
+   sorted(_esiksiz) == ["ames", "dili"], _esiksiz)
+# Filtre esikleri SAYFAYA elle yazilmamali: tek kaynak filtreler.py.
+ok("filtre esikleri sayfaya elle yazilmamis",
+   "MW<=500" not in _h8 and "cLogP<=5" not in _h8)
+
+# --- SSS -------------------------------------------------------------------
+ok("SSS bolumu var", 'class="kart sss"' in _h8 and "Sık sorulanlar" in _h8)
+for _soru in ("Moleküllerim kimin eline geçer?",
+              "Google hesabı şart mı?",
+              "Ne kadar sürer?",
+              "En fazla kaç molekül gönderebilirim?",
+              "Sekmeyi kapatırsam iş durur mu?",
+              "Eşleştirme dizesini kaybedersem?",
+              "Çıkan sıralama bir buluş mu?"):
+    ok(f"SSS sorusu var: {_soru[:34]}", _soru in _h8)
+# SSS OLCULENI ve OLCULMEYENI ayirmak zorunda: "32 dakika" olculdu,
+# yuzlerce molekul OLCULMEDI.
+ok("SSS sure sorusu olculeni ve olculmeyeni ayiriyor",
+   "32 dakika" in _h8 and "ölçülmedi" in _h8)
+# Parti tavani SAYFADA yaziyor: 1000 molekul gonderip 200'unun kostugunu
+# sonradan ogrenmek, eksik bir tabloyu tam sanmak demekti.
+ok("SSS parti tavanini soyluyor (1000 kabul, 200 kosar)",
+   "1000" in _h8 and "200" in _h8 and "ilk partiyi" in _h8.lower())
+# GIZLILIK bolumundeki "henuz olculmeyenler" satiri 24 Aralik'a kadar
+# ESKIYDI: sunucu o gun gercek Cloudflare'a dagitilmis ve sayfa gercek
+# tarayicida denenmisti, ama satir hala ikisini "olculmedi" diye
+# sayiyordu. Olculmus bir seye "olculmedi" demek de, olculmemise
+# "olculdu" demek kadar yanlis.
+ok("gizlilik bolumu olculeni olculmedi diye saymiyor",
+   "gerçek Cloudflare'da davranış" not in _h8
+   and "<strong>Ölçülenler:</strong>" in _h8)
+ok("gizlilik bolumu olculmeyenleri hala tek tek sayiyor",
+   "yarıda kesilip devam etme" in _h8 and "GNINA açık koşum" in _h8
+   and "ne kadar süre ayakta" in _h8)
+ok("SSS devam etmenin DENENMEDIGINI yaziyor",
+   "kurtarma gerçek bir Colab'da hiç denenmedi" in _h8
+   and "kullanılmadı" in _h8)
+
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
 # yaziyordu. `tests/hepsini_kostur.py` ise "GECEN: n   KALAN: m" ariyor, bu
