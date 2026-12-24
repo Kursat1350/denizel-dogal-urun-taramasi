@@ -439,5 +439,57 @@ else:
        len(_hedefler) >= 2, str(sorted(_hedefler)))
 
 
+# --------------------------------------------------------------------------
+# A61/3b: tek sayfada bes hedefin 3B bolumu
+# --------------------------------------------------------------------------
+print("\n--- A61/3b: tek sayfada 3B poz bolumleri")
+
+_kp = (KOK / "src" / "kapak.py").read_text(encoding="utf-8")
+_sg_kaynak = (KOK / "src" / "sonuc_gorunumu.py").read_text(encoding="utf-8")
+_pb = (docs / "poz-bolum.js").read_text(encoding="utf-8")
+
+# Bes hedefin bolumu yan yana duruyor: kimlikler sonek ALMAZSA tarayici
+# ilkini bulur, oteki dort hedefin dugmeleri OLU kalir.
+for _id in ("poz-ac", "poz-goruntu", "poz-ligand", "poz-durustluk-ek",
+            "poz-png", "poz-sdf", "poz-pdb"):
+    ko(f"{_id} tek sayfada cakisan id listesinde", _id in SG.CAKISAN_IDLER)
+ko("poz bolumunu baglayan betik var", "def poz_betigi" in _kp)
+ko("tek sayfa da AYNI modulu kullaniyor (ikinci kopya yok)",
+   "./poz-bolum.js" in _kp and "function dosyalari_isle" not in _kp)
+ko("dosyalar hedefin KENDI klasorunden iniyor",
+   'anahtar + "/docking/"' in _kp)
+ko("dosyalar ANCAK 'ac' deyince iniyor", "yukle: () => PB.kaynagi_indir" in _kp)
+ko("dosyadan acilinca sebebi yaziliyor",
+   'location.protocol === "file:"' in _kp)
+# Gomulu kunye: 3B'nin okudugu alanlar modulle AYNI olmali.
+ko("gomulu kunye alanlari modulle ayni",
+   all(a in _pb for a in SG.POZ_KUNYE_ALANLARI), str(SG.POZ_KUNYE_ALANLARI))
+ko("kunyenin TAMAMI gomulmuyor (ADMET kartlari 3B'nin isine yaramaz)",
+   "admet_etiket_kartlari" not in _sg_kaynak.split("def veri_blogu")[1][:1500])
+
+if _tek:
+    import re as _re2
+    _poz_id = set(_re2.findall(r'id="(poz-goruntu--[a-z0-9]+)"', _tek))
+    ko(f"tek sayfada hedef basina ayri 3B bolumu ({len(_poz_id)})",
+       len(_poz_id) >= 2, str(sorted(_poz_id)))
+    ko("her bolumun kimligi AYRI (cakisma yok)",
+       _tek.count('id="poz-goruntu-') == len(_poz_id))
+    # Sayfanin indirmeye calistigi her dosya GERCEKTEN orada mi: yoksa
+    # dugme calisir gibi gorunur, sonra sessizce bos kalirdi.
+    _harita = _re2.search(r"const POZ_HARITA = (\{.*?\});", _tek, _re2.S)
+    ko("poz haritasi sayfada", bool(_harita))
+    if _harita:
+        import json as _json2
+        _h = _json2.loads(_harita.group(1).replace("<\\/", "</"))
+        _eksik = [f"{a}/docking/{ad}" for a, b in _h.items()
+                  for ad in b["adlar"] if not (docs / a / "docking" / ad).exists()]
+        ko("sayfanin indirecegi her poz dosyasi yerinde", not _eksik,
+           str(_eksik[:3]))
+        ko("her hedefin ozetinde kac dosya/kac kB yaziyor",
+           all("poz dosyası yayında" in b["ozet"] and "kB)" in b["ozet"]
+               for b in _h.values()))
+    ko("tek sayfada durustluk kutusu da var",
+       _tek.count("Bu bir TAHMİNDİR") >= 2)
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

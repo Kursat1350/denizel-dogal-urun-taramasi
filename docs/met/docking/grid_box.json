@@ -1,0 +1,11 @@
+{
+  "center_x": 21.696,
+  "center_y": 83.729,
+  "center_z": 4.282,
+  "size_x": 20.0,
+  "size_y": 20.0,
+  "size_z": 22.88,
+  "buffer": 5.0,
+  "size_clamped": false,
+  "contains_ligand": true
+}

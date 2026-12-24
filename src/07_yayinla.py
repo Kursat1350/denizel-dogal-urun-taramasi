@@ -1130,6 +1130,20 @@ SAYFA = """<!DOCTYPE html>
   /* ILK ADAYLARIN KARTLARI (A61/2 cizim + A61/4 kart gorunumu).
      Cizimin ZEMINI BEYAZ: SVG'deki baglar siyah ciziliyor ve koyu kipte
      koyu zeminde molekul gorunmezdi. */
+  /* A61/3b: 3B poz goruntuleyici. Kimlikler `docs/hesapla.html` ile AYNI:
+     ekran mantigi iki sayfada da `docs/poz-bolum.js`'den geliyor. */
+  .poz-durustluk { border-left: 4px solid #c0392b; padding-left: 12px;
+                   margin: 14px 0; }
+  .poz-kontrol { display: flex; flex-wrap: wrap; gap: 10px;
+                 align-items: center; margin: 8px 0; }
+  .poz-anahtarlar label { display: inline-flex; align-items: center;
+                          gap: 5px; font-size: 13px; }
+  .poz-pozlar { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+  .poz-pozlar button[aria-pressed="true"] { outline: 2px solid #0b57d0; }
+  #poz-goruntu { position: relative; width: 100%; height: 440px;
+                 border-radius: 8px; overflow: hidden; background: #11161c; }
+  @media (max-width: 700px) { #poz-goruntu { height: 320px; } }
+  .gizli { display: none; }
   .kartlar { display: grid; gap: 14px;
              grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .kart-aday { margin: 0; border: 1px solid var(--kenar);
@@ -1183,6 +1197,8 @@ SAYFA = """<!DOCTYPE html>
 
   __CIZIMLER__
 
+  __POZLAR__
+
   __DEFTER__
 
   __FIGURLER__
@@ -1204,6 +1220,7 @@ SAYFA = """<!DOCTYPE html>
   </footer>
 </div>
 
+__POZ_BETIK__
 <script type="application/json" id="veri">__VERI__</script>
 <script>
 const VERI = JSON.parse(document.getElementById('veri').textContent);
@@ -1872,6 +1889,109 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
             + "".join(parcalar) + "</div>")
 
 
+def poz_blogu(cikti: Path, hedef_kok: Path) -> Tuple[str, str]:
+    """3B poz bölümü: dosyaları kopyala, HTML'i ve betiği döndür (A61/3b).
+
+    AYNI BÖLÜM `hesapla.html`'de de var ve ekran mantığı tek yerde:
+    `docs/poz-bolum.js`. Buradaki HTML yalnızca o modülün aradığı
+    kimlikleri taşıyor; iki sayfaya ayrı mantık yazsaydık biri
+    düzeltilince öteki sessizce eski kalırdı (A48).
+
+    DOSYA LİSTESİ DE TEK KAYNAK: `devam_paketi.sonuc_docking_dosyalari()`
+    — işçinin sonuç paketine koyduğu dosyaların aynısı.
+
+    Dosya yoksa bölüm HİÇ KONMUYOR (boş bir görüntüleyici "bozuk" diye
+    okunurdu); sebebi aşağıdaki C.check satırında yazıyor.
+    """
+    import devam_paketi  # noqa: PLC0415
+
+    dosyalar = devam_paketi.sonuc_docking_dosyalari(hedef_kok)
+    if not dosyalar:
+        C.check("3B poz bölümü", "poz dosyası yok, bölüm konmadı "
+                f"(bakılan yer: {hedef_kok / 'docking'})", ok=False)
+        return "", ""
+    hedef = cikti / "docking"
+    hedef.mkdir(parents=True, exist_ok=True)
+    toplam = 0
+    for q in dosyalar:
+        shutil.copy2(q, hedef / q.name)
+        toplam += q.stat().st_size
+    C.check("3B poz dosyaları yayına kopyalandı",
+            f"{len(dosyalar)} dosya, {toplam/1024:.0f} kB "
+            f"({', '.join(q.name for q in dosyalar)})")
+
+    html = """  <h2>3B yerleştirme pozu</h2>
+  <div class="poz-durustluk">
+    <p><strong>Bu bir TAHMİNDİR.</strong> Aşağıda gördüğün duruş, bilgisayarın
+    hesapladığı bir <em>yerleştirme tahminidir</em>; deneyle ölçülmüş bir yapı
+    değildir. Doğru molekülün yanlış duruşla iyi puan alması olağandır.</p>
+    <p class="not" id="poz-durustluk-ek"></p>
+  </div>
+  <p class="not" id="poz-not"></p>
+  <p>
+    <button type="button" id="poz-ac">3B görüntüleyiciyi aç</button>
+    <span class="not" id="poz-durum"></span>
+  </p>
+  <div id="poz-alan" class="gizli">
+    <div class="poz-kontrol">
+      <label for="poz-ligand">Molekül:</label>
+      <select id="poz-ligand"></select>
+      <span id="poz-pozlar" class="poz-pozlar"></span>
+    </div>
+    <div class="poz-kontrol poz-anahtarlar">
+      <label><input type="checkbox" id="poz-kristal"> Kristaldeki gerçek ilaç</label>
+      <label><input type="checkbox" id="poz-etkilesim" checked> Etkileşim çizgileri</label>
+      <label><input type="checkbox" id="poz-rezidu" checked> Rezidü adları</label>
+      <label><input type="checkbox" id="poz-yuzey"> Cep yüzeyi</label>
+      <label><input type="checkbox" id="poz-hidrojen"> Hidrojenler</label>
+    </div>
+    <div id="poz-goruntu"></div>
+    <p class="not" id="poz-bilgi"></p>
+    <p>
+      <button type="button" id="poz-png">Görüntüyü PNG indir</button>
+      <button type="button" id="poz-sdf">Bu pozu SDF indir</button>
+      <button type="button" id="poz-pdb">Reseptörü PDB indir</button>
+    </p>
+  </div>"""
+
+    adlar = ", ".join(f'"{q.name}"' for q in dosyalar)
+    ozet = (f"Bu koşumun {len(dosyalar)} poz dosyası yayında "
+            f"({toplam/1024:.0f} kB): pozlar, cep kutusu, reseptör, "
+            "kristal referans ligandı ve etkileşim listesi. "
+            "Açınca inerler; beklemeden sayfayı okumaya devam edebilirsin.")
+    betik = """<script type="module">
+// A61/3b: ekran mantigi `../poz-bolum.js`'de (hesapla.html ile AYNI kod).
+// Buradaki tek is, dosyalari sunucudan okuyup o module vermek.
+import * as PB from "../poz-bolum.js";
+const VERI_3B = JSON.parse(document.getElementById("veri").textContent);
+// DOSYADAN ACILINCA (file://) tarayici ne modul ithalina ne de yerel
+// dosya okumaya izin veriyor. Sessizce bos kalmak yerine SEBEBI yaziliyor.
+if (location.protocol === "file:") {
+  document.getElementById("poz-ac").disabled = true;
+  document.getElementById("poz-durum").textContent =
+    "3B yalnizca siteden (http/https) acinca calisir; dosyadan acinca " +
+    "tarayici guvenlik kurali geregi engelliyor. Poz dosyalari " +
+    "docking/ klasorunde duruyor.";
+} else {
+  PB.olaylari_bagla("");
+  let katalog = null;
+  try {
+    const y = await fetch("../hesapla-hedefler.json");
+    if (y.ok) katalog = await y.json();
+  } catch (e) { /* katalog yoksa hedef uyarisi yazilmaz, uydurulmaz */ }
+  // DOSYALAR ANCAK "AC" DENINCE INIYOR: her ziyarette birkac yuz kB
+  // indirmenin anlami yok. Inmeden once ne oldugunu ozet cumlesi yaziyor.
+  PB.hazirla({
+    ek: "",
+    yukle: () => PB.kaynagi_indir("docking/", [__ADLAR__]),
+    ozet: __OZET__,
+    satirlar: VERI_3B.satirlar, kunye: VERI_3B.kunye || {}, katalog,
+  });
+}
+</script>""".replace("__ADLAR__", adlar).replace("__OZET__", json.dumps(ozet, ensure_ascii=False))
+    return html, betik
+
+
 def kunye_blogu(k: Dict[str, Any]) -> str:
     if k.get("redock_rmsd") is not None:
         redock = (f"{k['redock_rmsd']} Å — "
@@ -2101,7 +2221,10 @@ def main() -> None:
     altbaslik = (f"{veri['n']} bileşik · {kunye['hedef']} · "
                  f"{kunye['tarih']}")
 
+    poz_html, poz_betik = poz_blogu(cikti, config.DOCKING_DIR.parent)
     sayfa = (SAYFA
+             .replace("__POZLAR__", poz_html)
+             .replace("__POZ_BETIK__", poz_betik)
              .replace("__KOLAB__", colab_blogu(colab_baglanti))
              .replace("__BASLIK__", _kacir(baslik))
              .replace("__ALTBASLIK__", _kacir(altbaslik))

@@ -6351,10 +6351,107 @@ pakette makine yolu / kullanıcı adı kalmadığı yine ölçüldü (0 yer).
 bölümü: kayıpsızlık, etkileşim dosyası, poz sayısının tek kaynağı, kütüphane
 ve lisans denetimleri), `sunucu/test/sonuc_paketi.test.mjs` 25 → **39**.
 
-**AÇIK KALAN — 3b (görüntüleyicinin kendisi).** 3B pencere ve kontrolleri,
-pozlar arası geçiş, referans bindirmesi, etkileşim çizgileri ve mesafe
-etiketleri, kilit rezidü adları, cep yüzeyi, tablodan/karttan seçince
-güncelleme, PNG + PDB/SDF dışa aktarma, dürüstlük kutusu ("bu bir
-yerleştirme TAHMİNİDİR"; ca2 gibi redocking'i geçmeyen hedefte ek uyarı),
-hidrojenlerin varsayılan gizli olması. Ayrıca yayındaki beş örnek koşumun
-`sonuc.html` sayfalarına poz dosyalarının konması.
+**3b aynı gün bitti; aşağıda 2.66.**
+
+
+### 2.66 A61/3b: 3B GÖRÜNTÜLEYİCİNİN KENDİSİ (24 Aralık 2026)
+
+A61'in üçüncü maddesinin ikinci yarısı. 3a verileri paketin içine koymuştu;
+3b o verileri **ekrana** koyuyor. Arat'ın kararı (commit `1df17dd`) yedi
+maddeydi ve **yedisi de** bu sürümde var.
+
+**Ne görünüyor.** Sonuç sayfasında "3B yerleştirme pozu" bölümü var.
+Açılınca cebin içinde duran molekül dönebilen bir pencerede çıkıyor:
+reseptör gri kurdele, aday **mavi** çubuk, kristaldeki gerçek ilaç (istenirse
+bindirilince) **turuncu**, PLIP'in bulduğu etkileşimler **kırmızı kesik
+çizgi** ve üstünde mesafe etiketi ("hidrofobik 3,49 Å"), kilit rezidüler
+adıyla (TRP286, TYR124…), istenirse cebin yüzeyi. Molekül başına üç poz
+düğmesi var, her birinin kendi Vina skoru yazıyor ve en iyisi ★ ile
+işaretli. Üç indirme düğmesi: görüntünün PNG'si, o pozun SDF'si, reseptörün
+PDB'si.
+
+**Yedi maddenin karşılığı.** (1) Üç poz, aralarında geçiş, skorlar düğmenin
+üstünde. (2) Kristal bindirmesi bir onay kutusu (EGFR'de AQ4, AChE'de E20,
+MAO-B'de SAG, c-MET'te VGH, VEGFR2'de BAX). (3) Etkileşim çizgileri kesik
+çizgi + mesafe etiketi. (4) Rezidü adları ve cep yüzeyi ayrı onay kutuları.
+(5) Tablodan ya da karttan bir molekül seçilince 3B oraya gidiyor. (6) PNG +
+SDF + PDB dışa aktarma. (7) Dürüstlük kutusu bölümün **başında**, kırmızı
+çizgili.
+
+**Dürüstlük kutusu ne diyor.** "Bu bir TAHMİNDİR… deneyle ölçülmüş bir yapı
+değildir. Doğru molekülün yanlış duruşla iyi puan alması olağandır."
+Altında koşuma özel cümleler: hedefin kendi uyarısı (MAO-B'de "FAD
+kofaktörü… Vina kofaktörü RİJİT kabul eder"), etkileşimlerin **hangi poz**
+için çıkarıldığı, hidrojenlerin dosyalarda durduğu ama ekranda varsayılan
+gizli olduğu. Hedefin uyarısı **katalogdan** okunuyor — sayfaya elle
+yazsaydık bir hedefin durumu değişince burası sessizce yanlış kalırdı; ca2
+gibi redocking'i geçmeyen bir hedefin uyarısı da aynı yoldan gelir.
+
+**Sessiz kalmıyor.** Bir pozu başka poza geçirince etkileşim çizgileri
+**kayboluyor** ve sebebi yazılıyor: "Etkileşimler 1. poz için çıkarıldı,
+ekranda 3. poz var: çizgiler GÖSTERİLMİYOR, çünkü bu poza ait değiller."
+Yerleştirilmeyen moleküller için "tablodaki 11 molekül YERLEŞTİRİLMEDİ…
+bu bir hata değil" yazıyor. Kristal yoksa, etkileşim dosyası yoksa, reseptör
+yoksa — hepsi **adıyla** söyleniyor (kusur 35 ailesi). 3B açılamazsa hata
+metni ekrana yazılıyor ve "poz dosyaları yerinde duruyor, başka bir
+programla açılabilir" deniyor.
+
+**Kod nerede.** Üç dosya: `docs/hesapla-poz.js` (okuma ve çizim),
+`docs/poz-bolum.js` (**ekran mantığı, iki sayfada ortak**),
+`docs/vendor/3Dmol.es6-min.js` (kütüphane, 3a'da kondu). Bölüm hem
+`hesapla.html`'de hem yayındaki sayfalarda duruyor; mantık **tek yerde**
+(A48). İkisine ayrı ayrı yazsaydık biri düzeltilince öteki sessizce eski
+kalırdı.
+
+**YAYINDAKİ BEŞ ÖRNEK KOŞUMA DA KONDU.** Aşama 7 artık poz dosyalarını
+`docs/<hedef>/docking/` altına kopyalıyor (liste yine tek kaynaktan:
+`devam_paketi.sonuc_docking_dosyalari`) ve sayfaya 3B bölümünü ekliyor.
+Tek sayfa (`docs/index.html`) beş hedefin bölümünü yan yana taşıyor:
+kimlikler çakışmasın diye her birinin sonuna `--<hedef>` ekleniyor ve modül
+o soneki alıp her hedefin durumunu ayrı tutuyor. Bu sonek **olmasaydı**
+tarayıcı ilk hedefin düğmelerini bulur, öteki dördü ölü kalırdı — sayfa
+çökmediği için bu yalnızca deneyerek görülürdü.
+
+**İKİ KATLI TEMBELLİK (ölçüldü).** Kütüphane (579 kB) ve poz dosyaları
+(koşum başına 363–501 kB) **ancak "aç" denince** iniyor. Beş hedefi her
+ziyarette indirmek 2 MB olurdu; bakmayan herkese bedavadan. İnmeden önce ne
+olduğu yazıyor: "Bu koşumun 6 poz dosyası yayında (397 kB)…". Ölçüm: tek
+sayfa açılırken `docking/` altından **hiçbir istek** gitmiyor; EGFR açılınca
+6 istek, MAO-B açılınca 6 istek daha, hepsi kendi klasöründen.
+
+**BOYUT (A61 "ölç ve yaz" diyordu, ölçüldü).** Yayına eklenen poz dosyaları:
+EGFR 397,0 + VEGFR2 365,9 + AChE 501,1 + MAO-B 486,5 + c-MET 363,4 =
+**2114,0 kB (2,06 MB)**. Sayfaların kendisi: beş `sonuc.html` 744,3 →
+**764,0 kB** (hedef başına +3,9 kB), tek sayfa 554,9 → **568,5 kB** (+13,6).
+`docs/` toplamı **10,96 MB**. Tek sayfaya künyenin **tamamını** gömmek
++173 kB yapıyordu (büyüğü ADMET etiket kartları, 3B'nin işine yaramayan 20
+kB × 5); yalnızca 3B'nin okuduğu iki alan gömülüyor ve hangileri olduğu
+`sonuc_gorunumu.POZ_KUNYE_ALANLARI` içinde adıyla yazıyor.
+
+**YOLDA BULUNAN İKİ GERÇEK KUSUR.**
+
+1. **`colorscheme: null` çökmesi.** Ligandı tek renge boyarken 3Dmol'e
+   `colorscheme: null` veriyordum; sahte (atomsuz) molekülle sorun
+   çıkmıyordu ama gerçek molekülde "Cannot read properties of null" ile
+   çöküyordu. Alan kaldırıldı, sebebi koda yazıldı.
+2. **0×0 WebGL tuvali.** Görüntüleyiciyi `display:none` olan bir kutuda
+   kuruyordum; tuval 0×0 piksel oluyor ve **çökmeden, sessizce** hiçbir şey
+   görünmüyordu. Artık alan ÖNCE görünür oluyor, tuval SONRA kuruluyor;
+   testle de zorlanıyor.
+
+Ayrıca "cep yüzeyi (yavaş)" etiketi ölçümle **yanlış** çıktı: gerçek süre
+0,1 saniye. Etiket düzeltildi ve ekrana tahmin değil **ölçülen** süre
+yazılıyor.
+
+**ÖLÇÜLDÜ (gerçek tarayıcı, uçtan uca).** Kendi koşum ekranında: 21 molekül
+× 3 poz, ilk çizim "Vina skoru: −8,56 … 8 etkileşim çizildi, 7 rezidü adıyla
+etiketlendi", poz geçişi, kristal bindirme, cep yüzeyi 0,1 sn, hidrojen
+aç/kapa, tablodan satır seçme, üç indirme de çalışıyor, 375 px'te taşma yok,
+konsol temiz. Yayındaki sayfalarda: tek sayfada beş ayrı bölüm, EGFR ve
+MAO-B aynı anda açık, her biri kendi dosyalarını kendi klasöründen indiriyor,
+MAO-B'nin FAD uyarısı kutuda, AChE'nin `sonuc.html` sayfası da aynı şekilde
+çalışıyor; konsol her ölçümde temiz.
+
+**Testler:** `tests/test_is_kuyrugu.py` 486 → **532** (yeni D13 bölümü),
+`tests/test_asama7.py` 320 → **345**, `tests/test_tek_sayfa.py` 148 →
+**168**, `sunucu/test/sonuc_paketi.test.mjs` 39 → **58**.

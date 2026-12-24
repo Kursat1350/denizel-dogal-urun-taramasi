@@ -8,6 +8,7 @@ import { dosyayi_oku, csv_oku } from "./hesapla-dosya.js";
 import { paketi_ac, tabloyu_coz, EN_COK_SATIR } from "./hesapla-sonuc.js";
 import { ozel_hedefi_oku, secili_hedefi_kur, SMILES_KARAKTER }
   from "./hesapla-hedef.js";
+import * as PB from "./poz-bolum.js";
 
 const SUNUCU = sunucu_adresi(location.search);
 const is = new Is(SUNUCU);
@@ -833,6 +834,15 @@ function adaylari_ciz() {
                    (r.yan_hedef_liste ? "⚠" : "");
     hucre(s, isaret || "");
     for (const k of kolonlar) hucre(s, r[k.anahtar]);
+    // A61/3b: pozu olan satira tiklayinca 3B o molekule geciyor. Pozu
+    // olmayan satir tiklanabilir GORUNMUYOR: tiklayip bir sey olmamasi
+    // "bozuk" diye okunurdu.
+    const kimlik = String(r.ligand_id);
+    if (PB.pozu_var(kimlik)) {
+      s.classList.add("poz-var");
+      s.title = "3B pozu göster";
+      s.addEventListener("click", () => PB.git(kimlik));
+    }
   }
   const kesik = satirlar.length > EN_COK_SATIR
     ? ` (ilk ${EN_COK_SATIR} tanesi çizildi; tamamı indirilen pakette)` : "";
@@ -999,6 +1009,17 @@ function cizimleri_ciz() {
       if (String(r.yan_hedef_durum).includes("ölçülmedi")) yan_olculmedi = true;
     }
     if (notlar.length) p(notlar.join(" · "), "kart-not");
+    // A61/3b: bu molekulun POZU varsa karttan dogruca 3B'ye gecilebiliyor.
+    // Yoksa dugme KONMUYOR: olmayan bir seye goturen dugme, "bozuk" diye
+    // okunur. Sebebi zaten poz bolumunun notunda yaziyor.
+    if (PB.pozu_var(kimlik)) {
+      const b3 = document.createElement("button");
+      b3.type = "button";
+      b3.className = "kart-poz";
+      b3.textContent = "3B pozu göster";
+      b3.addEventListener("click", () => PB.git(kimlik));
+      kart.appendChild(b3);
+    }
     yer.appendChild(kart);
   }
   // Cizilemeyen molekulun SEBEBI yaziliyor: bos birakmak "molekul yok" diye
@@ -1030,6 +1051,29 @@ function cizimleri_ciz() {
     notlar.push(`${r.ligand_id ?? "?"}: ${r.cizim_notu}`);
   }
   $("cizim-not").textContent = notlar.join(" ");
+}
+
+/* === 3B YERLESTIRME POZU (A61/3b) ====================================
+ *
+ * EKRAN MANTIGI `docs/poz-bolum.js`'DE: ayni bolum yayindaki ornek
+ * kosumlarin `sonuc.html` sayfalarinda da duruyor. Iki sayfaya ayri ayri
+ * yazsaydik, biri duzeltilince oteki sessizce eski kalirdi (A48).
+ *
+ * BURADAKI TEK IS: paketten cikan baytlari metne cevirip o module
+ * vermek. Yayindaki sayfa ayni seyi `fetch` ile yapiyor.
+ */
+function poz_bolumunu_hazirla() {
+  if (!PB.bolum_var()) return;
+  const dosyalar = ((paket && paket.pozlar) || []).map((d) => ({
+    ad: d.ad, metin: new TextDecoder("utf-8").decode(d.bayt),
+  }));
+  PB.hazirla({
+    ek: "",
+    dosyalar,
+    satirlar: (paket && paket.veri && paket.veri.satirlar) || [],
+    kunye: (paket && paket.veri && paket.veri.kunye) || {},
+    katalog: son_katalog,
+  });
 }
 
 /* --- ORNEK SONUC (A61/4) -------------------------------------------------
@@ -1064,6 +1108,7 @@ function ornegi_kapat() {
   if (!ornek_acik) return;
   ornek_acik = false;
   figurleri_birak();
+  PB.kapat();
   paket = null;
   $("ornek-serit").classList.add("gizli");
   $("ornek-serit").textContent = "";
@@ -1132,6 +1177,9 @@ async function ornegi_ac() {
     $("rapor-eksik").textContent = paket.eksikler.length
       ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
     if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
+    // SIRA ONEMLI: poz bolumu ONCE hazirlaniyor, cunku kartlar ve tablo
+    // satirlari "pozu var mi" diye ona bakip dugme/tiklama koyuyor.
+    poz_bolumunu_hazirla();
     if (paket.veri) adaylari_ciz();
     cizimleri_ciz();
     figurleri_ciz();
@@ -1220,6 +1268,9 @@ async function raporu_ac() {
     $("rapor-eksik").textContent = paket.eksikler.length
       ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
     if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
+    // SIRA ONEMLI: poz bolumu ONCE hazirlaniyor, cunku kartlar ve tablo
+    // satirlari "pozu var mi" diye ona bakip dugme/tiklama koyuyor.
+    poz_bolumunu_hazirla();
     if (paket.veri) adaylari_ciz();
     cizimleri_ciz();
     figurleri_ciz();
@@ -1448,6 +1499,8 @@ async function basla() {
   $("oh-ekle").addEventListener("click", ozel_hedefi_ekle);
   $("oh-sil").addEventListener("click", ozel_hedefi_kaldir);
   $("olustur").addEventListener("click", olustur);
+  // A61/3b: 3B poz goruntuleyicinin dugmeleri (ekran mantigi poz-bolum.js).
+  PB.olaylari_bagla();
   $("yenile").addEventListener("click", () => { yoklama_ms = YOKLAMA_MS; yokla(); });
   $("iptal").addEventListener("click", iptal_et);
   $("sil").addEventListener("click", sil_ve_kapat);

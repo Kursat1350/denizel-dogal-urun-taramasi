@@ -213,6 +213,44 @@ CSS_TEK_KIP = """
 # kalmadi; yoklamayi birakmak, olmayan bir seye bakan olu kodu birakmaktan
 # iyidir. `docs/sunucu.json` dosyasi DURUYOR (A32 ikinci secenek acilirsa
 # yeniden gerekecek) ama sayfa artik onu OKUMUYOR.
+# A61/3b: tek sayfadaki 3B bolumlerinin baglanmasi. `poz_betigi()` bunun
+# basina hedef haritasini koyuyor. AYRI SABIT: sayfa iskeletinden bagimsiz
+# okunabilsin ve testler govdesine bakabilsin.
+POZ_JS = """
+if (location.protocol === "file:") {
+  // DOSYADAN ACILINCA tarayici ne modul ithalina ne de yerel dosya
+  // okumaya izin veriyor. Sessizce bos kalmak yerine SEBEBI yaziliyor.
+  for (const anahtar of Object.keys(POZ_HARITA)) {
+    const d = document.getElementById("poz-ac--" + anahtar);
+    if (!d) continue;
+    d.disabled = true;
+    document.getElementById("poz-durum--" + anahtar).textContent =
+      "3B yalnizca siteden (http/https) acinca calisir; dosyadan acinca " +
+      "tarayici guvenlik kurali geregi engelliyor. Poz dosyalari " +
+      anahtar + "/docking/ klasorunde duruyor.";
+  }
+} else {
+  let katalog = null;
+  try {
+    const y = await fetch("./hesapla-hedefler.json");
+    if (y.ok) katalog = await y.json();
+  } catch (e) { /* katalog yoksa hedef uyarisi yazilmaz, uydurulmaz */ }
+  for (const [anahtar, bilgi] of Object.entries(POZ_HARITA)) {
+    const ek = "--" + anahtar;
+    if (!PB.bolum_var(ek)) continue;
+    PB.olaylari_bagla(ek);
+    PB.hazirla({
+      ek,
+      yukle: () => PB.kaynagi_indir(anahtar + "/docking/", bilgi.adlar),
+      ozet: bilgi.ozet,
+      satirlar: (VERILER[anahtar] || {}).satirlar || [],
+      kunye: (VERILER[anahtar] || {}).kunye || {},
+      katalog,
+    });
+  }
+}
+"""
+
 SUNUCU_JS = ""
 
 CSS_HESAPLA = """
@@ -626,6 +664,38 @@ def _tablo(kosumlar: List[Dict], sutun: str = "Glioblastomadaki rolü",
 </div>"""
 
 
+def poz_betigi(paketler: List[Dict]) -> str:
+    """Tek sayfadaki 3B bolumlerini `poz-bolum.js`'e baglar (A61/3b).
+
+    Her hedefin bolumu AYNI kimlikleri tasiyor, sonuna `--<hedef>`
+    eklenmis halde (`sonuc_gorunumu.CAKISAN_IDLER`). Modul o soneki
+    aliyor ve her hedefin durumunu ayri tutuyor; ekran mantigi tek
+    yerde kaliyor (A48).
+
+    DOSYALAR ANCAK "AC" DENINCE INIYOR. Bes hedefin pozu ~2 MB; her
+    ziyarette indirmek, bakmayan herkese bedavadan 2 MB demek olurdu.
+    Inmeden once ne oldugu (kac dosya, kac kB) yaziyor.
+    """
+    pozlu = [p for p in paketler if p.get("poz_adlar")]
+    if not pozlu:
+        return ""
+    harita = {p["anahtar"]: {
+        "adlar": p["poz_adlar"],
+        "ozet": (f"Bu koşumun {len(p['poz_adlar'])} poz dosyası yayında "
+                 f"({p['poz_bayt'] / 1024:.0f} kB): pozlar, cep kutusu, "
+                 "reseptör, kristal referans ligandı ve etkileşim listesi. "
+                 "Açınca inerler; beklemeden sayfayı okumaya devam "
+                 "edebilirsin."),
+    } for p in pozlu}
+    gomulu = json.dumps(harita, ensure_ascii=False).replace("</", "<\\/")
+    return ('<script type="module">\n'
+            "// A61/3b: ekran mantigi `poz-bolum.js`'de; burasi yalnizca\n"
+            "// hangi hedefin dosyalarinin NEREDE oldugunu soyluyor.\n"
+            "import * as PB from \"./poz-bolum.js\";\n"
+            f"const POZ_HARITA = {gomulu};\n"
+            + POZ_JS + "\n</script>")
+
+
 def _bolumler_blogu(paketler: List[Dict], yanlar: set) -> str:
     """Her hedefin sonuc govdesi, kendi (gizlenebilir) bolumunde.
 
@@ -768,7 +838,9 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
         bolum_html = _bolumler_blogu(paketler, yan_kume)
         veri_script = ('<script type="application/json" id="veriler">'
                        + SG.veri_blogu(paketler) + "</script>")
-        js_script = f"<script>{JS}</script>\n<script>{SUNUCU_JS}</script>"
+        js_script = (f"<script>{JS}</script>\n"
+                     f"<script>{SUNUCU_JS}</script>\n"
+                     + poz_betigi(paketler))
         ek_stil = (SG._stil_ortak(paketler) + CSS_SECICI + CSS_HESAPLA
                    + CSS_TEK_KIP)
         sayfa_sonu = ("Yöntem, sınırlar ve ham tablolar yukarıda, "

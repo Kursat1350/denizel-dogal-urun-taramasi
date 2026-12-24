@@ -2920,7 +2920,9 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
-### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — (1)(2)(3a)(4) YAPILDI (yayındaki örnek koşumlar dahil); (3b) 3B GÖRÜNTÜLEYİCİNİN SAYFA TARAFI AÇIK (24 Aralık 2026, Arat'ın isteği) — ORTA
+## B. KAPANANLAR
+
+### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — KAPANDI (24 Aralık 2026; dört maddesi de yayında)
 
 **İstek (Arat, 24 Aralık, düz oturumda):** `hesapla.html` hâlâ eksik hissettiriyor.
 Sayfa tek uzun akış: 6 form adımı, durum, sonuç, tam rapor, gizlilik alt alta.
@@ -3219,21 +3221,47 @@ açık:** görüntüleyicinin kendisi (sayfa tarafı).
 * Testler: `test_is_kuyrugu.py` 450 → **486**;
   `sunucu/test/sonuc_paketi.test.mjs` 25 → **39**.
 
-**(3b) AÇIK — görüntüleyicinin kendisi (sayfa tarafı).** Arat'ın kararındaki
-yedi maddeden veri tarafı hazır; kalanlar: 3B görüntüleyici penceresi ve
-kontrolleri, pozlar arası geçiş, referans bindirmesi, etkileşim çizgileri +
-mesafe etiketleri, kilit rezidü adları, cep yüzeyi, tablodan/karttan seçince
-güncelleme, PNG + PDB/SDF dışa aktarma, dürüstlük kutusu (ve ca2 gibi
-redocking'i geçmeyen hedefte ek uyarı), hidrojenlerin varsayılan gizli
-olması. Ayrıca **yayındaki beş örnek koşumun** `sonuc.html` sayfalarına poz
-dosyalarının konması bu maddede.
+**(3b) YAPILDI — 24 Aralık 2026 (ayrıntı: `DEVAM.md` §2.66).**
+Görüntüleyicinin kendisi geldi ve Arat'ın yedi maddesinin **yedisi de** var:
+üç poz arasında geçiş (her pozun kendi Vina skoru düğmede, en iyisi ★),
+kristal bindirmesi, kesik çizgi + mesafe etiketli etkileşimler, adıyla
+yazılan kilit rezidüler, cep yüzeyi, tablodan/karttan seçince güncelleme,
+PNG + SDF + PDB dışa aktarma, dürüstlük kutusu.
 
-**Kural hatırlatması:** A57/4'ten kalan "3B poz" maddesi bu maddeyle birleşti.
-Karar gerektiren her şeyde (paket boyutu, kütüphane, çizim yolu) kod oturumu
-düz oturumda konuşulmasını söylesin, kendisi seçmesin. Bitince B bölümüne
-taşı, C. KAYIT'a satır ekle.
+* **Ekran mantığı TEK dosyada:** `docs/poz-bolum.js`. Bölüm üç yerde
+  duruyor (kendi koşumun `hesapla.html`'i, `docs/<hedef>/sonuc.html`, tek
+  sayfa `docs/index.html`) ama kod bir tane. Tek sayfada beş hedefin
+  bölümü yan yana olduğu için kimliklere `--<hedef>` soneki ekleniyor;
+  **olmasaydı** tarayıcı ilk hedefin düğmelerini bulur, öteki dördü ölü
+  kalırdı ve sayfa çökmediği için bu ancak deneyerek görülürdü.
+* **Dürüstlük kutusu:** "Bu bir TAHMİNDİR… deneyle ölçülmüş bir yapı
+  değildir." Hedefin kendi uyarısı **katalogdan** okunuyor (MAO-B'de FAD
+  kofaktörü; ca2 gibi redocking'i geçmeyen bir hedefinki de aynı yoldan
+  gelir), etkileşimlerin hangi poz için olduğu ve hidrojenlerin ekranda
+  gizli olduğu yazılı. Başka poza geçilince çizgiler **kayboluyor** ve
+  sebebi yazıyor.
+* **YAYINDAKİ BEŞ ÖRNEK KOŞUMA DA KONDU.** Aşama 7 poz dosyalarını
+  `docs/<hedef>/docking/` altına kopyalıyor (liste yine tek kaynaktan:
+  `devam_paketi.sonuc_docking_dosyalari`).
+* **BOYUT ÖLÇÜLDÜ:** yayına eklenen poz dosyaları **2114,0 kB (2,06 MB)**
+  (EGFR 397,0 · VEGFR2 365,9 · AChE 501,1 · MAO-B 486,5 · c-MET 363,4);
+  beş `sonuc.html` 744,3 → **764,0 kB**, tek sayfa 554,9 → **568,5 kB**,
+  `docs/` toplamı **10,96 MB**. Kütüphane (579 kB) ve poz dosyaları
+  **ancak "aç" denince** iniyor — beş hedefi her ziyarette indirmek 2 MB
+  olurdu; inmeden önce ne olduğu ("6 poz dosyası yayında, 397 kB")
+  yazıyor.
+* **İki gerçek kusur yolda bulundu:** (1) `colorscheme: null` gerçek
+  molekülde çöküyordu (sahte molekülle görünmüyordu); (2) görüntüleyici
+  `display:none` kutuda kurulunca WebGL tuvali 0×0 oluyor ve **sessizce**
+  hiçbir şey görünmüyordu — alan artık ÖNCE görünür oluyor, testle de
+  zorlanıyor. Ayrıca "cep yüzeyi (yavaş)" etiketi ölçümle yanlış çıktı
+  (gerçek süre 0,1 sn); ekrana artık ölçülen süre yazılıyor.
+* **Testler:** `test_is_kuyrugu.py` 486 → **532**, `test_asama7.py` 320 →
+  **345**, `test_tek_sayfa.py` 148 → **168**, `sonuc_paketi.test.mjs`
+  39 → **58**.
 
-## B. KAPANANLAR
+**Not:** A57/4'ten kalan "3B poz" maddesi bu maddeyle birleşmişti; o da
+kapandı.
 
 ### A55. Eski `/v1/oturum` ucu da 90 MB'ı belleğe okuyor — KAPANDI (24 Aralık 2026)
 
@@ -4108,6 +4136,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 
 ## C. KAYIT
 
+- 24 Aralık 2026 — **A61 KAPANDI: 3B poz görüntüleyici geldi (3b) ve yayındaki beş örnek koşuma da kondu.** Sonuç sayfasında "3B yerleştirme pozu" bölümü: reseptör gri kurdele, aday **mavi**, kristaldeki gerçek ilaç (istenirse) **turuncu**, PLIP etkileşimleri **kırmızı kesik çizgi + mesafe etiketi**, kilit rezidüler adıyla, cep yüzeyi, molekül başına üç poz düğmesi (her birinin kendi Vina skoru, en iyisi ★), tablodan/karttan seçince 3B oraya gidiyor, PNG + SDF + PDB indirme. **Dürüstlük kutusu bölümün başında:** "Bu bir TAHMİNDİR… deneyle ölçülmüş bir yapı değildir"; hedefin kendi uyarısı **katalogdan** (MAO-B'de FAD kofaktörü), etkileşimlerin hangi poz için olduğu, hidrojenlerin ekranda gizli olduğu yazılı. Başka poza geçilince çizgiler **kayboluyor** ve sebebi yazıyor. **Ekran mantığı tek dosyada** (`docs/poz-bolum.js`): bölüm üç yerde duruyor (kendi koşumun sayfası, `docs/<hedef>/sonuc.html`, tek sayfa) ama kod bir tane; tek sayfada kimliklere `--<hedef>` soneki ekleniyor, **olmasaydı** ilk hedef dışındaki dört bölüm ölü kalırdı. **İki gerçek kusur yolda bulundu:** `colorscheme: null` gerçek molekülde çöküyordu ve `display:none` kutuda kurulan WebGL tuvali 0×0 olup **sessizce** boş kalıyordu (ikisi de düzeltildi, denetimleri kondu); "cep yüzeyi (yavaş)" etiketi de ölçümle yanlış çıktı (0,1 sn), ekrana artık ölçülen süre yazılıyor. **BOYUT ÖLÇÜLDÜ:** yayına eklenen poz dosyaları **2,06 MB** (EGFR 397,0 · VEGFR2 365,9 · AChE 501,1 · MAO-B 486,5 · c-MET 363,4 kB), beş `sonuc.html` 744,3 → 764,0 kB, tek sayfa 554,9 → 568,5 kB, `docs/` toplamı 10,96 MB; kütüphane (579 kB) ve poz dosyaları **ancak "aç" denince** iniyor (ölçüldü: sayfa açılırken `docking/` altından hiçbir istek gitmiyor). ÖLÇÜLDÜ uçtan uca: kendi koşum ekranında ve yayındaki sayfalarda, iki hedef aynı anda açıkken, 375 px'te taşma yok, konsol temiz. `test_is_kuyrugu.py` 486 → **532**, `test_asama7.py` 320 → **345**, `test_tek_sayfa.py` 148 → **168**, `sonuc_paketi.test.mjs` 39 → **58**. Ayrıntı: `DEVAM.md` §2.66.
 - **24 Aralık (A61/3a YAPILDI — 3B'nin VERİ tarafı):** Görüntüleyicinin
   ihtiyaç duyduğu her şey artık sonuç paketinde. Pakete giren altı dosya tek
   bir listeden okunuyor (`devam_paketi.SONUC_DOCKING_DOSYALARI` + kristal

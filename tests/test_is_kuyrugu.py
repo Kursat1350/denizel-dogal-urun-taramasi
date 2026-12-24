@@ -1834,6 +1834,19 @@ ok("SSS devam etmenin DENENMEDIGINI yaziyor",
    and "kullanılmadı" in _h8)
 
 print("\nD9) A61 madde 2: moleküllerin 2B cizimi (cizen ISCI, sayfa degil)")
+def kodu_ayikla(js):
+    """JS kaynagindan YORUMLARI at.
+
+    Bu dosyada niyet yorumlarla anlatiliyor ("CDN yok", "redocking'i
+    gecmeyen hedef"...). Yorumlarda gecen bir sozcuk yuzunden denetimin
+    kalmasi, aciklama yazmayi cezalandirirdi; onun yerine yorumlar
+    eleniyor ve KODA bakiliyor.
+    """
+    js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    return "\n".join(l.split("//")[0] if not l.strip().startswith("*") else ""
+                      for l in js.splitlines())
+
+
 _h9 = oku("docs/hesapla.html")
 _j9 = oku("docs/hesapla.js")
 _s9 = oku("docs/hesapla-sonuc.js")
@@ -1843,7 +1856,7 @@ _s9 = oku("docs/hesapla-sonuc.js")
 # pakete koyuyor. Alternatifi, her ziyaretciye ~5-10 MB'lik RDKit tarayici
 # surumunu indirtmekti. Asagidaki denetimler o karari KODDA tutuyor.
 ok("sayfa kimya kutuphanesi INDIRMIYOR (ne paket ne CDN)",
-   "rdkit-js" not in _j9.lower() and "cdn" not in _j9.lower()
+   "rdkit-js" not in _j9.lower() and "cdn" not in kodu_ayikla(_j9).lower()
    and "<script src=\"http" not in _h9)
 ok("cizim pakettEN geliyor (site/cizimler/*.svg)",
    "site\\/cizimler" in _s9 or "site/cizimler" in _s9)
@@ -2257,9 +2270,108 @@ if _lib.is_file():
 ok("CSP disaridan betige izin vermiyor",
    "script-src 'self'" in _h9 and "unsafe-eval" not in _h9)
 ok("sayfa kutuphaneyi CDN'den degil KENDI dosyasindan alacak",
-   "3dmol.org" not in _j9.lower() and "cdn" not in _j9.lower())
+   "3dmol.org" not in _j9.lower() and "cdn" not in kodu_ayikla(_j9).lower())
 ok("lisans tablosunda 3Dmol.js var",
    "3Dmol.js" in oku("KAYNAKLAR_VE_LISANSLAR.md"))
+
+# ==========================================================================
+# D13) A61/3b: 3B POZ GORUNTULEYICI (sayfa tarafi)
+# ==========================================================================
+print("\nD13) A61 madde 3b: 3B poz goruntuleyici")
+
+_p3 = oku("docs/hesapla-poz.js")       # cizim ve okuma
+_pb = oku("docs/poz-bolum.js")         # ekran mantigi (iki sayfada ortak)
+_p3k = kodu_ayikla(_p3)
+_pbk = kodu_ayikla(_pb)
+
+# --- GUVENLIK: kutuphane siteden, CSP gevsemeden -------------------------
+ok("goruntuleyici kutuphaneyi SITENIN KENDI dosyasindan aliyor",
+   './vendor/3Dmol.es6-min.js"' in _p3k and "cdn" not in _p3k.lower(),
+   "kodda (yorumlar haric) CDN adresi var")
+ok("kutuphane TEMBEL yukleniyor (sayfaya gelen herkes indirmiyor)",
+   "await import(" in _p3 and "kutuphaneyi_yukle" in _p3)
+ok("CSP gevsetilmedi (unsafe-eval / worker-src eklenmedi)",
+   "unsafe-eval" not in _h9 and "worker-src" not in _h9)
+ok("goruntuleyici kodunda innerHTML/eval yok",
+   not any(x in _p3 + _pb for x in ("innerHTML", "eval(", "new Function")))
+# Paketten gelen metin EKRANA HTML olarak yazilmamali: rezidu adi, tur ve
+# ligand kimligi iscinin paketinden geliyor ve icerigine guvenilmiyor.
+ok("poz metinleri textContent ile yaziliyor", _j9.count("innerHTML") == 0)
+
+# --- TEK KAYNAK: ekran mantigi iki sayfada da AYNI dosyadan --------------
+ok("ekran mantigi ortak modulde (hesapla.js kopyalamiyor)",
+   'import * as PB from "./poz-bolum.js"' in _j9
+   and "function dosyalari_isle" not in _j9)
+ok("yayindaki sayfa da ayni modulu kullaniyor",
+   "../poz-bolum.js" in oku("src/07_yayinla.py"))
+ok("poz dosya adlari sayfa tarafinda TEK yerde",
+   _pb.count('top: "docking_poses_top3.sdf"') == 1
+   and _j9.count("docking_poses_top3.sdf") == 0)
+ok("yayin tarafi dosya listesini TEK KAYNAKTAN aliyor",
+   "sonuc_docking_dosyalari" in oku("src/07_yayinla.py"))
+
+# --- SAYFA: dugmeler ve kutular yerinde ----------------------------------
+for _id in ("poz-ac", "poz-ligand", "poz-pozlar", "poz-goruntu", "poz-bilgi",
+            "poz-kristal", "poz-etkilesim", "poz-rezidu", "poz-yuzey",
+            "poz-hidrojen", "poz-png", "poz-sdf", "poz-pdb", "poz-durustluk"):
+    ok(f"sayfada {_id} var", f'id="{_id}"' in _h9)
+ok("goruntu kutusunun OLCUSU var (0x0 tuval gorunmez olurdu)",
+   "#poz-goruntu" in _h9 and "height:440px" in _h9.replace(" ", ""))
+ok("alan ONCE gorunur olup SONRA tuval kuruluyor",
+   _pb.index('$("poz-alan", ek).classList.remove("gizli")')
+   < _pb.index("POZ.gorunum_kur("))
+
+# --- DURUSTLUK KUTUSU ----------------------------------------------------
+ok("durustluk kutusu pozun TAHMIN oldugunu yaziyor",
+   "Bu bir TAHMİNDİR" in _h9 and "deneyle ölçülmüş" in _h9
+   and "yapı değildir" in " ".join(_h9.split()))
+_dk = _pbk.split("function durustluk_yaz")[1][:1200]
+ok("hedefin uyarisi KATALOGDAN geliyor (sayfaya elle yazilmadi)",
+   "katalog" in _dk and "redocking" not in _dk.lower(), _dk[:160])
+ok("hidrojenlerin varsayilan gizli oldugu yaziliyor",
+   "Hidrojenler dosyalarda duruyor" in _pb)
+ok("etkilesimlerin HANGI POZ icin oldugu yaziliyor",
+   "poz için çıkarıldı" in _pb)
+# Baska poz gosterilirken cizgiler cizilmiyor VE sebebi yaziliyor.
+_dilim = _pb.split("export async function ciz")[1][:5000]
+ok("baska poza gecilince etkilesim cizgileri GOSTERILMIYOR",
+   "hangi_poz !== secili.no" in _dilim and "GÖSTERİLMİYOR" in _dilim)
+ok("ekranda hangi rengin ne oldugu yaziliyor (aday / kristal)",
+   "Mavi: adayın pozu" in _dilim and "Turuncu: kristaldeki gerçek ilaç" in _dilim)
+
+# --- KUSUR 35 AILESI: bos birakilmiyor, sebebi yaziliyor ------------------
+_h3 = _pb.split("function dosyalari_isle")[1][:5000]
+ok("yerlestirilmeyen molekulun SEBEBI yaziliyor",
+   "YERLEŞTİRİLMEDİ" in _h3 and "bu bir hata değil" in _h3)
+ok("kristal ligand yoksa SOYLENIYOR",
+   "Kristaldeki gerçek ilaç burada yok" in _h3)
+ok("etkilesim dosyasi yoksa SOYLENIYOR",
+   "Etkileşim dosyası burada yok" in _h3)
+ok("yalnizca en iyi pozu tasiyan eski kosum SOYLENIYOR",
+   "yalnızca EN İYİ pozu taşıyor" in _h3)
+ok("eksik dosya ADIYLA yaziliyor",
+   "POZ_DOSYA.top" in _h3 and "POZ_DOSYA.reseptor" in _h3)
+ok("3B acilamazsa sebebi yaziliyor (sessiz kalmiyor)",
+   "3B açılamadı: " in _pb)
+ok("pozu olmayan molekule dugme KONMUYOR", "PB.pozu_var(kimlik)" in _j9)
+
+# --- DISA AKTARMA --------------------------------------------------------
+ok("PNG, SDF ve reseptor indirmesi var",
+   all(x in _pb for x in ("function png(", "function sdf(", "function pdb(")))
+ok("indirilen SDF, kosumdakinin AYNISI (yeniden uretilmiyor)",
+   "indir(p.ham," in _pb)
+ok("indirilen reseptor, kosumdakinin AYNISI", "indir(d.reseptor," in _pb)
+
+# --- YAYINDAKI SAYFALAR --------------------------------------------------
+_y7 = oku("src/07_yayinla.py")
+ok("yayin sayfasi poz dosyalarini kopyaliyor", "def poz_blogu" in _y7)
+ok("dosyadan (file://) acilinca SEBEBI yaziliyor",
+   'location.protocol === "file:"' in _y7)
+ok("yayin sayfasi dosyalari ANCAK istenince indiriyor (2 MB bedava inmesin)",
+   "yukle:" in _y7 or "kaynagi_indir" in _y7)
+ok("kutuphane surumu ve lisansi yayinda duruyor",
+   (KOK / "docs" / "vendor" / "3Dmol.es6-min.js").is_file()
+   and (KOK / "docs" / "vendor" / "3Dmol-LICENSE.txt").is_file())
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde

@@ -50,7 +50,24 @@ STIL_SON = "</style>"
 # Sayfa govdesinde gecen ve TEK SAYFADA cakisacak id'ler. Bes hedefin
 # govdesi yan yana konunca bes tane `id="tablo"` olurdu; tarayici ilkini
 # bulur, otekiler olu kalir. Her id'nin sonuna hedef anahtari ekleniyor.
-CAKISAN_IDLER = ("tablo", "ara", "sayi", "refsuz", "offsuz", "veri")
+CAKISAN_IDLER = (
+    "tablo", "ara", "sayi", "refsuz", "offsuz", "veri",
+    # A61/3b: 3B poz bolumunun kimlikleri. Bes hedefin bolumu yan yana
+    # durdugu icin bunlar da cakisir; sonek EKLENMEZSE tarayici ilkini
+    # bulur ve oteki dort hedefin dugmeleri OLU kalir -- sayfa cokmedigi
+    # icin bu yalnizca deneyerek gorulur.
+    "poz-ac", "poz-durum", "poz-not", "poz-alan", "poz-ligand",
+    "poz-pozlar", "poz-goruntu", "poz-bilgi", "poz-durustluk-ek",
+    "poz-kristal", "poz-etkilesim", "poz-rezidu", "poz-yuzey",
+    "poz-hidrojen", "poz-png", "poz-sdf", "poz-pdb",
+)
+
+
+# A61/3b: 3B bolumunun durustluk kutusunun okudugu kunye alanlari.
+# `docs/poz-bolum.js` icindeki `durustluk_yaz` ile AYNI olmali: orada
+# `kunye.hedef_anahtari` katalogdaki hedefi buluyor, `kunye.hedef_notu`
+# da o kosumun kendi uyarisini (ornek: MAO-B'de FAD kofaktoru) yaziyor.
+POZ_KUNYE_ALANLARI = ("hedef_anahtari", "hedef_notu")
 
 
 class GovdeYok(Exception):
@@ -141,9 +158,19 @@ def hedef_paketi(anahtar: str, sayfa_yolu: Path,
         raise GovdeYok(f"{sayfa_yolu} okunamadi: {exc}") from exc
     veri = veri_oku(veri_yolu)
     kunye = veri.get("kunye") or {}
+    # A61/3b: poz dosyalari sayfanin YANINDA, `docking/` altinda duruyor
+    # (asama 7 oraya kopyaladi). Tek sayfa onlari `<hedef>/docking/`
+    # adresinden indirecek; burada yalnizca NE OLDUGU okunuyor, dosya
+    # okunmuyor -- tek sayfa megabaytlarca pozu icine gomemez.
+    poz_dizin = sayfa_yolu.parent / "docking"
+    poz_adlar = (sorted(q.name for q in poz_dizin.iterdir() if q.is_file())
+                 if poz_dizin.is_dir() else [])
+    poz_bayt = sum((poz_dizin / ad).stat().st_size for ad in poz_adlar)
     return {
         "anahtar": anahtar,
         "govde": govde_cikar(ham, anahtar),
+        "poz_adlar": poz_adlar,
+        "poz_bayt": poz_bayt,
         "stil": _stil(ham),
         "veri": veri,
         "hedef_adi": kunye.get("hedef_adi") or anahtar.upper(),
@@ -165,6 +192,14 @@ def veri_blogu(paketler: List[Dict]) -> str:
     """
     paket = {p["anahtar"]: {"kolonlar": p["veri"].get("kolonlar", []),
                             "satirlar": p["veri"].get("satirlar", []),
+                            # A61/3b: 3B bolumunun durustluk cumleleri
+                            # kunyeden okunuyor. KUNYENIN TAMAMI DEGIL:
+                            # tamami hedef basina 32 kB ve buyugu ADMET
+                            # kartlari -- 3B'nin isine yaramayan 160 kB
+                            # her ziyaretciye inerdi. Alinan alanlar
+                            # asagida ADIYLA yaziyor.
+                            "kunye": {a: (p["veri"].get("kunye") or {}).get(a)
+                                      for a in POZ_KUNYE_ALANLARI},
                             "n": p["veri"].get("n")}
              for p in paketler}
     gomulu = json.dumps(paket, ensure_ascii=False, allow_nan=False)

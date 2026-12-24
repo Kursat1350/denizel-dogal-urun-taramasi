@@ -109,6 +109,20 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
 
 /* ILK ADAY KARTLARI (A61/2 cizim + A61/4 kart gorunumu). Cizimin zemini
    BEYAZ: SVG'deki baglar siyah ciziliyor, koyu kipte gorunmezdi. */
+/* A61/3b: 3B poz gorunumu. */
+.poz-durustluk { border-left:4px solid #c0392b; }
+.poz-kontrol { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin:.4rem 0; }
+.poz-anahtarlar label { display:inline-flex; align-items:center; gap:.3rem; font-size:.9rem; }
+.poz-pozlar { display:inline-flex; flex-wrap:wrap; gap:.3rem; }
+.poz-pozlar button[aria-pressed="true"] { outline:2px solid #0b57d0; }
+/* 3Dmol tuvali olculu ve konumlandirilmis bir kutu istiyor. */
+#poz-goruntu { position:relative; width:100%; height:440px; border-radius:8px;
+  overflow:hidden; background:#11161c; }
+@media (max-width:700px){ #poz-goruntu{height:320px} }
+.kart-poz { font-size:.8rem; margin-top:.3rem; }
+tr.poz-var { cursor:pointer; }
+tr.poz-var:hover td { background:#eef4ff; }
+@media (prefers-color-scheme: dark){ tr.poz-var:hover td{background:#1f2735} }
 #cizimler { display:grid; gap:.8rem;
             grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
 #cizimler article { margin:0; border:1px solid #d7d7dd; border-radius:8px;
@@ -521,6 +535,43 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <h3>İlk adaylar</h3>
     <p class="ipucu" id="cizim-not"></p>
     <div id="cizimler"></div>
+
+    <!-- A61/3b: 3B yerlestirme pozu. Kutuphane (579 kB) ancak kullanici
+         "ac" deyince iniyor; CSP'ye dokunulmadi, dosya sitenin kendi
+         klasorunde duruyor (script-src 'self', CDN yok). -->
+    <h3>3B yerleştirme pozu</h3>
+    <div class="kart poz-durustluk" id="poz-durustluk">
+      <p><strong>Bu bir TAHMİNDİR.</strong> Ekranda gördüğün duruş, bilgisayarın
+      hesapladığı bir <em>yerleştirme tahminidir</em>; deneyle ölçülmüş bir yapı
+      değildir. Doğru molekülün yanlış duruşla iyi puan alması olağandır.</p>
+      <p class="ipucu" id="poz-durustluk-ek"></p>
+    </div>
+    <p class="ipucu" id="poz-not"></p>
+    <p>
+      <button type="button" id="poz-ac">3B görüntüleyiciyi aç</button>
+      <span class="ipucu" id="poz-durum"></span>
+    </p>
+    <div id="poz-alan" class="gizli">
+      <div class="poz-kontrol">
+        <label for="poz-ligand">Molekül:</label>
+        <select id="poz-ligand"></select>
+        <span id="poz-pozlar" class="poz-pozlar"></span>
+      </div>
+      <div class="poz-kontrol poz-anahtarlar">
+        <label><input type="checkbox" id="poz-kristal"> Kristaldeki gerçek ilaç</label>
+        <label><input type="checkbox" id="poz-etkilesim" checked> Etkileşim çizgileri</label>
+        <label><input type="checkbox" id="poz-rezidu" checked> Rezidü adları</label>
+        <label><input type="checkbox" id="poz-yuzey"> Cep yüzeyi</label>
+        <label><input type="checkbox" id="poz-hidrojen"> Hidrojenler</label>
+      </div>
+      <div id="poz-goruntu"></div>
+      <p class="ipucu" id="poz-bilgi"></p>
+      <p>
+        <button type="button" id="poz-png">Görüntüyü PNG indir</button>
+        <button type="button" id="poz-sdf">Bu pozu SDF indir</button>
+        <button type="button" id="poz-pdb">Reseptörü PDB indir</button>
+      </p>
+    </div>
 
     <h3>Adaylar</h3>
     <p class="ipucu suzgecler">

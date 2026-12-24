@@ -309,5 +309,94 @@ ok("acilmayan poz dosyasinin SEBEBI yaziliyor",
                              && e.includes("açılmadı")),
    JSON.stringify(buyuk.eksikler));
 
+/* ======================================================================
+ * A61/3b: 3B goruntuleyicinin SAF kismi (tarayici gerekmez).
+ *
+ * Goruntuleyicinin kendisi ancak tarayicida denenebilir; burada okuma
+ * mantigi siniliyor: bozuk/eksik veride NE OLDUGU. Bu dosyalar paketten
+ * geliyor ve icerigine guvenilmiyor.
+ * ==================================================================== */
+const POZ = await import("../../docs/hesapla-poz.js");
+
+const SDF3 = [
+  "poz1", "  OnkoSilico", "", "  0  0  0  0  0  0  0  0  0  0999 V2000",
+  "M  END",
+  ">  <ligand_id>  (1)", "LIG_A", "",
+  ">  <pose_index>  (1)", "1", "",
+  ">  <en_iyi>  (1)", "1", "",
+  ">  <vina_affinity>  (1)", "-9.130", "", "$$$$",
+  "poz2", "  OnkoSilico", "", "  0  0  0  0  0  0  0  0  0  0999 V2000",
+  "M  END",
+  ">  <ligand_id>  (1)", "LIG_A", "",
+  ">  <pose_index>  (1)", "2", "",
+  ">  <en_iyi>  (1)", "0", "",
+  ">  <vina_affinity>  (1)", "-8.400", "", "$$$$",
+  "poz3", "  OnkoSilico", "", "  0  0  0  0  0  0  0  0  0  0999 V2000",
+  "M  END",
+  ">  <ligand_id>  (1)", "LIG_B", "",
+  ">  <pose_index>  (1)", "1", "",
+  ">  <en_iyi>  (1)", "1", "", "$$$$", "",
+].join("\n");
+
+const tablo = POZ.poz_tablosu(SDF3);
+ok("SDF ligand kimligine gore ayriliyor",
+   tablo.size === 2 && tablo.has("LIG_A") && tablo.has("LIG_B"),
+   JSON.stringify([...tablo.keys()]));
+ok("bir ligandin pozlari sirayla geliyor",
+   tablo.get("LIG_A").map((x) => x.no).join(",") === "1,2");
+ok("en iyi poz DOSYADAN okunuyor (tahmin edilmiyor)",
+   tablo.get("LIG_A")[0].en_iyi === true && tablo.get("LIG_A")[1].en_iyi === false);
+ok("her pozun kendi skoru okunuyor",
+   tablo.get("LIG_A")[0].skor === -9.13 && tablo.get("LIG_A")[1].skor === -8.4);
+ok("skoru olmayan poz icin UYDURULMUYOR (null)",
+   tablo.get("LIG_B")[0].skor === null);
+ok("skor yoksa ekranda 'yok' yaziyor (bos birakilmiyor)",
+   POZ.skor_metni(tablo.get("LIG_B")[0]).includes("yok"),
+   POZ.skor_metni(tablo.get("LIG_B")[0]));
+ok("skor varsa iki ondalikla yaziliyor",
+   POZ.skor_metni(tablo.get("LIG_A")[0]).includes("-9.13"));
+ok("her kayit tek basina acilabilir SDF olarak duruyor",
+   tablo.get("LIG_A")[0].ham.trim().endsWith("$$$$"));
+ok("bos metin cokmeden bos tablo veriyor",
+   POZ.poz_tablosu("").size === 0 && POZ.sdf_bol(null).length === 0);
+// Poz sirasi dosyada yoksa VARSAYILDIGI isaretleniyor.
+const sirasiz = POZ.poz_tablosu([
+  "x", "", "", "M  END", ">  <ligand_id>  (1)", "LIG_C", "", "$$$$", ""].join("\n"));
+ok("poz sirasi dosyada yoksa VARSAYIM oldugu isaretleniyor",
+   sirasiz.get("LIG_C")[0].sira_varsayildi === true);
+
+const ETK = JSON.stringify({
+  hangi_poz: 1,
+  not: "Etkileşimler YALNIZCA bu poz için çıkarıldı.",
+  raporsuz: ["LIG_Z"],
+  ligandlar: {
+    LIG_A: { klasor: "LIG_A_abc", ligand_id: "LIG_A", etkilesimler: [
+      { type: "H-bagi", residue: "MET769", chain: "A", mesafe: 2.9,
+        ligand_xyz: [1, 2, 3], protein_xyz: [4, 5, 6] },
+      { type: "hidrofobik", residue: "LEU694", chain: "A", mesafe: null,
+        ligand_xyz: null, protein_xyz: [4, 5, 6] },
+    ] },
+  },
+});
+const e = POZ.etkilesim_oku(ETK);
+ok("etkilesim dosyasi ligand kimligiyle okunuyor", e.ligandlar.has("LIG_A"));
+ok("hangi poz icin oldugu okunuyor (yanlis poza cizilmesin)", e.hangi_poz === 1);
+ok("raporu olmayan ligand listesi tasiniyor",
+   e.raporsuz.length === 1 && e.raporsuz[0] === "LIG_Z");
+ok("mesafe ve iki uc nokta okunuyor",
+   e.ligandlar.get("LIG_A")[0].mesafe === 2.9
+   && e.ligandlar.get("LIG_A")[0].ligand_xyz[2] === 3);
+ok("koordinati olmayan etkilesim UYDURULMUYOR (null kaliyor)",
+   e.ligandlar.get("LIG_A")[1].ligand_xyz === null
+   && e.ligandlar.get("LIG_A")[1].mesafe === null);
+ok("bozuk JSON cokmeden bos sonuc veriyor",
+   POZ.etkilesim_oku("{bu json degil").ligandlar.size === 0);
+ok("rezidu adi ve numarasi ayriliyor",
+   POZ.rezidu_ayikla("MET769").no === 769 && POZ.rezidu_ayikla("MET769").ad === "MET");
+ok("tutmayan rezidu adi icin UYDURULMUYOR",
+   POZ.rezidu_ayikla("???") === null && POZ.rezidu_ayikla("") === null);
+ok("kutuphane kendiliginden YUKLENMIYOR (579 kB, istenince iner)",
+   POZ.kutuphane_hazir() === false);
+
 console.log(`\n${gecen + kalan} denetim, ${kalan} basarisiz`);
 process.exit(kalan ? 1 : 0);

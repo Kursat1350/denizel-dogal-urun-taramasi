@@ -1337,5 +1337,37 @@ ko("'olculmedi'nin ne demek OLMADIGI da yaziliyor",
 ko("cizim sayisi 07_yayinla'da elle yazili degil",
    "config.SITE_CIZIM_SAYISI" in _k7 and "en_cok = 10" not in _k7)
 
+# --------------------------------------------------------------------------
+# A61/3b: yayinlanan sayfada 3B poz bolumu
+# --------------------------------------------------------------------------
+print("\n--- A61/3b: yayin sayfasinda 3B poz bolumu")
+
+ko("poz bolumu asama 7'de var", "def poz_blogu" in _k7)
+# DOSYA LISTESI TEK KAYNAK: iscinin sonuc paketine koydugu listeyle ayni.
+ko("dosya listesi devam_paketi'nden geliyor",
+   "devam_paketi.sonuc_docking_dosyalari" in _k7
+   and "receptor_clean.pdb" not in _k7_kod)
+ko("ekran mantigi ortak modulden (ikinci kopya yok)",
+   '"../poz-bolum.js"' in _k7 and "function dosyalari_isle" not in _k7)
+# Kimlikler `hesapla.html` ile AYNI olmali; biri degisip oteki kalirsa
+# yayindaki bolum SESSIZCE olu kalir.
+_hes = (SRC.parent / "docs" / "hesapla.html").read_text(encoding="utf-8")
+for _id in ("poz-ac", "poz-durum", "poz-not", "poz-alan", "poz-ligand",
+            "poz-pozlar", "poz-goruntu", "poz-bilgi", "poz-durustluk-ek",
+            "poz-kristal", "poz-etkilesim", "poz-rezidu", "poz-yuzey",
+            "poz-hidrojen", "poz-png", "poz-sdf", "poz-pdb"):
+    ko(f"yayin sayfasinda {_id} var (hesapla.html ile ayni)",
+       f'id="{_id}"' in _k7 and f'id="{_id}"' in _hes)
+ko("dosyalar ANCAK 'ac' deyince iniyor (her ziyarette 2 MB inmesin)",
+   "yukle: () => PB.kaynagi_indir" in _k7)
+ko("inmeden once NE OLDUGU yaziliyor (kac dosya, kac kB)",
+   "poz dosyası yayında" in _k7 and "kB)" in _k7)
+ko("dosyadan (file://) acilinca sebebi yaziliyor",
+   'location.protocol === "file:"' in _k7 and "guvenlik kurali" in _k7)
+ko("poz dosyasi yoksa bolum KONMUYOR ve sebebi yaziliyor",
+   "poz dosyası yok, bölüm konmadı" in _k7)
+ko("goruntu kutusunun olcusu var (0x0 tuval gorunmez olurdu)",
+   "#poz-goruntu" in _k7 and "height: 440px" in _k7)
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)
