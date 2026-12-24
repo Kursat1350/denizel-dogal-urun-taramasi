@@ -2920,6 +2920,44 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
+### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — AÇIK, kod oturumu bekliyor (24 Aralık 2026, Arat'ın isteği) — ORTA
+
+**İstek (Arat, 24 Aralık, düz oturumda):** `hesapla.html` hâlâ eksik hissettiriyor.
+Sayfa tek uzun akış: 6 form adımı, durum, sonuç, tam rapor, gizlilik alt alta.
+Arat sekmeler, sonuçların daha iyi gösterilmesi, 3B moleküler yapılar ve
+"nasıl çalışıyor" anlatımı istiyor; **"genel bir geliştirme lazım."** Arat
+önerilen sıra ve kapsam için "tamam, böyle olsun" dedi (aşağıdaki öneriler
+düz oturumda çıkarıldı; ayrıntı kararlarını kod oturumu Arat'a SORSUN).
+
+**Önerilen sıra (düz oturum, Arat onayladı):**
+1. **Sekmeli yapı** (sayfa işi, düşük risk): ① Tara (bugünkü form) ② Sonuçlar
+   (durum, aday tablosu, grafikler, tam rapor; iş bırakılınca kendiliğinden bu
+   sekmeye geç) ③ Nasıl çalışıyor (sekiz adımın şeması: her aşama ne yapıyor,
+   neden o kapı, BBB modelinin kaynağı ve başarısı (A44); metinler
+   `src/sade_adimlar.py` ve katalogda var, sayfaya taşınır) ④ Gizlilik ve SSS.
+2. **Moleküllerin 2B çizimi:** ilk 10 aday için tabloda/kartta kimyasal çizim.
+   En temiz yol: işçi çizimi SVG olarak pakete koysun (tarayıcıda çizmek RDKit
+   tarayıcı sürümünü, ~5-10 MB, gerektirir). Karar kod oturumunda, Arat'a sorarak.
+3. **3B poz görüntüleyici** (en büyük iş; ayrıca Arat'ın kararı gerek):
+   * **Pozlar sonuç paketine hiç girmiyor** (`src/is_isci.py` içinde
+     `PAKET_KLASORLERI = ("site","results","logs","figures")`). İşçi en iyi
+     pozları (SDF), yerleştirme kutusunu ve temizlenmiş reseptörü de pakete
+     koymalı; **paket büyür** (bugün ~0,6–3,4 MB).
+   * **Kütüphane:** eski Gradio 3Dmol.js'i dış CDN'den yüklüyordu; yeni
+     sayfanın CSP'si dış betiğe izin vermiyor (anahtar sayfada duruyor), bu
+     yüzden kütüphane sitenin KENDİ dosyası olarak konmalı (~yarım MB);
+     **lisansı A35 kapsamında doğrulanmalı.**
+   * Sayfa, yerleştirme pozunun bir TAHMİN olduğunu açıkça yazmalı.
+4. **Diğer fikirler (isteğe bağlı, hepsi için önce Arat'a sor):** ilerleme
+   sırasında canlı adım şeması; ilk 10 aday için kart görünümü (çizim, skorlar,
+   BBB geçişi, kapı etiketleri); "örnek sonucu aç" düğmesi (iş bırakmadan
+   hazır bir örnek sonucu göstermek).
+
+**Kural hatırlatması:** A57/4'ten kalan "3B poz" maddesi bu maddeyle birleşti.
+Karar gerektiren her şeyde (paket boyutu, kütüphane, çizim yolu) kod oturumu
+düz oturumda konuşulmasını söylesin, kendisi seçmesin. Bitince B bölümüne
+taşı, C. KAYIT'a satır ekle.
+
 ## B. KAPANANLAR
 
 ### A55. Eski `/v1/oturum` ucu da 90 MB'ı belleğe okuyor — KAPANDI (24 Aralık 2026)
@@ -4211,6 +4249,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 - 24 Aralık 2026 — **A58 AÇILDI:** site neden çalışmıyor? Canlıda ölçüldü: sayfa yayında ama Worker eski sürüm (`/v1/durum`'da `is_kuyrugu` yok). Engel 1: Arat'ın `wrangler` ile şema 002 + `deploy` yapması. Engel 2 (büyük olasılık, ölçülmedi): işçi `is_isci.py` User-Agent koymuyor (Kusur 41: Cloudflare 403).
 - 24 Aralık 2026 — **A59 AÇILDI (Arat'ın kararı):** Colab'da kalınacak; hesap bağlama, Drive izni, klasör açma YOK. Sürtünme azaltılacak: "Colab'ı aç" düğmesi dizeyi kopyalasın; dizeyi bağlantıyla geçirmek önce denensin.
 - 24 Aralık 2026 — **A59/2 ÖLÇÜLDÜ, SONUÇ: OKUNAMIYOR (Arat'ın gerçek Colab'ında).** Üst sayfanın `#` ve `?` parçaları ve en üst sayfanın `#`'i `SecurityError` verdi; çerçeve ayrı kökende (`googleusercontent.com`) koşuyor; referrer yalnızca `https://colab.research.google.com/` (adres yok); pencere adı boş. Ayrıca Colab adres çubuğundaki `#...` parçasını kendisi `#scrollTo=...` ile değiştiriyor. Yani dizeyi adresle geçirmek MÜMKÜN DEĞİL; yapıştırma, hesap/Drive kullanmadan kaldırılamıyor (Arat bu yolları yasakladı). A59 en iyi hâlinde kapandı: tek tıkla kopyala+aç, ▶, Ctrl+V.
+- 24 Aralık 2026 — **A61 AÇILDI (Arat'ın isteği):** site arayüzünü genel geliştirme — sekmeler, "Nasıl çalışıyor", molekül 2B çizimleri, 3B poz görüntüleyici. Sıra: sekmeler → çizimler → 3B. Uygulama kod oturumunda.
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
