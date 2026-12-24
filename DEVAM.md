@@ -5312,3 +5312,29 @@ ile çöküyor (`r.stdout` boş). Benim değişikliğimden DEĞİL: dokunulmamı
 `00_setup.py` kopyasıyla da birebir aynı çöküyor (ölçüldü). Toplu
 koşturucuyla dün tam paket 0 hatayla geçmişti; doğrudan çağırmayla toplu
 çağırma arasındaki fark bulunmadı.
+
+#### AÇIK SORU (Kusur 42'yi düzeltirken görüldü): defter kaynağı yeniden indirmiyor
+
+`notebooks/BASLA.ipynb` kaynağı şöyle alıyor:
+
+    if not KAYNAK.exists():  ->  git clone --depth 1
+    else:                    ->  "kaynak zaten var, tekrar klonlanmadi"
+
+Yani `/content/onkosilico_kaynak` duruyorsa kod **yeniden indirilmiyor**. Aynı
+Colab oturumunda hücreyi tekrar çalıştıran kişi, depoda bu arada bir düzeltme
+yapılmış olsa bile **eski kodu** koşturur ve bunu söyleyen hiçbir satır yoktur.
+
+Bu, A57/5'in devam akışıyla doğrudan ilgili: defter kullanıcıya "oturum
+kapanırsa defteri yeniden aç ve aynı dizeyi yapıştır" diyor. Oturum gerçekten
+kapandıysa `/content` de silinir, sorun yok. Ama **oturum ayakta kalıp koşum
+düştüyse** (Kusur 42'de tam olarak bu oldu) yeniden koşum eski kodu kullanır.
+
+Kusur 42'nin düzeltmesini denemek için Arat'a "Çalışma zamanı → Bağlantıyı kes
+ve çalışma zamanını sil" dendi; `Restart session` yetmez, o `/content`'i
+silmiyor.
+
+**KARAR ARAT'A BIRAKILDI** (kod oturumu kendi karar vermiyor). Seçenekler:
+her koşumda `git pull` ya da yeniden klon (ağ ister, devam akışını
+yavaşlatır); klonlanan sürümün commit'ini ekrana yazmak (ucuz, ama kendi
+başına düzeltmez); ya da yalnızca sürümü yazıp kararı kullanıcıya bırakmak.
+Düz bir oturumda konuşulmalı.
