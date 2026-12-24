@@ -301,8 +301,13 @@ ko("molekulun saklanmadigi yaziliyor",
    "hiçbir yere yüklenmez ve hiçbir yerde saklanmaz" in _hb_tek)
 # DURUSTLUK: bu yol gercek Cloudflare'a, gercek tarayiciya ve gercek
 # Colab'a karsi HIC denenmedi. Sayfa bunu saklamiyor.
-ko("ONIZLEME oldugu ve denenmedigi acikca yaziyor",
-   "ÖNİZLEME" in _hb and "denenmedi" in _hb)
+# 24 Aralik 2026: arac uctan uca BIR KEZ kostu, uyari da ona gore
+# dogrulandi. Kapak hem OLCULENI hem OLCULMEYENI soylemeli; yalnizca
+# birini soylemek (ya "denenmedi" ya "calisiyor") yanlis olurdu.
+ko("kapak: uctan uca bir kez kostugunu yaziyor",
+   "uçtan uca bir kez" in _hb and "32 dakika" in _hb)
+ko("kapak: sinirlari da yaziyor (ne denendi, ne denenmedi)",
+   "10 molekül" in _hb and "hâlâ denenmedi" in _hb)
 ko("kutuda dosya yukleme ALANI yok", "<input" not in _hb)
 # GRADIO ARTIK YOK: ne cerceve, ne yoklama, ne cansiz taklit.
 for _olu in ('id="hesapla-cerceve"', 'id="hesapla-acik"',

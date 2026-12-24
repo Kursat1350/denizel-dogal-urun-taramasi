@@ -156,11 +156,25 @@ ok("sayfa: CSP connect-src yalniz sunucu + yerel",
 # ONIZLEME METNI DOGRU MU: isci artik yazildi, ama HIC uctan uca
 # denenmedi. Sayfa ikisini de soylemek zorunda; "isci yok" demesi artik
 # YANLIS olurdu, "her sey hazir" demesi de yanlis olurdu.
-ok("sayfa: onizleme uyarisi duruyor", "ÖNİZLEME" in html)
+# 24 Aralik 2026: arac uctan uca BIR KEZ kostu. "Hic denenmedi" artik
+# dogru degil, ama "hazir" da degil. Uyari KALDIRILMADI; dogrulandi.
+# Denetim de ona gore: kart duruyor mu, ve hem OLCULENI hem
+# OLCULMEYENI soyluyor mu.
+ok("sayfa: yenilik/olgunluk uyarisi KARTI duruyor",
+   'id="onizleme"' in html and "onizleme" in html)
 ok("sayfa: 'isci henuz yazilmadi' DEMIYOR (yazildi)",
    "işçi henüz yazılmadı" not in html and "Colab işçisi henüz yazılmadı" not in html)
-ok("sayfa: uctan uca denenmedigini acikca yaziyor",
-   "denenmedi" in html and "dağıtılmış" in html)
+ok("sayfa: uctan uca KOSTUGUNU yaziyor (olculen)",
+   "bir kez çalıştı" in html and "32 dakika" in html)
+ok("sayfa: NEYIN hala denenmedigini tek tek yaziyor",
+   "denenmedi" in html
+   and "Yarıda kesilip devam etme denenmedi" in html
+   and "GNINA açık koşum denenmedi" in html
+   and "Yüzlerce moleküllük bir koşum hiç denenmedi" in html)
+ok("sayfa: olculen kosumun SINIRINI soyluyor (10 molekul, hizli kip)",
+   "10 molekül" in html and "hızlı kip" in html)
+ok("sayfa: hizli kipin siralamasina bilimsel demiyor",
+   "bilimsel bir sıralama değildir" in html)
 ok("sayfa: isci defterine Colab baglantisi var",
    "colab.research.google.com/github/" in html and "BASLA.ipynb" in html)
 ok("sayfa: Colab baglantisi rel=noopener tasiyor",
@@ -192,8 +206,9 @@ ok("sayfa: eval/new Function yok", "eval(" not in hjs and "new Function" not in 
 _ana = oku("docs/index.html")
 ok("sayfa: ana sayfadan BAGLANIYOR (A56, Arat'in karari)",
    "hesapla.html" in _ana)
-ok("ana sayfa bu yolun ONIZLEME oldugunu da yaziyor",
-   "ÖNİZLEME" in _ana and "denenmedi" in _ana)
+ok("ana sayfa da ayni gercegi yaziyor: bir kez kostu, sinirlari var",
+   "uçtan uca bir kez" in _ana and "hâlâ denenmedi" in _ana
+   and "10 molekül" in _ana)
 import subprocess as _sp
 # -X utf8 ZORUNLU, iki sebeple birden:
 #   * Betigin ciktisinda uzun tire (—) ve Turkce harfler var.
@@ -1564,6 +1579,64 @@ ok("A59/4: defter hatayi ERKEN ve tek satirda soyluyor",
 ok("defter hala anahtari EKRANA BASMIYOR (yalnizca is kodu)",
    "is kodu   :" in _d5 and "is_kodu)" in _d5
    and re.search(r"print\([^)]*anahtar", _d5) is None)
+
+# --- D7) SONUC KARTI: ELENEN MOLEKUL VE ATLANAN SIRA OKUNABILIYOR MU ----
+# OLCULDU (24 Aralik 2026, ilk gercek uctan uca kosum). Sonuc kartindaki
+# onizleme isciden gelen OZETI ciziyor ve sutunlari `Object.keys` sirasiyla
+# aliyordu. Iki sey okunamiyordu:
+#   * Kapida elenen 4 molekul BOMBOS satir gibi duruyordu; sebebi tasiyan
+#     `durum` sutunu `ligand_id`'den yedi sutun uzaktaydi. Bos hucre tek
+#     basina "sonuc yok" diye okunur -- kusur 35, bu projede 3 kez oldu.
+#   * Siralama 1'den 3'e atliyordu. Atlanan numara pozitif kontrole ait
+#     (referans siralamaya katilir, aday tablosunda gosterilmez), ama bunu
+#     sayfa hicbir yerde SOYLEMIYORDU.
+# Denetimler metin uzerinde: bu suitin hesapla.js icin kullandigi bicim bu
+# (JS burada kosturulamiyor). Yine de davranisin KENDISI soruluyor, "su
+# fonksiyon var mi" degil.
+print()
+print("D7) Sonuc karti: elenen molekul ve atlanan sira okunabiliyor mu")
+_j7 = oku("docs/hesapla.js")
+_h7 = oku("docs/hesapla.html")
+
+ok("sebep sutunu kimligin yanina alindi",
+   re.search(r'once\s*=\s*\[\s*"ligand_id"\s*,\s*"durum"', _j7) is not None)
+ok("durdugu_asama da one alindi", '"durdugu_asama"' in _j7)
+ok("sira ham `Object.keys` degil, yeniden duzenlenmis liste",
+   re.search(r'const sutunlar = once\.filter', _j7) is not None)
+ok("basliklar yeniden duzenlenmis listeden ciziliyor",
+   re.search(r'for \(const s of sutunlar\).*createElement\("th"\)', _j7) is not None)
+ok("elenen satir 'tamam' disindaki duruma gore isaretleniyor",
+   re.search(r'String\(r\.durum\)\s*!==\s*"tamam"', _j7) is not None)
+ok("isaret CSS sinifi ekleniyor", 'classList.add("elenmis")' in _j7)
+ok("sayfada elenmis satir bicimi tanimli", "tr.elenmis td" in _h7)
+# YALNIZCA `sonucu_goster`in govdesi. Once butun dosyanin kalanina
+# bakiyordum ve `adaylari_ciz`deki arama kutusu suzgecini gorup yanlis yere
+# "satir siliniyor" diyordu -- bu, denetimi KOSTURUNCA bulundu.
+_g7 = _j7.split("async function sonucu_goster", 1)[-1]
+_g7 = re.split(r"\n(?:async )?function ", _g7, maxsplit=1)[0]
+ok("elenen satir SILINMIYOR (yalnizca isaretleniyor)",
+   'classList.add("elenmis")' in _g7 and "satirlar.filter" not in _g7)
+ok("her satir ciziliyor (suzgecsiz dongu)",
+   re.search(r"for \(const r of satirlar\)", _g7) is not None)
+
+ok("okuma notu uretiliyor", "function tablo_okuma_notu" in _j7)
+ok("okuma notu cagriliyor", "tablo_okuma_notu(satirlar, elenen)" in _j7)
+ok("sayfada notun yeri var", 'id="sonuc-okuma"' in _h7)
+ok("not: elenen molekullerin sebebini soyluyor",
+   "kapida elendigi icin" in _j7)
+ok("not: ligand defterine yonlendiriyor",
+   "tum_ligandlar_durum.csv" in _j7)
+ok("not: atlanan sirayi POZITIF KONTROLE bagliyor",
+   "pozitif" in _j7 and "kontrole" in _j7)
+ok("not: referansin neden tabloda olmadigini soyluyor",
+   "bir ADAY olmadigi icin" in _j7)
+ok("not: ham baslik uyarisi var", "Basliklar ham sutun adlaridir" in _j7)
+# Sorun yokken not YAZILMAMALI: her kosumda cikan bir uyari, okunmayan bir
+# uyaridir. `parcalar` bos ise ham baslik cumlesi de eklenmiyor.
+ok("sorun yoksa not bos kaliyor",
+   re.search(r'if \(parcalar\.length\) \{\s*\n\s*parcalar\.push', _j7) is not None)
+ok("eksik sira 1..enbuyuk araliginda araniyor",
+   re.search(r'for \(let n = 1; n <= siralar\[siralar\.length - 1\]', _j7) is not None)
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde

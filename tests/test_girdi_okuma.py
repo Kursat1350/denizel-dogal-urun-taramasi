@@ -194,6 +194,19 @@ def main() -> int:
     kk = C.read_compound_file(gecici / "t.smi")
     bildir("SMI: 'SMILES kimlik' bicimi",
            [k["source_id"] for k in kk] == ["C1", "C2"], str(kk))
+    # OLCULDU (24 Aralik 2026, ilk gercek uctan uca kosum): `source_name`
+    # burada HER ZAMAN bos birakiliyordu. Is kuyrugundan kosan tarama tam da
+    # bu yolu kullandigi icin yayinlanan sayfadaki "Ad" sutunu her satirda
+    # bos cikiyor, kullanici molekullerine verdigi adlari hic goremiyordu.
+    bildir("SMI: ad alani da doluyor (sayfadaki 'Ad' sutunu bos kalmasin)",
+           [k["source_name"] for k in kk] == ["C1", "C2"], str(kk))
+    (gecici / "adsiz.smi").write_text("CCO\nCCC\n", encoding="utf-8")
+    ka = C.read_compound_file(gecici / "adsiz.smi")
+    bildir("SMI: ikinci alan yoksa kimlik uretiliyor",
+           [k["source_id"] for k in ka] == ["SMI_0", "SMI_1"], str(ka))
+    # Uretilmis kimligi ad diye gostermek UYDURMA olurdu; bos hucre durust.
+    bildir("SMI: ikinci alan yoksa ad UYDURULMUYOR",
+           [k["source_name"] for k in ka] == ["", ""], str(ka))
     with gzip.open(gecici / "t2.csv.gz", "wt", encoding="utf-8") as fh:
         fh.write("cmnpd_id,smiles\nD1,CCO\n")
     kk = C.read_compound_file(gecici / "t2.csv.gz")

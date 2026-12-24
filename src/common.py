@@ -705,16 +705,31 @@ def read_compound_file(path: Path, max_records: Optional[int] = None) -> List[Di
                 delim = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
             except Exception:
                 delim = "\t" if "\t" in sample.split("\n")[0] else ","
-        if delim is None:  # .smi: SMILES [ws] id
+        if delim is None:  # .smi: SMILES [ws] ad/kimlik
             for i, line in enumerate(fh):
                 if max_records and len(records) >= max_records:
                     break
                 parts = line.split()
                 if not parts:
                     continue
+                # OLCULDU (24 Aralik 2026, ilk gercek uctan uca kosum):
+                # burasi `source_name`'i HER ZAMAN bos birakiyordu, bu yuzden
+                # yayinlanan sayfadaki "Ad" sutunu her satirda bos cikiyordu.
+                # Is kuyrugundan kosan tarama tam da bu yolu kullaniyor
+                # (isci molekulleri `is_kuyrugu_molekulleri.smi` olarak
+                # yaziyor), yani sayfada molekullerine ad veren kullanici o
+                # adlari sonucta HIC goremiyordu. Bos sutun "veri yok" diye
+                # okunur (kusur 35'in ailesi).
+                #
+                # .smi'de ikinci alan, bicimin tanimi geregi molekulun
+                # ADI/kimligi; baska bir ad alani YOK. Bu yuzden ayni etiket
+                # ikisine de yaziliyor. Alan yoksa ad UYDURULMUYOR: kimlik
+                # uretilmis bir sira numarasi aliyor, ad BOS kaliyor --
+                # bos hucre, uydurma bir addan durusttur.
+                etiket = parts[1] if len(parts) > 1 else ""
                 records.append({"raw_smiles": parts[0],
-                                "source_id": parts[1] if len(parts) > 1 else f"SMI_{i}",
-                                "source_name": ""})
+                                "source_id": etiket or f"SMI_{i}",
+                                "source_name": etiket})
             return records
 
         reader = csv.DictReader(fh, delimiter=delim)

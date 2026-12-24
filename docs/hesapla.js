@@ -543,6 +543,48 @@ export function adim_listesini_ciz(simdiki) {
   }
 }
 
+/**
+ * Tablonun ALTINA yazilan okuma notu. Iki soruyu onden yanitliyor, cunku
+ * ikisi de gercek kosumda okuyanin (once bana) kafasini karistirdi:
+ *   1) Bos satirlar. Molekul kapida elendi, hic yerlestirilmedi. Satir
+ *      duruyor ("hicbir ligand sessizce dusmez"), ama bos hucre tek basina
+ *      "sonuc yok" diye okunur -- kusur 35'in ailesi. Sebep soyleniyor.
+ *   2) Atlanan sira numarasi. Pozitif kontrol (referans ilac) siralamaya
+ *      KATILIYOR ama aday tablosunda GOSTERILMIYOR, bu yuzden 1'den 3'e
+ *      atlayan bir sira gorunuyor ve "bir molekul kayboldu" sanisi doguyor.
+ */
+function tablo_okuma_notu(satirlar, elenen) {
+  const parcalar = [];
+  if (elenen > 0) {
+    parcalar.push(
+      `${elenen} molekulun degerleri bos: bunlar bir kapida elendigi icin ` +
+      "hic yerlestirilmedi, o hesaplar onlar icin yapilmadi. Sebep soldaki " +
+      "'durum' sutununda; her molekulun tam akibeti icin tam rapordaki " +
+      "ligand defterine (tum_ligandlar_durum.csv) bak.");
+  }
+  const siralar = satirlar.map((r) => Number(r.consensus_rank))
+    .filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+  if (siralar.length) {
+    const eksik = [];
+    for (let n = 1; n <= siralar[siralar.length - 1]; n += 1) {
+      if (!siralar.includes(n)) eksik.push(n);
+    }
+    if (eksik.length) {
+      parcalar.push(
+        `Siralamada ${eksik.join(", ")} numara(lar)i yok: bunlar pozitif ` +
+        "kontrole (hedefin bilinen ilacina) ait. Referans siralamaya katiliyor " +
+        "ki adaylar onunla karsilastirilabilsin, ama bir ADAY olmadigi icin bu " +
+        "tabloda gosterilmiyor.");
+    }
+  }
+  if (parcalar.length) {
+    parcalar.push("Basliklar ham sutun adlaridir; Turkce baslikli tam tablo " +
+                  "'Tam raporu burada ac' icinde.");
+  }
+  return parcalar.join(" ");
+}
+
+
 async function sonucu_goster() {
   if (!son_kunye || $("sonuc-karti").dataset.yuklendi) return;
   $("sonuc-karti").classList.remove("gizli");
@@ -552,14 +594,30 @@ async function sonucu_goster() {
       const o = await is.ozet_oku(aktif.kod, aktif.anahtar);
       const satirlar = Array.isArray(o.adaylar) ? o.adaylar : [];
       if (satirlar.length) {
-        const sutunlar = Object.keys(satirlar[0]);
+        // SUTUN SIRASI (olculdu 24 Aralik 2026, ilk gercek kosum): `durum`
+        // en sagda kaliyordu, `ligand_id`'den yedi sutun uzakta. Kapida
+        // elenen molekuller bu yuzden ekranda BOMBOS satir gibi gorunuyor,
+        // sebebi ancak yatay kaydirinca okunuyordu. Sebep kimligin yanina
+        // alindi; geri kalan sira bozulmuyor.
+        const once = ["ligand_id", "durum", "durdugu_asama"];
+        const hepsi = Object.keys(satirlar[0]);
+        const sutunlar = once.filter((s) => hepsi.includes(s))
+          .concat(hepsi.filter((s) => !once.includes(s)));
         const bas = tablo.createTHead().insertRow();
         for (const s of sutunlar) { const th = document.createElement("th"); th.textContent = s; bas.appendChild(th); }
         const g = tablo.createTBody();
+        let elenen = 0;
         for (const r of satirlar) {
           const tr = g.insertRow();
+          // "tamam" disindaki her durum, molekulun bir kapida durdugu
+          // anlamina geliyor (ligand defterindeki `durum` ile ayni alan).
+          if (r.durum != null && String(r.durum) !== "tamam") {
+            tr.classList.add("elenmis");
+            elenen += 1;
+          }
           for (const s of sutunlar) tr.insertCell().textContent = r[s] == null ? "" : String(r[s]);
         }
+        $("sonuc-okuma").textContent = tablo_okuma_notu(satirlar, elenen);
       }
       $("sonuc-not").textContent = Array.isArray(o.uyarilar) && o.uyarilar.length
         ? "İşçinin uyarıları: " + o.uyarilar.join(" · ") : "";

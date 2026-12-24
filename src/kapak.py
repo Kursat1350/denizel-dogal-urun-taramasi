@@ -281,10 +281,14 @@ yok.</strong></p>
 <p><a class="hesapla-tus" id="hesapla-bag"
    href="hesapla.html">Kendi molekülünü tara &#9655;</a></p>
 
-<p class="hesapla-kucuk"><strong>ÖNİZLEME — bu yol henüz uçtan uca
-denenmedi.</strong> Sunucu tarafı dağıtılmadan çalışmaz; açılan sayfa neyin
-denenmediğini tek tek yazıyor. Sen &quot;işi bırak&quot; demeden önce
-molekülün <strong>hiçbir yere yüklenmez ve hiçbir yerde saklanmaz</strong>.__DEFTER__</p>
+<p class="hesapla-kucuk"><strong>YENİ — uçtan uca bir kez
+çalıştı.</strong> 24 Aralık 2026'da bu yol baştan sona koştu: siteden bırakılan
+iş Colab'da 32 dakikada bitti ve sonuç buraya döndü. Denenen tek koşum
+<strong>10 molekül, hızlı kip</strong>; yüzlerce moleküllük koşum, GNINA açık
+koşum ve yarıda kesilip devam etme <strong>hâlâ denenmedi</strong>. Açılan
+sayfa neyin ölçülüp neyin ölçülmediğini tek tek yazıyor. Sen &quot;işi
+bırak&quot; demeden önce molekülün <strong>hiçbir yere yüklenmez ve hiçbir
+yerde saklanmaz</strong>.__DEFTER__</p>
 
 <div id="hesapla-ikinci">
   <h3>İkinci seçenek: kendi bilgisayarında çalıştır</h3>

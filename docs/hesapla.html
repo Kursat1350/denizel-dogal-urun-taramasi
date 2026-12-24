@@ -71,6 +71,10 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
 #aday-tablo th, #aday-tablo td,
 #ham-tablo th, #ham-tablo td,
 #sonuc-tablo th, #sonuc-tablo td { white-space:nowrap; overflow-wrap:normal; }
+/* Elenen molekul: degerleri YOK. Satiri silmek "hicbir ligand sessizce
+   dusmez" sozunu bozardi; bos birakmak da "sonuc yok" diye okunur
+   (kusur 35). Ucuncu yol: birakilir, ama ELENMIS oldugu gorunur. */
+#sonuc-tablo tr.elenmis td { opacity:.65; font-style:italic; }
 #aday-tablo, #ham-tablo, #sonuc-tablo { width:auto; min-width:100%; }
 /* SMILES cok uzun olabiliyor: tabloyu tek basina ekran disina itmesin. */
 #aday-tablo td { max-width:22rem; overflow:hidden; text-overflow:ellipsis; }
@@ -119,22 +123,24 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 <p class="alt">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
 
 <div class="kart onizleme" id="onizleme">
-  <h2>Bu sayfa bir ÖNİZLEMEDİR — hiç uçtan uca denenmedi</h2>
-  <p><strong>Colab işçisi artık yazıldı</strong> (<code>src/is_isci.py</code> ve
-  <code>notebooks/BASLA.ipynb</code>): bıraktığın işi alacak, kendi Colab'ında koşturacak ve
-  sonucu buraya geri gönderecek bir taraf var. Ama <strong>bu yolun hiçbir parçası gerçek ortamda
-  denenmedi</strong>, dürüst olmak gerekirse:</p>
+  <h2>Bu sayfa YENİ — uçtan uca bir kez çalıştı</h2>
+  <p><strong>24 Aralık 2026'da bu yol baştan sona koştu.</strong> Siteden bırakılan iş,
+  sunucudan geçip Colab işçisine ulaştı, sekiz aşama koştu ve sonuç <strong>32 dakikada</strong>
+  bu ekrana döndü. Yani artık "hiç denenmedi" demiyoruz. Ama <strong>bir kez</strong> denendi,
+  ve denenenin sınırları şunlar:</p>
   <ul>
-    <li><strong>Sunucunun bu özelliğe geçmiş (dağıtılmış) olması gerekir.</strong> Geçmediyse
-    aşağıdaki düğme bir hata mesajı verir. Testler gerçek Cloudflare'a karşı değil, taklit bir
-    veritabanı ve depoya karşı koştu.</li>
-    <li><strong>Colab'ın böyle bir işçiyi ne kadar ayakta bıraktığı ölçülmedi.</strong> Oturum
-    kapanırsa iş yarıda kalır ve defteri yeniden çalıştırmak işi <em>baştan</em> koşturur.</li>
-    <li>İşçi ve bu sayfa hiç <strong>aynı anda, gerçek bir tarayıcı ve gerçek bir Colab</strong>
-    ile denenmedi.</li>
+    <li><strong>Ölçülen koşum: 10 molekül, hızlı kip, GNINA kapalı.</strong> Hızlı kipte
+    yerleştirme kaba yapılır; çıkan sıralama bilimsel bir sıralama değildir.
+    <strong>Yüzlerce moleküllük bir koşum hiç denenmedi</strong> — süre ve bellek bilinmiyor.</li>
+    <li><strong>Yarıda kesilip devam etme denenmedi.</strong> İşçi her aşamadan sonra sunucuya
+    bir "devam paketi" bırakıyor ve bunun büyüdüğü gerçek koşumda ölçüldü; ama o paket
+    <em>kullanılmadı</em>. Colab oturumun kapanırsa kaldığı yerden sürmesi beklenir,
+    <strong>beklenir</strong> — ölçülmedi.</li>
+    <li><strong>GNINA açık koşum denenmedi</strong> (GPU gerekir).</li>
+    <li><strong>Colab'ın böyle bir işçiyi ne kadar ayakta bıraktığı ölçülmedi.</strong></li>
   </ul>
-  <p>Yani: deneyebilirsin, ama ilk deneyen sen olabilirsin. Bir şey ters giderse moleküllerin
-  kaybolmaz — Colab'da da, bu ekranda da durur.</p>
+  <p>Sunucu tarafı artık dağıtıldı ve gerçek Cloudflare'a karşı ölçüldü; bu bir taklit değil.
+  Bir şey ters giderse moleküllerin kaybolmaz — Colab'da da, bu ekranda da durur.</p>
   <p><strong>İkinci seçenek — kendi bilgisayarında çalıştırma: şimdilik kapalı.</strong>
   Tasarımda ikinci sırada yeri var, ama bugün açık değil: denenebilecek ikinci bir
   makine olmadığı için hiç ölçülmedi. Beklemene gerek yok; bu sayfadaki yol
@@ -362,6 +368,7 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
   <div class="kart gizli" id="sonuc-karti">
     <h2>Sonuç</h2>
     <div class="tablo-kaydir"><table id="sonuc-tablo"></table></div>
+    <p class="ipucu" id="sonuc-okuma"></p>
     <p class="ipucu" id="sonuc-not"></p>
     <button id="indir" class="gizli">Sonuç paketini indir (şifresi çözülür)</button>
     <button id="raporu-ac" class="gizli">Tam raporu burada aç (künye, grafikler, tablolar)</button>

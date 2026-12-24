@@ -1697,3 +1697,61 @@ denetleniyor, metin aramasıyla değil (kusur 16'nın dersi): `fetch_chembl`
 100 binin altında kalıyordu, ve dolgu metni sayfanın başında olduğu için
 teşhis alıntısına giriyordu — sayfanın başına uzun bir başlık konarak
 "gövde hiç dökülmedi mi" sorusu net sorulabilir hale getirildi.
+
+## KUSUR 46 — sonuç ekranı üç şeyi söylemiyordu (24 Aralık 2026)
+
+**Nasıl bulundu.** Aracın ilk gerçek uçtan uca koşumunun sonuç ekranında.
+Üç şey gözle görüldü, üçü de ölçüldü; **ikisi doğru davranış çıktı**, biri
+gerçek kusurdu. Ortak nokta: veri doğruydu, **söylenmiyordu.**
+
+### a) "Ad" sütunu her satırda boştu — GERÇEK KUSUR
+
+`src/common.py`'deki `.smi` okuyucusu `source_name`'i **her zaman boş**
+bırakıyordu; sayfadan gelen ad yalnızca `source_id`'ye yazılıyordu:
+
+    "source_id": parts[1] if len(parts) > 1 else f"SMI_{i}",
+    "source_name": ""
+
+İş kuyruğundan koşan tarama tam da bu yolu kullanıyor (işçi molekülleri
+`is_kuyrugu_molekulleri.smi` olarak yazıyor), yani **sayfada molekülüne ad
+veren kullanıcı o adı sonuçta hiç göremiyordu.** `.smi` biçiminde ikinci
+alan, tanımı gereği molekülün adı; başka ad alanı yok. Artık aynı etiket
+ikisine de yazılıyor. **Alan yoksa ad uydurulmuyor:** kimlik üretilmiş bir
+sıra numarası alıyor (`SMI_0`), ad boş kalıyor — boş hücre, uydurma bir
+addan dürüsttür.
+
+Regresyon: `tests/test_girdi_okuma.py` +3 denetim. Düzeltmeden önceki
+dosyada **biri kalıyor** (ötekiler eski kodda da geçiyor, çünkü "alan yoksa
+ad uydurma" davranışı zaten doğruydu).
+
+### b) Elenen moleküller bomboş satır gibi görünüyordu — YERLEŞİM
+
+Dört molekül kapıda (ADMET/BBB) elenmişti, bu yüzden hiç yerleştirilmediler
+ve değerleri yoktu. **Doğru davranış**, ve ligand defteri hepsinin akıbetini
+taşıyor. Ama sonuç kartındaki önizleme sütunları `Object.keys` sırasıyla
+çiziyordu ve sebebi taşıyan `durum` sütunu `ligand_id`'den **yedi sütun
+uzakta** kalıyordu. Kullanıcı yatay kaydırmadan yalnızca boş satır görüyor.
+Boş hücre tek başına "sonuç yok" diye okunur — **kusur 35'in ailesi, bu
+projede üçüncü kez.** (Bunu ilk yanlış okuyan ben oldum.)
+
+Sebep sütunu kimliğin yanına alındı, elenen satır `elenmis` sınıfıyla
+işaretleniyor (soluk ve eğik). **Satır silinmiyor:** "hiçbir ligand sessizce
+düşmez".
+
+### c) Sıralama 1'den 3'e atlıyordu — AÇIKLANMIYORDU
+
+Atlanan numara **pozitif kontrole** (hedefin bilinen ilacına) ait: referans
+sıralamaya katılıyor ki adaylar onunla karşılaştırılabilsin, ama bir aday
+olmadığı için tabloda gösterilmiyor (`src/06_consensus_ranking.py:159`,
+künyeye yazılması `src/07_yayinla.py:583`). **Doğru davranış**, ama sayfa
+bunu hiçbir yerde söylemiyordu; okuyan "bir molekül kayboldu" sanıyor.
+
+Tablonun altına bir okuma notu eklendi: elenen molekülleri ve atlanan sırayı
+açıklıyor, ligand defterine yönlendiriyor. **Sorun yoksa not hiç
+yazılmıyor** — her koşumda çıkan bir uyarı, okunmayan bir uyarıdır.
+
+**Regresyon (b ve c).** `tests/test_is_kuyrugu.py` D7 bölümü, +17 denetim.
+Denetimi yazarken kendi kusurum çıktı: "satır silinmiyor" sorusunu bütün
+dosyaya soruyordum ve başka bir fonksiyondaki arama süzgecini görüp yanlış
+yere "siliniyor" diyordu — **koşturunca bulundu**, artık yalnızca
+`sonucu_goster`in gövdesine bakıyor.

@@ -5753,3 +5753,41 @@ sürüleceği paketin iddiasına değil **diske** bakılarak bulunuyor) ve
 kesmenin iki yolunun da işi `hata` yapmadığı doğrulandı (`KeyboardInterrupt`
 bir `BaseException`, `except Exception` onu yakalamıyor; süreç öldürülürse
 zaten kimse bir şey yazmıyor). Ama **hiçbiri gerçek koşumda denenmedi.**
+
+### 2.57 SONUÇ EKRANININ ÜÇ EKSİĞİ KAPATILDI (Kusur 46, 24 Aralık 2026)
+
+§2.55'te açık bırakılan üç gözlemin üçü de çözüldü. Ayrıntı:
+`DUZELTMELER.md` **KUSUR 46**. Kısaca:
+
+* **`source_name` boştu — gerçek kusurdu.** `.smi` okuyucusu adı hiç
+  yazmıyordu; iş kuyruğu tam bu yolu kullandığı için kullanıcı molekülüne
+  verdiği adı sonuçta göremiyordu. Düzeltildi; ad alanı yoksa ad
+  UYDURULMUYOR.
+* **Elenen dört molekül** bomboş satır gibi görünüyordu; sebep sütunu yedi
+  sütun uzaktaydı. Sebep kimliğin yanına alındı, satır işaretlendi, satır
+  SİLİNMEDİ.
+* **Atlanan sıra numarası** pozitif kontrole ait; sayfa artık bunu
+  söylüyor. Sorun yoksa not çıkmıyor.
+
+### 2.58 ÖNİZLEME UYARILARI GERÇEĞE UYDURULDU (24 Aralık 2026)
+
+Araç uçtan uca bir kez koştuğu için "hiç denenmedi" artık yanlıştı; ama
+"hazır" demek de yanlış olurdu. **Uyarı kaldırılmadı, DOĞRULANDI.** Üç yerde
+(`src/kapak.py`, `docs/index.html`, `docs/hesapla.html`) metin şunu söylüyor:
+24 Aralık'ta uçtan uca koştu, 32 dakika; **ölçülen tek koşum 10 molekül,
+hızlı kip, GNINA kapalı**; yüzlerce moleküllük koşum, GNINA açık koşum ve
+yarıda kesilip devam etme **hâlâ denenmedi**.
+
+Eski metni arayan üç denetim de gerçeğe göre yeniden yazıldı (silinmedi):
+`tests/test_is_kuyrugu.py` ve `tests/test_tek_sayfa.py`. Artık hem ölçüleni
+hem ölçülmeyeni sorguluyorlar — yalnızca birini sormak yeni bir yalana
+kapı açardı.
+
+### 2.59 BAŞLIĞI ESKİ SANILAN MADDELER DENETLENDİ — HİÇBİRİ KAPANMADI
+
+On üç madde (A18, A19, A20, A22, A23, A24, A32, A33, A36, A38, A40, A41,
+A43) gövdesiyle karşılaştırıldı. **Bulgu: başlıklar eski değil, işler
+gerçekten bitmemiş.** Ayrıntı `DUZELTILECEKLER.md` C. KAYIT'ta. Tek
+düzeltme A43'te: "Taslak tasarım (HİÇBİRİ denenmedi)" satırı bugünden sonra
+yanlıştı, gerçeğe uyduruldu — ama madde kapanmadı, çünkü içinde Arat'ın
+vermediği bir karar duruyor (sayfa 1000 moleküle izin veriyor).
