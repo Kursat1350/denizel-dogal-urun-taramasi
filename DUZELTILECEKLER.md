@@ -2935,9 +2935,15 @@ düz oturumda çıkarıldı; ayrıntı kararlarını kod oturumu Arat'a SORSUN).
    sekmeye geç) ③ Nasıl çalışıyor (sekiz adımın şeması: her aşama ne yapıyor,
    neden o kapı, BBB modelinin kaynağı ve başarısı (A44); metinler
    `src/sade_adimlar.py` ve katalogda var, sayfaya taşınır) ④ Gizlilik ve SSS.
-2. **Moleküllerin 2B çizimi:** ilk 10 aday için tabloda/kartta kimyasal çizim.
-   En temiz yol: işçi çizimi SVG olarak pakete koysun (tarayıcıda çizmek RDKit
-   tarayıcı sürümünü, ~5-10 MB, gerektirir). Karar kod oturumunda, Arat'a sorarak.
+2. **Moleküllerin 2B çizimi — KARAR VERİLDİ (Arat, 24 Aralık): YOL 1.**
+   İşçi (`src/is_isci.py`, Colab'da zaten RDKit var) ilk N adayın çizimini
+   SVG olarak hazırlayıp sonuç paketine koyar; sayfa yalnızca bu resimleri
+   gösterir. Tarayıcıya RDKit İNDİRİLMEYECEK (5-10 MB ve CSP'ye WebAssembly
+   izni gerektirirdi). Karar nedeni: sayfa hafif kalır, güvenlik kuralı
+   gevşemez. Bilinen sınır: yalnızca işçinin çizdiği moleküller görünür;
+   paket biraz büyür (aday başına birkaç KB tahmini, ÖLÇÜLMEDİ — ölç ve
+   yaz). "Göndermeden önce SMILES çizimini gör" özelliği bu kararın
+   KAPSAMINDA DEĞİL; istenirse sonradan ayrı madde (Yol 2).
 3. **3B poz görüntüleyici** (en büyük iş; ayrıca Arat'ın kararı gerek):
    * **Pozlar sonuç paketine hiç girmiyor** (`src/is_isci.py` içinde
      `PAKET_KLASORLERI = ("site","results","logs","figures")`). İşçi en iyi
@@ -4290,6 +4296,7 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 - 24 Aralık 2026 — **A59 AÇILDI (Arat'ın kararı):** Colab'da kalınacak; hesap bağlama, Drive izni, klasör açma YOK. Sürtünme azaltılacak: "Colab'ı aç" düğmesi dizeyi kopyalasın; dizeyi bağlantıyla geçirmek önce denensin.
 - 24 Aralık 2026 — **A59/2 ÖLÇÜLDÜ, SONUÇ: OKUNAMIYOR (Arat'ın gerçek Colab'ında).** Üst sayfanın `#` ve `?` parçaları ve en üst sayfanın `#`'i `SecurityError` verdi; çerçeve ayrı kökende (`googleusercontent.com`) koşuyor; referrer yalnızca `https://colab.research.google.com/` (adres yok); pencere adı boş. Ayrıca Colab adres çubuğundaki `#...` parçasını kendisi `#scrollTo=...` ile değiştiriyor. Yani dizeyi adresle geçirmek MÜMKÜN DEĞİL; yapıştırma, hesap/Drive kullanmadan kaldırılamıyor (Arat bu yolları yasakladı). A59 en iyi hâlinde kapandı: tek tıkla kopyala+aç, ▶, Ctrl+V.
 - 24 Aralık 2026 — **A61 AÇILDI (Arat'ın isteği):** site arayüzünü genel geliştirme — sekmeler, "Nasıl çalışıyor", molekül 2B çizimleri, 3B poz görüntüleyici. Sıra: sekmeler → çizimler → 3B. Uygulama kod oturumunda.
+- 24 Aralık 2026 — **A61/2 KARARI (Arat):** 2B molekül çizimi işçide hazırlanıp pakete SVG olarak konacak; tarayıcıya kimya kütüphanesi inmeyecek.
 
 ## A2-T. FİLTRE KARAR TABLOSU (18 Aralık 2026, A2 adım 2)
 
