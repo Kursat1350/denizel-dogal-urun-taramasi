@@ -6171,3 +6171,190 @@ yazdı. Örnek açıkken iş bırakılınca örnek kapandı. 375 px'te yatay ta�
 yok; şema dar ekranda kendi içinde kayıyor. Konsolda hata yok.
 
 **Testler:** `tests/test_is_kuyrugu.py` 416 → **450** (D10 bölümü).
+### 2.65 A61/3a: 3B GÖRÜNTÜLEYİCİNİN VERİ TARAFI (24 Aralık 2026)
+
+**Arat'ın kararı:** "A61/3, önce 3a." Düz oturumda ayrıca şu karar verildi:
+3B görüntüleyicinin **hepsi ilk sürüme girsin**, tek oturumda düzgünce
+bitmezse oturum ikiye bölünsün. Bölme şöyle: **3a = veri tarafı** (işçi
+pozları, cebi, referansı ve etkileşimleri pakete koyar; paket testi; boyut
+ölçümü; 3Dmol.js'in siteye kendi dosyası olarak konması ve lisansı; CSP
+denetimi), **3b = görüntüleyicinin kendisi** (sayfa tarafı). Bu bölüm 3a'yı
+anlatıyor; 3b henüz yapılmadı.
+
+**Sorun neydi.** İşçinin sonuç paketi dört klasörden oluşuyordu (`site`,
+`results`, `logs`, `figures`). Yerleştirmenin asıl çıktısı — her molekülün
+proteinin cebine **nasıl oturduğu** — pakete hiç girmiyordu. Yani koşumun en
+pahalı adımının sonucu Colab oturumu kapanınca kayboluyordu. Üstelik 3B
+görüntüleyici için poz tek başına yetmez: pozun hangi cepte arandığı, içine
+oturduğu protein, karşılaştırılacak gerçek ilaç ve hangi rezidüyle ne tür
+bağ kurduğu da gerekir.
+
+**Pakete giren altı dosya**
+
+| dosya | ne işe yarıyor |
+|---|---|
+| `docking_poses_best.sdf` | her ligandın **en iyi pozu**. Aşama 5 ve 6 zaten bu dosyayı okuyor; indiren kişinin elindeki "en iyi poz" dosyası da budur |
+| `docking_poses_top3.sdf` | **aday başına 3 poz**. Her pozun kendi Vina skoru yazılı, en iyisi `en_iyi=1` ile **işaretli** |
+| `interactions.json` | PLIP'in bulgularının **küçük hali**: tür, rezidü, mesafe ve çizginin iki ucu |
+| `grid_box.json` | yerleştirme kutusu — proteinin **neresine** bakıldı |
+| `receptor_clean.pdb` | temizlenmiş reseptör (pozun oturduğu yapı) |
+| `ligand_AQ4_crystal.sdf` | **kristaldeki gerçek ilaç.** Aday onun üstüne bindirilip "aynı yere mi oturmuş" diye bakılabilsin diye |
+
+Üç poz neden? Vina her ligand için 9 poz üretiyor. Hepsini taşımak paketi
+gereksiz büyütür; tek poz ise "molekül başka nereye oturabilirdi" sorusunu
+görünmez yapar. Üç poz Arat'ın kararı. Sayı **tek kaynakta**:
+`config.SITE_POZ_SAYISI = 3`; aşama 4 oradan okuyor, test de oradan.
+
+En iyi pozun **işaretli** olması önemli: Vina modelleri skora göre sıralı
+yazar, yani 1. model en iyisidir — ama bunu sayfanın "bilmesi" bir
+varsayım olurdu. Dosyanın kendisi söylüyor, sayfa tahmin etmiyor. Her pozun
+kendi skoru da yanında; skor okunamazsa alan **boş** kalıyor, uydurulmuyor.
+
+**Etkileşim dosyası neden yeniden üretildi.** Aşama 5 zaten PLIP koşturuyor
+ve hangi rezidüyle ne tür bağ kurulduğunu biliyor. Ama iki şey eksikti:
+
+1. PLIP'in kendi çıktısı (`docking/plip/`) gerçek EGFR koşumunda **19 MB** —
+   her ligand için tam XML raporu ve protonlanmış kompleks. Pakete giremez.
+2. Aşama 5'in tuttuğu özet yalnızca **tür + rezidü + zincir** taşıyordu.
+   Çizgiyi çizmek için **mesafe** ve çizginin **iki uç noktasının
+   koordinatı** da gerekiyor; ikisi de PLIP'in XML'inde var ama atılıyordu.
+
+Yeni dosya 24 ligand ve 166 etkileşim için **27,2 kB ham / 3,8 kB sıkışık**.
+İçinde her kayıt şöyle: tür (H-bağı, hidrofobik, tuz köprüsü…), rezidü
+(`MET769`), zincir, mesafe (2,90 Å) ve iki uç noktanın x/y/z'si.
+
+Dosya **hangi poz için** çıkarıldığını kendi içinde yazıyor
+(`hangi_poz: 1`). Sebebi: aşama 5 etkileşimleri yalnızca **en iyi poz** için
+üretiyor. Bu bilgi dosyada olmasaydı, görüntüleyici 2. pozu gösterirken 1.
+pozun çizgilerini çizer ve kimse farkı anlamazdı.
+
+**Anahtar olarak ligand kimliği, klasör adı değil.** PLIP klasörleri
+`guvenli_ad()` ile adlandırılıyor: `CMNPD31530` → `CMNPD31530_68b7eaa6`
+(aynı ada sahip iki ligandın raporlarının birbirinin üstüne yazılmaması için
+böyle). Sayfa ise tablodaki **kimlikle** arayacak. Eşleme dosya üretilirken
+yapılıyor; sayfanın klasör adından kimlik çıkarması gerekmiyor. Raporu
+olmayan **bilinen** bir ligand `raporsuz` listesine yazılıyor (bu gerçek bir
+eksiktir); tanımadığımız boş bir klasör (eski bir denemeden kalma) ise yanlış
+alarm üretmiyor.
+
+**Tek kaynak.** Altı dosyanın listesi `src/devam_paketi.py` içinde tek yerde:
+`SONUC_DOCKING_DOSYALARI` artı kristal ligand için `SONUC_DOCKING_DESENLERI`
+(kristal ligandın adı hedefe göre değişiyor — EGFR'de `ligand_AQ4_crystal.sdf`
+— bu yüzden adla değil **desenle** aranıyor). Hem indirme paketi hem işçinin
+sonuç paketi aynı listeden okuyor; ikinci bir liste yazsaydık biri değişince
+öteki sessizce eskirdi (A48). Sembolik bağ reddediliyor: zip'e klasör dışından
+dosya çekebilirdi.
+
+**Yeni dosya: `src/poz_ciktilari.py`.** İki çıktıyı da bu modül üretiyor ve
+bilerek ayrı duruyor, çünkü:
+
+* Pozlar aşama 4'te, etkileşimler aşama 5'te üretiliyor; mantık tek yerde.
+* **Bitmiş bir koşumdan da üretilebiliyor:** `python src/poz_ciktilari.py
+  --kok . --hedef egfr`. Bu olmasaydı, sitedeki örnek koşum için
+  yerleştirmeyi (saatler) yeniden koşturmak gerekirdi.
+
+Aşama 5'in kendi etkileşim ayrıştırıcısı da artık bu modülü çağırıyor; iki
+ayrı ayrıştırıcı olsaydı biri değişince öteki eskirdi.
+
+**KAYIPSIZLIK — ölçüldü ve testle bağlandı.** Arat'ın ilkesi: "pozun
+koordinatları işçiden siteye değişmeden taşınır." Burada hiçbir enerji
+düşürme, yeniden hizalama veya yuvarlama yok: Vina'nın PDBQT'ye yazdığı
+sayılar SDF'e aynen geçiyor.
+
+Gerçek EGFR koşumunda ölçüldü: SDF'e yazılan **63 pozun 63'ünün de** ağır
+atom koordinatları PDBQT'dekiyle **birebir aynı** (3 ondalık). İlk ölçümde
+12'si "farklı" göründü. Sebebi arıza değilmiş: Meeko, makrohalkaları
+esnetebilmek için PDBQT'ye **sahte atom** koyuyor (`G0`/`G1` — gerçek atom
+değil, kopartılan bağın yer tutucusu). Karşılaştırma onları gerçek atom
+sayınca sayılar tutmadı; elenince fark kalmadı. Süitteki kalıcı denetim iki
+şeyi birden sınıyor: yazma işinin koordinata dokunmadığını ve
+`src/poz_ciktilari.py` içinde koordinat oynatan hiçbir çağrı
+(`EmbedMolecule`, `Optimize`, `MMFF`, `AlignMol`, `Compute2DCoords`)
+bulunmadığını.
+
+**PAKET BÜYÜMESİ — ölçüldü** (gerçek EGFR koşumu, 21 ligand). Düz oturumda
+yalnızca "birkaç yüz KB" tahmini vardı:
+
+| dosya | ham | zip içinde |
+|---|---|---|
+| `docking_poses_best.sdf` | 42,0 kB | 7,4 kB |
+| `docking_poses_top3.sdf` | 127,7 kB | 18,9 kB |
+| `interactions.json` | 27,2 kB | 3,8 kB |
+| `grid_box.json` | 0,2 kB | 0,1 kB |
+| `receptor_clean.pdb` | 197,5 kB | 50,5 kB |
+| `ligand_AQ4_crystal.sdf` | 2,5 kB | 0,5 kB |
+| **toplam** | **397,0 kB** | **81,2 kB** |
+
+İşçinin sonuç paketi **1699,5 → 1782,9 kB**. Yayındaki örnek paket
+(`docs/ornek/sonuc-paketi.zip`) **1696,6 → 1739,6 kB**. Bu ikinci sayıdaki
+fark 81,2 değil 43,0 kB; sebebi de ölçüldü: paket bu kez başka bir makinenin
+zlib'iyle sıkıştırıldı ve içindeki PNG'ler ~38 kB daha iyi sıkıştı. Dosya
+içerikleri birebir aynı, hiçbir şey düşmedi (karşılaştırıldı: 62 → 68 dosya,
+kaybolan yok). Sunucunun sonuç tavanı **90 MiB**; bu artış onun yanında
+görünmez. 200 ligandlık bir koşumda poz dosyaları ~10 kat büyür (kayıt başına
+~2 kB ölçüldü), yani birkaç yüz kB — hâlâ sorun değil.
+
+**3Dmol.js: lisans doğrulandı, kütüphane siteye kondu.** A35'in kuralı
+gereği önce lisans: `3dmol/3Dmol.js` deposunun kendi `LICENSE` dosyası
+okundu ("is licensed under a BSD-3-Clause license") ve npm'deki 3.0.0
+sürümünün `license` alanı da `BSD-3-Clause` diyor. BSD-3 yeniden dağıtıma
+izin veriyor, şartı telif başlığının korunması; bu yüzden dosya
+`docs/vendor/3Dmol.es6-min.js` olarak (578,9 kB, ES modül sürümü) başlığıyla
+birlikte kondu ve lisans metni `docs/vendor/3Dmol-LICENSE.txt` olarak yanında
+yayımlanıyor. `KAYNAKLAR_VE_LISANSLAR.md`'ye satırı eklendi (atıf: Rego ve
+Koes, Bioinformatics, 2015). CDN kullanılmıyor — sayfanın CSP'si dış betiğe
+zaten izin vermiyor, çünkü şifre anahtarı sayfanın adresinde duruyor.
+
+**CSP denetimi: güvenlik kuralını gevşetmek GEREKMEDİ.** Kütüphane gerçek
+tarayıcıda, sayfanın kendi CSP'si altında (`default-src 'none'; script-src
+'self'`) yüklendi: 81 dışa verilen ad geldi, `GLViewer` ve `createViewer`
+yerinde, **konsolda tek hata yok**. Küçük bir SDF açılıp çizildirildi: WebGL
+tuvali oluştu (640×480) ve 3 atom okundu. Yani çizim yolu çalışıyor. Üç
+ayrıntı ölçüldü:
+
+1. Dosyada bir tane `eval(` var, ama yalnızca **metin olarak verilen geri
+   çağırmalar** için (`makeFunction`). Biz öyle bir şey vermiyoruz, o yol hiç
+   çalışmıyor. `new Function` ve dinamik `import()` hiç yok.
+2. Bir `new Worker` var (yüzey hesabını arka planda yapmak için). CSP'de
+   `worker-src` olmadığı için bu engellenirdi — **ama** kütüphane
+   `$3Dmol.SurfaceWorker` tanımlı değilse kendiliğinden **eşzamanlı** yüzey
+   hesabına düşüyor ve bunu söylüyor. ES modül sürümü genel `$3Dmol`
+   değişkenini tanımlamıyor (ölçüldü: `typeof window.$3Dmol === "undefined"`),
+   yani işçi yolu hiç denenmiyor. CSP'ye dokunmaya gerek yok.
+3. `createObjectURL` hiç yok, `data:` resmi hiç yok.
+
+**Sayfa tarafı (bu bölümde yapılan kadarı).** `docs/hesapla-sonuc.js` altı
+dosyayı pakette arıyor (kristal ligandı dar bir desenle: yalnızca `docking/`
+altında, yalnızca `ligand_*_crystal.sdf`). Poz dosyaları için **8 MiB
+tavanı** var; tavanı aşan dosya açılmıyor ama **sessizce atlanmıyor**, sebebi
+yazılıyor ("dosya indirilen paketin içinde duruyor"). Hiç poz yoksa iki ayrı
+sebep birden yazılıyor: paket bu özellikten önce üretilmiş olabilir, ya da
+yerleştirme yapılamamış olabilir (kusur 35 ailesi). Bir kısmı eksikse
+hangisinin eksik olduğu **adıyla** yazılıyor. Rapor ve örnek özetleri "6
+yerleştirme dosyası" diyor ve **3B görüntüleyicinin henüz olmadığını** açıkça
+söylüyor; dosyaların PyMOL/ChimeraX gibi programlarla açılabileceğini de
+yazıyor.
+
+**Yolda bulunan gerçek kusur.** Poz dosyasına boyut tavanı koyarken ZIP
+okuyucusunun verdiği alana baktım; oysa okuyucu yalnızca **sıkışık** boyutu
+veriyordu — yani tavan hiç çalışmayacaktı. Sessizce çalışmayan bir koruma,
+hiç olmayandan kötüdür. `docs/hesapla-dosya.js` artık **açılmış** boyutu da
+okuyor (ZIP64'te bilinmiyorsa `null` döndürüyor, uydurmuyor) ve tavan ona
+bakıyor.
+
+**ÖLÇÜLDÜ (gerçek tarayıcı, uçtan uca).** Yayına giren örnek paket yeniden
+üretildi ve sayfada açıldı: "**68 dosya**, 10 grafik, 10 yapı çizimi, 11 ham
+tablo, **6 yerleştirme dosyası**", eksik yok, konsolda hata yok. Örnek
+pakette makine yolu / kullanıcı adı kalmadığı yine ölçüldü (0 yer).
+
+**Testler:** `tests/test_is_kuyrugu.py` 450 → **486** (D11 ve yeni D12
+bölümü: kayıpsızlık, etkileşim dosyası, poz sayısının tek kaynağı, kütüphane
+ve lisans denetimleri), `sunucu/test/sonuc_paketi.test.mjs` 25 → **39**.
+
+**AÇIK KALAN — 3b (görüntüleyicinin kendisi).** 3B pencere ve kontrolleri,
+pozlar arası geçiş, referans bindirmesi, etkileşim çizgileri ve mesafe
+etiketleri, kilit rezidü adları, cep yüzeyi, tablodan/karttan seçince
+güncelleme, PNG + PDB/SDF dışa aktarma, dürüstlük kutusu ("bu bir
+yerleştirme TAHMİNİDİR"; ca2 gibi redocking'i geçmeyen hedefte ek uyarı),
+hidrojenlerin varsayılan gizli olması. Ayrıca yayındaki beş örnek koşumun
+`sonuc.html` sayfalarına poz dosyalarının konması.

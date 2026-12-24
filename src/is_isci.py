@@ -826,9 +826,52 @@ def devam_paketi_al(isci: "Isci", hedef: str) -> Optional[Dict[str, Any]]:
 PAKET_KLASORLERI = ("site", "results", "logs", "figures")
 
 
+def poz_dosyalari(hedef_kok: Path) -> Tuple[List[Path], List[str]]:
+    """Pakete girecek POZ dosyalari: (bulunanlar, bulunmayanlarin adlari).
+
+    A61 madde 3a (24 Aralik 2026). `docking/` klasorunun TAMAMI disarida
+    kalmaya devam ediyor -- 200 ligandlik bir kosumda yuz megabaytlari
+    buluyor -- ama UC dosya sonucun KENDISI sayilir ve kucuktur:
+
+      * `docking_poses_best.sdf`  her ligandin EN IYI pozu (3B)
+      * `grid_box.json`           yerlestirme kutusu (nereye bakildi)
+      * `receptor_clean.pdb`      temizlenmis reseptor
+
+    Bunlar olmadan indirilen sonuc paketine bakip poza BAKILAMAZ: poz
+    ligandin koordinatlari, kutu da onun hangi cepte arandigidir.
+
+    OLCULDU (24 Aralik 2026, gercek EGFR kosumu, 21 ligand): ucu birlikte
+    ham 240 kB, zip icinde 59 kB. 200 ligandlik bir kosumda SDF ~400 kB'a
+    cikar (kayit basi ~2 kB olculdu), sikisik ~100 kB. Paket bugun 1,7 MB,
+    yani buyume yuzde onun altinda.
+
+    LISTE TEK YERDE: ayni uc dosya indirme paketinde de "sonuc" kapsamina
+    giriyor (`devam_paketi.SONUC_DOCKING_DOSYALARI`). Buraya ikinci bir
+    liste yazsaydik biri degisince oteki sessizce eskirdi (A48).
+    """
+    import devam_paketi  # noqa: PLC0415
+
+    var = devam_paketi.sonuc_docking_dosyalari(hedef_kok)
+    adlar = {p.name for p in var}
+    yok = [ad for ad in devam_paketi.SONUC_DOCKING_DOSYALARI if ad not in adlar]
+    # Kristal ligandin adi hedefe gore degisiyor; desenle arandigi icin
+    # "yok" listesine ADIYLA degil, ne oldugu yazilarak giriyor.
+    if not any(a.endswith("_crystal.sdf") for a in adlar):
+        yok.append("kristal referans ligandi (ligand_*_crystal.sdf)")
+    return var, yok
+
+
 def sonuc_paketi(hedef_kok: Path, isci_gunlukleri: Path, cikti: Path) -> int:
     """Sonuclari tek zip'e koy. Geri doner: zip'in bayt boyutu."""
     with zipfile.ZipFile(cikti, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        # Pozlar (A61/3a). Hata YUTULMUYOR: liste okunamazsa poz da
+        # girmez ve sebebi cagiranin gorebilecegi bir uyari olur.
+        try:
+            poz_var, _poz_yok = poz_dosyalari(hedef_kok)
+        except Exception as e:  # noqa: BLE001
+            poz_var, _poz_yok = [], [f"liste okunamadi ({type(e).__name__})"]
+        for p in poz_var:
+            z.write(p, str(Path("docking") / p.name))
         for klasor in PAKET_KLASORLERI:
             kaynak = hedef_kok / klasor
             if not kaynak.is_dir():
@@ -1300,6 +1343,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     paket = kok / f"onkosilico_sonuc_{s.kod}.zip"
     try:
         boyut = sonuc_paketi(hedef_kok, kok / "isci_gunlukleri", paket)
+        # A61/3a: poz dosyalari pakete girdi mi? Girmediyse SESSIZ
+        # GECILMIYOR -- kullanici paketi acip "pozlar nerede" diye
+        # aradiginda cevabi ozette bulsun.
+        try:
+            _pv, _py = poz_dosyalari(hedef_kok)
+            if _py:
+                isci.uyarilar.append(
+                    "Yerlestirme pozlari pakete TAM girmedi; bulunamayan "
+                    f"dosya(lar): {', '.join(_py)}. Pozlar olmadan 3B "
+                    "goruntuleyici o kosumu gosteremez.")
+                print("!! " + isci.uyarilar[-1])
+        except Exception as e:  # noqa: BLE001
+            isci.uyarilar.append(f"Poz dosyalari denetlenemedi ({e}).")
         sifreli = SIFRE.sifrele(anahtar, "sonuc", paket.read_bytes())
         if len(sifreli) > SONUC_TAVANI:
             isci.uyarilar.append(

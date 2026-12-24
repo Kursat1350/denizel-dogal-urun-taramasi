@@ -32,6 +32,7 @@ satır kalmadı.
 | Open Babel | format dönüşümü | **GPL-2.0** | **doğrulandı** 23 Aralık 2026 — `openbabel/openbabel` → `COPYING` | O'Boyle ve ark., J. Cheminformatics, 2011 |
 | PLIP | etkileşim analizi | **GPL-2.0** | **doğrulandı** 23 Aralık 2026 — `pharmai/plip` → `LICENSE.txt` | Adasme ve ark., Nucleic Acids Res., 2021 |
 | Meeko | reseptör/ligand hazırlama | **LGPL-2.1** | **doğrulandı** 23 Aralık 2026 — `forlilab/Meeko` → `LICENSE` | Forli laboratuvarı |
+| 3Dmol.js | sitedeki 3B poz görüntüleyici (A61/3a) | **BSD-3-Clause** | **doğrulandı** 24 Aralık 2026 — `3dmol/3Dmol.js` → `LICENSE` metni okundu ("is licensed under a BSD-3-Clause license") ve npm'deki 3.0.0 sürümünün `license` alanı da `BSD-3-Clause` diyor | Rego ve Koes, Bioinformatics, 2015 ("3Dmol.js: molecular visualization with WebGL"). Dosya **sitenin kendi klasöründe** duruyor (`docs/vendor/3Dmol.es6-min.js`), CDN'den çekilmiyor; BSD-3'ün şartı gereği telif başlığı dosyanın içinde korundu ve lisans metni `docs/vendor/3Dmol-LICENSE.txt` olarak yanında yayımlanıyor |
 
 Not (GPL/LGPL araçlar): bunlar ayrı program olarak çağrılıyor ve kodlarına
 kopyalanıp OnkoSilico'nun içine gömülmüyor. Bu düzen korunmalıdır. Bir

@@ -1169,6 +1169,20 @@ def main() -> None:
     if pose_info["written"] == 0:
         raise RuntimeError("docking_poses_best.sdf bos — Asama 5 calistirilamaz. "
                            "obabel/meeko kurulumunu kontrol et.")
+
+    # A61/3a: sitedeki 3B goruntuleyici icin ligand basina birkac poz.
+    # En iyi poz zaten yukaridaki dosyada; bu dosya "baska nereye
+    # oturabilirdi" sorusunu da gosteriyor ve en iyisini ISARETLIYOR.
+    # Mantik `src/poz_ciktilari.py`'de: bitmis bir kosum icin de yeniden
+    # uretilebilsin diye (yoksa ornek kosum icin saatlerce yerlestirme
+    # yeniden kosturulurdu).
+    import poz_ciktilari as PC  # noqa: PLC0415
+    top_sdf = config.DOCKING_DIR / PC.TOP_POZ_ADI
+    top_bilgi = PC.top_pozlari_yaz(res.to_dict("records"), top_sdf,
+                                   config.SITE_POZ_SAYISI)
+    C.check(f"site icin poz (ligand basina {config.SITE_POZ_SAYISI})",
+            f"{top_bilgi['yazilan']} poz yazildi, {top_bilgi['atlanan']} atlandi",
+            ok=top_bilgi["yazilan"] > 0)
     plot_affinities(res)
 
     C.write_summary(STAGE, {
@@ -1182,6 +1196,9 @@ def main() -> None:
         "n_failed": int((res["status"] != "ok").sum()),
         "n_best_poses_written": int(pose_info["written"]),
         "n_best_poses_unconvertible": int(pose_info["failed"]),
+        "n_site_poses": int(top_bilgi["yazilan"]),
+        "n_site_poses_skipped": int(top_bilgi["atlanan"]),
+        "site_poses_per_ligand": int(config.SITE_POZ_SAYISI),
         "docking_cost": maliyet,
         "best_affinity": None if ok.empty else float(ok["vina_affinity"].min()),
         "median_affinity": None if ok.empty else float(ok["vina_affinity"].median()),

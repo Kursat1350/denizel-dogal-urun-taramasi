@@ -160,7 +160,13 @@ async function akisi_coz(bayt, bicim) {
 // dosyayi alir) ve sonuc paketi (adiyla bircok dosya ister, A57/4).
 // Ikinci bir ZIP okuyucu yazmak, birinin sessizce eskimesi demekti.
 
-/** ZIP'in merkezi dizinini oku. Doner: [{ad, yontem, sikisik, yerel}]. */
+/** ZIP'in merkezi dizinini oku. Doner: [{ad, yontem, sikisik, boyut, yerel}].
+ *
+ * `boyut` ACILMIS boyut (A61/3a'da eklendi): bir dosyayi ACMADAN once
+ * "bu ne kadar yer tutacak" sorusunu yanitlamak icin gerekiyor. Sikisik
+ * boyuta bakmak yeterli degildi -- sikistirilmis 1 MB, acilinca yuzlerce
+ * MB olabilir (zip bombasi).
+ */
 export function zip_dizini(bayt) {
   const g = new DataView(bayt.buffer, bayt.byteOffset, bayt.byteLength);
   let eocd = -1;
@@ -175,12 +181,16 @@ export function zip_dizini(bayt) {
     if (g.getUint32(yer, true) !== 0x02014b50) break;
     const yontem = g.getUint16(yer + 10, true);
     const sikisik = g.getUint32(yer + 20, true);
+    const boyut = g.getUint32(yer + 24, true);
     const ad_n = g.getUint16(yer + 28, true);
     const ek_n = g.getUint16(yer + 30, true);
     const yorum_n = g.getUint16(yer + 32, true);
     const yerel = g.getUint32(yer + 42, true);
     const ad = new TextDecoder().decode(bayt.subarray(yer + 46, yer + 46 + ad_n));
-    girdiler.push({ ad, yontem, sikisik, yerel });
+    // ZIP64'te bu alan 0xFFFFFFFF olur, yani "gercek boyut baska yerde".
+    // O zaman BILMIYORUZ deyip null birakiyoruz; uyduramayiz.
+    girdiler.push({ ad, yontem, sikisik,
+                    boyut: boyut === 0xFFFFFFFF ? null : boyut, yerel });
     yer += 46 + ad_n + ek_n + yorum_n;
   }
   return girdiler;

@@ -51,21 +51,14 @@ GNINA_DIR = config.DOCKING_DIR / "gnina"
 CPLX_DIR = config.DOCKING_DIR / "complexes"
 PLIP_DIR = config.DOCKING_DIR / "plip"
 
-INTERACTION_TAGS = [
-    "hydrophobic_interactions", "hydrogen_bonds", "water_bridges",
-    "salt_bridges", "pi_stacks", "pi_cation_interactions",
-    "halogen_bonds", "metal_complexes",
-]
-SHORT = {
-    "hydrophobic_interactions": "hidrofobik",
-    "hydrogen_bonds": "H-bagi",
-    "water_bridges": "su_koprusu",
-    "salt_bridges": "tuz_koprusu",
-    "pi_stacks": "pi_yigilma",
-    "pi_cation_interactions": "pi_katyon",
-    "halogen_bonds": "halojen",
-    "metal_complexes": "metal",
-}
+# A61/3a: etkilesim turleri ve sade adlari artik `src/poz_ciktilari.py`'de
+# TEK yerde duruyor. Sitenin 3B goruntuleyicisi icin yazilan kucuk dosya da
+# ayni tablodan uretiliyor; iki kopya olsaydi biri degisince oteki eskirdi
+# (A48). Eski adlar burada duruyor ki bu dosyanin geri kalani degismesin.
+import poz_ciktilari as PC  # noqa: E402
+
+INTERACTION_TAGS = PC.ETKILESIM_ETIKETLERI
+SHORT = PC.KISA_AD
 
 
 # ---------------------------------------------------------------------------
@@ -427,23 +420,13 @@ def run_plip(complex_pdb: Path, tag: str) -> Optional[Path]:
 
 
 def _collect_interactions(sites: List[Any]) -> List[Dict[str, str]]:
-    inter: List[Dict[str, str]] = []
-    for bs in sites:
-        node = bs.find("interactions")
-        if node is None:
-            continue
-        for group in node:
-            if group.tag not in INTERACTION_TAGS:
-                continue
-            for entry in group:
-                restype = (entry.findtext("restype") or "").strip().upper()
-                resnr = (entry.findtext("resnr") or "").strip()
-                chain = (entry.findtext("reschain") or "").strip()
-                if not restype or not resnr:
-                    continue
-                inter.append({"type": SHORT.get(group.tag, group.tag),
-                              "residue": f"{restype}{resnr}", "chain": chain})
-    return inter
+    """Etkilesim listesi (tur + rezidu + zincir).
+
+    Govde `poz_ciktilari.etkilesimleri_topla`'ya tasindi (A61/3a): ayni
+    XML'den sitenin 3B dosyasi da uretiliyor ve iki ayristirici yazmak
+    birinin sessizce eskimesi demekti.
+    """
+    return PC.etkilesimleri_topla(sites)
 
 
 def parse_plip_xml(xml_path: Path, hetid: str = LIG_RESNAME) -> Dict[str, Any]:
@@ -793,6 +776,21 @@ def main() -> None:
         if hazir_profil:
             C.check("onceki oturumdan hazir gelen etkilesim profili",
                     f"{hazir_profil}/{len(ids)} (PLIP yeniden kosmadi)")
+
+    # A61/3a: sitenin 3B goruntuleyicisi icin KUCUK etkilesim dosyasi.
+    # PLIP'in kendi ciktisi gercek bir kosumda 19 MB (her ligand icin tam
+    # XML + protonlanmis kompleks) ve pakete giremez; bu dosya yalnizca
+    # cizgiyi cizmeye yeteni tasiyor. Etkilesimler EN IYI POZ icin
+    # cikarildi ve dosya bunu kendi icinde yaziyor.
+    # Esleme: PLIP klasoru -> ligand kimligi. Klasor adlari
+    # `C.guvenli_ad()` ile uretiliyor; sayfa tablodaki KIMLIKLE arayacak.
+    _adlar = {C.guvenli_ad(k): k for k in profiles}
+    etk = PC.etkilesimleri_yaz(PLIP_DIR, config.DOCKING_DIR / PC.ETKILESIM_ADI,
+                               hetid=LIG_RESNAME, poz_no=1, adlar=_adlar)
+    C.check("site icin etkilesim dosyasi",
+            f"{etk['ligand']} ligand, {etk['etkilesim']} etkilesim"
+            + (f", {etk['okunamayan']} rapor okunamadi" if etk["okunamayan"] else ""),
+            ok=etk["ligand"] > 0)
 
     if args.engine in ("prolif", "both"):
         C.step("2b) ProLIF parmak izi (alternatif motor)")

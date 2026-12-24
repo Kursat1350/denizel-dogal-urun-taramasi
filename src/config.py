@@ -658,6 +658,14 @@ SITE_CIZIM_SAYISI = 10
 # bozulmaz; bu sayı yalnızca en-boy oranını belirliyor.
 SITE_CIZIM_BOYUTU = (320, 240)
 
+# Sitedeki 3B goruntuleyiciye ligand basina kac poz gider (A61/3a).
+# Vina her ligand icin 9 poz uretiyor; hepsini tasimak paketi
+# gereksiz buyutur, TEK poz ise "baska nereye oturabilirdi"
+# sorusunu goremez hale getirir. UC poz Arat'in karari
+# (24 Aralik 2026): en iyisi isaretli, digerleri yaninda.
+# OLCULDU (gercek EGFR kosumu): ligand basina poz ~2 kB ham.
+SITE_POZ_SAYISI = 3
+
 # ---------------------------------------------------------------------------
 # KONTROL KİPİ — küçük girdide HEPSİNİ yerleştir
 # ---------------------------------------------------------------------------

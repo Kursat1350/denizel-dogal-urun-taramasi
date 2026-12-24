@@ -697,6 +697,12 @@ if ISCI_OK:
     sahte = GECICI / "sahte_hedef"
     for alt, ad in (("site", "index.html"), ("results", "consensus_ranking.csv"),
                     ("logs", "04_docking_summary.json"), ("docking", "poz.pdbqt"),
+                    ("docking", "docking_poses_best.sdf"),
+                    ("docking", "docking_poses_top3.sdf"),
+                    ("docking", "interactions.json"),
+                    ("docking", "grid_box.json"),
+                    ("docking", "receptor_clean.pdb"),
+                    ("docking", "ligand_AQ4_crystal.sdf"),
                     ("models", "model.pt")):
         (sahte / alt).mkdir(parents=True, exist_ok=True)
         (sahte / alt / ad).write_text("x" * 100, encoding="utf-8")
@@ -712,8 +718,36 @@ if ISCI_OK:
        and any(x.startswith("results/") for x in icerik)
        and any(x.startswith("logs/") for x in icerik)
        and any(x.startswith("isci_gunlukleri/") for x in icerik), str(icerik))
-    ok("pakette ham yerlestirme/model dosyalari YOK (zip sismesin)",
-       not any(x.startswith(("docking/", "models/")) for x in icerik), str(icerik))
+    # A61/3a: `docking/` klasorunun TAMAMI hala disarida (200 ligandlik bir
+    # kosumda yuz megabaytlari buluyor), ama UC dosya sonucun kendisi
+    # sayilir ve kucuktur: en iyi pozlar, kutu, temizlenmis reseptor.
+    ok("ham yerlestirme ciktisi ve modeller pakete GIRMIYOR (zip sismesin)",
+       "docking/poz.pdbqt" not in icerik
+       and not any(x.startswith("models/") for x in icerik), str(icerik))
+    import devam_paketi as _DP
+    ok("poz dosyalari pakete giriyor (3B icin)",
+       all(f"docking/{ad}" in icerik for ad in _DP.SONUC_DOCKING_DOSYALARI),
+       str([x for x in icerik if x.startswith("docking/")]))
+    # Kristal referans ligandinin adi hedefe gore degisiyor; DESENLE
+    # bulunuyor, yoksa EGFR'nin AQ4'u disinda hicbir hedefte girmezdi.
+    ok("kristal referans ligandi da (deseniyle) pakete giriyor",
+       "docking/ligand_AQ4_crystal.sdf" in icerik,
+       str([x for x in icerik if x.startswith("docking/")]))
+    ok("poz listesi TEK yerde (devam_paketi), iscide kopyasi yok",
+       "SONUC_DOCKING_DOSYALARI" in isci_kaynak
+       and "docking_poses_best.sdf" not in isci_kaynak.split("def poz_dosyalari")[1]
+           .split("def sonuc_paketi")[0].replace(
+               "* `docking_poses_best.sdf`  her ligandin EN IYI pozu (3B)", ""))
+    # Poz dosyasi YOKSA sessiz gecilmiyor.
+    _bos = GECICI / "pozsuz_hedef"
+    (_bos / "site").mkdir(parents=True, exist_ok=True)
+    (_bos / "site" / "index.html").write_text("x", encoding="utf-8")
+    _v, _y = W.poz_dosyalari(_bos)
+    ok("poz yoksa EKSIK OLARAK bildiriliyor (sessiz gecilmiyor)",
+       not _v and len(_y) == len(_DP.SONUC_DOCKING_DOSYALARI) + 1
+       and any("kristal" in x for x in _y), str(_y))
+    ok("poz eksikse isci UYARI yaziyor",
+       "Yerlestirme pozlari pakete TAM girmedi" in isci_kaynak)
 
     # --- OZET: HER LIGAND ICIN TAM OLARAK BIR SATIR ----------------------
     try:
@@ -2021,6 +2055,211 @@ if _zip.is_file():
     ok("ornek paket gercek bir kosum (veri.json ve cizimler iceriyor)",
        any(n.endswith("site/veri.json") for n in _zf.ZipFile(_zip).namelist())
        and any("site/cizimler/" in n for n in _zf.ZipFile(_zip).namelist()))
+
+# ==========================================================================
+# D11) A61/3a: YERLESTIRME POZLARI SONUC PAKETINDE
+# ==========================================================================
+print("\nD11) A61 madde 3a: yerlestirme pozlari sonuc paketinde")
+
+_ps9 = oku("docs/hesapla-sonuc.js")
+ok("sayfa poz dosyalarini ADIYLA ariyor (beyaz liste)",
+   "POZ_DOSYALARI" in _ps9 and "docking/docking_poses_best.sdf" in _ps9)
+import devam_paketi as _DP11  # noqa: E402
+ok("sayfanin aradigi adlar iscinin yazdigi adlarla AYNI",
+   all(f"docking/{ad}" in _ps9 for ad in _DP11.SONUC_DOCKING_DOSYALARI),
+   str(_DP11.SONUC_DOCKING_DOSYALARI))
+ok("poz dosyasina boyut tavani var (sisirilmis paket tarayiciyi doldurmasin)",
+   "EN_COK_POZ_BAYT" in _ps9)
+ok("tavan ACILMIS boyuta bakiyor (sikisik boyut yaniltir)",
+   "boyut: boyut === 0xFFFFFFFF" in oku("docs/hesapla-dosya.js"))
+ok("poz hic yoksa iki ayri sebep de yaziliyor",
+   "özelliğinden önce üretilmiş" in _ps9 and "yapılamamış" in _ps9)
+ok("ekran kac yerlestirme dosyasi geldigini yaziyor",
+   "yerleştirme dosyası" in _j9)
+# 3B HENUZ YOK: sayfa bunu saklamiyor, soyluyor. Yoksa kullanici
+# dosyalarin acilmadigini bir sey bozuk sanabilir.
+ok("sayfa 3B'nin HENUZ gosterilmedigini soyluyor",
+   "3B görüntüleyici henüz yok" in _j9)
+# Dosyalar duruyor: kullanici onlari baska bir programla acabilir. Bunu
+# yazmazsak "indirdim ama ne yapacagim" sorusu cevapsiz kalir.
+ok("sayfa poz dosyalarinin baska programla acilabilecegini soyluyor",
+   "PyMOL" in _j9 and "pakette" in _j9)
+
+# ==========================================================================
+# D12) A61/3a: POZ CIKTILARI, KAYIPSIZLIK ve 3Dmol.js
+# ==========================================================================
+print("\nD12) A61 madde 3a: poz ciktilari, kayipsizlik ve kutuphane")
+
+import poz_ciktilari as _PC  # noqa: E402
+
+# --- etkilesim dosyasi: tek ayristirici, koordinatli/koordinatsiz --------
+_xml_ornek = """<?xml version='1.0'?><report><bindingsite>
+  <identifiers><hetid>LIG</hetid></identifiers>
+  <interactions><hydrogen_bonds><hydrogen_bond id="1">
+    <resnr>769</resnr><restype>MET</restype><reschain>A</reschain>
+    <dist>2.90</dist>
+    <ligcoo><x>1.0</x><y>2.0</y><z>3.0</z></ligcoo>
+    <protcoo><x>4.0</x><y>5.0</y><z>6.0</z></protcoo>
+  </hydrogen_bond></hydrogen_bonds></interactions>
+</bindingsite></report>"""
+_xd = GECICI / "plip_dene"
+(_xd / "LIG_abc").mkdir(parents=True, exist_ok=True)
+(_xd / "LIG_abc" / "report.xml").write_text(_xml_ornek, encoding="utf-8")
+(_xd / "bos_klasor").mkdir(exist_ok=True)          # tanimadigimiz bos klasor
+_cikti = GECICI / "etkilesim.json"
+_bilgi = _PC.etkilesimleri_yaz(_xd, _cikti, adlar={"LIG_abc": "CMNPD1"})
+_ej = _json.loads(_cikti.read_text(encoding="utf-8"))
+ok("etkilesim dosyasi LIGAND KIMLIGIYLE anahtarlaniyor",
+   "CMNPD1" in _ej["ligandlar"], str(list(_ej["ligandlar"])))
+ok("etkilesim kaydinda tur, rezidu, mesafe ve IKI UC NOKTA var",
+   _ej["ligandlar"]["CMNPD1"]["etkilesimler"][0] ==
+   {"type": "H-bagi", "residue": "MET769", "chain": "A", "mesafe": 2.9,
+    "ligand_xyz": [1.0, 2.0, 3.0], "protein_xyz": [4.0, 5.0, 6.0]},
+   str(_ej["ligandlar"]["CMNPD1"]["etkilesimler"][0]))
+ok("dosya HANGI POZ icin oldugunu yaziyor (yanlis poza cizilmesin)",
+   _ej["hangi_poz"] == 1 and "başka bir poz" in _ej["not"])
+ok("tanimadigimiz bos klasor 'eksik' diye YANLIS ALARM uretmiyor",
+   _ej["raporsuz"] == [] and _ej["okunamayan"] == [],
+   str(_ej["raporsuz"]) + str(_ej["okunamayan"]))
+# Bilinen bir ligandin raporu yoksa ESKIK diye yaziliyor.
+_bilgi2 = _PC.etkilesimleri_yaz(_xd, _cikti,
+                                adlar={"LIG_abc": "CMNPD1", "bos_klasor": "CMNPD2"})
+_ej2 = _json.loads(_cikti.read_text(encoding="utf-8"))
+ok("raporu olmayan BILINEN ligand eksik olarak yaziliyor",
+   _ej2["raporsuz"] == ["CMNPD2"], str(_ej2["raporsuz"]))
+ok("asama 5 ayni ayristiriciyi kullaniyor (iki kopya yok)",
+   "PC.etkilesimleri_topla" in oku("src/05_rescoring.py")
+   and "INTERACTION_TAGS = PC." in oku("src/05_rescoring.py"))
+
+# --- poz sayisi tek kaynak ----------------------------------------------
+# --- KAYIPSIZLIK: pozun koordinatlari DEGISMEDEN tasiniyor mu? ----------
+# Arat'in karari (24 Aralik 2026): "pozun koordinatlari isciden siteye
+# degismeden tasinir; Colab'daki poz ile sitedeki pozun ayniligi TESTLE
+# dogrulanir."
+#
+# GERCEK KOSUMDA OLCULDU (EGFR, 24 Aralik 2026): SDF'e yazilan 63 pozun
+# 63'unun de agir atom koordinatlari, Vina'nin yazdigi PDBQT MODEL'leriyle
+# BIREBIR ayni cikti (3 ondalik). Ilk olcumde 12'si "farkli" gorunmustu;
+# sebebi ariza degil, Meeko'nun makrohalkalari esnetmek icin PDBQT'ye
+# koydugu SAHTE atomlardi (G0/G1: gercek atom degil, kopartilan bagin yer
+# tutucusu). Onlar elenince fark kalmadi.
+#
+# Buradaki test PDBQT->RDKit cevirisini YAPMIYOR: o is meeko/obabel'a
+# dusuyor ve ikisi de bu bilgisayarda kurulu degil (olcum WSL'de yapildi).
+# Test, cevirinin verdigi molekule BIZIM dokunup dokunmadigimizi siniyor:
+# koordinatlar oldugu gibi mi yaziliyor, hangi etiketler konuyor.
+from rdkit import Chem as _Chem  # noqa: E402
+from rdkit.Geometry import Point3D as _P3  # noqa: E402
+
+import common as _C9  # noqa: E402
+
+
+def _sahte_mol(koordinatlar):
+    m = _Chem.RWMol(_Chem.MolFromSmiles("CO"))
+    k = _Chem.Conformer(m.GetNumAtoms())
+    for i, (x, y, z) in enumerate(koordinatlar):
+        k.SetAtomPosition(i, _P3(x, y, z))
+    m.AddConformer(k)
+    return m.GetMol()
+
+
+_K1 = [(1.234, 5.678, 9.012), (-3.141, -2.718, 0.577)]
+_K2 = [(2.345, 6.789, 0.123), (-4.252, -3.829, 1.688)]
+_eski_cevir, _eski_skor = _C9.pdbqt_to_rdkit, _C9.parse_vina_scores
+_C9.pdbqt_to_rdkit = lambda *a, **k: [_sahte_mol(_K1), _sahte_mol(_K2)]
+_C9.parse_vina_scores = lambda *a, **k: [{"affinity": -9.13}, {"affinity": -8.4}]
+try:
+    _pq = GECICI / "poz_dene.pdbqt"
+    _pq.write_text("MODEL 1\nENDMDL\n", encoding="utf-8")
+    _sdf = GECICI / "top_dene.sdf"
+    _satir = {"ligand_id": "LIG_X", "smiles": "CO",
+              "pose_pdbqt": str(_pq), "status": "ok"}
+    _tb = _PC.top_pozlari_yaz([dict(_satir)], _sdf, 3)
+    _kayitlar = [m for m in _Chem.SDMolSupplier(str(_sdf), removeHs=False,
+                                                sanitize=False) if m is not None]
+
+    def _koor(m):
+        c = m.GetConformer()
+        return [(round(c.GetAtomPosition(i).x, 3),
+                 round(c.GetAtomPosition(i).y, 3),
+                 round(c.GetAtomPosition(i).z, 3))
+                for i in range(m.GetNumAtoms()) if m.GetAtomWithIdx(i).GetSymbol() != "H"]
+
+    ok("her poz ayri bir SDF kaydi oluyor", len(_kayitlar) == 2,
+       f"{len(_kayitlar)} kayit, bilgi={_tb}")
+    ok("1. pozun koordinatlari DEGISMEDEN yaziliyor (kayipsizlik)",
+       bool(_kayitlar) and _koor(_kayitlar[0]) == _K1,
+       str(_koor(_kayitlar[0]) if _kayitlar else None))
+    ok("2. pozun koordinatlari da DEGISMEDEN yaziliyor",
+       len(_kayitlar) > 1 and _koor(_kayitlar[1]) == _K2,
+       str(_koor(_kayitlar[1]) if len(_kayitlar) > 1 else None))
+    ok("her pozun KENDI Vina skoru yaziliyor",
+       [m.GetProp("vina_affinity") for m in _kayitlar] == ["-9.130", "-8.400"],
+       str([m.GetProp("vina_affinity") for m in _kayitlar]))
+    ok("en iyi poz ISARETLI (sayfa tahmin etmesin)",
+       [m.GetProp("en_iyi") for m in _kayitlar] == ["1", "0"])
+    ok("kayitta ligand kimligi ve poz sirasi duruyor",
+       _kayitlar[0].GetProp("ligand_id") == "LIG_X"
+       and [m.GetProp("pose_index") for m in _kayitlar] == ["1", "2"])
+
+    # Skor OKUNAMAZSA uydurulmuyor: alan bos kaliyor.
+    _C9.parse_vina_scores = lambda *a, **k: []
+    _sdfb = GECICI / "top_skorsuz.sdf"
+    _PC.top_pozlari_yaz([dict(_satir)], _sdfb, 3)
+    _ks = [m for m in _Chem.SDMolSupplier(str(_sdfb), sanitize=False) if m]
+    ok("skor okunamadiysa UYDURULMUYOR (alan bos)",
+       all(m.GetProp("vina_affinity") == "" for m in _ks), str(len(_ks)))
+
+    # Yerlestirmesi BASARISIZ olan liganda poz uydurulmuyor.
+    _sdf0 = GECICI / "top_dene0.sdf"
+    _tb0 = _PC.top_pozlari_yaz([{"ligand_id": "LIG_Y", "smiles": "CO",
+                                 "pose_pdbqt": str(_pq), "status": "failed"}],
+                               _sdf0, 3)
+    ok("yerlestirmesi basarisiz liganda poz UYDURULMUYOR",
+       _tb0["yazilan"] == 0, str(_tb0))
+
+    # Poz dosyasi DISKTE YOKSA atlanani sayiyor, cokmuyor.
+    _tb1 = _PC.top_pozlari_yaz([{"ligand_id": "LIG_Z", "smiles": "CO",
+                                 "pose_pdbqt": str(GECICI / "olmayan.pdbqt"),
+                                 "status": "ok"}], GECICI / "top_yok.sdf", 3)
+    ok("poz dosyasi yoksa sessizce degil SAYILARAK atlaniyor",
+       _tb1 == {"yazilan": 0, "atlanan": 1}, str(_tb1))
+finally:
+    _C9.pdbqt_to_rdkit, _C9.parse_vina_scores = _eski_cevir, _eski_skor
+
+# Koordinata DOKUNAN hicbir cagri olmamali: enerji dusurme, yeniden
+# gomme, hizalama. Biri eklenirse poz artik "Colab'daki poz" olmaz.
+_pc_kod = oku("src/poz_ciktilari.py")
+ok("poz yazarken koordinat OYNATAN hicbir cagri yok",
+   not any(x in _pc_kod for x in ("EmbedMolecule", "Optimize", "AlignMol",
+                                  "MMFF", "UFF", "Compute2DCoords")),
+   "koordinat oynatan cagri bulundu")
+
+import config as _cfg  # noqa: E402
+
+ok("ligand basina poz sayisi config'de",
+   isinstance(getattr(_cfg, "SITE_POZ_SAYISI", None), int)
+   and _cfg.SITE_POZ_SAYISI >= 1, str(getattr(_cfg, "SITE_POZ_SAYISI", None)))
+ok("asama 4 poz sayisini config'den okuyor",
+   "config.SITE_POZ_SAYISI" in oku("src/04_docking.py"))
+
+# --- 3Dmol.js: SITENIN KENDI DOSYASI, lisansiyla -------------------------
+_lib = KOK / "docs" / "vendor" / "3Dmol.es6-min.js"
+_lis = KOK / "docs" / "vendor" / "3Dmol-LICENSE.txt"
+ok("3Dmol.js sitenin kendi dosyasi olarak duruyor", _lib.is_file(), str(_lib))
+ok("kutuphanenin lisans metni yaninda duruyor (BSD-3 sarti)",
+   _lis.is_file() and "BSD-3-Clause" in _lis.read_text(encoding="utf-8"))
+if _lib.is_file():
+    _lk = _lib.read_text(encoding="utf-8", errors="replace")[:400]
+    ok("kutuphanenin telif basligi KORUNDU (BSD-3 sarti)",
+       "3dmol" in _lk.lower() and "Author" in _lk, _lk[:120])
+# CSP: sayfa disaridan betik YUKLEMIYOR ve eval'e izin VERMIYOR.
+ok("CSP disaridan betige izin vermiyor",
+   "script-src 'self'" in _h9 and "unsafe-eval" not in _h9)
+ok("sayfa kutuphaneyi CDN'den degil KENDI dosyasindan alacak",
+   "3dmol.org" not in _j9.lower() and "cdn" not in _j9.lower())
+ok("lisans tablosunda 3Dmol.js var",
+   "3Dmol.js" in oku("KAYNAKLAR_VE_LISANSLAR.md"))
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde

@@ -92,8 +92,30 @@ KOSUM_ATLANAN = ("docking/plip", "docking/complexes")
 # dosya sonucun KENDISI sayilir ve kucuktur: en iyi pozlarin SDF'i (3B
 # goruntuleyici onu okuyor), yerlestirme kutusu ve temizlenmis reseptor.
 # Bunlar olmadan indirilen sonuc paketiyle pozlara bakilamaz.
-SONUC_DOCKING_DOSYALARI = ("docking_poses_best.sdf", "grid_box.json",
-                           "receptor_clean.pdb")
+SONUC_DOCKING_DOSYALARI = ("docking_poses_best.sdf",
+                           "docking_poses_top3.sdf", "interactions.json",
+                           "grid_box.json", "receptor_clean.pdb")
+
+# A61/3a (24 Aralik 2026). Yukaridaki listeye uc dosya eklendi; hepsi 3B
+# poz goruntuleyicinin ihtiyaci ve hepsi kucuk:
+#
+#   docking_poses_top3.sdf  ligand basina `config.SITE_POZ_SAYISI` poz,
+#                           EN IYISI isaretli ve her pozun kendi Vina
+#                           skoru yazili (asama 4 uretiyor).
+#   interactions.json       PLIP'in bulgularinin KUCUK hali: tur, rezidu,
+#                           mesafe ve cizginin iki ucu (asama 5 uretiyor).
+#                           PLIP'in kendi ciktisi 19 MB; o pakete girmiyor.
+#   ligand_*_crystal.sdf    kristaldeki GERCEK ligand (EGFR'de AQ4):
+#                           adayin uzerine bindirilip karsilastirilabilsin.
+#
+# `docking_poses_best.sdf` DE duruyor: asama 5 ve 6 onu okuyor ve indiren
+# kisinin elindeki "en iyi poz" dosyasi odur. Ucuncusunun ilk pozuyla ayni
+# olmasi bir tekrar, ama 41 kB (zip'te ~10 kB) karsiliginda iki taraf da
+# kendi dosyasini bulmus oluyor.
+#
+# Kristal ligandin adi HEDEFE GORE DEGISIYOR (`ligand_AQ4_crystal.sdf`),
+# bu yuzden desenle araniyor.
+SONUC_DOCKING_DESENLERI = ("ligand_*_crystal.sdf",)
 
 # Pakete girebilecek uzantilar. Liste DAR tutuldu: bilinmeyen bir uzanti
 # atlanir, cunku yuklenen zip'ten diske yazilan her dosya bir risktir.
@@ -146,6 +168,26 @@ def guvenli_uye_mi(ad: str) -> bool:
     return Path(a).suffix.lower() in IZINLI_UZANTI
 
 
+def sonuc_docking_dosyalari(hedef_kok: Path) -> List[Path]:
+    """`docking/` icinden SONUCA giren dosyalar (varsa, sirali ve tekil).
+
+    Hem indirme paketi hem iscinin sonuc paketi burayi kullaniyor
+    (`is_isci.poz_dosyalari`), yani liste TEK yerde. Sembolik bag
+    REDDEDILIR: zip'e klasor disindan dosya cekebilir.
+    """
+    docking = hedef_kok / "docking"
+    bulunan: List[Path] = []
+    for ad in SONUC_DOCKING_DOSYALARI:
+        p = docking / ad
+        if p.is_file() and not p.is_symlink():
+            bulunan.append(p)
+    for desen in SONUC_DOCKING_DESENLERI:
+        for p in sorted(docking.glob(desen)):
+            if p.is_file() and not p.is_symlink() and p not in bulunan:
+                bulunan.append(p)
+    return bulunan
+
+
 def klasorler(kapsam: str) -> Tuple[str, ...]:
     if kapsam == "ara":
         return ARA_KLASORLERI
@@ -162,10 +204,8 @@ def icindekiler(kok: Path, hedef: str,
     """Pakete girecek (zip icindeki ad, diskteki yol) ciftleri."""
     secilen: List[Tuple[str, Path]] = []
     if kapsam == "sonuc":
-        for ad in SONUC_DOCKING_DOSYALARI:
-            p = kok / hedef / "docking" / ad
-            if p.is_file() and not p.is_symlink():
-                secilen.append((f"{hedef}/docking/{ad}", p))
+        for p in sonuc_docking_dosyalari(kok / hedef):
+            secilen.append((f"{hedef}/docking/{p.name}", p))
     for klasor in klasorler(kapsam):
         kaynak = kok / hedef / klasor
         if not kaynak.is_dir():

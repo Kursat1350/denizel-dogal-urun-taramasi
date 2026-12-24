@@ -6,8 +6,8 @@
 // kendi yorumunu bulur; davranisi olcmek gerekir.
 
 import { deflateRawSync } from "node:zlib";
-import { paketi_ac, csv_satirlari, EN_COK_SATIR, EN_COK_CIZIM }
-  from "../../docs/hesapla-sonuc.js";
+import { paketi_ac, csv_satirlari, EN_COK_SATIR, EN_COK_CIZIM,
+         EN_COK_POZ_BAYT } from "../../docs/hesapla-sonuc.js";
 
 let gecen = 0, kalan = 0;
 function ok(ad, kosul, ek = "") {
@@ -228,6 +228,86 @@ ok("tavan asilinca TOPLAM satir sayisi yine biliniyor",
 const tsv = csv_satirlari("a\tb\tc\n1\t2\t3\n");
 ok("sekmeyle ayrilmis tablo da okunuyor",
    tsv.basliklar.length === 3 && tsv.satirlar[0][2] === "3");
+
+// --- A61/3a: YERLESTIRME POZLARI -----------------------------------------
+// Isci uc dosyayi pakete koyuyor: en iyi pozlar (SDF), yerlestirme kutusu
+// ve temizlenmis reseptor. Sayfa bunlari HENUZ cizmiyor (3B goruntuleyici
+// ayri bir is), ama okudugunu ve eksigi SOYLEDIGINI burada olcuyoruz.
+const SDF = "poz\n     RDKit          3D\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n";
+const pozlu = await paketi_ac(zip_kur([
+  ["site/veri.json", JSON.stringify({ satirlar: [], kolonlar: [] }), true],
+  ["docking/docking_poses_best.sdf", SDF, true],
+  ["docking/docking_poses_top3.sdf", SDF, true],
+  ["docking/interactions.json", '{"ligandlar":{}}', true],
+  ["docking/grid_box.json", '{"center_x":1}', true],
+  ["docking/receptor_clean.pdb", "ATOM      1  N   GLY A 1\n", true],
+  ["docking/ligand_AQ4_crystal.sdf", SDF, true],
+]));
+ok("poz dosyalari okunuyor", pozlu.pozlar.length === 6,
+   JSON.stringify(pozlu.pozlar.map((p) => p.ad)));
+ok("kristal referans ligandi DESENLE bulunuyor (adi hedefe gore degisir)",
+   pozlu.pozlar.some((p) => p.ad === "ligand_AQ4_crystal.sdf"),
+   JSON.stringify(pozlu.pozlar.map((p) => p.ad)));
+ok("uc poz dosyasi ve etkilesim dosyasi da okunuyor",
+   pozlu.pozlar.some((p) => p.ad === "docking_poses_top3.sdf")
+   && pozlu.pozlar.some((p) => p.ad === "interactions.json"));
+
+// Kristal referans YOKSA: adiyla soyleniyor (desen tutmadi diye sessiz
+// kalmak, "bindirme neden yok" sorusunu cevapsiz birakirdi).
+const kristalsiz = await paketi_ac(zip_kur([
+  ["site/veri.json", JSON.stringify({ satirlar: [], kolonlar: [] }), true],
+  ["docking/docking_poses_best.sdf", SDF, true],
+  ["docking/docking_poses_top3.sdf", SDF, true],
+  ["docking/interactions.json", "{}", true],
+  ["docking/grid_box.json", "{}", true],
+  ["docking/receptor_clean.pdb", "ATOM\n", true],
+]));
+ok("kristal referans eksikse ADIYLA yaziliyor",
+   kristalsiz.eksikler.some((e) => e.includes("kristal ligand")),
+   JSON.stringify(kristalsiz.eksikler));
+ok("kristal eksikken digerleri yine okunuyor", kristalsiz.pozlar.length === 5);
+ok("poz dosyasinin adi klasorsuz veriliyor",
+   pozlu.pozlar.some((p) => p.ad === "grid_box.json"),
+   JSON.stringify(pozlu.pozlar.map((p) => p.ad)));
+ok("poz dosyasinin BAYTLARI geliyor (ad degil, icerik)",
+   pozlu.pozlar[0].bayt instanceof Uint8Array && pozlu.pozlar[0].bayt.length > 0);
+ok("poz varken 'poz yok' denmiyor",
+   !pozlu.eksikler.some((e) => e.includes("yerleştirme pozu")),
+   JSON.stringify(pozlu.eksikler));
+
+// Hic poz yoksa: iki ayri sebep de yaziliyor (kusur 35 ailesi).
+const pozsuz = await paketi_ac(zip_kur([
+  ["site/veri.json", JSON.stringify({ satirlar: [], kolonlar: [] }), true],
+]));
+ok("poz hic yoksa SEBEBI yaziliyor",
+   pozsuz.eksikler.some((e) => e.includes("yerleştirme pozu (docking/) yok")),
+   JSON.stringify(pozsuz.eksikler));
+ok("poz yokken liste BOS donuyor (uydurulmuyor)", pozsuz.pozlar.length === 0);
+
+// Bir kismi eksikse: hangisinin eksik oldugu ADIYLA yaziliyor.
+const yarim = await paketi_ac(zip_kur([
+  ["site/veri.json", JSON.stringify({ satirlar: [], kolonlar: [] }), true],
+  ["docking/docking_poses_best.sdf", SDF, true],
+]));
+ok("eksik poz dosyasi ADIYLA yaziliyor",
+   yarim.eksikler.some((e) => e.includes("grid_box.json")
+                             && e.includes("receptor_clean.pdb")),
+   JSON.stringify(yarim.eksikler));
+ok("eksik olmayan poz dosyasi yine okunuyor", yarim.pozlar.length === 1);
+
+// Tavan: cok buyuk bir poz dosyasi ACILMIYOR ama sessiz de kalinmiyor.
+const dev = "A".repeat(EN_COK_POZ_BAYT + 10);
+const buyuk = await paketi_ac(zip_kur([
+  ["site/veri.json", JSON.stringify({ satirlar: [], kolonlar: [] }), true],
+  ["docking/receptor_clean.pdb", dev, true],
+]));
+ok("tavani asan poz dosyasi acilmiyor",
+   !buyuk.pozlar.some((p) => p.ad === "receptor_clean.pdb"),
+   JSON.stringify(buyuk.pozlar.map((p) => p.ad)));
+ok("acilmayan poz dosyasinin SEBEBI yaziliyor",
+   buyuk.eksikler.some((e) => e.includes("receptor_clean.pdb")
+                             && e.includes("açılmadı")),
+   JSON.stringify(buyuk.eksikler));
 
 console.log(`\n${gecen + kalan} denetim, ${kalan} basarisiz`);
 process.exit(kalan ? 1 : 0);

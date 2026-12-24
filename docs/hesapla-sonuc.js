@@ -39,6 +39,29 @@ const FIGUR_DESEN = /^site\/figures\/[^/]+\.png$/i;
 // 2B yapi cizimleri (A61 madde 2). Asama 7 bunlari RDKit ile URETIP pakete
 // koyuyor; tarayici yalnizca gosteriyor. Uzanti yine BEYAZ LISTE.
 const CIZIM_DESEN = /^site\/cizimler\/[^/]+\.svg$/i;
+// Yerlestirme POZLARI (A61 madde 3a). Isci bu uc dosyayi pakete koyuyor:
+// her ligandin en iyi pozu (SDF), yerlestirme kutusu (nereye bakildi) ve
+// temizlenmis reseptor (PDB). Burada YALNIZCA bulunup bulunmadiklari ve
+// baytlari okunuyor; 3B goruntuleyici ayri bir is (A61 madde 3b) ve bu
+// dosyalar o gelene kadar da pakette duruyor -- indiren kisi baska bir
+// programla (PyMOL, ChimeraX) acabilsin diye.
+//
+// AD BEYAZ LISTE: pakete bir gun baska bir sey girerse onu "poz" diye
+// okumayalim. Yollar iscinin yazdigi adlarla birebir ayni.
+const POZ_DOSYALARI = ["docking/docking_poses_best.sdf",
+                       "docking/docking_poses_top3.sdf",
+                       "docking/interactions.json",
+                       "docking/grid_box.json",
+                       "docking/receptor_clean.pdb"];
+// Kristal referans ligandinin adi HEDEFE GORE degisiyor
+// (`ligand_AQ4_crystal.sdf`), bu yuzden desenle araniyor. Desen yine DAR:
+// yalnizca `docking/` altinda, yalnizca bu kalipta ve yalnizca .sdf.
+const POZ_DESENI = /^docking\/ligand_[^/]+_crystal\.sdf$/i;
+// Bir poz dosyasi icin kabul edilen en buyuk boyut. Reseptor gercek
+// kosumlarda 180-330 kB olculdu; 8 MB bol bir pay ve sisirilmis bir
+// paketin tarayiciyi doldurmasini engelliyor.
+export const EN_COK_POZ_BAYT = 8 * 1024 * 1024;
+
 const VERI_YOLU = "site/veri.json";
 
 // Bir paketten en cok bu kadar grafik gosterilir. Tavan var cunku her
@@ -146,7 +169,49 @@ export async function paketi_ac(bayt) {
   }
   if (!tg.length) eksikler.push("Pakette ham tablo (results/*.csv) yok.");
 
-  return { veri, figurler, cizimler, tablolar, dosyalar, eksikler, bayt };
+  // --- yerlestirme pozlari (docking/) -------------------------------------
+  // Bu dosyalar HENUZ cizilmiyor (3B goruntuleyici A61/3b); burada yalnizca
+  // bulunup bulunmadiklari ve baytlari okunuyor. Indiren kisi onlari baska
+  // bir programla (PyMOL, ChimeraX) da acabilir.
+  const pozlar = [];
+  const eksik_poz = [];
+  let poz_bulundu = 0;              // pakette VAR olan (acilsa da acilmasa da)
+  // Kristal referans ligandinin adi HEDEFE GORE degisiyor, desenle araniyor.
+  const kristal = girdiler.filter((e) => POZ_DESENI.test(e.ad)).map((e) => e.ad);
+  if (!kristal.length) {
+    eksik_poz.push("docking/ligand_<kristal ligand>_crystal.sdf");
+  }
+  for (const yol of POZ_DOSYALARI.concat(kristal)) {
+    const e = girdiler.find((g) => g.ad === yol);
+    if (!e) { eksik_poz.push(yol); continue; }
+    poz_bulundu += 1;
+    // `boyut` ACILMIS boyut. ZIP64'te bilinmiyorsa null gelir ve o zaman
+    // tavan UYGULANAMAZ; dosyayi yine de aciyoruz, cunku poz dosyalari
+    // kosumun kendi ciktisi -- ama bunu bilerek yapiyoruz, kazara degil.
+    if (e.boyut != null && e.boyut > EN_COK_POZ_BAYT) {
+      // Sessizce atlamiyoruz: dosya VAR ama acilmadi, sebebi yaziliyor.
+      eksikler.push(`${yol} açılmadı: ${Math.round(e.boyut / 1024)} kB, ` +
+                    `sayfanın tavanı ${Math.round(EN_COK_POZ_BAYT / 1024)} kB. ` +
+                    "Dosya indirilen paketin içinde duruyor.");
+      continue;
+    }
+    pozlar.push({ ad: yol.replace(/^docking\//, ""),
+                  bayt: await zip_ver(bayt, e) });
+  }
+  // "Poz yok" iki ayri sey olabilir ve ikisi de ayni cumlede yaziliyor:
+  // paket bu ozellikten ONCE uretilmis olabilir, ya da yerlestirme
+  // yapilamamis olabilir. Ikisini de "yok" diye gecmek kusur 35'in
+  // ailesi olurdu. HICBIRI YOKSA bu cumle; bir kismi yoksa ADLARI.
+  if (!poz_bulundu) {
+    eksikler.push("Pakette yerleştirme pozu (docking/) yok: bu paket poz " +
+                  "özelliğinden önce üretilmiş ya da yerleştirme " +
+                  "yapılamamış olabilir (sebebi paketin logs/ klasöründe).");
+  } else if (eksik_poz.length) {
+    eksikler.push("Poz dosyalarının bir kısmı pakette yok: " +
+                  eksik_poz.join(" · ") + ".");
+  }
+
+  return { veri, figurler, cizimler, tablolar, pozlar, dosyalar, eksikler, bayt };
 }
 
 /**

@@ -1148,7 +1148,8 @@ async function ornegi_ac() {
     $("rapor-durum").textContent = "";
     d.textContent = `Örnek açıldı: ${paket.dosyalar.length} dosya, ` +
       `${paket.figurler.length} grafik, ${paket.cizimler.length} yapı çizimi, ` +
-      `${paket.tablolar.length} ham tablo. Paket senin tarayıcında açıldı.`;
+      `${paket.tablolar.length} ham tablo, ${paket.pozlar.length} yerleştirme ` +
+      "dosyası. Paket senin tarayıcında açıldı.";
     $("rapor-karti").scrollIntoView({ block: "start" });
   } catch (e) {
     // Sessiz basarisizlik YOK: dugme calismadiysa sebebi yaziliyor.
@@ -1232,9 +1233,17 @@ async function raporu_ac() {
       o.value = t.ad; o.textContent = t.ad;
       sec.appendChild(o);
     }
+    // Poz dosyalari (A61/3a) SAYILIYOR ama henuz CIZILMIYOR: 3B
+    // goruntuleyici ayri bir is. Yine de pakette oldugu soyleniyor --
+    // indiren kisi onlari baska bir programla (PyMOL, ChimeraX) acabilir
+    // ve "paketten ne cikti" sorusu eksik yanitlanmamali.
     $("rapor-durum").textContent =
       `Paket açıldı: ${paket.dosyalar.length} dosya, ${paket.figurler.length} grafik, ` +
-      `${paket.cizimler.length} yapı çizimi, ${paket.tablolar.length} ham tablo. ` +
+      `${paket.cizimler.length} yapı çizimi, ${paket.tablolar.length} ham tablo, ` +
+      `${paket.pozlar.length} yerleştirme dosyası (pozlar, cep kutusu, ` +
+      "reseptör, kristal referans ligandı ve etkileşim listesi — bu " +
+      "sayfada 3B görüntüleyici henüz yok, dosyalar indirilen pakette " +
+      "duruyor ve PyMOL/ChimeraX gibi programlarla açılabilir). " +
       "Hiçbir şey sunucuya gitmedi; paket senin tarayıcında açıldı.";
   } catch (e) {
     $("rapor-durum").textContent = "Rapor açılamadı: " + anlasilir(e);
