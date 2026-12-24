@@ -2920,7 +2920,7 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
-### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — (1)(2)(4) YAPILDI (yayındaki örnek koşumlar dahil); (3) AÇIK, Arat'ın kararını bekliyor (24 Aralık 2026, Arat'ın isteği) — ORTA
+### A61. SİTE ARAYÜZÜNÜ GENEL OLARAK GELİŞTİR: SEKMELER, "NASIL ÇALIŞIYOR", MOLEKÜL ÇİZİMLERİ, 3B — (1)(2)(4) YAPILDI (yayındaki örnek koşumlar dahil); (3) KARARI VERİLDİ, kod oturumunu bekliyor (24 Aralık 2026, Arat'ın isteği) — ORTA
 
 **İstek (Arat, 24 Aralık, düz oturumda):** `hesapla.html` hâlâ eksik hissettiriyor.
 Sayfa tek uzun akış: 6 form adımı, durum, sonuç, tam rapor, gizlilik alt alta.
@@ -2954,6 +2954,36 @@ düz oturumda çıkarıldı; ayrıntı kararlarını kod oturumu Arat'a SORSUN).
      yüzden kütüphane sitenin KENDİ dosyası olarak konmalı (~yarım MB);
      **lisansı A35 kapsamında doğrulanmalı.**
    * Sayfa, yerleştirme pozunun bir TAHMİN olduğunu açıkça yazmalı.
+   * **KARAR (Arat, 24 Aralık, düz oturumda): HEPSİ İLK SÜRÜME GİRSİN.**
+     Tek kod oturumunda hepsi düzgünce yapılamıyorsa **oturum ikiye
+     bölünür** (acele edip yarım bırakmak yerine). Önerilen bölme:
+     **3a** = veri tarafı (işçi pozları/cebi/referansı/etkileşimleri pakete
+     koyar, paket testi, boyut ölçümü, 3Dmol.js'in site dosyası olarak
+     konması + lisans, CSP denetimi); **3b** = görüntüleyici (sayfa tarafı,
+     kontroller, tablodan seçme, dışa aktarma, dürüstlük kutusu).
+     **İlk sürümün kapsamı (hepsi):**
+     1. **Her aday için 3 poz**, **en iyisi açıkça belirtilmiş** (Vina
+        skoruyla yan yana); kullanıcı pozlar arasında geçebilir.
+     2. **Referans bindirmesi:** kristaldeki gerçek ilaç (EGFR'de AQ4 gibi)
+        pakete girer, aday onun üstüne bindirilip gösterilebilir.
+     3. **Etkileşim çizgileri:** aşama 5'in PLIP çıktısı küçük bir dosya
+        olarak pakete girer; hidrojen bağı vb. kesik çizgi + mesafe etiketiyle.
+     4. **Kilit rezidüler** adlarıyla etiketli; **cep yüzeyi** (yağı seven/
+        suyu seven bölge renkli).
+     5. **Tablo/karttan seçince** 3B (ve 2B) güncellenir.
+     6. **Dışa aktarma:** PNG ekran görüntüsü + PDB/SDF indirme.
+     7. **Dürüstlük kutusu:** "Bu bir yerleştirme TAHMİNİDİR, kesin yapı
+        değil"; Vina skoru yanında; redocking'i geçmeyen hedefte (örn. ca2)
+        ek uyarı. Hidrojenler pakette durur, görüntüleyicide varsayılan gizli.
+     **Kayıpsızlık ilkesi:** pozun koordinatları işçiden siteye değişmeden
+     taşınır (yeniden küçültme/düzeltme YOK); Colab'daki poz ile sitedeki
+     pozun aynılığı **testle** doğrulanır. **Paket büyümesi ÖLÇÜLSÜN ve
+     buraya yazılsın:** düz oturumda yalnızca ham boyutlar görüldü (EGFR en iyi
+     poz dosyası 43 KB, AChE 36 KB, reseptör 250-660 KB düz metin); sıkıştırılmış
+     toplam ÖLÇÜLMEDİ, "birkaç yüz KB" tahmindir. **3Dmol.js lisansı** A35'te
+     doğrulanmadan kütüphane siteye konmaz. Reseptör tek ortak cep dosyası
+     olarak girer (adayların hepsi aynı cebe oturuyor); tam protein gerekirse
+     boyutuyla birlikte Arat'a sorulur.
 4. **Diğer fikirler (isteğe bağlı, hepsi için önce Arat'a sor):** ilerleme
    sırasında canlı adım şeması; ilk 10 aday için kart görünümü (çizim, skorlar,
    BBB geçişi, kapı etiketleri); "örnek sonucu aç" düğmesi (iş bırakmadan
@@ -4804,3 +4834,4 @@ girmez (kural 7).
 - 24 Aralık 2026 — **A61/2 TAMAMLANDI: yayındaki beş örnek koşumda da yapı çizimleri var.** Beş hedefin (EGFR, VEGFR2, AChE, MAO-B, c-MET) aşama 7'si yeniden koştu, çizimler `docs/<hedef>/cizimler/` altına kondu ve tek sayfa yeniden üretildi: **50 çizim, 0,7 MB**. `src/sonuc_gorunumu.py`'ye `cizimler/` yol satırı eklendi; **olmasaydı elli resmin hepsi kırık çıkardı** ve sayfa çökmediği için ancak bakarak görülürdü. Üretim **WSL2'de** yapıldı: künyedeki "Koşum platformu" alanı sayfayı ÜRETEN makineyi yazıyor ve Windows'ta üretmek yayındaki doğru kaydı (`WSL2`) sessizce `Windows` yapacaktı — asıl kusur, aşama 0 özeti yoksa bu alanın üretim makinesine düşmesi (ayrı madde hak ediyor). **Yolda yanlış bir cümle yakalandı ve kaldırıldı:** aşama 7'nin şeridi "ÖNİZLEME: bu yol henüz uçtan uca denenmedi" diyordu; 24 Aralık'ta yol baştan sona koştuğu için cümle yanlıştı ve sayfalar yeniden üretilmediği için yanlış hâli yayına çıkmamıştı — bu üretimle sessizce çıkacaktı. Şerit artık denenme durumu hakkında iddia taşımıyor (ölçüm tek yerde: `hesapla.html`), geri dönüşü engelleyen denetim kondu. Yayınlanan sayfalarda ayrıca üretim tarihi ve A56'nın şerit düğmesi (artık doğrudan Colab'a değil siteye gidiyor) güncellendi; **hiçbir sayı değişmedi.** ÖLÇÜLDÜ: tarayıcıda 50 çizimin hepsi yüklendi, kırık resim yok; `#met` seçilince yalnızca o hedefin 10 çizimi görünüyor ve ilk kart kendi kontrolünü "referans ilaç (aday değil)" diye işaretliyor; 375 px'te taşma yok. `test_tek_sayfa.py` 122 → **128**, `test_asama7.py` 306 → **307**, tam paket **32 süit, 3492 denetim, 0 kaldı**. Ayrıntı: `DEVAM.md` §2.62.
 - 24 Aralık 2026 — **A61'in (4)'ünden KART GÖRÜNÜMÜ YAPILDI: ilk 10 aday için çizim + sayılar + etiketler.** Aday tablosunda 40 sütun var ve ilk adayları okumak için sağa kaydırmak gerekiyordu; artık her adayın kartında yapı çizimi, beş sayı (konsensüs, tahmini pAktivite, Vina, referanstan fark, BBB), filtre etiketleri, ADMET uyarıları ve yan hedef durumu var. Hem sonuç ekranında hem yayındaki beş örnek koşumda; A61/2'nin çizim galerisi kartın içine girdi. **Kart tablonun YERİNE geçmiyor** ve bunu kendisi söylüyor ("özetidir"). **Dürüstlük:** olmayan sayı "yok" diye yazılıyor; ADMET'te uyarı taşıyanlar tek tek, temizlerin sayısı; **ölçülmeyen uç nokta temiz sayılmıyor**; ekstrapolasyon söyleniyor; "yan hedef: ölçülmedi"nin ne demek OLMADIĞI bir kez yazıyor. **Tek kaynak:** sayı listesi `KART_SAYILARI` → pakete (`kart_sayilari`) yazılıp sayfaya gidiyor, başlık/ondalık `kolonlar`dan, **ADMET kademe sözcükleri** `admet_modelleri.KADEME_*` sabitlerinden (tarayıcı için katalogda); sayfa kademe sözcüğünü elle içermiyor ve katalog gelmezse sınıflandırmıyor. ÖLÇÜLDÜ: gerçek EGFR paketiyle 10 kart, konsolda hata yok, 375 px'te taşma yok; yayındaki tek sayfada AChE 10 kart, kırık resim yok. `test_asama7.py` 307 → **320**, `test_is_kuyrugu.py` 405 → **416**, `test_tek_sayfa.py` 128 → **131**, tam paket **32 süit, 3519 denetim, 0 kaldı**. 4. maddeden açık kalan: canlı adım şeması ve "örnek sonucu aç" düğmesi. Ayrıntı: `DEVAM.md` §2.63.
 - 24 Aralık 2026 — **A61'in (4)'ü TAMAMLANDI: canlı adım şeması ve "örnek sonucu aç" düğmesi.** **Şema:** ilerleme çubuğunun üstünde sekiz aşama tek sırada (biten yeşil, süren mavi, sıradaki soluk) ve tek cümlelik özet; uzun adım listesi yerinde duruyor. Yeşil işaretin ne demek OLMADIĞI yazılı: işçi o aşamayı GEÇTİ, sonucun doğru olduğu değil. Aşama bildirilmediyse şema boş bırakılmıyor. Tek kaynak: kısa adlar `sade_adimlar.KISA_ADLAR`, aşama sayısı listenin uzunluğundan — sayfaya "8" yazılmadı. **Örnek düğmesi:** iş bırakmadan, bitmiş gerçek bir koşumun paketi kullanıcının kendi paketiyle AYNI kodla açılıyor; paketi `src/ornek_paket.py` işçinin kendi paketleme koduyla hazırlıyor; şerit hedefi ve tarihi paketin künyesinden okuyor, "bu senin koşumun değil" diyor, paketin şifresiz/herkese açık olduğunu ve kendi paketinin şifrelendiğini yazıyor; iş bırakılınca örnek kapanıyor ve kartın içi boşaltılıyor. **GERÇEK BİR GİZLİLİK KUSURU YAKALANDI:** gerçek paketin CSV'leri ve günlükleri koşumu yapan makinenin tam yollarını (kullanıcı adı dahil) taşıyor — 10 dosyada 191 yer, yayına çıkacaktı; üretici artık yalnızca mutlak yolları `<yol-gizlendi>` ile değiştiriyor, sayılara dokunmuyor ve sayfa bunu yazıyor. Kullanıcının kendi paketinde temizlik yok, gerekmiyor da. ÖLÇÜLDÜ: örnek 62 dosya/10 grafik/10 çizim/11 ham tablo açtı ve 10 kart çizdi; yerel Worker'da 4. aşama bildirilince şema 0–3 yeşil, 4 mavi, çubuk %55; 375 px'te taşma yok, konsolda hata yok. `test_is_kuyrugu.py` 416 → **450**. **A61'de yalnızca (3) 3B poz görüntüleyici açık kaldı ve Arat'ın kararını bekliyor.** Ayrıntı: `DEVAM.md` §2.64.
+- 24 Aralık 2026 — **A61/3 KARARI (Arat):** 3B görüntüleyicinin ÖZELLİKLERİNİN HEPSİ ilk sürüme girer (3 poz + en iyisi belirtilmiş, referans bindirmesi, etkileşim çizgileri, kilit rezidü etiketi + cep yüzeyi, tablodan seçme, PNG/PDB/SDF dışa aktarma, dürüstlük kutusu). Tek kod oturumuna sığmazsa oturum ikiye bölünür (3a veri/paket, 3b görüntüleyici). Poz koordinatları değişmeden taşınır; paket büyümesi ölçülüp yazılacak, 3Dmol.js lisansı A35'te doğrulanacak. Bu kayıt kod içermez; uygulama kod oturumunda.
