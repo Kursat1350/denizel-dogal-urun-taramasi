@@ -217,6 +217,30 @@ def main() -> int:
     bildir("ZIP icindeki tek dosya aciliyor",
            kk and kk[0]["source_id"] == "E1", str(kk))
 
+    # --- 4b) A8: 'ikili bulunamadi' hatasi DOGRU yeri gosteriyor mu ---
+    # Eski mesaj tek bir sebep soyluyordu ("kurulum hucresini calistir"),
+    # oysa olculen sebep cogu zaman sanal ortamin etkin olmamasiydi; mesaj
+    # kullaniciyi yanlis yere gonderiyordu. `common.py` bir girdi okuyucusu
+    # degil ama bu suit zaten o modulun yardimcilarini kosturuyor.
+    print("\n--- 4b) ikili bulunamadi hatasi (A8) ---")
+    try:
+        C.find_binary("boyle-bir-ikili-asla-yok")
+        _m = ""
+    except FileNotFoundError as _e:
+        _m = str(_e)
+    bildir("ikili yoksa hata veriliyor", bool(_m), _m[:60])
+    bildir("hata BAKILAN YERLERI sayiyor", "Bakilan yerler:" in _m, _m[:80])
+    bildir("hata PATH'i de anıyor", "PATH" in _m, _m[:80])
+    bildir("hata sanal ortam sorusunu soruyor",
+           "sanal ortam" in _m.lower(), _m[:80])
+    bildir("hata TEK sebep dayatmiyor (iki olasilik)",
+           "Iki olagan sebep" in _m, _m[:80])
+    bildir("kurulum secenegi hala yazili",
+           "00_setup" in _m, _m[:80])
+    # `required=False` sessizce None donmeli: cagiranin kendi karari var.
+    bildir("required=False iken hata YOK, None donuyor",
+           C.find_binary("boyle-bir-ikili-asla-yok", required=False) is None)
+
     print("\n--- 5) max_records siniri ---")
     y7 = sdf_yaz(gecici / "cok.sdf",
                  [("CCO", {"COMPOUND_ID": f"Z{i}", "SMILES": "CCO"})

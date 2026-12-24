@@ -204,8 +204,33 @@ def find_binary(name: str, required: bool = True) -> Optional[Path]:
         if c and Path(c).exists() and os.access(c, os.X_OK):
             return Path(c)
     if required:
+        # A8: eski mesaj TEK bir sebep gosteriyordu ("Colab kurulum
+        # hucresini calistir"). Oysa olculen sebep cogu zaman baskaydi:
+        # kurulum kosmustu ama SANAL ORTAM ETKIN DEGILDI, bu yuzden kurulan
+        # ikili PATH'te gorunmuyordu (bkz. DEVAM.md 2.5 ve 2.9). Yanlis yeri
+        # suclayan bir hata, kullaniciyi yanlis yere bakmaya gonderir: o da
+        # kurulumu bir kez daha kosar, yine olmaz ve sebebi ogrenemez.
+        #
+        # Artik NEREYE BAKILDIGI yaziliyor -- teshisin yarisi bu -- ve iki
+        # olagan sebep de ayri ayri soyleniyor. Hangisi oldugunu SOYLEMIYORUZ,
+        # cunku bilmiyoruz; uydurmak yerine ikisini de gosteriyoruz.
+        nerede = "\n".join(f"      - {c}" for c in candidates if c)
+        if not shutil.which(name):
+            nerede = "      - PATH (bulunamadi)\n" + nerede
+        venv = os.environ.get("VIRTUAL_ENV") or os.environ.get("CONDA_PREFIX")
+        ortam = (f"Etkin sanal ortam: {venv}" if venv else
+                 "Etkin bir sanal ortam GORUNMUYOR "
+                 "(VIRTUAL_ENV ve CONDA_PREFIX bos).")
         raise FileNotFoundError(
-            f"'{name}' bulunamadi. Colab kurulum hucresini (00_setup) calistir."
+            f"'{name}' bulunamadi.\n"
+            f"    Bakilan yerler:\n{nerede}\n"
+            f"    {ortam}\n"
+            "    Iki olagan sebep var:\n"
+            "      1) Kurulum hic kosmadi -> Colab'da 00_setup hucresini\n"
+            "         (ya da `python src/00_setup.py --install-deps`) calistir.\n"
+            "      2) Kurulum kostu ama SANAL ORTAM ETKIN DEGIL; kurulan\n"
+            "         ikili bu yuzden PATH'te yok -> ortami etkinlestirip\n"
+            "         yeniden dene."
         )
     return None
 

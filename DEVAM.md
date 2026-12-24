@@ -5791,3 +5791,20 @@ gerçekten bitmemiş.** Ayrıntı `DUZELTILECEKLER.md` C. KAYIT'ta. Tek
 düzeltme A43'te: "Taslak tasarım (HİÇBİRİ denenmedi)" satırı bugünden sonra
 yanlıştı, gerçeğe uyduruldu — ama madde kapanmadı, çünkü içinde Arat'ın
 vermediği bir karar duruyor (sayfa 1000 moleküle izin veriyor).
+
+### 2.60 KALAN KÜÇÜK İŞLER: A55 ÖLÇÜLDÜ, A42 VE A8 KAPANDI (24 Aralık 2026)
+
+* **A55 — ölçüm önce, düzeltme sonra.** Madde "önce ölçülmeli" diyordu;
+  ölçüldü: istemci 8 MiB parça gönderiyor, sunucu tavanı 90 MiB. Bellek
+  kusuru gerçekti ama **kendi yolumuzdan tetiklenmiyordu.** Kod düzeltildi
+  (gövde R2'ye akıtılıyor), `content-length` **zorunlu kılınmadı** çünkü uç
+  canlı. **Dağıtılmadı:** `cd sunucu && npx wrangler deploy` gerekiyor.
+* **A42 — kararsız denetim.** `sure2 < sure1` duvar saatine bakıyordu;
+  yerine "vina çağrısı düştü mü" olgusu kondu. Kaybolan başarısızlık
+  avlamak, olmayan bir kusurun peşinde koşmaktır.
+* **A8 — hata mesajı.** Artık bakılan yerleri sayıyor ve iki olağan sebebi
+  ayrı ayrı gösteriyor; hangisi olduğunu uydurmuyor.
+* **A46 — zaten kapalıymış**, B bölümünde duruyordu.
+* **A5 ve A7 yapılmadı:** ikisi de ölçüm ve karar isteyen büyük maddeler
+  (ML modelinin türü; yerleştirme zaman aşımının aday kaybettirmesi), kod
+  oturumunun tek başına kapatacağı işler değil.

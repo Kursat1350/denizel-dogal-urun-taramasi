@@ -898,12 +898,6 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
 - **Ne yapılacak:** `--vina-timeout` ve `--embed-timeout` artırmayı ölç; kaybı
   telafi için daha fazla aday seçmeyi değerlendir.
 
-### A8. Hata mesajı yanlış yeri suçluyor (`find_binary`) — DÜŞÜK
-- **Sorun:** "Kurulum hücresini çalıştır" diyor; asıl sebep çoğu zaman venv'in
-  etkin olmaması. (§2.9, §2.5)
-- **Ne yapılacak:** Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu
-  söylesin. Regresyon testi ekle.
-
 ### A9. Üç Colab başlatıcısı + iki site klasörü — BAŞLATICI KISMI KAPANDI (19 Aralık 2026) — DÜŞÜK
 - **KAPANAN KISIM (19 Aralık 2026):** Üç başlatıcı `BASLAT.py` içinde
   birleşti; üçü de işi ona devreden kısa dosyalara dönüştü (eski not
@@ -1917,63 +1911,6 @@ R2'de harcama üst sınırı/uyarı ayarı olup olmadığı.
     harcama uyarısı ayarı bulamamıştı. Yani tek koruma bu frenler. Zaman
     zaman `/v1/durum` ile dolulua bakılmalı.
 
-### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — ORTA (21 Aralık 2026)
-
-- **23 Aralık 2026 — AYNI TÜRDEN BİR BAŞARISIZLIK YAKALANDI, bu kez adıyla.**
-  A3/A4 işinin tam süit koşumunda `test_docking_sinir.py` 28/1 verdi;
-  düşen denetim `ikinci kosu ilkinden hizli -> 2.0 < 1.5` idi. Yani
-  önbellekli ikinci koşumun birinciden hızlı olmasını bekleyen bir **süre
-  karşılaştırması**; makine yüklüyken (28 süit arka arkaya) ikinci koşum
-  daha yavaş ölçüldü. Süit tek başına yeniden koşuldu: **29/0, temiz**.
-  Değiştirilen dosyalar arasında docking ile ilgili hiçbir şey yoktu
-  (ölçüldü: `git diff --name-only` içinde `04_`/`dock` yok).
-  **Çıkarım:** A42'deki kaybolan başarısızlık da büyük olasılıkla bu
-  türdendi — gerçek bir kusur değil, **süreye bakan bir denetimin yük
-  altında kayması**. Kalıcı çözüm: bu denetim mutlak süre yerine
-  "önbellekten okundu mu" gibi bir OLGUYA bakmalı. Yapılmadı; bu madde
-  açık kaldığı için buraya yazıldı.
-
-**Ne oldu.** A41 işinden sonraki ilk tam süit koşumu
-`tekil kontrol: 2285 gecti, 1 kaldi / suite: 26 gecti, 1 basarisiz` dedi.
-Hemen ardından koşturulan **beş tam süit koşumunun hepsi temiz** geçti
-(2286 / 0, 27 süit). Yeni süit (`test_sunucu.py`) tek başına **altı kez**
-koşturuldu, altısında da 85/0.
-
-**Hangi süit olduğu BİLİNMİYOR.** O koşumda yalnızca özet satırını
-yakalamıştım; süit adını veren tablo satırını kaydetmedim ve
-`tests/_son_kosu/*.log` dosyaları sonraki koşumlarda üzerine yazıldı.
-Yani kanıt kayboldu — bu, benim yaptığım bir hata.
-
-**Neden kapatılmıyor.** "Bir daha olmadı" bir çözüm değil. Kararsız
-(flaky) bir denetim, gerçek bir kusuru rastgele gizleyebilir; üstelik
-CI'da (`.github/workflows/testler.yml`) rastgele kırmızı koşumlar üretir
-ve zamanla "zaten bazen kalıyor" diye bakılmaz hale gelir.
-
-**En olası adaylar** (ölçülmedi, yalnızca sıralama): zamana bağlı süitler
-`test_zaman_asimi.py` ve `test_arayuz.py`, ve çok sayıda geçici dizin
-açan süitlerde Windows dosya kilidi.
-
-**Yapılması gereken:** `hepsini_kostur.py` koşum günlüklerini **üzerine
-yazmak yerine** koşum başına ayrı bir klasöre (zaman damgalı) yazsın; o
-zaman böyle bir olay sonradan incelenebilir. Ayrıca süit N kez arka arkaya
-koşturulup kararsız denetim aranabilir.
-
-**İKİNCİ KEZ GÖRÜLDÜ — 23 Aralık 2026 (A34/A35 işinin sonunda).** Rebase
-sonrası ilk tam süit koşumu `tekil kontrol: 2891 gecti, 1 kaldi /
-suite: 29 gecti, 1 basarisiz` dedi. Hemen sonraki koşum **temiz** geçti
-(2892 / 0, 30 süit) ve **günlükler yine üzerine yazıldı** — yani kanıt
-yine kayboldu, 21 Aralık'takiyle birebir aynı biçimde. Ardından günlükler
-saklanarak **iki tam koşum daha** yapıldı, ikisi de 2892 / 0.
-**Bu, maddenin "yapılması gereken" kısmının neden gerçekten gerekli
-olduğunun kanıtı:** günlükler üzerine yazıldığı sürece bu kusur hiçbir
-zaman teşhis edilemeyecek. İki olayda da aynı şey oldu, ikisinde de
-suçlu bilinmiyor.
-Yeni bilgi (küçük ama eleyici): başarısız koşumda **toplam denetim sayısı
-aynıydı** (2891 + 1 = 2892). Yani bir süit çökmedi ya da yarıda kalmadı
-— o olsaydı toplam düşerdi. **Tek bir denetim geçerken kalmaya döndü.**
-Bu, "zaman aşımı bir süiti düşürdü" açıklamasını zayıflatıyor ve asıl
-adayın zamana/sıraya duyarlı tek bir `ok(...)` satırı olduğunu söylüyor.
-
 ### A43. ANA SİTEDE ARAYÜZ, KULLANICININ KENDİ COLAB'I ARKADA — ORTA (Arat'ın fikri, 22 Aralık 2026)
 
 **Fikir (Arat):** Kullanıcı arayüzü Gradio'da değil ana sitede (onkosilico.me)
@@ -2412,6 +2349,27 @@ başlığa bakmadan) reddedebilir.
 yüklenemediği denenmedi. `devam_paketi.py` paketi parçalara bölüyor;
 parçaların gerçek boyutu ölçülürse kusurun pratikte tetiklenip
 tetiklenmediği anlaşılır. **Önce bu ölçülmeli, sonra düzeltilmeli.**
+
+**ÖLÇÜLDÜ (24 Aralık 2026) — kusur pratikte TETİKLENMİYORDU.** Maddenin
+istediği ölçüm yapıldı: istemcinin parça boyutu `src/sunucu_istemci.py`
+içinde **8 MiB** (`PARCA_BOYUTU = 8 * 1024 * 1024`), sunucu tavanı ise
+90 MiB. Yani kendi yazılımımız gövde + R2 kopyası olarak en çok ~16 MiB
+tutuyor; Worker'ın 128 MB sınırının çok altında. Uç yine de 90 MiB'a kadar
+kabul ediyordu, dolayısıyla kusur gerçekti ama bizim yolumuzdan
+erişilemiyordu.
+
+**KOD DÜZELTİLDİ, HENÜZ DAĞITILMADI (24 Aralık 2026).** `parca_yaz()` artık
+`content-length` başlığı varsa gövdeyi **R2'ye akıtıyor** (`request.body`),
+bellekte biriktirmiyor. Başlık **zorunlu kılınmadı** — `is.js`'ten bilerek
+ayrıldık: bu uç **canlı** ve her kullanıcıda açık; başlığı göndermeyen bir
+istemciyi bugün reddetmek, ölçümle "tetiklenmiyor" dediğimiz bir sorunu
+çözmek uğruna çalışan bir yolu kırardı. Başlık yoksa eski yol aynen duruyor.
+Akıtmanın güvenli olduğu ayrıca doğrulandı: gövde başka hiçbir şey için
+kullanılmıyor, parça özeti (`x-onko-ozet`) istemciden geliyor, sunucu
+gövdeyi özetlemiyor. Regresyon: `tests/test_sunucu.py` +5 denetim.
+
+**KALAN:** `cd sunucu && npx wrangler deploy`. Dağıtılmadan canlıda hiçbir
+şey değişmez.
 
 **İki yol:**
 1. `is.js`'teki ile aynı: `content-length` zorunlu + `request.body`'yi R2'ye
@@ -3019,6 +2977,85 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 Colab'da koşması.
 
 ## B. KAPANANLAR
+
+### A8. Hata mesajı yanlış yeri suçluyor (`find_binary`) — KAPANDI (24 Aralık 2026) — DÜŞÜK
+- **Sorun:** "Kurulum hücresini çalıştır" diyor; asıl sebep çoğu zaman venv'in
+  etkin olmaması. (§2.9, §2.5)
+- **Ne yapılacak:** Mesaj aranan yolları ve "sanal ortam etkin mi?" sorusunu
+  söylesin. Regresyon testi ekle.
+
+**KAPANDI (24 Aralık 2026).** Mesaj artık **nereye bakıldığını** sayıyor
+(PATH dahil), etkin sanal ortamı yazıyor ve **tek sebep dayatmıyor**: iki
+olağan sebebi (kurulum hiç koşmadı / koştu ama sanal ortam etkin değil)
+ayrı ayrı gösteriyor. Hangisi olduğunu söylemiyor, çünkü bilinmiyor —
+uydurmak yerine ikisi de gösteriliyor. `required=False` yolu değişmedi:
+sessizce `None` dönüyor, karar çağıranın. Regresyon:
+`tests/test_girdi_okuma.py` +7 denetim.
+
+### A42. SÜİTTE BİR KEZ GÖRÜLEN, YENİDEN ÜRETİLEMEYEN BAŞARISIZLIK — KAPANDI (24 Aralık 2026)
+
+- **23 Aralık 2026 — AYNI TÜRDEN BİR BAŞARISIZLIK YAKALANDI, bu kez adıyla.**
+  A3/A4 işinin tam süit koşumunda `test_docking_sinir.py` 28/1 verdi;
+  düşen denetim `ikinci kosu ilkinden hizli -> 2.0 < 1.5` idi. Yani
+  önbellekli ikinci koşumun birinciden hızlı olmasını bekleyen bir **süre
+  karşılaştırması**; makine yüklüyken (28 süit arka arkaya) ikinci koşum
+  daha yavaş ölçüldü. Süit tek başına yeniden koşuldu: **29/0, temiz**.
+  Değiştirilen dosyalar arasında docking ile ilgili hiçbir şey yoktu
+  (ölçüldü: `git diff --name-only` içinde `04_`/`dock` yok).
+  **Çıkarım:** A42'deki kaybolan başarısızlık da büyük olasılıkla bu
+  türdendi — gerçek bir kusur değil, **süreye bakan bir denetimin yük
+  altında kayması**. Kalıcı çözüm: bu denetim mutlak süre yerine
+  "önbellekten okundu mu" gibi bir OLGUYA bakmalı. Yapılmadı; bu madde
+  açık kaldığı için buraya yazıldı.
+
+**Ne oldu.** A41 işinden sonraki ilk tam süit koşumu
+`tekil kontrol: 2285 gecti, 1 kaldi / suite: 26 gecti, 1 basarisiz` dedi.
+Hemen ardından koşturulan **beş tam süit koşumunun hepsi temiz** geçti
+(2286 / 0, 27 süit). Yeni süit (`test_sunucu.py`) tek başına **altı kez**
+koşturuldu, altısında da 85/0.
+
+**Hangi süit olduğu BİLİNMİYOR.** O koşumda yalnızca özet satırını
+yakalamıştım; süit adını veren tablo satırını kaydetmedim ve
+`tests/_son_kosu/*.log` dosyaları sonraki koşumlarda üzerine yazıldı.
+Yani kanıt kayboldu — bu, benim yaptığım bir hata.
+
+**Neden kapatılmıyor.** "Bir daha olmadı" bir çözüm değil. Kararsız
+(flaky) bir denetim, gerçek bir kusuru rastgele gizleyebilir; üstelik
+CI'da (`.github/workflows/testler.yml`) rastgele kırmızı koşumlar üretir
+ve zamanla "zaten bazen kalıyor" diye bakılmaz hale gelir.
+
+**En olası adaylar** (ölçülmedi, yalnızca sıralama): zamana bağlı süitler
+`test_zaman_asimi.py` ve `test_arayuz.py`, ve çok sayıda geçici dizin
+açan süitlerde Windows dosya kilidi.
+
+**Yapılması gereken:** `hepsini_kostur.py` koşum günlüklerini **üzerine
+yazmak yerine** koşum başına ayrı bir klasöre (zaman damgalı) yazsın; o
+zaman böyle bir olay sonradan incelenebilir. Ayrıca süit N kez arka arkaya
+koşturulup kararsız denetim aranabilir.
+
+**İKİNCİ KEZ GÖRÜLDÜ — 23 Aralık 2026 (A34/A35 işinin sonunda).** Rebase
+sonrası ilk tam süit koşumu `tekil kontrol: 2891 gecti, 1 kaldi /
+suite: 29 gecti, 1 basarisiz` dedi. Hemen sonraki koşum **temiz** geçti
+(2892 / 0, 30 süit) ve **günlükler yine üzerine yazıldı** — yani kanıt
+yine kayboldu, 21 Aralık'takiyle birebir aynı biçimde. Ardından günlükler
+saklanarak **iki tam koşum daha** yapıldı, ikisi de 2892 / 0.
+**Bu, maddenin "yapılması gereken" kısmının neden gerçekten gerekli
+olduğunun kanıtı:** günlükler üzerine yazıldığı sürece bu kusur hiçbir
+zaman teşhis edilemeyecek. İki olayda da aynı şey oldu, ikisinde de
+suçlu bilinmiyor.
+Yeni bilgi (küçük ama eleyici): başarısız koşumda **toplam denetim sayısı
+aynıydı** (2891 + 1 = 2892). Yani bir süit çökmedi ya da yarıda kalmadı
+— o olsaydı toplam düşerdi. **Tek bir denetim geçerken kalmaya döndü.**
+Bu, "zaman aşımı bir süiti düşürdü" açıklamasını zayıflatıyor ve asıl
+adayın zamana/sıraya duyarlı tek bir `ok(...)` satırı olduğunu söylüyor.
+
+**KAPANDI (24 Aralık 2026).** Maddenin kendi önerdiği yol uygulandı:
+`tests/test_docking_sinir.py`'deki `ikinci kosu ilkinden hizli`
+(`sure2 < sure1`) denetimi kaldırıldı ve yerine bir **olgu** kondu:
+`ikinci kosu daha AZ is yapti (vina cagrisi dustu)`. Önbelleğin işi süre
+kısaltmak değil **iş atlamak**; ölçülmesi gereken de buydu. Yeni denetim
+makine yükünden etkilenmiyor. Süre hâlâ ekrana yazılıyor — bilgi olarak
+değerli, hüküm olarak güvenilmez. Süit tek başına koştu: 29/0.
 
 ### A60. `test_asama7.py` `-X utf8` ile çağrılınca çöküyordu — KAPANDI (24 Aralık 2026) — DÜŞÜK
 
@@ -4147,6 +4184,10 @@ kart sürümü, sürüm artınca parmak izinin değişmesi). Tam paket: 29 süit
 - 24 Aralık 2026 — **A60 KAPANDI: `-X utf8` ile çağrılan test süiti artık çökmüyor.** Arat "yap" dedi. Dört alt süreç okumasına `errors="replace"` kondu (`hepsini_kostur.py`'nin zaten kullandığı kalıp). **`encoding` BİLEREK verilmedi:** vermek daha temiz görünürdü ama UTF-8 kipi olmayan normal çağrıda bugün doğru çözülen Türkçe harfleri bozardı — düzeltmenin işi çökmeyi kaldırmak, var olan davranışı değiştirmek değil. **ÖLÇÜLDÜ, iki çağrı biçimiyle:** `py -3 -I ...` 283 → **285 geçti**; `py -3 -I -X utf8 ...` **çöküyordu** → **285 geçti**. Geri dönüşü engelleyen denetim AST ile yazıldı (metin araması değil, kusur 16'nın dersi): `text=True` veren her `subprocess.run` `errors=` de vermeli; boş tarama sahte başarı olmasın diye çağrı sayısının en az 4 olduğu da doğrulanıyor. **Denetimin kusuru gerçekten yakaladığı ölçüldü:** aynı mantık git'teki düzeltilmemiş dosyaya uygulandığında dört çağrının dördünü de eksik buluyor (satır 80, 137, 365, 792). Tam paket: 31 süit, **3326 denetim**, 0 kaldı. Ayrıntı: `DEVAM.md` §2.57.
 - 24 Aralık 2026 — **A59/2 İÇİN DENEY DEFTERİ YAZILDI (`notebooks/A59_ADRES_DENEYI.ipynb`), ve §2.54'ÜN AÇIK SORUSU CEVAPLANDI.** Defter A59'un "önce dene, varsayma" maddesini ölçüyor: Colab'daki bir hücre adres çubuğundaki `#` parçasını okuyabiliyor mu? Hiçbir şey kurmaz, hiçbir yere bağlanmaz, Drive'a dokunmaz, **gerçek anahtar kullanmaz** (`A59DENEME` uydurma işaret); tarayıcıya sekiz soru sorar (çerçevenin adresi, çerçevenin `#`'i, **üst sayfanın** `#`'i, en üst sayfanın `#`'i, üst sayfanın `?`'si, referrer, pencere adı, üst kökenler), her yolu ayrı dener ve hatayı **yutmaz** — `ERISILEMEDI` de bir ölçümdür. İşaret hangi satırda görünürse defter kendi hükmünü yazar. **Bir yol ölçümden ÖNCE reddedildi:** `?` (sorgu) parçası okunsa bile kullanılmayacak, çünkü o parça sunucuya **gider** ve A43'ün "anahtar sunucuya hiç gitmez" sözünü bozar. Olumlu çıksa bile gizlilik metnine "anahtar tarayıcı geçmişine yazılır" satırı eklenmeden uygulanmaz. **ÖLÇÜLMEDİ: deneyin kendisi** — defter Colab'da koşmadı, koşacak olan Arat. Depo genelindeki defter denetimleri geçiyor (test_asama7 283, test_hiz_kaydi 64, test_kismi_kayit 122, test_giris 86, satır sonu 10; hepsi 0 kaldı). **Yolda §2.54'ün açık sorusu çözüldü ve A60 açıldı:** `test_asama7.py`'nin doğrudan çağrılınca çökmesinin sebebi `-I` değil **`-X utf8`** imiş; üç koşum yan yana ölçüldü (`py -3` geçti 283, `py -3 -I` geçti 283, `-X utf8` olan iki biçim çöktü). UTF-8 kipinde `subprocess`'in `text=True` okuması katı davranıyor, `plip` alt süreci cp1254'te `0x97` yazıyor, çözme patlıyor ve `r.stdout` None kalınca `TypeError` geliyor. Önceki oturum Türkçe harfler bozulmasın diye `-X utf8` kullandığı için "fark bulunamadı" demişti. **Düzeltme YAPILMADI** (bir satır: `errors="replace"`, `hepsini_kostur.py`'nin kendi kalıbı) — bir testin çıktı okumasını gevşetmek gerçek bir bozulmayı gizleyebilir, karar Arat'ın. Ayrıntı: `DEVAM.md` §2.54 ve §2.56.
 - 24 Aralık 2026 — **A59'un KOD TARAFI YAPILDI: (1)(3)(4)(5) bitti, (2) Arat'ta.** (1) Sayfadaki tek düğme (`Colab'ı aç — dizeyi kopyalar`) hem dizeyi panoya kopyalıyor hem işçi defterini açıyor; eski düğme `Yalnızca kopyala` adıyla yedek kaldı. Pano çağrısı ile sekme açma **aynı tıklamanın içinde, beklemeden** yapılıyor — `await`ten sonra tarayıcı o anı kullanıcı jesti saymaz ve sekmeyi engeller; sıra bozulursa düğme sessizce yarım çalışacağı için bunu koruyan denetim kondu. Sekme `window.open` ile değil sayfadaki `rel="noopener"` bağlantısı tıklanarak açılıyor (`window.open(..., "noopener")` başarıda da null dönebiliyor). (3) Yönlendirme paragraftan üç numaralı adıma indi (① aç ② ▶ ③ Ctrl+V); paragraftaki uyarılar silinmedi, altta duruyor. (4) **ÖLÇÜLDÜ:** eski kod on kurtarılabilir yapıştırmadan **dördünü** reddediyordu (adresin tamamı `...#KOD.ANAHTAR`, sondaki nokta, baştaki nokta, ikilenmiş nokta); kalan altısı (tırnak, satır sonu, boşluk, küçük harf, parantez) `base32_duzelt` sayesinde **zaten çalışıyordu** ve bunu düzeltme diye yazmak yanlış olurdu. Yeni `eslestirme_duzelt()` kural **TEK YERDE** (`src/is_sifre.py`): defter onu içe aktarıyor (kendi kopyasını yazmıyor), `docs/hesapla-sifre.js` aynısını uyguluyor ve **iki tarafın aynı 15 girdiye aynı kararı verdiği** ölçülüyor — sayfanın kabul ettiğini işçi reddederse kullanıcı çıkmaza girerdi. Anahtar hiçbir hata metnine girmiyor (ayrı denetim, iki tarafta). (5) Sayfadaki tıklama 2 → **1**; ▶, yapıştırma ve Enter aynı. **GERÇEK TARAYICIDA ÖLÇÜLDÜ:** düğmeye basıldı, bağlantı tıklandı, pano taklidiyle panoya yazılan değer dizenin kendisi çıktı; Claude'un tarayıcı bölmesi `clipboard-write` iznini **reddettiği** için yedek yol da gerçekten ölçüldü (ekranda "panoya yazmayı reddetti" göründü, defter yine açıldı). Telefon genişliğinde düzen bozulmuyor, konsolda yeni hata yok. **ÖLÇÜLMEDİ:** gerçek bir tarayıcıda panonun çalıştığı, ve yeni defterin gerçek bir Colab'da koşması. **Yolda iki yanlış cümle düzeltildi** (defterde): "bu yol henüz uçtan uca denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar" (A57/5'ten sonra yanlış); **sitedeki ÖNİZLEME cümlesine dokunulmadı**, onu `src/kapak.py` üretiyor ve kalkması zaten Arat'ın kararı. **Kendi denetimimde kusur buldum:** `.ipynb` bir JSON dosyası olduğu için kod satırları kaçışlı duruyor, tırnaklı aradığım denetim haksız yere "KALDI" dedi; koşturunca bulundu. `test_is_kuyrugu.py` 268 → 303 (D7, 35 denetim); tam paket **31 süit, 3324 denetim, 0 kaldı**. DEVAM.md'deki "3261" sayısı eksikmiş (D5+D6'nın 28 denetimi yazılmamış), düzeltildi. Ayrıntı: `DEVAM.md` §2.56.
+- 24 Aralık 2026 — **A55 ÖLÇÜLDÜ VE KOD DÜZELTİLDİ (dağıtılmadı).** Maddenin istediği ölçüm yapıldı: istemci **8 MiB**'lık parçalar gönderiyor, sunucu tavanı 90 MiB — yani bellek kusuru gerçekti ama **kendi yolumuzdan tetiklenmiyordu**. `parca_yaz()` artık `content-length` varsa gövdeyi R2'ye **akıtıyor**; başlık **zorunlu kılınmadı**, çünkü bu uç canlı ve başlıksız bir istemciyi reddetmek olmayan bir sorun için çalışan bir yolu kırardı. Akıtma güvenli: sunucu gövdeyi özetlemiyor, özet istemciden geliyor. +5 denetim. **KALAN: `npx wrangler deploy`.**
+- 24 Aralık 2026 — **A42 KAPANDI: kararsız denetim bir OLGUYA bağlandı.** `test_docking_sinir.py`'deki `sure2 < sure1` duvar saatine bakıyordu ve tam paket koşarken makine yüklü olduğu için iki kez sebepsiz düşmüştü. Yerine `ikinci kosu daha AZ is yapti (vina cagrisi dustu)` kondu — önbelleğin işi süre kısaltmak değil iş atlamak. Süit: 29/0. Madde B bölümüne taşındı.
+- 24 Aralık 2026 — **A8 KAPANDI: 'ikili bulunamadi' hatası artık doğru yeri gösteriyor.** Mesaj **bakılan yerleri** sayıyor (PATH dahil), etkin sanal ortamı yazıyor ve tek sebep dayatmıyor: kurulum hiç koşmadı / koştu ama sanal ortam etkin değil — ikisini de gösteriyor, hangisi olduğunu **uydurmuyor**. +7 denetim. Madde B bölümüne taşındı.
+- 24 Aralık 2026 — **A46 ZATEN KAPALIYMIŞ.** Düz oturumun "açık küçük işler" listesinde geçiyordu; denetledim, gövdesi 23 Aralık'ta kapanmış ve madde **zaten B bölümünde**. Yapılacak bir şey yoktu.
 - 24 Aralık 2026 — **KUSUR 46: SONUÇ EKRANININ ÜÇ EKSİĞİ KAPATILDI.** (a) **Gerçek kusur:** `.smi` okuyucusu `source_name`'i hep boş bırakıyordu (`src/common.py`), iş kuyruğu tam bu yolu kullandığı için kullanıcı molekülüne verdiği adı sonuçta **hiç göremiyordu**; artık `.smi`'nin ikinci alanı ada da yazılıyor, alan yoksa ad **uydurulmuyor**. (b) Kapıda elenen dört molekül bomboş satır gibi duruyordu çünkü sebebi taşıyan `durum` sütunu `ligand_id`'den yedi sütun uzaktaydı (kusur 35'in ailesi, üçüncü kez); sebep kimliğin yanına alındı, satır soluk işaretlendi, **silinmedi**. (c) Sıralamadaki atlama pozitif kontrole ait; tablonun altına okuma notu eklendi, **sorun yoksa not çıkmıyor**. Regresyon: `test_girdi_okuma.py` +3, `test_is_kuyrugu.py` D7 +17. Ayrıntı: `DUZELTMELER.md` KUSUR 46, `DEVAM.md` §2.57.
 - 24 Aralık 2026 — **ÖNİZLEME UYARILARI KALDIRILMADI, DOĞRULANDI.** Araç uçtan uca bir kez koştuğu için "hiç denenmedi" yanlıştı; "hazır" demek de yanlış olurdu. Üç yerde (`src/kapak.py`, `docs/index.html`, `docs/hesapla.html`) metin artık hem ölçüleni (24 Aralık, 32 dakika) hem sınırı (**10 molekül, hızlı kip, GNINA kapalı**) hem de hâlâ denenmeyeni (yüzlerce molekül, GNINA açık, yarıda kesilip devam etme) söylüyor. Eski metni arayan üç denetim silinmedi, gerçeğe göre yeniden yazıldı. Ayrıntı: `DEVAM.md` §2.58.
 - 24 Aralık 2026 — **BAŞLIĞI ESKİ KALAN MADDELER DENETLENDİ: HİÇBİRİ KAPATILMADI, çünkü gövdeleri hâlâ açık.** Düz oturumun listesi (A18, A19, A20, A22, A23, A24, A32, A33, A36, A38, A40, A41, A43) tek tek gövdesiyle karşılaştırıldı. **Bulgu: başlıklar eski değil, işler gerçekten bitmemiş.** A24 Veber 2002 makalesinin okunmasını bekliyor; A36'nın dayandığı Gradio yolu hâlâ duruyor (`ARAYUZ_BASLAT.py` yerinde, `src/` içinde üç dosyada geçiyor), yani geçersiz sayılamaz; A41'in on iki, A33'ün dokuz, A38'in altı açık alt maddesi var; A40 zaten açık (kesip-devam denenmedi). **A43 en yakın olanıydı ama o da kapanmadı:** gövdesinde "KARAR BEKLİYOR (kod oturumu vermedi): sayfa 1000 moleküle izin veriyor…" satırı duruyor, karar Arat'ın. **Tek düzeltme A43'te yapıldı:** "Taslak tasarım (HİÇBİRİ denenmedi)" satırı artık yanlıştı (bugün uçtan uca koştu), gerçeğe uyduruldu. Toptan kapatma YAPILMADI; bir maddeyi gövdesi bitmeden kapatmak, bitmemiş işi görünmez kılar.

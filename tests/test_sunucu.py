@@ -176,6 +176,31 @@ ok("saklama suresi 7 gun (A41/8 karari)", gun == 7, str(gun))
 ok("en cok parca x parca tavani, oturum tavanindan buyuk (sinir oturumdur)",
    sabit("EN_COK_PARCA") * parca > oturum)
 
+# --- A55: parca govdesi bellege DEGIL R2'ye akitiliyor mu --------------
+# Eskiden govde HER ZAMAN `request.arrayBuffer()` ile bellege okunuyordu.
+# PARCA_TAVANI 90 MiB, Worker'in bellek siniri 128 MB: tavana yakin bir
+# parca hem govde hem R2 kopyasi olarak bellekte durur ve Worker duser.
+#
+# OLCULDU (24 Aralik 2026): kendi istemcimiz 8 MiB gonderiyor, yani kusur
+# PRATIKTE tetiklenmiyordu. Bu yuzden `is.js`ten farkli olarak
+# content-length ZORUNLU KILINMADI -- bu uc CANLI, basliksiz bir istemciyi
+# reddetmek calisan bir yolu kirardi. Asagidaki denetimler ikisini birden
+# soruyor: akitma VAR mi, ve eski yol YEDEK olarak duruyor mu.
+_ix = (KOK / "sunucu" / "src" / "index.js").read_text(encoding="utf-8")
+ok("parca govdesi content-length varsa akitiliyor",
+   "akitiliyor" in _ix and 'request.headers.get("content-length")' in _ix)
+ok("R2'ye yazarken akis kullaniliyor",
+   "akitiliyor ? request.body : govde" in _ix)
+ok("baslik yoksa ESKI yol yedek duruyor (canli uc kirilmasin)",
+   "akitiliyor ? null : await request.arrayBuffer()" in _ix)
+ok("boyut akitirken content-length'ten aliniyor",
+   "akitiliyor ? _cl : govde.byteLength" in _ix)
+# Akitma ancak govde baska bir sey icin gerekmiyorsa guvenli: sunucu
+# ozeti KENDI hesaplamiyor, istemciden geleni sakliyor.
+ok("parca ozeti ISTEMCIDEN geliyor (sunucu govdeyi ozetlemiyor)",
+   "x-onko-ozet" in _ix
+   and not re.search(r"digest\([^)]*\b(govde|request\.body)\b", _ix))
+
 print("\n== A5) R2 once, D1 sonra siliniyor (sahipsiz dosya kalmasin) ==")
 sil_govde = W[W.index("async function oturum_sil"):]
 sil_govde = sil_govde[:sil_govde.index("\n}")]

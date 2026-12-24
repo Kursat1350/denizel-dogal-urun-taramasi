@@ -84,6 +84,9 @@ print("=== 1) ILK KOSU (hepsi yeniden dock edilir) ===")
 t0 = time.time()
 res1 = D.dock_all(ISLER, KUTU, exhaustiveness=16, n_jobs=2, timeout_s=5)
 sure1 = time.time() - t0
+# A42: ikinci kosunun "daha az is yaptigi" ARTIK SUREYLE DEGIL cagri
+# sayisiyla olculuyor; ilk kosunun sayisi burada saklaniyor.
+cagri1 = CAGRI["n"]
 print(f"  sure: {sure1:.1f} s, vina cagrisi: {CAGRI['n']}")
 
 denetle("4 ligandin hepsi sonuclandi", len(res1) == 4, f"{len(res1)}")
@@ -126,7 +129,19 @@ denetle("basarili 3 ligand onbellekten geldi",
 denetle("vina yalnizca takilan ligand icin cagrildi", CAGRI["n"] == 1,
         f"{CAGRI['n']}")
 denetle("onbellekten gelen afiniteler ayni", set(ok2["vina_affinity"]) == {-8.4})
-denetle("ikinci kosu ilkinden hizli", sure2 < sure1, f"{sure2:.1f} < {sure1:.1f}")
+# A42 (21 ve 23 Aralik 2026'da IKI KEZ goruldu): burada eskiden
+# `sure2 < sure1` vardi -- DUVAR SAATINE bakan bir denetim. Tam paket
+# kosarken (otuzdan fazla suit arka arkaya) makine yuklu oluyor ve
+# onbellekli ikinci kosum birincisinden YAVAS olculebiliyor; suit sebepsiz
+# dusuyor, tek basina kosunca temiz cikiyordu. Kaybolan basarisizlik
+# avlamak, olmayan bir kusurun pesinde kosmaktir.
+#
+# Onbellegin isi SURE KISALTMAK degil, IS ATLAMAK. Olculmesi gereken de bu:
+# ayni soru artik bir OLGUYA soruluyor. Makine yukunden etkilenmiyor.
+denetle("ikinci kosu daha AZ is yapti (vina cagrisi dustu)",
+        CAGRI["n"] < cagri1, f"{CAGRI['n']} < {cagri1}")
+# Sure yine EKRANA yaziliyor (yukarida), ama artik bir denetim degil:
+# bilgi olarak degerli, hukum olarak guvenilmez.
 
 print("\n=== 3) AYARLAR DEGISINCE ONBELLEK GECERSIZ ===")
 CAGRI["n"] = 0

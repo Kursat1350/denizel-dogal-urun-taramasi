@@ -310,8 +310,26 @@ async function parca_yaz(request, env, kod, sira) {
     return hata("Parca ozeti (x-onko-ozet) eksik ya da SHA-256 biciminde degil.");
   }
 
-  const govde = await request.arrayBuffer();
-  const boyut = govde.byteLength;
+  // A55 / bellek: govde eskiden HER ZAMAN `request.arrayBuffer()` ile
+  // bellege okunuyordu. PARCA_TAVANI 90 MiB, Worker'in bellek siniri
+  // 128 MB; tavana yakin bir parca hem govde hem R2 kopyasi olarak bellekte
+  // durur ve Worker "exceeded memory limit" ile duser. Ayni kusur `is.js`in
+  // blob uclarinda da vardi, orada duzeltilmisti.
+  //
+  // OLCULDU (24 Aralik 2026): kendi istemcimiz 8 MiB'lik parcalar gonderiyor
+  // (`src/sunucu_istemci.py` -> PARCA_BOYUTU), yani bu uc PRATIKTE
+  // tetiklenmiyor. Bu yuzden `is.js`ten farkli olarak content-length ZORUNLU
+  // KILINMADI: bu uc CANLI ve her kullanicida acik; basligi gondermeyen bir
+  // istemciyi bugun reddetmek, olmayan bir sorunu cozmek ugruna calisan bir
+  // yolu kirardi. Baslik VARSA (urllib dahil her sagduyulu istemci gonderir)
+  // govde R2'ye AKITILIYOR, bellekte birikmiyor; yoksa eski yol aynen kaliyor.
+  //
+  // Akitmak guvenli, cunku govde burada BASKA hicbir sey icin kullanilmiyor:
+  // `x-onko-ozet` istemciden geliyor, sunucu govdeyi ozetlemiyor.
+  const _cl = Number(request.headers.get("content-length"));
+  const akitiliyor = Number.isInteger(_cl) && _cl > 0 && Boolean(request.body);
+  const govde = akitiliyor ? null : await request.arrayBuffer();
+  const boyut = akitiliyor ? _cl : govde.byteLength;
   if (boyut === 0) return hata("Parca bos.");
   if (boyut > PARCA_TAVANI) {
     return hata(`Parca ${(boyut / 1e6).toFixed(1)} MB; ust sinir ` +
@@ -339,7 +357,7 @@ async function parca_yaz(request, env, kod, sira) {
     return hata("Sunucudaki gecici saklama alani doldu; yukleme durduruldu.", 507);
   }
 
-  await env.PAKET.put(`${kod}/${sira}`, govde);
+  await env.PAKET.put(`${kod}/${sira}`, akitiliyor ? request.body : govde);
 
   // R2 yazildiktan SONRA kayit: ters sirada, R2 yazmasi basarisiz olursa
   // D1 var olmayan bir parcayi var gosterirdi ve indirme sessizce bozuk
