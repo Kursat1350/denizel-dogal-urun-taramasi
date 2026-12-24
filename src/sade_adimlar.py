@@ -64,3 +64,30 @@ SADE_ADIMLAR: dict = {
         "adayların yapısı da burada çiziliyor (düz şema; proteine "
         "nasıl oturduğu değil)."),
 }
+
+# ---------------------------------------------------------------------------
+# A61/4: CANLI ADIM SEMASI ICIN KISA ADLAR
+#
+# Ilerleme ekraninda sekiz asamanin HEPSI bir sirada, tek bakista gorunen
+# bir sema olarak duruyor. Oradaki rozete yukaridaki uzun ad sigmiyor
+# ("Yerlesimler yeniden puanlaniyor"), bu yuzden her asamanin bir de iki
+# kelimelik adi var.
+#
+# KISA AD UZUN ADIN YERINE GECMIYOR: semanin altindaki liste uzun adi,
+# gerekceyi ve teknik adi oldugu gibi gosteriyor. Kisa ad yalnizca "simdi
+# neredeyiz" sorusunu uzaktan okutmak icin.
+#
+# Burada duruyor cunku kaynagin tek olmasi gerekiyor (A48): sayfaya elle
+# yazilsaydi, bir asama eklenince ya da adi degisince sema sessizce
+# eskirdi. `hesapla_hedef_listesi.adimlar()` bunu katalog dosyasina
+# yaziyor, sayfa oradan okuyor.
+KISA_ADLAR: dict = {
+    0: "Hazırlık",
+    1: "Moleküller",
+    2: "Kapı",
+    3: "Tahmin",
+    4: "Yerleştirme",
+    5: "Yeniden puan",
+    6: "Sıralama",
+    7: "Sonuç sayfası",
+}

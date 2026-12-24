@@ -189,6 +189,7 @@
     {
       "no": 0,
       "ad": "Hazırlık",
+      "kisa": "Hazırlık",
       "nicin": "Gereken programlar ve veri dosyaları indiriliyor. İlk koşumda uzun sürer, sonrakilerde neredeyse hiç sürmez.",
       "teknik": "kurulum (paketler, AutoDock Vina)",
       "yuzde": 2
@@ -196,6 +197,7 @@
     {
       "no": 1,
       "ad": "Moleküller hazırlanıyor",
+      "kisa": "Moleküller",
       "nicin": "Denizel molekül kütüphanesi tek bir düzene sokuluyor (tuz temizliği, yük düzeltmesi) ve hedefe karşı daha önce ölçülmüş moleküller toplanıyor — model bunlardan öğrenecek.",
       "teknik": "veri hazirligi (ChEMBL egitim verisi + molekullerin)",
       "yuzde": 12
@@ -203,6 +205,7 @@
     {
       "no": 2,
       "ad": "Beyne geçebilir mi? / İlaç benzerliği",
+      "kisa": "Kapı",
       "nicin": "Her moleküle bir KAPI uygulanıyor. Hedef beyinle ilgiliyse molekülün kan-beyin bariyerini geçip geçemeyeceğine bakılır; değilse ağızdan alınan bir ilaca benzeyip benzemediğine. Kapıdan geçemeyen molekül bu koşumun ilerisine gitmez.",
       "teknik": "on eleme kapisi ve ADMET tanimlayicilari",
       "yuzde": 28
@@ -210,6 +213,7 @@
     {
       "no": 3,
       "ad": "Hedefe uyanlar tahmin ediliyor",
+      "kisa": "Tahmin",
       "nicin": "Bir yapay öğrenme modeli, ölçülmüş moleküllerden öğrendiğiyle kalan moleküllerin hedefe bağlanma ihtimalini tahmin ediyor. En umut verici dilim bir sonraki adıma geçer; bu adım ucuz, sonraki pahalı.",
       "teknik": "makine ogrenmesi sirlamasi (D-MPNN)",
       "yuzde": 45
@@ -217,6 +221,7 @@
     {
       "no": 4,
       "ad": "Hedefe yerleştirme",
+      "kisa": "Yerleştirme",
       "nicin": "Her aday molekül, hedef proteinin cebine binlerce farklı duruşta deneniyor ve en düşük enerjili yerleşimi bulunuyor. Koşumun en uzun süren adımı budur.",
       "teknik": "redocking dogrulamasi + yerlestirme (EN UZUN ADIM)",
       "yuzde": 55
@@ -224,6 +229,7 @@
     {
       "no": 5,
       "ad": "Yerleşimler yeniden puanlanıyor",
+      "kisa": "Yeniden puan",
       "nicin": "Bulunan yerleşimler ikinci bir yöntemle yeniden puanlanıyor ve molekülün proteine hangi noktalardan tutunduğu çıkarılıyor. Bu adım ekran kartı gerektirir; yoksa atlanır ve bu açıkça yazılır.",
       "teknik": "PLIP etkilesim analizi (+ GPU varsa CNN)",
       "yuzde": 82
@@ -231,6 +237,7 @@
     {
       "no": 6,
       "ad": "Sıralama",
+      "kisa": "Sıralama",
       "nicin": "Bütün puanlar ortak bir ölçeğe çekilip tek bir sıralama üretiliyor. Tek bir yöntemin yanılmasına karşı birden fazla puan birlikte kullanılır.",
       "teknik": "konsensus siralama",
       "yuzde": 90
@@ -238,6 +245,7 @@
     {
       "no": 7,
       "ad": "Sonuç sayfası yazılıyor",
+      "kisa": "Sonuç sayfası",
       "nicin": "Koşumun sonucu tek bir sayfa olarak yazılıyor: hangi moleküller, hangi sırayla, neye göre — ve nelerin yapılamadığı. İlk adayların yapısı da burada çiziliyor (düz şema; proteine nasıl oturduğu değil).",
       "teknik": "sonuc sayfasi",
       "yuzde": 95

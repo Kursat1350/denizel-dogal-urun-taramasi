@@ -25,7 +25,8 @@ let hedefler = [];
 let ozel_hedef = null;
 let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
 let tahmin = null;            // olculen sure/eleme sabitleri (A57)
-let son_katalog = null;       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
+let son_katalog = null;
+let ornek_acik = false;          // A61/4: ekranda ORNEK bir kosum mu duruyor       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
 let aktif = null;             // {kod, anahtar}
 let zamanlayici = null;
@@ -459,8 +460,14 @@ function is_ekranini_ac(dize) {
   // cubugundaki dize ikincisiyle degisir ve birincinin anahtari geri
   // getirilemez. Bu yuzden dugme kilitleniyor ve SEBEBI yaziliyor --
   // sessizce calismayan bir dugme birakmak en kotusu olurdu.
+  // Ornek acik kaldiysa KAPANIYOR: ekranda ayni anda hem baskasinin
+  // kosumu hem seninki durursa, hangi sayinin kime ait oldugu karisir.
+  ornegi_kapat();
   $("sonuc-bos").classList.add("gizli");
   $("is-bolumu").classList.remove("gizli");
+  // Sema ilk yoklamayi BEKLEMEDEN kuruluyor: bos bir kutu "bir sey
+  // olmuyor" diye okunur.
+  adim_listesini_ciz(null);
   $("dize").textContent = dize;
   $("olustur").disabled = true;
   const kilit = $("olustur-kilit");
@@ -560,7 +567,70 @@ function adim_listesi_kur(ol) {
   ol.dataset.kuruldu = "1";
 }
 
+/**
+ * CANLI ADIM SEMASI (A61/4): sekiz asama tek sirada, "simdi neredeyiz"
+ * uzaktan okunuyor.
+ *
+ * NEDEN LISTENIN USTUNE BIR SEMA: adim listesi her asamanin gerekcesini ve
+ * teknik adini da yaziyor, yani uzun. Dort saat suren bir kosumda ekrana
+ * bakan kisinin tek sorusu "hangi adimdayiz" oluyor ve bunun cevabi
+ * listede kaydirmadan gorunmuyordu. Sema LISTENIN YERINE GECMIYOR; liste
+ * oldugu gibi altinda duruyor.
+ *
+ * ADLAR VE SAYI KATALOGDAN: rozetin uzerindeki kisa ad `sade_adimlar.py`
+ * icindeki tek kaynaktan, asama sayisi da ayni listenin uzunlugundan
+ * geliyor. Sayfaya "8" yazsaydik, bir asama eklenince sema sessizce
+ * yanlis sayardi.
+ *
+ * "Bitti" isareti, ISCININ o asamayi GECTIGINI soyler; o asamanin dogru
+ * sonuc verdigini soylemez. Bu, semanin altinda yazili.
+ */
+function sema_kur(yer) {
+  if (!yer || !adimlar.length || yer.dataset.kuruldu === "1") return;
+  yer.textContent = "";
+  for (const a of adimlar) {
+    const d = document.createElement("div");
+    d.className = "adim";
+    d.dataset.no = String(a.no);
+    const no = document.createElement("b");
+    no.textContent = `Aşama ${a.no}`;
+    d.appendChild(no);
+    d.appendChild(document.createTextNode(a.kisa || a.ad));
+    // Uzun ad ve gerekce kaybolmuyor: rozetin ustune gelince gorunuyor,
+    // ayrica altindaki listede tam haliyle duruyor.
+    d.title = `${a.ad} — ${a.nicin}`;
+    yer.appendChild(d);
+  }
+  yer.dataset.kuruldu = "1";
+}
+
+function semayi_ciz(simdiki) {
+  const yer = $("adim-sema");
+  if (!yer || !adimlar.length) return;
+  sema_kur(yer);
+  for (const d of yer.children) {
+    const no = Number(d.dataset.no);
+    d.classList.toggle("simdi", simdiki != null && no === simdiki);
+    d.classList.toggle("biten", simdiki != null && no < simdiki);
+  }
+  const ozet = $("sema-ozet");
+  if (!ozet) return;
+  if (simdiki == null) {
+    // BOS BIRAKILMIYOR: bos bir sema "hicbir sey olmuyor" diye okunur.
+    ozet.textContent = "İşçi henüz hangi aşamada olduğunu bildirmedi; " +
+      `koşum ${adimlar.length} aşamadan oluşuyor.`;
+    return;
+  }
+  const su = adimlar.find((a) => a.no === simdiki);
+  const sira = adimlar.findIndex((a) => a.no === simdiki) + 1;
+  ozet.textContent =
+    `${adimlar.length} aşamanın ${sira}. sırasındaki aşama sürüyor: ` +
+    `${su ? su.ad : "aşama " + simdiki}. Yeşil işaret, işçinin o aşamayı ` +
+    "GEÇTİĞİNİ gösterir; sonucun doğru olduğunu değil.";
+}
+
 export function adim_listesini_ciz(simdiki) {
+  semayi_ciz(simdiki);
   const ol = $("adim-listesi");
   if (!ol || !adimlar.length) return;
   adim_listesi_kur(ol);
@@ -962,6 +1032,133 @@ function cizimleri_ciz() {
   $("cizim-not").textContent = notlar.join(" ");
 }
 
+/* --- ORNEK SONUC (A61/4) -------------------------------------------------
+ *
+ * NEDEN: bu sayfaya ilk gelen kisi, bir is birakip Colab'da yarim saat
+ * beklemeden sonucun neye benzedigini goremiyordu. Simdi bitmis GERCEK bir
+ * kosumun paketi tek dugmeyle aciliyor.
+ *
+ * ORNEK UYDURULMUYOR: dosya, yayindaki ornek kosumlardan birinin ISCININ
+ * KENDI paketleme koduyla (`is_isci.sonuc_paketi`) hazirlanmis halidir --
+ * icindeki her sayi o kosuma aittir. Hangi hedef ve hangi tarih oldugunu
+ * serit PAKETIN KENDI KUNYESINDEN okuyup yaziyor; sayfaya elle yazsaydik
+ * paket yenilenince yazi sessizce yanlis kalirdi.
+ *
+ * AYNI KODLA ACILIYOR: paketi `paketi_ac` cozuyor, tablolari ve kartlari
+ * ayni fonksiyonlar ciziyor. Boylece ornek, ekranin gercekten ne
+ * gosterdigini gosterir; ayri bir "tanitim ekrani" degildir.
+ *
+ * SIFRELI DEGIL: bu paket herkese acik, sunucuya hic ugramadi ve bir
+ * anahtari yok. Senin kendi paketin sifrelenir -- serit bunu da yaziyor.
+ *
+ * TEK DEGISIKLIK: gercek bir pakette CSV'ler ve gunlukler kosumu yapan
+ * makinenin TAM YOLLARINI tasiyor (kullanici adi dahil). Bu paket herkese
+ * acik bir sitede durdugu icin o yollar `src/ornek_paket.py` tarafindan
+ * gizlendi; SAYILARA DOKUNULMADI ve serit bunu da yaziyor. Kullanicinin
+ * kendi paketinde boyle bir temizlik yok, gerekmiyor da: o paket hicbir
+ * yere gitmiyor.
+ */
+const ORNEK_YOL = "ornek/sonuc-paketi.zip";
+
+function ornegi_kapat() {
+  if (!ornek_acik) return;
+  ornek_acik = false;
+  figurleri_birak();
+  paket = null;
+  $("ornek-serit").classList.add("gizli");
+  $("ornek-serit").textContent = "";
+  $("rapor-karti").classList.add("gizli");
+  $("ornek-sonuc-durum").textContent = "";
+  // Karti GIZLEMEK yetmez, ICINI de bosaltiyoruz: baskasinin kosumuna ait
+  // sayilar gizli bir kutuda beklememeli. Kart bir daha acilirsa (kendi
+  // isin bitince) icinde kendi sayilarin olacak.
+  for (const id of ["kunye-tablo", "aday-tablo", "ham-tablo"]) {
+    const t = $(id);
+    while (t && t.firstChild) t.removeChild(t.firstChild);
+  }
+  for (const id of ["cizimler", "figurler", "tablo-sec"]) {
+    const y = $(id);
+    while (y && y.firstChild) y.removeChild(y.firstChild);
+  }
+  $("cizim-not").textContent = "";
+  $("rapor-eksik").textContent = "";
+}
+
+function ornek_serit_yaz(kunye, bayt) {
+  const yer = $("ornek-serit");
+  yer.textContent = "";
+  const b = document.createElement("p");
+  const g = document.createElement("strong");
+  g.textContent = "ÖRNEK SONUÇ — bu senin koşumun değil.";
+  b.appendChild(g);
+  // Alan adlari PAKETIN kendi kunyesinden (asama 7 yaziyor); sayfa kendi
+  // adlarini uydurmuyor.
+  const hedef = kunye && (kunye.hedef_adi || kunye.hedef);
+  const tarih = kunye && kunye.tarih;
+  // Hedef ve tarih PAKETTEN; yoksa uydurmuyoruz, "paket söylemiyor" diyoruz.
+  b.appendChild(document.createTextNode(
+    " Aşağıdaki her sayı, " + (hedef ? hedef : "bir hedef (paket adını yazmıyor)") +
+    " için" + (tarih ? " " + tarih + " tarihinde" : " (tarihi paket yazmıyor)") +
+    " gerçekten koşmuş bir taramaya aittir. Kendi molekülünle koştuğunda " +
+    "bu ekranın aynısını kendi sayılarınla görürsün."));
+  yer.appendChild(b);
+  const n = document.createElement("p");
+  n.className = "ipucu";
+  n.textContent =
+    `Bu örnek paket herkese açıktır (${Math.round(bayt / 1024)} kB indirildi), ` +
+    "şifreli değildir ve sunucuya hiç uğramadı. Senin kendi paketin " +
+    "şifrelenir; anahtarı yalnızca sende durur. Örnekte tek bir şey " +
+    "değiştirildi: ham tablolardaki ve günlüklerdeki dosya yolları " +
+    "(koşumu yapan makinenin klasör adları) \"<yol-gizlendi>\" ile " +
+    "değiştirildi; hiçbir sayıya dokunulmadı. Örneği kapatmak için " +
+    "sayfayı yenile.";
+  yer.appendChild(n);
+  yer.classList.remove("gizli");
+}
+
+async function ornegi_ac() {
+  const d = $("ornek-sonuc-durum");
+  $("ornek-sonuc-ac").disabled = true;
+  d.textContent = "Örnek paket indiriliyor…";
+  try {
+    const y = await fetch(ORNEK_YOL, { cache: "no-store" });
+    if (!y.ok) throw new Error("örnek paket getirilemedi (HTTP " + y.status + ")");
+    const bayt = new Uint8Array(await y.arrayBuffer());
+    ornegi_kapat();
+    paket = await paketi_ac(bayt);
+    ornek_acik = true;
+    ornek_serit_yaz(paket.veri && paket.veri.kunye, bayt.length);
+    $("rapor-karti").classList.remove("gizli");
+    $("rapor-eksik").textContent = paket.eksikler.length
+      ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
+    if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
+    if (paket.veri) adaylari_ciz();
+    cizimleri_ciz();
+    figurleri_ciz();
+    const sec = $("tablo-sec");
+    while (sec.firstChild) sec.removeChild(sec.firstChild);
+    const bos = document.createElement("option");
+    bos.value = ""; bos.textContent = "— tablo seç —";
+    sec.appendChild(bos);
+    for (const t of paket.tablolar) {
+      const o = document.createElement("option");
+      o.value = t.ad; o.textContent = t.ad;
+      sec.appendChild(o);
+    }
+    $("rapor-durum").textContent = "";
+    d.textContent = `Örnek açıldı: ${paket.dosyalar.length} dosya, ` +
+      `${paket.figurler.length} grafik, ${paket.cizimler.length} yapı çizimi, ` +
+      `${paket.tablolar.length} ham tablo. Paket senin tarayıcında açıldı.`;
+    $("rapor-karti").scrollIntoView({ block: "start" });
+  } catch (e) {
+    // Sessiz basarisizlik YOK: dugme calismadiysa sebebi yaziliyor.
+    d.textContent = "Örnek açılamadı: " + anlasilir(e) +
+      " — bu, kendi koşumunu etkilemez.";
+  } finally {
+    $("ornek-sonuc-ac").disabled = false;
+  }
+}
+
 function figurleri_ciz() {
   const yer = $("figurler");
   while (yer.firstChild) yer.removeChild(yer.firstChild);
@@ -1011,6 +1208,7 @@ function figurleri_birak() {
 
 async function raporu_ac() {
   $("rapor-durum").textContent = "Sonuç paketi indiriliyor ve açılıyor…";
+  ornegi_kapat();
   figurleri_birak();
   try {
     const bayt = await is.sonuc_oku(aktif.kod, aktif.anahtar);
@@ -1246,6 +1444,7 @@ async function basla() {
   $("sil").addEventListener("click", sil_ve_kapat);
   $("indir").addEventListener("click", indir);
   $("raporu-ac").addEventListener("click", raporu_ac);
+  $("ornek-sonuc-ac").addEventListener("click", ornegi_ac);
   // Suzgecler aday tablosunu yeniden cizer; paket zaten acik, yeniden
   // indirilmez.
   $("suz-ref").addEventListener("change", adaylari_ciz);

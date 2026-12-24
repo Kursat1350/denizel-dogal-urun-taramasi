@@ -21,7 +21,7 @@ import hedefler as H  # noqa: E402
 import is_isci  # noqa: E402
 import filtreler as FL  # noqa: E402
 import admet_modelleri as AM  # noqa: E402
-from sade_adimlar import SADE_ADIMLAR  # noqa: E402
+from sade_adimlar import KISA_ADLAR, SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
 
@@ -109,6 +109,10 @@ def adimlar():
         cikti.append({
             "no": no,
             "ad": sade[0] if sade else f"Aşama {no}",
+            # Canli adim semasinin rozetinde duran iki kelimelik ad
+            # (A61/4). Uzun adin YERINE GECMIYOR; sema altindaki liste
+            # uzun adi da gerekceyi de gosteriyor.
+            "kisa": KISA_ADLAR.get(no) or (sade[0] if sade else f"Aşama {no}"),
             "nicin": sade[1] if sade else "",
             # Teknik ad gizlenmiyor: "Gelismis" satirinda gorunuyor.
             "teknik": teknik_ad,

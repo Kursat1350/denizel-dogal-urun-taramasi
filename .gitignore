@@ -64,6 +64,11 @@ venv/
 # Zip proje kökünde tutuluyor (test_baslatici.py onu arıyor) ama
 # depoya girmez.
 *.zip
+# TEK ISTISNA (A61/4): sitedeki "Örnek sonucu aç" düğmesinin açtığı paket.
+# Bu dosya YAYININ PARÇASI (GitHub Pages onu sunuyor), geçici bir çıktı
+# değil; `src/ornek_paket.py` üretiyor ve içindeki makine yolları
+# gizleniyor. Depoda durmazsa düğme yayında 404 verir.
+!docs/ornek/sonuc-paketi.zip
 *.sdf
 *.log
 .DS_Store

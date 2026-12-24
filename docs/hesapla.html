@@ -83,6 +83,30 @@ th,td { padding:.4rem .5rem; border-bottom:1px solid #e3e3e6; text-align:left; o
    gibi goruluyordu (gercek tarayicida gorulup duzeltildi). */
 .suzgecler { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; align-items:center; }
 .suzgecler label { display:inline-flex; align-items:center; gap:.3rem; }
+/* CANLI ADIM SEMASI (A61/4). Sekiz asama tek sirada; dar ekranda alt
+   alta degil, YATAY KAYDIRILIR -- sekiz rozeti alt alta koymak ilerleme
+   ekranini bir ekran boyu uzatirdi. */
+.sema { display:flex; gap:.3rem; overflow-x:auto; padding:.1rem 0 .3rem;
+        margin:.6rem 0 .2rem; }
+.sema .adim { flex:1 0 auto; min-width:5.4rem; border:1px solid #d7d7dd;
+              border-radius:6px; padding:.3rem .4rem; font-size:.72rem;
+              color:#666; background:#f7f7f9; text-align:center; }
+.sema .adim b { display:block; font-size:.68rem; font-weight:600;
+                color:#8a8a92; }
+.sema .adim.biten { border-color:#8fbf8f; background:#eef6ee; color:#2f5d2f; }
+.sema .adim.biten b { color:#2f5d2f; }
+.sema .adim.simdi { border-color:#2f6fed; background:#e8f0ff; color:#17428f;
+                    font-weight:600; }
+.sema .adim.simdi b { color:#17428f; }
+@media (prefers-color-scheme: dark){
+  .sema .adim { border-color:#3a3a42; background:#24242a; color:#9a9aa2 }
+  .sema .adim b { color:#8a8a92 }
+  .sema .adim.biten { border-color:#3f6b3f; background:#1e2a1e; color:#a8d8a8 }
+  .sema .adim.biten b { color:#a8d8a8 }
+  .sema .adim.simdi { border-color:#4b85ff; background:#1a2740; color:#bcd4ff }
+  .sema .adim.simdi b { color:#bcd4ff }
+}
+
 /* ILK ADAY KARTLARI (A61/2 cizim + A61/4 kart gorunumu). Cizimin zemini
    BEYAZ: SVG'deki baglar siyah ciziliyor, koyu kipte gorunmezdi. */
 #cizimler { display:grid; gap:.8rem;
@@ -415,6 +439,10 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
   <p class="ipucu">Daha önce bıraktığın bir işi yeniden açmak için eşleştirme dizesini adresin
   sonuna <code>#</code> ile ekleyip sayfayı aç — Colab'a yapıştırdığın dizenin aynısı.
   İşler <strong>7 gün</strong> sonra sunucudan silinir.</p>
+  <!-- A61/4: is birakmadan, bitmis GERCEK bir kosumun paketini acar. Paket
+       sitede duruyor; sayfa onu kendi kosumunla ayni kodla aciyor. -->
+  <p class="dugmeler"><button class="ikincil" id="ornek-sonuc-ac">Örnek sonucu aç — iş bırakmadan</button></p>
+  <p class="ipucu" id="ornek-sonuc-durum" aria-live="polite"></p>
 </div>
 
 <div id="is-bolumu" class="gizli">
@@ -448,6 +476,11 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <h2>Durum</h2>
     <p id="durum" aria-live="polite">—</p>
     <p class="ipucu" id="isci-durum"></p>
+    <!-- A61/4: CANLI ADIM SEMASI. Sekiz asama tek sirada; biten, suren ve
+         sirada bekleyen uzaktan ayirt ediliyor. Rozetler ve sayilar
+         katalogdan geliyor, sayfaya elle yazilmadi. -->
+    <div class="sema" id="adim-sema" aria-hidden="true"></div>
+    <p class="ipucu" id="sema-ozet" aria-live="polite"></p>
     <div class="cubuk"><div id="cubuk"></div></div>
     <p class="ipucu" id="ilerleme-mesaj"></p>
     <ol class="adimlar" id="adim-listesi"></ol>
@@ -468,10 +501,17 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <p class="ipucu" id="rapor-durum" aria-live="polite"></p>
   </div>
 
-  <!-- A57/4: tam rapor. Sayfa bunu kendi koduyla, paketteki
-       site/veri.json'dan ciziyor; paketten gelen HTML CALISTIRILMIYOR
-       (gerekcesi hesapla-sonuc.js'in basinda). -->
-  <div class="kart gizli" id="rapor-karti">
+</div>
+
+<!-- A57/4: tam rapor. Sayfa bunu kendi koduyla, paketteki
+     site/veri.json'dan ciziyor; paketten gelen HTML CALISTIRILMIYOR
+     (gerekcesi hesapla-sonuc.js'in basinda).
+     A61/4: kart `is-bolumu`nun DISINDA duruyor. Hem biten isin raporu hem
+     "ornek sonucu ac" ayni karti kullaniyor; ikinci bir kopya yazsaydik
+     biri degisince oteki eskirdi (A48). Ornek seridi kartin USTUNDE: ne
+     gosterildigi, tablolara bakmadan once okunmali. -->
+<div class="kart onizleme gizli" id="ornek-serit"></div>
+<div class="kart gizli" id="rapor-karti">
     <h2>Tam rapor</h2>
     <p class="ipucu" id="rapor-eksik"></p>
 
@@ -502,7 +542,7 @@ section[role="tabpanel"] > .kart:first-child { margin-top:1rem; }
     <p class="ipucu" id="ham-not"></p>
     <div class="tablo-kaydir"><table id="ham-tablo"></table></div>
   </div>
-</div>
+
 
 </section>
 

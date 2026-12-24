@@ -6096,3 +6096,78 @@ eklemek bütün süiti bozdu — o modül `config`i içe aktarıyor ve `config`
 proje kökünü **içe aktarma anında** donduruyor; süit kökü sonradan
 ayarladığı için bütün sınamalar yanlış klasöre bakmaya başladı. İçe aktarma
 geç yapıldı, sebebi dosyada yazılı.
+### 2.64 A61/4: CANLI ADIM ŞEMASI ve "ÖRNEK SONUCU AÇ" (24 Aralık 2026)
+
+A61'in 4. maddesinden kalan iki fikir yapıldı; **A61'in (4)'ü bitti.**
+
+#### Canlı adım şeması
+
+**Sorun:** adım listesi her aşamanın gerekçesini ve teknik adını da
+yazıyor, yani uzun. Dört saat süren bir koşumda ekrana bakanın tek sorusu
+"hangi adımdayız" ve bunun cevabı kaydırmadan görünmüyordu.
+
+**Ne yapıldı:** ilerleme ekranında, çubuğun üstünde sekiz aşama tek sırada
+duruyor. Biten aşamalar yeşil, süren aşama mavi, sıradakiler soluk. Altında
+tek cümlelik özet: "8 aşamanın 5. sırasındaki aşama sürüyor: Hedefe
+yerleştirme."
+
+* **Şema listenin yerine geçmiyor:** uzun liste olduğu gibi altında duruyor.
+* **Yeşil işaretin ne demek olmadığı yazılı:** "işçinin o aşamayı GEÇTİĞİNİ
+  gösterir; sonucun doğru olduğunu değil."
+* **İşçi henüz aşama bildirmediyse** şema boş bırakılmıyor: "İşçi henüz
+  hangi aşamada olduğunu bildirmedi; koşum 8 aşamadan oluşuyor."
+* **Tek kaynak:** rozetlerdeki iki kelimelik adlar `src/sade_adimlar.py`
+  içindeki yeni `KISA_ADLAR` tablosundan, aşama **sayısı** da listenin
+  uzunluğundan geliyor. Sayfaya "8" yazsaydık bir aşama eklenince şema
+  sessizce yanlış sayardı; denetim bunu koruyor.
+* Şema ekran okuyucuya `aria-hidden` ile gizli: aynı bilgi hemen altındaki
+  listede zaten var, iki kez okutmak gürültü olurdu.
+
+#### "Örnek sonucu aç" düğmesi
+
+**Sorun:** siteye ilk gelen, bir iş bırakıp Colab'da yarım saat beklemeden
+sonuç ekranının neye benzediğini göremiyordu.
+
+**Ne yapıldı:** "Sonuçlar" sekmesindeki "henüz bir iş yok" kartına bir
+düğme kondu. Düğme, bitmiş **gerçek** bir koşumun paketini indirip
+**kullanıcının kendi paketiyle aynı kodla** açıyor: `paketi_ac` çözüyor,
+künye/kart/tablo/grafikleri aynı fonksiyonlar çiziyor. Yani örnek, ayrı
+bir "tanıtım ekranı" değil; ekranın gerçekten ne gösterdiğidir.
+
+* Paket `src/ornek_paket.py` ile üretiliyor ve **işçinin kendi paketleme
+  kodunu** (`is_isci.sonuc_paketi`) çağırıyor. Elle toplanmış bir klasör
+  olsaydı işçinin paketi değişince örnek sessizce ayrışırdı (A48).
+* **Şerit paketin kendi künyesinden konuşuyor:** "EGFR için 2026-12-24
+  18:24 UTC tarihinde gerçekten koşmuş bir tarama". Hedef ve tarih sayfaya
+  elle yazılmadı; yazılsaydı paket yenilenince yazı sessizce yanlış kalırdı.
+* Şerit ayrıca: "bu senin koşumun değil", paketin **şifresiz ve herkese
+  açık** olduğu, kendi paketinin şifrelendiği, ve indirilen boyut (1697 kB).
+* **Örnek ile kendi işin aynı ekranda duramaz:** iş bırakılınca ya da kendi
+  raporun açılınca örnek kapanıyor ve kartın **içi de boşaltılıyor** —
+  başkasının koşumuna ait sayılar gizli bir kutuda beklemesin.
+* Düğme çalışmazsa sebebi yazılıyor (sessiz düğme yok).
+
+#### Yolda yakalanan GERÇEK bir gizlilik kusuru
+
+Örnek paketi ilk ürettiğimde içinde **Arat'ın kullanıcı adı ve makine
+yolları** vardı: gerçek bir pakette `results/*.csv` ve `logs/*.json`
+dosyaları koşumun yapıldığı makinenin tam yollarını taşıyor
+(`/mnt/c/Users/<ad>/...`, `/home/<ad>/...`) — 10 dosyada 191 yerde. Bu
+dosya herkese açık bir sitede duracaktı.
+
+`src/ornek_paket.py` artık **yalnızca mutlak yolları** `<yol-gizlendi>` ile
+değiştiriyor; göreli yollar (paketin kendi iç düzeni) ve **bütün sayılar**
+olduğu gibi kalıyor. Sayfadaki şerit bu tek değişikliği de yazıyor.
+Denetimler hem fonksiyonu hem yayına giren dosyanın kendisini sınıyor.
+**Kullanıcının kendi paketinde böyle bir temizlik yok ve gerekmiyor:** o
+paket hiçbir yere gitmiyor. Yayındaki `docs/` sayfalarında makine yolu
+bulunmadığı da ölçüldü.
+
+**ÖLÇÜLDÜ (gerçek tarayıcı):** örnek düğmesi 62 dosya, 10 grafik, 10 yapı
+çizimi, 11 ham tablo açtı ve 10 kart çizdi; şerit hedefi ve tarihi paketin
+künyesinden yazdı. Yerel Worker'da açılan bir işe 4. aşama bildirilince
+şema 0–3'ü yeşil, 4'ü mavi gösterdi, çubuk %55 oldu, özet cümle doğru
+yazdı. Örnek açıkken iş bırakılınca örnek kapandı. 375 px'te yatay taşma
+yok; şema dar ekranda kendi içinde kayıyor. Konsolda hata yok.
+
+**Testler:** `tests/test_is_kuyrugu.py` 416 → **450** (D10 bölümü).

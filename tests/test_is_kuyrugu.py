@@ -190,6 +190,10 @@ ok("sayfa: innerHTML KULLANILMIYOR (isciden gelen metin textContent ile)",
 _fetchsiz = re.sub(r'fetch\("hesapla-hedefler\.json"\)', "", hjs)
 _fetchsiz = re.sub(r'fetch\(`ornek_kutuphaneler/deneme_\$\{n\}_molekul\.csv`\)',
                    "", _fetchsiz)
+# A61/4: ucuncu istisna -- "ornek sonucu ac" dugmesi. Bu da AYNI SITEDEN
+# sabit bir dosya INDIRIYOR (ORNEK_YOL, sabit bir dize); hicbir sey
+# gondermiyor, anahtarla ilgisi yok. Istisna tek tek yaziliyor.
+_fetchsiz = re.sub(r'fetch\(ORNEK_YOL, \{ cache: "no-store" \}\)', "", _fetchsiz)
 ok("sayfa: anahtar fetch govdesine/URL'ye koyulmuyor",
    "fetch(" not in _fetchsiz,
    [s for s in _fetchsiz.split("\n") if "fetch(" in s][:2])
@@ -1897,6 +1901,126 @@ if _adim7:
     ok("7. asamanin anlatimi cizimden soz ediyor (tek kaynak: sade_adimlar)",
        "çiziliyor" in _json.dumps(_adim7[0], ensure_ascii=False),
        _json.dumps(_adim7[0], ensure_ascii=False)[:200])
+
+# ==========================================================================
+# D10) A61/4: CANLI ADIM SEMASI ve "ORNEK SONUCU AC"
+# ==========================================================================
+print("\nD10) A61 madde 4: canli adim semasi ve \"ornek sonucu ac\"")
+
+_sema9 = _j9[_j9.index("function sema_kur"):_j9.index("export function adim_listesini_ciz")]
+_orn9 = _j9[_j9.index("const ORNEK_YOL"):_j9.index("function figurleri_ciz")]
+
+# --- canli adim semasi ---------------------------------------------------
+ok("sayfada sema icin yer var", 'id="adim-sema"' in _h9 and 'id="sema-ozet"' in _h9)
+ok("sema asamalari katalogdan kuruluyor",
+   "for (const a of adimlar)" in _sema9 and "a.kisa" in _sema9)
+ok("katalogda her asamanin KISA adi var",
+   all(str(a.get("kisa") or "").strip() for a in _k8["adimlar"]),
+   str([a.get("kisa") for a in _k8["adimlar"]]))
+# Kisa adlar semayi KURAN kodda gecmemeli (katalogdan okunuyorlar).
+# Sayfanin baska yerlerinde ayni kelimeler baska cumlelerde gecebilir.
+ok("kisa adlar semanin koduna ELLE yazilmamis",
+   not any(str(a["kisa"]) in _sema9 for a in _k8["adimlar"]),
+   str([a["kisa"] for a in _k8["adimlar"] if str(a["kisa"]) in _sema9]))
+# Asama SAYISI da elle yazilmiyor: bir asama eklenirse sema kendiliginden
+# degismeli.
+ok("asama sayisi sayfada elle yazili degil",
+   "adimlar.length" in _sema9 and "8 aşama" not in _j9)
+ok("sema LISTENIN yerine gecmiyor (liste hala ciziliyor)",
+   "adim_listesi_kur(ol)" in _j9 and 'id="adim-listesi"' in _h9)
+# "Bitti" isareti neyi soyluyor: isci o asamayi GECTI, sonuc dogru degil.
+ok("yesil isaretin ne demek OLMADIGI yaziliyor",
+   "GEÇTİĞİNİ" in _sema9 and "doğru olduğunu değil" in _sema9)
+ok("asama bildirilmemisse sema BOS BIRAKILMIYOR",
+   "bildirmedi" in _sema9)
+ok("sema is ekrani acilir acilmaz kuruluyor (ilk yoklamayi beklemeden)",
+   "adim_listesini_ciz(null)" in _j9)
+ok("sema ekran okuyucuya tekrar okutulmuyor (liste zaten var)",
+   'id="adim-sema" aria-hidden="true"' in _h9)
+
+# --- "ornek sonucu ac" ---------------------------------------------------
+ok("sayfada ornek dugmesi var",
+   'id="ornek-sonuc-ac"' in _h9 and 'id="ornek-sonuc-durum"' in _h9)
+_zip = KOK / "docs" / "ornek" / "sonuc-paketi.zip"
+ok("ornek paket yayinda duruyor", _zip.is_file(), str(_zip))
+# Sayfanin aradigi yol ile uretici betigin yazdigi yol AYNI olmali.
+_op = (KOK / "src" / "ornek_paket.py").read_text(encoding="utf-8")
+ok("sayfanin aradigi yol ile uretilen dosyanin yolu ayni",
+   'ORNEK_YOL = "ornek/sonuc-paketi.zip"' in _j9
+   and 'Path("docs") / "ornek" / "sonuc-paketi.zip"' in _op)
+# Ornek UYDURULMUYOR: isci paketini isci kodu hazirliyor.
+ok("ornek paket iscinin kendi paketleme koduyla hazirlaniyor",
+   "is_isci.sonuc_paketi" in _op)
+ok("ornek AYNI kodla aciliyor (ayri bir tanitim ekrani degil)",
+   "paketi_ac(bayt)" in _orn9 and "adaylari_ciz()" in _orn9
+   and "cizimleri_ciz()" in _orn9)
+# Seritteki hedef/tarih PAKETTEN; sayfaya elle yazilsaydi paket yenilenince
+# yazi sessizce yanlis kalirdi.
+ok("serit hedefi ve tarihi PAKETIN kunyesinden okuyor",
+   "kunye.hedef_adi" in _orn9 and "kunye.tarih" in _orn9)
+ok("serit hedefi/tarihi sayfaya elle yazilmamis",
+   "EGFR" not in _orn9 and "2026-12" not in _orn9)
+ok("serit bunun kullanicinin kosumu OLMADIGINI yaziyor",
+   "bu senin koşumun değil" in _orn9)
+ok("serit ornegin SIFRESIZ oldugunu ve kendi paketinin sifrelendigini yaziyor",
+   "şifreli değildir" in _orn9 and "şifrelenir" in _orn9)
+ok("serit tek degisikligi (yollarin gizlendigini) yaziyor",
+   "yol-gizlendi" in _orn9 and "hiçbir sayıya dokunulmadı" in _orn9)
+ok("indirilen boyut ekranda yaziyor", "kB indirildi" in _orn9)
+ok("ornek acilamazsa SEBEBI yaziliyor (sessiz dugme yok)",
+   "Örnek açılamadı" in _orn9)
+# Ornek ve KENDI isin ayni ekranda durmamali.
+ok("is acilinca ornek kapaniyor",
+   "ornegi_kapat();" in _j9[_j9.index("function is_ekranini_ac"):
+                            _j9.index("function is_ekranini_ac") + 900])
+ok("kendi raporun acilirken de ornek kapaniyor",
+   "ornegi_kapat();" in _j9[_j9.index("async function raporu_ac"):
+                            _j9.index("async function raporu_ac") + 300])
+ok("ornek kapaninca kart ICI de bosaliyor (gizli sayi kalmiyor)",
+   "kunye-tablo" in _j9[_j9.index("function ornegi_kapat"):
+                        _j9.index("function ornek_serit_yaz")])
+ok("ornegin blob adresleri birakiliyor",
+   "figurleri_birak()" in _j9[_j9.index("function ornegi_kapat"):
+                              _j9.index("function ornek_serit_yaz")])
+
+# --- ornek pakette KISISEL BILGI OLMAMALI --------------------------------
+# Gercek bir pakette CSV'ler ve gunlukler kosumu yapan makinenin tam
+# yollarini (kullanici adi dahil) tasiyor. Bu dosya herkese acik bir
+# sitede duruyor.
+if _zip.is_file():
+    import zipfile as _zf
+    _iz = []
+    with _zf.ZipFile(_zip) as _z:
+        for _i in _z.infolist():
+            _b = _z.read(_i.filename)
+            for _d in (b"/mnt/", b"C:\\Users", b"/home/", b"/Users/"):
+                if _d in _b:
+                    _iz.append(_i.filename)
+                    break
+    ok("ornek pakette makine yolu / kullanici adi YOK", not _iz, str(_iz[:4]))
+# Yol gizleyen fonksiyonun KENDISI: mutlak yollar gidiyor, goreli yollar
+# (paketin kendi ic duzeni) KALIYOR -- hepsini silseydik tablolardaki
+# dosya adlari da giderdi.
+sys.path.insert(0, str(KOK / "src"))
+import ornek_paket as _OP  # noqa: E402
+
+ok("mutlak yol (WSL) gizleniyor",
+   _OP.yollari_gizle(b"a=/mnt/c/Users/X/b.csv")[0] == b"a=<yol-gizlendi>")
+ok("mutlak yol (Windows) gizleniyor",
+   b"X" not in _OP.yollari_gizle(b"a=C:\\Users\\X\\b.sdf")[0])
+ok("mutlak yol (ev klasoru) gizleniyor",
+   b"kullanici" not in _OP.yollari_gizle(b"a=/home/kullanici/b.log")[0])
+ok("GORELI yol dokunulmadan kaliyor",
+   _OP.yollari_gizle(b"x=results/a.csv")[0] == b"x=results/a.csv")
+ok("sayilara dokunulmuyor",
+   _OP.yollari_gizle(b"vina=-8.56,z=1.065")[0] == b"vina=-8.56,z=1.065")
+ok("ikili dosyalar (png) temizlikten muaf",
+   ".png" in str(_OP.IKILI_UZANTILAR))
+
+if _zip.is_file():
+    ok("ornek paket gercek bir kosum (veri.json ve cizimler iceriyor)",
+       any(n.endswith("site/veri.json") for n in _zf.ZipFile(_zip).namelist())
+       and any("site/cizimler/" in n for n in _zf.ZipFile(_zip).namelist()))
 
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
