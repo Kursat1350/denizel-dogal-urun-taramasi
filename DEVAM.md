@@ -5313,6 +5313,35 @@ ile çöküyor (`r.stdout` boş). Benim değişikliğimden DEĞİL: dokunulmamı
 koşturucuyla dün tam paket 0 hatayla geçmişti; doğrudan çağırmayla toplu
 çağırma arasındaki fark bulunmadı.
 
+#### KUSUR 42'NİN KARDEŞLERİ ARANDI (aynı gün) — bulunmadı, ama artık denetleniyor
+
+Kusur 42'nin kalıbı şuydu: işçi bir aşama betiğini çağırıyor, betik komut
+satırından çağrıldığını varsayıyor ve sıfırdan farklı bir kodla çıkıyor.
+Aynı kalıbın iki kardeşi daha var ve **ikisi de yalnızca gerçek koşumda**
+görünür, çünkü yerel testler aşama betiklerini taklit ediyor:
+
+1. **Betiğin adı değişirse** işçi onu bulamaz. (Gerçek bir risk: dosya adı
+   `02_bbb_admet.py`, `02_admet.py` değil.)
+2. **İşçi bir bayrak veriyor ama betik onu tanımıyorsa** argparse çıkış kodu
+   2 verir ve koşum o aşamada ölür.
+
+İkisi de ölçüldü: aşama betiklerinin **hepsi diskte var**, `run_all.py` her
+aşamaya **aynı** betiği veriyor, ve işçinin verdiği bayrakların (`--hedef`,
+`--install-deps`, `--gnina-yok`, `--input-file`, `--top-n`, `--skip-gnina`,
+`--yan-hedef-yok`, `--baslik`, `--colab-yok`, `--smoke`) **hepsini** hedef
+betikler tanıyor. Yani bir sonraki koşumda bu türden ikinci bir duvar yok.
+
+Denetimler kalıcı: `tests/test_is_kuyrugu.py` D6 bölümü, 9 denetim (süit
+259 → 268). Ayrıca aşama 1-7'de hiç açık `sys.exit` yok — o kapı yalnızca
+aşama 0'daydı (ölçüldü).
+
+**Yolda kendi denetimimde bir kusur buldum:** dal başına bayrak toplarken
+`ast.walk(dugum)` kullanmıştım; o, `elif` zincirinin tamamına giriyor
+(`elif`, `If` düğümünün `orelse`'unda durur), bu yüzden aşama 3'ün
+bayrakları aşama 1'in dalında görünüyor ve denetim yanlış yere "tanımıyor"
+diyordu. Artık yalnızca dalın kendi gövdesine bakıyor. **Koşturunca**
+bulundu, okuyarak değil.
+
 #### AÇIK SORU (Kusur 42'yi düzeltirken görüldü): defter kaynağı yeniden indirmiyor
 
 `notebooks/BASLA.ipynb` kaynağı şöyle alıyor:

@@ -1304,6 +1304,132 @@ if _fn is not None:
                f"asama0 satir {_ilk.lineno}, yazma satir {_yazma[0].lineno}")
 
 
+# ---------------------------------------------------------------------------
+# D6) ISCININ CAGIRDIGI BETIKLER VE BAYRAKLAR GERCEKTEN VAR MI
+#     (Kusur 42'nin KARDESLERI, 24 Aralik 2026)
+#
+# Kusur 42'nin kalibi suydu: isci bir asama betigini cagiriyor, betik komut
+# satirindan cagrildigini varsayiyor ve sifirdan farkli bir kodla cikiyor.
+# Ayni kalibin iki kardesi daha var ve ikisi de YALNIZCA gercek kosumda
+# gorunur, cunku yerel testler asama betiklerini TAKLIT ediyor:
+#   * betigin adi degisirse (ornek: 02_admet.py -> 02_bbb_admet.py) isci onu
+#     bulamaz; aradaki fark hicbir testte gorunmez.
+#   * isci bir bayrak veriyor ama betik onu tanimiyorsa argparse cikis kodu 2
+#     verir ve kosum o asamada olur.
+# Ikisi de burada, gercek dosyalara ve gercek argparse tanimlarina bakilarak
+# denetleniyor.
+print("\nD6) Iscinin cagirdigi betikler ve bayraklar")
+
+_SRC = KOK / "src"
+_isci_agac = _ast.parse((_SRC / "is_isci.py").read_text(encoding="utf-8"))
+
+
+def _liste_degeri(ad, agac):
+    for _n in _ast.walk(agac):
+        if isinstance(_n, _ast.Assign) and any(
+                isinstance(_t, _ast.Name) and _t.id == ad for _t in _n.targets):
+            return _n.value
+    return None
+
+
+_as_dugum = _liste_degeri("ASAMALAR", _isci_agac)
+ok("is_isci.py'de ASAMALAR listesi bulundu", _as_dugum is not None)
+
+_asamalar = []
+if _as_dugum is not None:
+    for _el in _as_dugum.elts:
+        _asamalar.append((_el.elts[0].value, _el.elts[1].value))
+ok("ASAMALAR 8 asama tasiyor (0-7)", len(_asamalar) == 8, str(len(_asamalar)))
+
+# 1) Her betik GERCEKTEN diskte var mi?
+_eksik = [b for _, b in _asamalar if not (_SRC / b).exists()]
+ok("iscinin cagirdigi butun asama betikleri diskte VAR",
+   not _eksik, f"eksik: {_eksik}")
+ok("asama disi 'ligand_defteri.py' da diskte VAR",
+   (_SRC / "ligand_defteri.py").exists())
+
+# 2) run_all.py ayni asamaya AYNI betigi mi veriyor? Ikisi ayrismissa biri
+#    yanlis asamayi kosturur ve kimse fark etmez.
+_ra_agac = _ast.parse((_SRC / "run_all.py").read_text(encoding="utf-8"))
+_st = _liste_degeri("STAGES", _ra_agac)
+_stages = {}
+if _st is not None and isinstance(_st, _ast.Dict):
+    for _k, _v in zip(_st.keys, _st.values):
+        if isinstance(_k, _ast.Constant):
+            _stages[_k.value] = _v.elts[0].value
+_ayrik = [(n, b, _stages.get(n)) for n, b in _asamalar if _stages.get(n) != b]
+ok("isci ve run_all.py her asamaya AYNI betigi veriyor",
+   not _ayrik, f"ayrisan: {_ayrik}")
+
+# 3) Iscinin verdigi bayraklari betikler TANIYOR mu? (argparse cikis kodu 2)
+def _tanidigi_bayraklar(dosya):
+    _t = _ast.parse((_SRC / dosya).read_text(encoding="utf-8"))
+    _b, _yrd = set(), False
+    for _n in _ast.walk(_t):
+        if isinstance(_n, _ast.Call) and isinstance(_n.func, _ast.Attribute):
+            if _n.func.attr == "add_argument":
+                for _a in _n.args:
+                    if isinstance(_a, _ast.Constant) and isinstance(_a.value, str) \
+                       and _a.value.startswith("-"):
+                        _b.add(_a.value)
+            elif _n.func.attr == "hedef_bayragi_ekle":
+                _yrd = True
+    if _yrd:
+        _b.add("--hedef")          # C.hedef_bayragi_ekle ekliyor
+    return _b
+
+
+_tanir = {b: _tanidigi_bayraklar(b) for _, b in _asamalar}
+_tanir["ligand_defteri.py"] = _tanidigi_bayraklar("ligand_defteri.py")
+
+ok("her asama betigi '--hedef' bayragini taniyor",
+   all("--hedef" in v for v in _tanir.values()),
+   str([k for k, v in _tanir.items() if "--hedef" not in v]))
+
+_fn_k = next((n for n in _ast.walk(_isci_agac)
+              if isinstance(n, _ast.FunctionDef) and n.name == "isi_kostur"), None)
+ok("isi_kostur bulundu (bayrak taramasi icin)", _fn_k is not None)
+
+if _fn_k is not None:
+    # asama 0: dogrudan cagrinin kendi listesi
+    _c0 = min((n for n in _ast.walk(_fn_k)
+               if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Attribute)
+               and n.func.attr == "asama_kostur"), key=lambda c: c.lineno)
+    _b0 = {n.value for n in _ast.walk(_c0)
+           if isinstance(n, _ast.Constant) and isinstance(n.value, str)
+           and n.value.startswith("--")}
+    _bilinmeyen0 = sorted(_b0 - _tanir["00_setup.py"])
+    ok("asama 0'a verilen BUTUN bayraklari 00_setup.py taniyor",
+       not _bilinmeyen0, f"tanimayan: {_bilinmeyen0}")
+
+    # asama N'ye ozel bayraklar: `if/elif no == N:` dallari
+    _betik = dict(_asamalar)
+    _kotu = []
+    for _d in _ast.walk(_fn_k):
+        if not isinstance(_d, _ast.If):
+            continue
+        _t = _d.test
+        if not (isinstance(_t, _ast.Compare) and isinstance(_t.left, _ast.Name)
+                and _t.left.id == "no" and len(_t.comparators) == 1
+                and isinstance(_t.comparators[0], _ast.Constant)):
+            continue
+        _n = _t.comparators[0].value
+        # YALNIZCA bu dalin GOVDESI. `_ast.walk(_d)` demek, `elif` zincirinin
+        # tamamina girmek demektir (elif, If dugumunun `orelse`'unda durur) --
+        # o zaman asama 3'un bayraklari asama 1'in dalinda gorunur ve denetim
+        # yanlis yere "tanimiyor" der. Bu, denetimi KOSTURUNCA bulundu.
+        _bay = {c.value for _g in _d.body for c in _ast.walk(_g)
+                if isinstance(c, _ast.Constant)
+                and isinstance(c.value, str) and c.value.startswith("--")}
+        _hedefb = _betik.get(_n)
+        if _hedefb:
+            _bilinmeyen = sorted(_bay - _tanir.get(_hedefb, set()))
+            if _bilinmeyen:
+                _kotu.append((_n, _hedefb, _bilinmeyen))
+    ok("asamaya OZEL bayraklari da hedef betikler taniyor",
+       not _kotu, f"tanimayan: {_kotu}")
+
+
 print(f"\n{GECEN} denetim gecti, {KALAN} kaldi")
 # KUSUR (A57, 24 Aralik 2026): bu suite ozetini YALNIZCA yukaridaki bicimde
 # yaziyordu. `tests/hepsini_kostur.py` ise "GECEN: n   KALAN: m" ariyor, bu
