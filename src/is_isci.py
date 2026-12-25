@@ -85,7 +85,8 @@ from sunucu_istemci import ISTEMCI_KIMLIGI  # noqa: E402
 # etiketleri). Dogrulama BURADA YAZILMIYOR: `testler.dogrula` sayfa, isci ve
 # asama 2 icin TEK kaynak. Ikinci bir dogrulama yazilsaydi biri otekinin
 # kabul ettigini reddederdi.
-import testler as T  # noqa: E402
+import testler as T
+import adim_araligi as AA  # noqa: E402
 
 VARSAYILAN_SUNUCU = "https://onkosilico-devam.onkosilico.workers.dev"
 
@@ -546,6 +547,20 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
             "true/false kabul ediliyor. Yok sayildi: derinlik defterdeki "
             "kutudan okunacak.")
 
+    # --- hangi asamalar kosacak (A68) -------------------------------------
+    # Alan ISTEGE BAGLI: yoksa bugunku davranis (asama 1'den -- devam
+    # paketi varsa kaldigi yerden -- 7'ye). `testler` ile ayni kalip:
+    # bicimi bozuk bir alan isi DUSURMUYOR, kendi kendini dusuruyor ve
+    # sebebi yaziliyor. Sadece alanin TURU yanlissa (nesne degilse) is
+    # reddediliyor, cunku o zaman ne istendigi hic bilinmiyor.
+    try:
+        adim_araligi = AA.dogrula(girdi.get("adim_araligi"), uyarilar)
+    except ValueError as exc:
+        adim_araligi = AA.varsayilan()
+        uyarilar.append(
+            f"'adim_araligi' alani okunamadi ({exc}) ve YOK SAYILDI: kosum "
+            "bastan sona yapildi.")
+
     # --- hangi testler kosacak (A69) --------------------------------------
     # Alan ISTEGE BAGLI: yoksa bugunku davranis (hepsi acik, kapi
     # katalogtan). Taninmayan bir ad SESSIZCE ATILMAZ, sebebiyle uyariya
@@ -565,6 +580,7 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
 
     return {"hedef": hedef, "ozel_hedef": ozel_hedef,
             "ligandlar": ligandlar, "yan_hedefler": yan,
+            "adim_araligi": adim_araligi,
             "hizli_mod": hizli_mod,
             "testler": testler,
             "uyarilar": uyarilar, "dusen": dusen,
@@ -1034,14 +1050,43 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     # asamasi calisma agacini (klasorleri) kuruyor. Once kurulum, sonra
     # uzerine devam paketi.
     devam = devam_paketi_al(isci, hedef)
-    baslanacak = 1
+    D = _devam_modulu()
+    # HANGI ASAMADAN SURULEBILECEGI DISKE BAKILARAK bulunuyor, paketin
+    # kendi iddiasina gore degil: paket "asama 4 bitti" dese bile dosyalar
+    # yoksa oradan devam etmek sessizce coker. Paket YOKSA da bakiyoruz:
+    # A68'in elle secimi bu listeye karsi denetleniyor.
+    surulebilir = D.devam_edilebilir_asamalar(isci.kok, hedef)
+
+    # --- A68: ADIM ARALIGI -------------------------------------------------
+    aralik = dogrulanan.get("adim_araligi") or AA.varsayilan()
+    baslanacak, baslangic_sebebi = AA.baslangici_coz(aralik, surulebilir)
+    bitis = int(aralik.get("bitir") or AA.son_asama())
+
+    # ELLE secilen baslangicin ZORUNLU GIRDISI diskte var mi? Yoksa kosum
+    # HIC BASLAMADAN reddediliyor: eskiden boyle bir is asama 4'e kadar
+    # gelip orada FileNotFoundError ile coker, kullanici da neyin eksik
+    # oldugunu bir yigin izinden okumak zorunda kalirdi (A68 kurali).
+    if aralik.get("basla") is not None:
+        eksik = AA.eksik_girdiler(baslanacak, isci.kok, hedef)
+        if eksik:
+            satirlar = []
+            for e in eksik:
+                ureten = e["ureten"]
+                satirlar.append(
+                    f"{e['dosya']}"
+                    + (f" (asama {ureten} uretir)" if ureten is not None
+                       else ""))
+            raise ValueError(
+                f"Asama {baslanacak}'ten baslatilamaz: bu asamanin zorunlu "
+                "girdisi bu calisma agacinda YOK -- "
+                + "; ".join(satirlar)
+                + ". Bu is sifirdan kosuyorsa o dosyalari kimse uretmemistir: "
+                "baslangici kendiliginden birak ya da daha erken bir asama "
+                "sec. (TARAMA HIC BASLAMADI: yalnizca kurulum asamasi "
+                "kostu -- o da devam paketini acabilmek icin gerekiyordu. "
+                "Molekullerin de, varsa onceki sonuclarin da kaybolmadi.)")
+
     if devam:
-        D = _devam_modulu()
-        # HANGI ASAMADAN SURULECEGI DISKE BAKILARAK bulunuyor, paketin
-        # kendi iddiasina gore degil: paket "asama 4 bitti" dese bile
-        # dosyalar yoksa oradan devam etmek sessizce coker.
-        surulebilir = D.devam_edilebilir_asamalar(isci.kok, hedef)
-        baslanacak = max(surulebilir) if surulebilir else 1
         atlanan = [n for n, *_ in ASAMALAR[1:] if n < baslanacak]
         if atlanan:
             isci.bildir(baslanacak, "Kaldigi yerden devam", 10,
@@ -1055,6 +1100,45 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
         else:
             isci.yaz("Devam paketi bulundu ama devam edilebilecek bir asama "
                      "yok; tarama bastan kosuyor.")
+
+    # Varsayilandan ayrilan aralik SESSIZ KALMIYOR: ekrana, uyari listesine
+    # ve ozete giriyor. "Asama kosmadi" ile "asama kostu ve bir sey
+    # bulamadi" ayni sey degil.
+    # Aralikta koscak asama kalmadiysa: SESSIZ KALMIYOR. Ekrana, uyarilara
+    # ve kosum agacindaki kayda ayni cumle giriyor; "asama 4-3" gibi bir
+    # satir basip hicbir sey kosturmamak yanlis okunurdu.
+    _bos = AA.bos_aralik_notu(baslanacak, bitis)
+    if _bos:
+        isci.yaz("!! " + _bos)
+        isci.uyarilar.append(_bos)
+    else:
+        isci.yaz(f"adim araligi : asama {baslanacak}-{bitis} "
+                 f"({baslangic_sebebi})")
+    # Araligi KOSUM AGACINA da yaziyoruz. Neden: asama 7 (sonuc sayfasi)
+    # kendi kunyesini asama ozetlerinden kuruyor; aralik yalnizca iscinin
+    # belleginde kalsaydi, indirilen sonuc sayfasi yarim bir kosumu TAM bir
+    # kosum gibi gosterirdi. Dosya adi `C.read_summary("adim_araligi")`
+    # ile okunacak bicimde.
+    try:
+        _log = isci.kok / hedef / "logs"
+        _log.mkdir(parents=True, exist_ok=True)
+        (_log / "adim_araligi_summary.json").write_text(
+            json.dumps({"basla": baslanacak, "bitir": bitis,
+                        "elle_secildi": aralik.get("basla") is not None,
+                        "baslangic_sebebi": baslangic_sebebi,
+                        "ozet": ([_bos] if _bos
+                                 else AA.kapali_ozeti(aralik))},
+                       ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError as _exc:
+        # Yazilamamasi kosumu DUSURMEZ ama sessiz de kalmaz: o zaman sonuc
+        # sayfasi araligi bilemeyecek demektir.
+        isci.yaz(f"UYARI: adim araligi kaydi yazilamadi ({_exc}); sonuc "
+                 "sayfasi hangi adimlarin kosmadigini yazamayacak.")
+    if not AA.varsayilan_mi(aralik) and not _bos:
+        isci.yaz("!! BU KOSUM BUTUN ASAMALARI KOSTURMUYOR:")
+        for _satir in AA.kapali_ozeti(aralik):
+            isci.yaz("   - " + _satir)
+            isci.uyarilar.append(_satir)
 
     ligandlar = dogrulanan["ligandlar"]
     if not dogrulanan.get("rdkit_ile_dogrulandi"):
@@ -1088,7 +1172,20 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     # --- ASAMA 1 ve sonrasi ----------------------------------------------
     for no, betik, ad, yuzde in ASAMALAR[1:]:
         if no < baslanacak:
-            isci.yaz(f"Asama {no} atlandi (devam paketinde zaten bitmis).")
+            isci.yaz(f"Asama {no} atlandi ("
+                     + ("kullanici bu asamadan baslatti"
+                        if aralik.get("basla") is not None
+                        else "devam paketinde zaten bitmis") + ").")
+            continue
+        if no > bitis:
+            # A68: aralik burada bitti. "Durdu" demiyoruz, "istenmedi"
+            # diyoruz: bu bir hata degil, kullanicinin secimi. Bos aralikta
+            # "4-3 ile sinirli" yazmak okuyani yanlis yonlendirirdi; orada
+            # sebebi bir kez, dogru sozcuklerle yukarida yaziyor.
+            isci.yaz(f"Asama {no} KOSMADI ("
+                     + ("bu aralikta koscak asama yok" if _bos
+                        else f"adim araligi {baslanacak}-{bitis} ile "
+                             "sinirli; kullanicinin secimi") + ").")
             continue
         if isci.iptal_mi():
             raise Iptal()
@@ -1309,6 +1406,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             isci.uyarilar.append(_satir)
     else:
         print("testler : varsayilan (hepsi acik, kapi katalogtan)")
+    # A68: adim araligi da ayni kurala tabi -- sessiz ayar olmaz.
+    _ar = d.get("adim_araligi") or AA.varsayilan()
+    if AA.varsayilan_mi(_ar):
+        print("adimlar : varsayilan (bastan sona; devam paketi varsa "
+              "kaldigi yerden)")
+    else:
+        print(f"adimlar : VARSAYILANDAN AYRILDI -- basla="
+              f"{_ar.get('basla') if _ar.get('basla') is not None else 'kendiliginden'}"
+              f", bitir={_ar.get('bitir')}")
+        for _satir in AA.kapali_ozeti(_ar):
+            print("          - " + _satir)
     # A57: derinligi SAYFA soyluyorsa onun dedigi gecerlidir; defterdeki kutu
     # yalnizca sayfanin bir sey demedigi iste (eski sayfa) gecerli kalir.
     # NEDEN sayfa kazaniyor: kosumu kuran kisi sayfada kuruyor, defterde
@@ -1486,6 +1594,14 @@ def _ozeti_yukle(isci: Isci, hedef_kok: Path, d: Dict[str, Any],
         "testler": d.get("testler") or T.varsayilan(),
         "testler_kapali_ozeti": T.kapali_ozeti(
             d.get("testler"), bool(_hedef_cns_mi(d))),
+        # A68: hangi asamalarin KOSTUGU. Sayfa "asama 5-7 kosmadi" diye
+        # yazabilsin diye ozete giriyor; kosumun kendi kaydi, formun
+        # durumu degil. Koscak asamalar ozete GERCEKTEN kosulandan
+        # cikariliyor: `asama_sureleri_sn` her kosan asama icin bir satir.
+        "adim_araligi": d.get("adim_araligi") or AA.varsayilan(),
+        "adim_araligi_ozeti": AA.kapali_ozeti(d.get("adim_araligi")),
+        "kosan_asamalar": sorted(int(k) for k in
+                                 (sonuc.get("sureler") or {})),
         "cnn_yeniden_skorlama": isci.gnina,
         "dakika": round((time.time() - t_basla) / 60, 1),
         "asama_sureleri_sn": sonuc.get("sureler", {}),

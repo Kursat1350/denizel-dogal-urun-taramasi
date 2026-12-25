@@ -442,10 +442,11 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
        uretiliyor. -->
   <div class="kart">
     <details id="gelismis-testler">
-      <summary>5. Gelişmiş: hangi testler koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
+      <summary>5. Gelişmiş: hangi testler, hangi adımlar koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
       <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen
-      ayarlarla koşar. Bu bölüm, hangi ön elemenin ve hangi ADMET ölçümlerinin
-      yapılacağını kendi belirlemek isteyen kullanıcılar için.</p>
+      ayarlarla koşar. Bu bölüm, hangi ön elemenin, hangi ADMET ölçümlerinin
+      ve hangi adımların yapılacağını kendi belirlemek isteyen kullanıcılar
+      için.</p>
       <!-- Kirmizi uyari SECIMIN USTUNDE (Arat'in kendi sozu). Metni
            `src/testler.py` yaziyor; sayfada ikinci bir kopya YOK. -->
       <div class="kart uyari" id="testler-uyari" role="note"></div>
@@ -466,6 +467,19 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
         <legend>İlaç benzerliği etiketleri — hiçbiri molekül elemez</legend>
         <label><input type="checkbox" id="ib-kutu" checked> Hesaplansın</label>
         <p class="ipucu" id="ib-liste"></p>
+      </fieldset>
+      <!-- A68: adim araligi. Secenekler `src/adim_araligi.py` kaydindan
+           geliyor (o da asama adlarini `sade_adimlar`dan okuyor); sayfada
+           tek bir asama adi ya da numarasi ELLE yazili degil. Kayit yoksa
+           alan HIC gorunmez. -->
+      <fieldset id="adim-alani">
+        <legend>Hangi adımdan başlasın, hangisinde bitsin?</legend>
+        <p class="ipucu" id="adim-not"></p>
+        <p><label for="adim-basla">Başlangıç:</label>
+        <select id="adim-basla"></select></p>
+        <p><label for="adim-bitir">Bitiş:</label>
+        <select id="adim-bitir"></select></p>
+        <div class="kart uyari gizli" id="adim-uyari" role="note"></div>
       </fieldset>
     </details>
   </div>

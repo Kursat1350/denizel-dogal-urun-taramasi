@@ -88,6 +88,10 @@ def plan(gecici: Path):
         ("test_testler.py", [str(KOK)],
          "kullanicinin test secimi (A69): varsayilan bugunku davranis, "
          "kapali test 'temiz' degil, eleyen tek sey kapi"),
+        ("test_adim_araligi.py", [str(KOK)],
+         "kullanicinin adim araligi (A68): varsayilan bugunku davranis, "
+         "imkansiz secim kosum baslamadan reddediliyor, kosmayan adim "
+         "sessiz kalmiyor"),
         ("test_secim_gorunurlugu.py", [str(KOK)],
          "secim kipi ve ADMET kapisi kullaniciya gorunuyor mu"),
         ("test_kapak.py", [str(KOK)],

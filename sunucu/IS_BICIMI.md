@@ -62,7 +62,8 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 
 ## Düz metin şemaları (şifrelenmeden önce)
 * girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...],
-  hizli_mod: true|false|yok, ozel_hedef: {...}|yok, testler: {...}|yok}`
+  hizli_mod: true|false|yok, ozel_hedef: {...}|yok, testler: {...}|yok,
+  adim_araligi: {...}|yok}`
   (`yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI)
   (`hizli_mod`: `true` = kısa prova, `false` = tam koşum, **alan yoksa**
   işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
@@ -91,6 +92,49 @@ defterdeki kutuya düşer. İki yönde de kırılma yok, bu yüzden `surum`
 ya da sayı gelirse sessizce "hızlı" sayılmaz, **reddedilir** ve kullanıcıya
 uyarı olarak yazılır. Sayfa ile defter çelişirse **sayfanın** dediği
 uygulanır (koşumu kuran kişi sayfada kuruyor) ve bu da uyarıya geçer.
+
+## Hangi aşamalar koşacak (`adim_araligi`, A68, 25 Aralık 2026)
+
+`adim_araligi` **isteğe bağlı** bir nesnedir; yoksa bugünkü davranış
+geçerlidir (aşama 1'den — devam paketi varsa kaldığı yerden — 7'ye). İki
+alan var, başkası *sessizce atılmaz*, "tanınmadı" diye uyarıya yazılır:
+
+| alan | ne | denetim |
+|---|---|---|
+| `basla` | koşum hangi aşamadan başlasın | `null` = kendiliğinden (devam paketindeki en ileri aşama, yoksa baştan), ya da 1-7 arası tam sayı = ELLE seçim |
+| `bitir` | hangi aşamadan sonra dursun | 1-7 arası tam sayı; varsayılanı son aşama |
+
+**Aşama 0 her koşumda koşar.** Kurulum aşaması paketleri, Vina'yı ve
+çalışma klasörlerini kuruyor; onsuz hiçbir aşama koşamaz. Bu yüzden aralık
+0'ı kapsamaz.
+
+**İmkânsız seçim koşum BAŞLAMADAN reddedilir.** Her aşamanın zorunlu
+girdisi var (`devam_paketi.ASAMA_GIRDILERI`): örneğin aşama 4 için
+`interim/dl_selected_candidates.csv` gerekiyor ve onu aşama 3 üretiyor.
+Elle seçilen başlangıcın girdisi diskte yoksa işçi işi reddediyor ve
+hangi dosyanın eksik olduğunu, onu hangi aşamanın ürettiğini yazıyor.
+Sıfırdan koşan bir işte yalnızca ilk aşamadan başlanabilir: önceki
+aşamaların çıktısını kimse üretmemiştir. Eskiden böyle bir iş aşama 4'e
+kadar gelip orada `FileNotFoundError` ile çökerdi.
+
+**Koşmayan aşama sessiz kalmaz.** Aralık son aşamadan önce bitiyorsa
+**sonuç sayfası üretilmez** (onu son aşama yazıyor) ve sıralama
+yapılmamışsa paket "ölçüldü ama sıralanmadı" demektir. Bu cümleler
+işçinin uyarı listesine, koşum özetine (`adim_araligi_ozeti`) ve sonuç
+sayfasına giriyor. Özette ayrıca `kosan_asamalar` var: iddia değil,
+gerçekten koşan aşamaların listesi (süre kaydından çıkarılıyor).
+
+Doğrulama işçinin kendi yazdığı bir şey değil: `adim_araligi.dogrula()`
+çağrılıyor; aynı kaydı `docs/hesapla-hedefler.json` üreteci de
+kullanıyor, yani sayfanın gösterdiği seçeneklerle işçinin kabul ettiği
+şey birebir aynı. Aşama numaraları ve adları `sade_adimlar`dan geliyor:
+listeye bir aşama eklenirse aralık da kendiliğinden büyür.
+
+**Sürüm neden artmadı:** alan isteğe bağlı (`hizli_mod` ve `testler` ile
+aynı gerekçe). Bunu bilmeyen eski bir işçi alanı görmezden gelir ve
+**bütün** aşamaları koşturur: yani kullanıcının istediğinden daha az
+değil, daha çok iş yapar. Tersi olsaydı (eski işçi aşamaları sessizce
+atlasaydı) sürüm artmak zorundaydı.
 
 ## Hangi testler koşacak (`testler`, A69, 25 Aralık 2026)
 

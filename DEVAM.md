@@ -6829,3 +6829,61 @@ engelliyor. Ayrıca koştu: `test_is_kuyrugu.py` 532, `test_asama7.py` 378,
 ölçümü vadetmiyor. Açık kalan: **A21/a** (adayları yan hedeflere doğrudan
 yerleştirmek — asıl iş), ek analiz kaydı, "Ek analizler" sekmesi ve
 zincirleme ek koşum (A70).
+
+### 2.72 A68: KOŞUM HANGİ ADIMDAN BAŞLASIN, HANGİSİNDE BİTSİN (25 Aralık 2026)
+
+Gradio'nun "Tek tek adım seç / Seçili adımları koş" düğmeleri yeni sayfada
+yoktu. Arat bunu geri istedi ama **aralık** olarak: nereden – nereye.
+Başlangıç kendiliğinden seçilsin (bugünkü davranış) ama elle de
+seçilebilsin — "yalnızca yerleştirme yaptırmak isteyen biri yalnızca onu
+yaptırabilmeli".
+
+**Tek kaynak `src/adim_araligi.py`.** A69'un `src/testler.py`'si ile aynı
+kalıp: seçenekler, izin listesi doğrulaması, "hangi adım koşmadı"
+cümleleri ve sayfanın okuduğu kayıt burada. Aşama numaraları ve adları
+`sade_adimlar`dan geliyor; modülde elle yazılı tek bir aşama adı yok
+(süit bunu denetliyor: listeye bir aşama eklenirse aralık kendiliğinden
+büyür).
+
+**İşe giden alan: `adim_araligi: {basla, bitir}`, isteğe bağlı.**
+`basla: null` kendiliğinden demek (devam paketindeki en ileri aşamadan
+sür), sayı elle seçim. **Sürüm artmadı:** alanı bilmeyen eski bir işçi onu
+görmezden gelir ve BÜTÜN aşamaları koşturur — kullanıcının istediğinden
+daha az değil, daha çok iş yapar. Tersi olsaydı sürüm artmak zorundaydı.
+Sunucuya dokunulmadı.
+
+**Dört değişmez:**
+
+1. **Varsayılan = bugünkü davranış.** Seçim yapılmazsa tek bir şey bile
+   değişmiyor.
+2. **Aşama 0 her koşumda koşar.** Kurulum aşaması programları ve klasörleri
+   kuruyor; aralık onun dışında.
+3. **İmkânsız seçim koşum başlamadan reddedilir.** Her aşamanın zorunlu
+   girdisi `devam_paketi.ASAMA_GIRDILERI`'nde; işçi onu diskte arıyor.
+   ÖLÇÜLDÜ: sıfırdan "yalnız aşama 4" işi `Asama 4'ten baslatilamaz: ...
+   interim/dl_selected_candidates.csv (asama 3 uretir) ...` diyerek durdu
+   ve koşan tek betik `00_setup.py` oldu. Eskiden aşama 4'te
+   `FileNotFoundError` ile çökerdi. **Geçiş kipi yapılmadı**; maddenin
+   kendi yedek yolu uygulandı.
+4. **Koşmayan aşama sessiz kalmaz.** Ekrana, kullanıcının uyarılarına,
+   koşum özetine (`adim_araligi`, `adim_araligi_ozeti` ve iddia değil
+   ölçüm olan `kosan_asamalar`) ve sonuç sayfasının künyesine ("Bu koşumda
+   koşmayan adımlar") giriyor. Künyede kayıt YOKSA satır hiç çıkmıyor:
+   olmayan bir kaydı "hepsi koştu" diye okumak güvence uydurmak olurdu.
+
+**Sayfada:** "5. Gelişmiş: hangi testler, hangi adımlar koşsun?" bölümünün
+içinde, varsayılan kapalı (A33). "Ne olacak?" kutusu aralığı anlatıyor ve
+süre tahmini de aralığa uyuyor: aralık yerleştirme adımını kapsamıyorsa
+**sayı verilmiyor**, çünkü elimizdeki tek ölçüm o adıma ait.
+
+**ÖLÇÜLEN KUSUR ve düzeltmesi:** başlangıç "kendiliğinden" bırakılıp bitiş
+erken bir aşamaya çekilince (devam paketi o aşamaya kadar bitmişse) hiçbir
+aşama koşmuyor ama ekran "aşama 4-3" yazıp "aşama 3 sonunda DURDURULDU"
+diyordu — oysa aşama 3 o koşumda hiç koşmamıştı. `bos_aralik_notu()`
+eklendi: "Bu aralıkta koşacak aşama YOK ... HİÇBİR AŞAMA KOŞMADI; elindeki
+sonuçlar önceki koşumun sonuçlarıdır." Sayfa aynı olasılığı söylüyor ama
+güvence vermiyor: devam paketi sunucuda ve şifreli, sayfa onu göremez.
+
+**Test:** `tests/test_adim_araligi.py`, 117 denetim, 12 bölüm. Maddenin
+dört test önerisinin dördü de karşılandı (üçüncüsü geçiş kipi yerine yedek
+yolla). **Ölçülmeyen:** bu yolun gerçek bir Colab koşumunda denenmesi.

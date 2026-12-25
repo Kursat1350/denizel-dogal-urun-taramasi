@@ -55,62 +55,6 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
   sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
-### A68. Adım aralığı ve elle başlangıç noktası ("yalnız docking" dahil) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
-
-- **Durum:** AÇIK (25 Aralık 2026, düz oturum). **Bu kayıt kod içermez;
-  uygulama kod oturumunda yapılacak** (Arat 25 Aralık: "hepsi kod oturumunda
-  yapılacak, sen sadece not et"). Gradio'da "Tek tek adım seç" ve "Seçili
-  adımları koş" vardı; yeni sayfada yok (A57 tablo 3'te "YOK" duruyordu).
-- **ARAT'IN KARARLARI (25 Aralık):**
-  1. Adım seçimi **aralık** olsun (nereden – nereye).
-  2. Başlangıç noktası **kendiliğinden** seçilebilsin (bugünkü davranış:
-     devam paketine bakıp en ileri aşamadan sürmek), **ama ayrıca elle de
-     seçilebilsin.** Örnek: yalnızca docking (yerleştirme) yaptırmak isteyen
-     biri yalnızca docking'i yaptırabilmeli.
-  3. **Gelişmiş bölümde, varsayılan kapalı** (A33'teki ilke; Gradio'da da
-     "Tek tek adım seç" "ileri düzey" altındaydı). Normal ekranda yalnızca
-     tek büyük "Taramayı başlat" durur. *Not: Arat bu ilkeyi açıkça test
-     kapatma ve eski sıralama için söyledi; adım aralığına ben uyguladım,
-     itiraz ederse değişir.*
-- **Kodda okunanlar (ölçülmedi, yalnızca okundu):**
-  * İşçi her koşumda aşama 0'dan 7'ye sırayla gidiyor ve sayfadan işçiye
-    giden girdide aşama seçimine dair alan yok (`sunucu/IS_BICIMI.md`).
-    Girdi sunucuda şifreli durduğu için isteğe bağlı yeni bir alan sunucu
-    değişikliği ve Cloudflare yeniden dağıtımı gerektirmemeli (`hizli_mod`
-    aynı yoldan, sürüm artmadan eklenmişti) — bu çıkarım koddan, ölçülmedi.
-  * **Her aşamanın zorunlu girdisi var** (`src/devam_paketi.py`,
-    `ASAMA_GIRDILERI`): aşama 2 → `interim/cmnpd_standardized.csv` (aşama 1
-    üretir); aşama 3 → `interim/bbb_filtered_cmnpd.csv` (aşama 2 üretir);
-    aşama 4 → `interim/dl_selected_candidates.csv` (aşama 3 üretir); aşama
-    5 ve 6 → `results/docking_results.csv`; aşama 7 → `results/
-    consensus_ranking.csv`. Yani "yalnız docking" için asıl soru şu:
-    **atlanan aşamanın çıktısını kim üretecek?**
-  * İki durum var. (a) Aynı iş daha önce koşmuş: paketten sürülür, bugünkü
-    yol, sorun yok. (b) Sıfırdan, yalnız docking: aşama 1-3'ün çıktıları
-    yok. Arat'ın örneği (b)'yi de kapsıyor, bu yüzden **"geçiş kipi"**
-    gerekiyor: atlanan aşama kendi çıktı dosyasını kimseyi elemeden ve
-    sıralamadan, moleküller geliş sırasıyla yazar. Bu dosyalara dürüst bir
-    işaret girmeli ("kapı uygulanmadı", "ML sıralaması yapılmadı") ve sayfa
-    bunu en üstte söylemeli (kural 7: sessiz kayıp yok). Geçiş kipi
-    yapılmazsa yedek yol: sıfırdan başlayana başlangıç aşaması 4 hiç
-    seçtirilmez ve sebebi yazılır.
-  * **Yerleştirme sınırı:** sayfa 1000 moleküle izin veriyor, bir koşumda
-    en fazla 200 ligand işleniyor (bekleyen karar, aşağıdaki "kalan karar").
-    ML sıralaması olmadan "hangi 200?" sessiz bir kesim olmamalı: ya hepsi
-    yerleştirilir ya da sayfa hangilerinin kesildiğini ve neden kesildiğini
-    açıkça söyler.
-- **Kurallar (uygulanırken):** işçi başlangıç ve bitişi izin listesine karşı
-  doğrular (0-7 arası tam sayı, bitiş ≥ başlangıç). Atlanan aşamanın çıktısı
-  yoksa ve geçiş kipi de yoksa koşum **başlamadan**, sebebiyle reddedilir;
-  eskisi gibi aşama 4'te `FileNotFoundError` ile çökmemeli. İşe KOD değil
-  VERİ gider. "Ne olacak?" kutusundaki süre tahmini seçilen aralığa göre
-  hesaplanır.
-- **Test önerisi:** (1) tam aralık = bugünkü davranış, hiçbir şey değişmez;
-  (2) önceki bir işten "yalnız 4"; (3) sıfırdan "yalnız 4" (geçiş kipiyle);
-  (4) imkânsız seçim (ör. 5'ten başla, devam paketi yok) sebebiyle reddedilir.
-- **Bağlantılı:** A57 (tablo 3), A69 (hangi testler koşsun), A40/8-c (devam
-  paketi: gerçek Colab'da hâlâ denenmedi).
-
 ### A72. SİTEYE İKİNCİ DİL: İNGİLİZCE, SİTENİN KENDİ DİL DÜĞMESİNDEN — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
 
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
@@ -3613,6 +3557,114 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A68. Adım aralığı ve elle başlangıç noktası ("yalnız docking" dahil) — KAPANDI (25 Aralık 2026) — ORTA
+
+- **Durum:** KAPANDI (25 Aralık 2026, kod oturumu). Gradio'da "Tek tek adım
+  seç" ve "Seçili adımları koş" vardı; yeni sayfada yoktu (A57 tablo 3'te
+  "YOK" duruyordu) — artık var.
+
+- **YAPILANLAR (25 Aralık 2026):**
+  1. **Yeni tek kaynak `src/adim_araligi.py`** (A69'un `src/testler.py`
+     kardeşi): seçenekler, izin listesi doğrulaması, "hangi aşamalar
+     koşmadı" cümleleri ve sayfanın okuduğu kayıt burada. Aşama numaraları
+     ve adları `sade_adimlar`dan geliyor; modülde elle yazılı tek bir aşama
+     adı yok (süit bunu denetliyor).
+  2. **İşte yeni, isteğe bağlı alan: `adim_araligi: {basla, bitir}`.**
+     `basla: null` = kendiliğinden (bugünkü davranış: devam paketindeki en
+     ileri aşamadan sür), sayı = elle seçim. **Sürüm artmadı** (`hizli_mod`
+     ve `testler` ile aynı gerekçe: alanı bilmeyen eski bir işçi BÜTÜN
+     aşamaları koşturur, yani kullanıcının istediğinden daha AZ değil daha
+     ÇOK iş yapar). Sunucu değişmedi, Cloudflare'a yeniden dağıtım
+     gerekmedi.
+  3. **İmkânsız seçim koşum başlamadan reddediliyor.** İşçi, elle seçilen
+     başlangıcın zorunlu girdisini (`devam_paketi.ASAMA_GIRDILERI`) diskte
+     arıyor; yoksa hangi dosyanın eksik olduğunu ve onu hangi aşamanın
+     ürettiğini yazarak reddediyor. **ÖLÇÜLDÜ:** sıfırdan "yalnız aşama 4"
+     işi `Asama 4'ten baslatilamaz: ... interim/dl_selected_candidates.csv
+     (asama 3 uretir) ...` diyerek durdu; koşan tek betik `00_setup.py`
+     oldu (kurulum, devam paketini açabilmek için şart) — eskiden aşama
+     4'te `FileNotFoundError` ile çökerdi.
+  4. **Geçiş kipi YAPILMADI**, maddenin kendi yedek yolu uygulandı: sıfırdan
+     başlayan bir koşumda ileri bir başlangıç seçilemiyor ve sebebi
+     yazılıyor. (Geçiş kipi hâlâ açık bir iş; A21/a ile birlikte
+     düşünülmeli.)
+  5. **Koşmayan aşama sessiz kalmıyor.** Ekrana, kullanıcının uyarı
+     listesine, koşum özetine (`adim_araligi`, `adim_araligi_ozeti`,
+     `kosan_asamalar`) ve sonuç sayfasının künyesine ("Bu koşumda koşmayan
+     adımlar") giriyor. Künye satırı, kayıt YOKSA hiç çıkmıyor: olmayan bir
+     kaydı "hepsi koştu" diye okumak güvence uydurmak olurdu.
+  6. **Sayfa:** "5. Gelişmiş: hangi testler, hangi adımlar koşsun?"
+     bölümünün (varsayılan KAPALI, A33) içine iki seçici kondu. Liste
+     kayıttan kuruluyor; HTML'de elle yazılı aşama adı yok. Rozet ("N ayar
+     değiştirildi") adım aralığını da sayıyor.
+  7. **"Ne olacak?" kutusu aralığa uyuyor:** elle başlangıç, erken bitiş ve
+     "sonuç sayfası üretilmeyecek" cümleleri orada. Süre tahmini de:
+     aralık yerleştirme adımını kapsamıyorsa **sayı verilmiyor** (elimizdeki
+     tek ölçüm o adıma ait; öteki adımların süresi hiç ölçülmedi, uydurmuyoruz).
+  8. **ÖLÇÜLEN KUSUR ve düzeltmesi:** başlangıç "kendiliğinden" bırakılıp
+     bitiş erken bir aşamaya çekilince (devam paketi o aşamaya kadar
+     bitmişse) hiçbir aşama koşmuyordu ama ekran "aşama 4-3" yazıp "aşama 3
+     sonunda DURDURULDU" diyordu — oysa aşama 3 o koşumda hiç koşmamıştı.
+     Artık `bos_aralik_notu()` devreye giriyor: "Bu aralıkta koşacak aşama
+     YOK ... HİÇBİR AŞAMA KOŞMADI; elindeki sonuçlar önceki koşumun
+     sonuçlarıdır." Sayfa da bu olasılığı söylüyor ama güvence vermiyor
+     (devam paketi sunucuda ve şifreli; sayfa onu göremez).
+  9. **Test:** `tests/test_adim_araligi.py` — **117 denetim**, 12 bölüm,
+     `tests/hepsini_kostur.py`'ye kaydedildi. Maddenin dört test önerisinin
+     hepsi karşılandı (üçüncüsü geçiş kipi yerine yedek yolla).
+  10. **Yerleştirme sınırı** (bu maddedeki "kalan karar") DEĞİŞMEDİ: işçi
+     zaten `--top-n` ile kullanıcının bütün moleküllerini yerleştiriyor;
+     200 ligand sınırı ayrı bir konu (A50) ve Arat'ın kararını bekliyor.
+- **ARAT'IN KARARLARI (25 Aralık):**
+  1. Adım seçimi **aralık** olsun (nereden – nereye).
+  2. Başlangıç noktası **kendiliğinden** seçilebilsin (bugünkü davranış:
+     devam paketine bakıp en ileri aşamadan sürmek), **ama ayrıca elle de
+     seçilebilsin.** Örnek: yalnızca docking (yerleştirme) yaptırmak isteyen
+     biri yalnızca docking'i yaptırabilmeli.
+  3. **Gelişmiş bölümde, varsayılan kapalı** (A33'teki ilke; Gradio'da da
+     "Tek tek adım seç" "ileri düzey" altındaydı). Normal ekranda yalnızca
+     tek büyük "Taramayı başlat" durur. *Not: Arat bu ilkeyi açıkça test
+     kapatma ve eski sıralama için söyledi; adım aralığına ben uyguladım,
+     itiraz ederse değişir.*
+- **Kodda okunanlar (ölçülmedi, yalnızca okundu):**
+  * İşçi her koşumda aşama 0'dan 7'ye sırayla gidiyor ve sayfadan işçiye
+    giden girdide aşama seçimine dair alan yok (`sunucu/IS_BICIMI.md`).
+    Girdi sunucuda şifreli durduğu için isteğe bağlı yeni bir alan sunucu
+    değişikliği ve Cloudflare yeniden dağıtımı gerektirmemeli (`hizli_mod`
+    aynı yoldan, sürüm artmadan eklenmişti) — bu çıkarım koddan, ölçülmedi.
+  * **Her aşamanın zorunlu girdisi var** (`src/devam_paketi.py`,
+    `ASAMA_GIRDILERI`): aşama 2 → `interim/cmnpd_standardized.csv` (aşama 1
+    üretir); aşama 3 → `interim/bbb_filtered_cmnpd.csv` (aşama 2 üretir);
+    aşama 4 → `interim/dl_selected_candidates.csv` (aşama 3 üretir); aşama
+    5 ve 6 → `results/docking_results.csv`; aşama 7 → `results/
+    consensus_ranking.csv`. Yani "yalnız docking" için asıl soru şu:
+    **atlanan aşamanın çıktısını kim üretecek?**
+  * İki durum var. (a) Aynı iş daha önce koşmuş: paketten sürülür, bugünkü
+    yol, sorun yok. (b) Sıfırdan, yalnız docking: aşama 1-3'ün çıktıları
+    yok. Arat'ın örneği (b)'yi de kapsıyor, bu yüzden **"geçiş kipi"**
+    gerekiyor: atlanan aşama kendi çıktı dosyasını kimseyi elemeden ve
+    sıralamadan, moleküller geliş sırasıyla yazar. Bu dosyalara dürüst bir
+    işaret girmeli ("kapı uygulanmadı", "ML sıralaması yapılmadı") ve sayfa
+    bunu en üstte söylemeli (kural 7: sessiz kayıp yok). Geçiş kipi
+    yapılmazsa yedek yol: sıfırdan başlayana başlangıç aşaması 4 hiç
+    seçtirilmez ve sebebi yazılır.
+  * **Yerleştirme sınırı:** sayfa 1000 moleküle izin veriyor, bir koşumda
+    en fazla 200 ligand işleniyor (bekleyen karar, aşağıdaki "kalan karar").
+    ML sıralaması olmadan "hangi 200?" sessiz bir kesim olmamalı: ya hepsi
+    yerleştirilir ya da sayfa hangilerinin kesildiğini ve neden kesildiğini
+    açıkça söyler.
+- **Kurallar (uygulanırken):** işçi başlangıç ve bitişi izin listesine karşı
+  doğrular (0-7 arası tam sayı, bitiş ≥ başlangıç). Atlanan aşamanın çıktısı
+  yoksa ve geçiş kipi de yoksa koşum **başlamadan**, sebebiyle reddedilir;
+  eskisi gibi aşama 4'te `FileNotFoundError` ile çökmemeli. İşe KOD değil
+  VERİ gider. "Ne olacak?" kutusundaki süre tahmini seçilen aralığa göre
+  hesaplanır.
+- **Test önerisi:** (1) tam aralık = bugünkü davranış, hiçbir şey değişmez;
+  (2) önceki bir işten "yalnız 4"; (3) sıfırdan "yalnız 4" (geçiş kipiyle);
+  (4) imkânsız seçim (ör. 5'ten başla, devam paketi yok) sebebiyle reddedilir.
+- **Bağlantılı:** A57 (tablo 3), A69 (hangi testler koşsun), A40/8-c (devam
+  paketi: gerçek Colab'da hâlâ denenmedi).
+
 ### A69. Hangi testlerin koşacağını kullanıcı seçsin: kapı, ADMET, ilaç benzerliği, kalp, beyin, toksisite — KAPANDI (25 Aralık 2026) — YÜKSEK
 
 - **Durum:** KAPANDI (25 Aralık 2026, kod oturumu). Aşağıdaki tasarım ve kararlar Arat'ındır (25 Aralık, düz oturum); en altta **YAPILANLAR** bölümü kod oturumunun ölçümlerini ve bilerek yapılmayanları yazıyor.
@@ -5257,6 +5309,17 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- **25 Aralık 2026 (kod oturumu, A68):** adım aralığı yapıldı. Yeni tek
+  kaynak `src/adim_araligi.py`; işe isteğe bağlı `adim_araligi` alanı eklendi
+  (sürüm artmadı, sunucu değişmedi); imkânsız seçim koşum başlamadan
+  reddediliyor (ÖLÇÜLDÜ: sıfırdan "yalnız aşama 4" durdu, yalnızca kurulum
+  koştu); koşmayan aşama ekrana, uyarılara, koşum özetine ve sonuç
+  sayfasının künyesine yazılıyor; sayfaya "Gelişmiş" bölümünde iki seçici
+  kondu (varsayılan kapalı) ve "Ne olacak?" kutusu ile süre tahmini aralığa
+  uydu. ÖLÇÜLEN KUSUR düzeltildi: kendiliğinden başlangıç seçilen bitişi
+  aşınca hiçbir aşama koşmadığı halde "aşama 3 sonunda durduruldu" yazıyordu.
+  Yeni süit `tests/test_adim_araligi.py` (117 denetim). Geçiş kipi
+  YAPILMADI; maddenin kendi yedek yolu uygulandı.
 - 25 Aralık 2026 (15:09) — **Künye kararı: Arat "kalsın" dedi** (A71 madde 8, iii; ek koşum sonucunda "iki koşumda üretildi" satırı kalacak). **Yeni konu: site tasarımı; A72 (İngilizce ikinci dil, sitenin kendi dil düğmesinden), A73 (logo ve sekme simgesi), A74 (figürlü, etkileşimli temalar) AÇILDI (düz oturum, kod yazılmadı).** Koddan: sitede hiç dil altyapısı yok (`<html lang="tr">` sabit); hiçbir sayfada favicon/logo yok (sekmedeki genel simgenin sebebi bu); altı temanın hepsi yalnızca renk (tek istisna Yılbaşı'nın 4 pikselik şeridi). Metin dört yere dağılmış (elle yazılan sayfa, iki Python üreticisi, işçi mesajları); ortak dosya listesine (`ORTAK_DOSYALAR`) yeni dosyalar eklenmeli ki indirilen sonuç zip'i çevrimdışı çalışsın. Arat'ın gösterdiği "文A" simgesi tarayıcının kendi çeviri simgesi; site oraya seçenek ekleyemez, kendi dil düğmesi yapılır (yorumum, teyit bekliyor).
 - 25 Aralık 2026 (14:59) — **A71: sekme kararı kesinleşti ve ek koşumun girdisi/sonucu için tasarım yazıldı (düz oturum, kod yazılmadı).** Arat: skorlamalar ve yan hedef için ayrı sekme; kalanı önerildiği gibi (yorumum: iki sekme, "Ek analizler" ve "Gelişmiş"); GNINA "aynı koşumda" ve küçük bölme önerileri kabul. Arat'ın sorusu: ek koşum, ana koşumun sonucunu kullanıcı yüklemeden otomatik almalı, bitince son dosya tek başına yetmeli. Koddan: kullanıcı bize dosya göndermiyor, işçi şifreli bırakıyor; devam paketi (3,4–3,8 MB ölçüldü) sunucuda iş süresi (7 gün) boyunca işçi tarafından okunabiliyor ve "bitti" durumu okumayı engellemiyor → otomatik yol mümkün görünüyor, ölçülmedi. Yükleme yalnızca isteyene ve Colab'a. Sonuç paketi tam kurulur; eski sıralama saklanmalı; künyede "iki koşum" satırı önerisi Arat'ın kararında.
 - 25 Aralık 2026 (14:49) — **A71'e yerleşim kararı işlendi (düz oturum, kod yazılmadı).** Arat: gelişmiş yan hedefler ve ek skorlamalar için ayrı bir sekme eklenebilir, ama asıl koşum sayfasında da en çok kullanılacak seçenekleri içeren küçük bir bölme olmalı. Koddan: `docs/hesapla.html` zaten sekmeli (Tara, Sonuçlar, Nasıl çalışıyor, Gizlilik ve SSS; ortak `sekme.js`), yeni sekme buna eklenir. Kural: her seçenek tek yerde yaşar; sekmedeki değişiklik "Tara"daki "Ne olacak?" kutusunda ve sekme başlığında görünür kalır; sekme adı adrese yazılmaz (adresin "#" kısmı şifre anahtarını taşıyor). "En çok kullanılacak" listesi ölçülmedi, tahmin; Arat'a üç soru açık (A71): GNINA "aynı koşumda", tek "Gelişmiş" sekmesi (A68+A69+A71) mi, küçük bölmenin içeriği.

@@ -609,5 +609,53 @@
     "Bu yüzden yan hedef seçmek Colab'da koşuma süre de EKLEMEZ. (Daha önce burada 'her ek hedef yaklaşık yarım saat uzatır' yazıyordu; o sayı doğrudan yerleştirme için yerelde ölçülmüştü, bu yolda o yerleştirme hiç yapılmıyor.)",
     "Gerçek ölçüm için adayların yan hedeflere doğrudan yerleştirilmesi gerekiyor; bu iş açık (DUZELTILECEKLER.md A21/a, A71) ve yapılmadı."
   ],
-  "yan_hedef_kisa": "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı."
+  "yan_hedef_kisa": "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı.",
+  "adim_araligi": {
+    "ilk": 1,
+    "son": 7,
+    "varsayilan": {
+      "basla": null,
+      "bitir": 7
+    },
+    "kurulum_notu": "Aşama 0 (hazırlık) her koşumda koşar: gereken programları ve klasörleri o kuruyor. Aralık onun dışındadır.",
+    "kendiliginden_notu": "Başlangıç \"kendiliğinden\" bırakılırsa: bu iş daha önce yarım kaldıysa sunucudaki devam paketindeki en ileri aşamadan sürülür, yoksa baştan koşar. Bugünkü davranış budur.",
+    "elle_notu": "Elle bir başlangıç seçersen o aşamanın zorunlu girdisi diskte YOKSA koşum hiç başlamadan reddedilir ve hangi dosyanın eksik olduğu yazılır. Sıfırdan başlayan bir koşumda yalnızca ilk aşamadan başlanabilir: önceki aşamaların çıktısını kimse üretmemiştir.",
+    "adimlar": [
+      {
+        "no": 1,
+        "ad": "Moleküller hazırlanıyor",
+        "kisa": "Moleküller"
+      },
+      {
+        "no": 2,
+        "ad": "Beyne geçebilir mi? / İlaç benzerliği",
+        "kisa": "Kapı"
+      },
+      {
+        "no": 3,
+        "ad": "Hedefe uyanlar tahmin ediliyor",
+        "kisa": "Tahmin"
+      },
+      {
+        "no": 4,
+        "ad": "Hedefe yerleştirme",
+        "kisa": "Yerleştirme"
+      },
+      {
+        "no": 5,
+        "ad": "Yerleşimler yeniden puanlanıyor",
+        "kisa": "Yeniden puan"
+      },
+      {
+        "no": 6,
+        "ad": "Sıralama",
+        "kisa": "Sıralama"
+      },
+      {
+        "no": 7,
+        "ad": "Sonuç sayfası yazılıyor",
+        "kisa": "Sonuç sayfası"
+      }
+    ]
+  }
 }

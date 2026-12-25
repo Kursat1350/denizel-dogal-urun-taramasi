@@ -27,6 +27,7 @@ let ozel_hedef = null;
 let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
 let tahmin = null;            // olculen sure/eleme sabitleri (A57)
 let testler_kaydi = null;     // "Gelismis" bolumunun secenek kaydi (A69)
+let adim_kaydi = null;        // adim araligi secenekleri (A68)
 let son_katalog = null;
 let ornek_acik = false;          // A61/4: ekranda ORNEK bir kosum mu duruyor       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
@@ -73,6 +74,11 @@ async function hedefleri_yukle() {
   // GORUNMUYOR: yarim bir uyari gostermektense hic gostermemek dogru,
   // ustelik eski betikle acilan sayfada yanlis cumle de yok artik.
   yan_gercegi_kur(Array.isArray(d.yan_hedef_notlari) ? d.yan_hedef_notlari : []);
+  // A68: adim araligi. Kayit yoksa alan HIC gorunmuyor (A69'un kurali):
+  // yarim bir secim ekrani, "ayarladim" sanip varsayilanla kosan bir
+  // kullanici uretirdi.
+  adim_kaydi = d.adim_araligi || null;
+  adimlari_kur(adim_kaydi);
   const sec = $("hedef");
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
@@ -208,15 +214,143 @@ function testler_degeri() {
 
 // Kapali bolumde unutulan ayar sessiz bir sonuc degisikligi olurdu:
 // baslikta kac ayarin degistigi yaziyor (A69'dan cikan is (b)).
+/** A68: "hangi adimdan baslasin, hangisinde bitsin" alani.
+ *
+ * Liste KAYITTAN kuruluyor (`adim_araligi.kayit()` -> sade_adimlar):
+ * sayfaya tek bir asama adi ya da numarasi elle yazilmiyor.
+ */
+function adimlari_kur(kayit) {
+  const alan = $("adim-alani");
+  if (!alan) return;
+  if (!kayit || !Array.isArray(kayit.adimlar) || !kayit.adimlar.length) {
+    alan.classList.add("gizli");
+    return;
+  }
+  alan.classList.remove("gizli");
+  $("adim-not").textContent = [kayit.kurulum_notu, kayit.kendiliginden_notu]
+    .filter(Boolean).join(" ");
+  const basla = $("adim-basla");
+  const bitir = $("adim-bitir");
+  basla.textContent = "";
+  bitir.textContent = "";
+  // Baslangicta "kendiliginden" SECENEGI VAR ve VARSAYILAN odur: bugunku
+  // davranis. Bir sayi secmek ELLE secim demek.
+  const kend = document.createElement("option");
+  kend.value = "";
+  kend.textContent = "Kendiliğinden (önerilen)";
+  basla.appendChild(kend);
+  for (const a of kayit.adimlar) {
+    const o1 = document.createElement("option");
+    o1.value = String(a.no);
+    o1.textContent = `${a.no}. ${a.ad}`;
+    basla.appendChild(o1);
+    const o2 = document.createElement("option");
+    o2.value = String(a.no);
+    o2.textContent = `${a.no}. ${a.ad}`;
+    bitir.appendChild(o2);
+  }
+  const vars_ = kayit.varsayilan || {};
+  basla.value = (vars_.basla === null || vars_.basla === undefined)
+    ? "" : String(vars_.basla);
+  bitir.value = String(vars_.bitir != null ? vars_.bitir : kayit.son);
+  adim_uyarisini_yenile();
+}
+
+/** Secilen aralik; kayit yoksa `null` (alan HIC gonderilmez). */
+function adim_degeri() {
+  if (!adim_kaydi) return null;
+  const b = $("adim-basla").value;
+  return {
+    basla: b === "" ? null : Number(b),
+    bitir: Number($("adim-bitir").value),
+  };
+}
+
+/** İŞÇİNİN UYGULAYACAĞI aralık (ters aralık = varsayilan).
+ *
+ * `adim_degeri()` kullanicinin SECTIGINI doner ve ise o gider; isci bozuk
+ * bir araligi reddedip varsayilana duser (`adim_araligi.dogrula`). Kutudaki
+ * cumleler ve sure tahmini UYGULANACAK olani anlatmali, yoksa ters bir
+ * aralik secen kullanici "5-7 kosmayacak" diye bir cumle okur -- oysa
+ * kosum bastan sona yapilacaktir. Ters aralik KIRMIZI kutuda ayrica
+ * soyleniyor; sessizce duzeltilmiyor.
+ */
+function adim_uygulanacak() {
+  const a = adim_degeri();
+  if (!a || !adim_kaydi) return a;
+  if (a.basla !== null && a.bitir < a.basla) {
+    const v = adim_kaydi.varsayilan || {};
+    return {
+      basla: v.basla === undefined ? null : v.basla,
+      bitir: v.bitir != null ? v.bitir : adim_kaydi.son,
+    };
+  }
+  return a;
+}
+
+/** Alanin kendi kirmizi uyarisi: SECERKEN gorunsun, basarken degil. */
+function adim_uyarisini_yenile() {
+  const kutu = $("adim-uyari");
+  if (!kutu || !adim_kaydi) return;
+  const a = adim_degeri();
+  const satirlar = [];
+  // Ters aralik: isci de reddediyor ama kullanici bunu SECERKEN gormeli.
+  if (a.basla !== null && a.bitir < a.basla) {
+    satirlar.push("Bitiş, başlangıçtan küçük olamaz. Böyle bırakırsan "
+      + "aralık yok sayılır ve koşum baştan sona yapılır.");
+  }
+  if (a.basla !== null && a.basla > adim_kaydi.ilk) {
+    satirlar.push(String(adim_kaydi.elle_notu || ""));
+  }
+  // OLCULDU (25 Aralik 2026): baslangic "kendiliginden" birakilip bitis
+  // erken bir adima cekilirse, sunucudaki devam paketi o adima kadar
+  // bitmisse HICBIR adim kosmaz. Sayfa bunu BILEMEZ (devam paketi
+  // sunucuda, sifreli); bu yuzden olasiligi SOYLUYOR, "kosacak" diye
+  // guvence vermiyor.
+  if (a.basla === null && a.bitir < adim_kaydi.son) {
+    satirlar.push("Başlangıcı \u201Ckendiliğinden\u201D bıraktın: bu iş "
+      + "daha önce yarım kaldıysa koşum kaldığı yerden sürer. O yer "
+      + "seçtiğin bitişten (" + a.bitir + ". adım) ileriyse HİÇBİR adım "
+      + "koşmaz ve işçi bunu sebebiyle söyler. Bu sayfa devam paketini "
+      + "göremez (o sunucuda, şifreli), bu yüzden hangisi olacağını "
+      + "buradan bilemiyoruz.");
+  }
+  if (a.bitir < adim_kaydi.son) {
+    const kalan = adim_kaydi.adimlar.filter((x) => x.no > a.bitir)
+      .map((x) => `${x.no}. ${x.ad}`);
+    satirlar.push("Bu koşumda şu adımlar HİÇ koşmayacak: " + kalan.join(", ")
+      + ". Son adım koşmazsa sonuç sayfası da üretilmez: elindeki paket ham "
+      + "tabloları taşır.");
+  }
+  kutu.textContent = "";
+  if (!satirlar.length) { kutu.classList.add("gizli"); return; }
+  kutu.classList.remove("gizli");
+  for (const t of satirlar) {
+    const pr = document.createElement("p");
+    pr.textContent = "\u26A0 " + t;
+    kutu.appendChild(pr);
+  }
+}
+
 function gelismis_rozeti_yenile() {
   const rozet = $("gelismis-rozet");
   const t = testler_degeri();
-  if (!t) { rozet.classList.add("gizli"); return; }
-  const vars_ = testler_kaydi.varsayilan || {};
+  const a = adim_degeri();
+  if (!t && !a) { rozet.classList.add("gizli"); return; }
   let n = 0;
-  if (t.kapi !== (vars_.kapi || "katalog")) n += 1;
-  if (t.admet !== null) n += 1;
-  if (t.ilac_benzerligi !== (vars_.ilac_benzerligi !== false)) n += 1;
+  if (t) {
+    const vars_ = testler_kaydi.varsayilan || {};
+    if (t.kapi !== (vars_.kapi || "katalog")) n += 1;
+    if (t.admet !== null) n += 1;
+    if (t.ilac_benzerligi !== (vars_.ilac_benzerligi !== false)) n += 1;
+  }
+  // A68: adim araligi da bir AYAR. Rozete girmeseydi, kapali bolumde
+  // unutulan bir aralik sessizce yarim bir kosum uretirdi.
+  if (a) {
+    const av = adim_kaydi.varsayilan || {};
+    if (a.basla !== (av.basla === undefined ? null : av.basla)) n += 1;
+    if (a.bitir !== (av.bitir != null ? av.bitir : adim_kaydi.son)) n += 1;
+  }
   if (!n) { rozet.classList.add("gizli"); rozet.textContent = ""; return; }
   rozet.classList.remove("gizli");
   rozet.textContent = n === 1 ? "1 ayar değiştirildi"
@@ -428,6 +562,26 @@ function sure_cumlesi(gecen) {
   if (!tahmin || !tahmin.yerlestirme_sn_ligand) {
     return "**Tahmini süre:** ölçüm yok, bu yüzden süre yazmıyoruz.";
   }
+  // A68: sure tahmini SECILEN ARALIGA gore. Elimizdeki tek olculmus sayi
+  // yerlestirme adiminin ligand basina suresi; aralik o adimi KAPSAMIYORSA
+  // o sayiyi yazmak duz yanlis olurdu (kullanici saatler bekleyecegini
+  // sanirdi). Oteki adimlarin suresi hic olculmedi, o yuzden sayi
+  // vermiyoruz -- "kisa surer" diye bir tahmin de uydurmuyoruz.
+  const _a = adim_uygulanacak();
+  if (_a && adim_kaydi) {
+    const yer = (adim_kaydi.adimlar || []).find(
+      (x) => String(x.kisa) === "Yerleştirme");
+    if (yer) {
+      const bas = _a.basla === null ? adim_kaydi.ilk : _a.basla;
+      if (yer.no < bas || yer.no > _a.bitir) {
+        return "**Tahmini süre:** seçtiğin aralık **" + yer.no + ". "
+          + yer.ad + "** adımını kapsamıyor. Elimizdeki tek ölçüm o adıma "
+          + "ait; öteki adımların süresi hiç ölçülmedi, bu yüzden sayı "
+          + "vermiyoruz. Koşum yerleştirmeli bir koşumdan kısa sürer, ama "
+          + "ne kadar kısa olduğunu bilmiyoruz.";
+      }
+    }
+  }
   if (kip_hizli_mi()) {
     return "**Tahmini süre:** prova (hızlı) ayarında yerleştirmenin ne kadar sürdüğü " +
       "**hiç ölçülmedi**, bu yüzden sayı vermiyoruz. Elimizdeki tek ölçüm tam ayara ait. " +
@@ -512,6 +666,36 @@ function ne_olacak_yenile() {
                 ? " **Sınır:** " + String(kapi_sec_kaydi.sinir) : ""))
       + " Farklı kapıyla yapılmış iki koşumun sıraları "
       + "**birbiriyle kıyaslanamaz**.");
+  }
+  // A68: varsayilandan ayrilan ADIM ARALIGI. Kapi/ADMET satirlariyla ayni
+  // yerde: basmadan once okunacak kutunun basinda, degistirilen ayarlar.
+  const a_secim = adim_uygulanacak();
+  if (a_secim && adim_kaydi) {
+    const av = adim_kaydi.varsayilan || {};
+    const ad_of = (no) => {
+      const x = (adim_kaydi.adimlar || []).find((y) => y.no === no);
+      return x ? `${x.no}. ${x.ad}` : String(no);
+    };
+    if (a_secim.basla !== (av.basla === undefined ? null : av.basla)
+        && a_secim.basla !== null) {
+      const atlanan = (adim_kaydi.adimlar || [])
+        .filter((x) => x.no < a_secim.basla).map((x) => ad_of(x.no));
+      parca.push("**Koşum ELLE " + ad_of(a_secim.basla)
+        + " adımından başlayacak:** "
+        + (atlanan.length
+           ? atlanan.join(", ") + " bu koşumda KOŞMAYACAK. "
+           : "")
+        + "O adımların çıktısı bu çalışma ağacında yoksa koşum **hiç "
+        + "başlamadan** reddedilir ve hangi dosyanın eksik olduğu yazılır.");
+    }
+    if (a_secim.bitir < (av.bitir != null ? av.bitir : adim_kaydi.son)) {
+      const kalan = (adim_kaydi.adimlar || [])
+        .filter((x) => x.no > a_secim.bitir).map((x) => ad_of(x.no));
+      parca.push("**Koşum " + ad_of(a_secim.bitir)
+        + " adımından sonra duracak:** " + kalan.join(", ")
+        + " hiç koşmayacak. **Sonuç sayfası üretilmeyecek** (onu son adım "
+        + "yazıyor); elindeki paket ham tabloları taşır.");
+    }
   }
   if (t_secim && t_secim.admet !== null) {
     const hepsi = (testler_kaydi.admet_uclari || []);
@@ -685,6 +869,7 @@ async function olustur() {
     return hata_goster("'Seçtiklerim' dedin ama hiçbir yan hedef işaretlemedin.");
   }
   const testler_secimi = testler_degeri();
+  const adim_secimi = adim_degeri();
   // "Hicbir ADMET ucu secilmedi" bir HATA DEGIL: Arat kapatmayi serbest
   // birakti. Ama sessiz de gecilmiyor -- kullanici neyi kapattigini
   // ekranda gormeli ve sonuc ozetinde de yazili olacak.
@@ -713,6 +898,12 @@ async function olustur() {
       // kullanicinin istediginden daha AZ degil, daha COK olcum yapar.
       // Eski sayfa (kayit yuklenmemis) ise alani HIC gondermiyor.
       ...(testler_secimi ? { testler: testler_secimi } : {}),
+      // A68: hangi asamalarin kosacagi. Alan ISTEGE BAGLI oldugu icin
+      // surum artmadi (hizli_mod ve testler ile ayni gerekce): bu alani
+      // bilmeyen eski bir isci onu gormezden gelir ve BUTUN asamalari
+      // kosturur -- yani kullanicinin istediginden daha az degil, daha
+      // cok is yapar. Eski sayfa (kayit yuklenmemis) alani HIC gondermez.
+      ...(adim_secimi ? { adim_araligi: adim_secimi } : {}),
       olusturma: new Date().toISOString(),
     });
   } catch (e) {
@@ -1780,6 +1971,13 @@ async function basla() {
       ne_olacak_yenile();
     });
   }
+  // A68: adim araligi. Kendi uyarisini da yeniliyor -- kullanici ters bir
+  // aralik sectiginde bunu BASARKEN degil SECERKEN gormeli.
+  $("adim-alani").addEventListener("change", () => {
+    adim_uyarisini_yenile();
+    gelismis_rozeti_yenile();
+    ne_olacak_yenile();
+  });
   $("admet-hepsi").addEventListener("click", () => {
     for (const c of document.querySelectorAll(".admet-kutu")) c.checked = true;
     gelismis_rozeti_yenile(); ne_olacak_yenile();

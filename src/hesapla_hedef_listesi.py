@@ -22,7 +22,8 @@ import is_isci  # noqa: E402
 import filtreler as FL  # noqa: E402
 import admet_modelleri as AM  # noqa: E402
 import testler as TS
-import capraz_hedef as CH  # noqa: E402
+import capraz_hedef as CH
+import adim_araligi as AA  # noqa: E402
 from sade_adimlar import KISA_ADLAR, SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
@@ -124,7 +125,12 @@ def uret():
             # yazilsaydi "yarim saat uzatir" gibi olculmemis bir soz yine
             # orada kalirdi (A48'in dersi).
             "yan_hedef_notlari": CH.yan_hedef_durust_notlar(),
-            "yan_hedef_kisa": CH.yan_hedef_kisa_not()}
+            "yan_hedef_kisa": CH.yan_hedef_kisa_not(),
+            # A68: adim araligi secenekleri. Asama adlari ve numaralari
+            # `sade_adimlar`dan geliyor (ayni liste "Ne olacak?" kutusunun
+            # adim listesini de besliyor): sayfaya elle yazilsaydi listeye
+            # bir asama eklenince aralik eski kalirdi.
+            "adim_araligi": AA.kayit()}
 
 
 def adimlar():

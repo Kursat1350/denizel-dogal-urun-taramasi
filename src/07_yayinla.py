@@ -457,6 +457,9 @@ def koken_bilgisi() -> Dict[str, Any]:
     # ASAMA 2'nin ozeti: filtre kunyesi (hangi filtre eledi/etiketledi ve
     # esigin kaynagi) buradan okunuyor.
     s2 = C.read_summary("02_bbb_admet")
+    # A68: adim araligini isci yaziyor; asama ozetleriyle ayni
+    # klasorde durdugu icin ayni okuyucu ile okunuyor.
+    _s_aralik = C.read_summary("adim_araligi")
     s3 = C.read_summary("03_dl_screening")
     s4 = C.read_summary("04_docking")
     _maliyet = s4.get("docking_cost") or {}
@@ -539,6 +542,10 @@ def koken_bilgisi() -> Dict[str, Any]:
                               if "kapali_ozeti" in s2 else None),
         "test_secimi": (dict(s2["test_secimi"])
                         if s2.get("test_secimi") else None),
+        # A68: adim araligini ISCI yaziyor (kosum agacindaki
+        # logs/adim_araligi_summary.json). Burada da "yoksa None": kayit
+        # olmayan bir kosum icin "hepsi kostu" demiyoruz.
+        "adim_araligi": (dict(_s_aralik) if _s_aralik else None),
         "test_beyin_kapisi_kapali": bool(s2.get("beyin_kapisi_kapali")),
         "test_admet_kapali_uclar": list(s2.get("admet_kapali_uclar") or []),
         "test_ilac_benzerligi_acik": s2.get(
@@ -2406,6 +2413,29 @@ def zaman_asimi_metni(k: Dict[str, Any]) -> Optional[str]:
             + "; defterde sebebiyle duruyor, aşama 5-6'ya girmedi")
 
 
+def _adim_araligi_metni(k: Dict[str, Any]) -> Optional[str]:
+    """Künyedeki "Bu koşumda koşmayan adımlar" satırı (A68).
+
+    Üç ayrı durum, üç ayrı davranış:
+      * kayıt YOK -> satır hiç çıkmaz (bu koşumda aralık diye bir şey
+        olmamış ya da eski bir koşum; "hepsi koştu" diye güvence VERMİYORUZ)
+      * kayıt var, aralık varsayılan -> "hepsi koştu" yazar
+      * kayıt var, aşama atlanmış -> hangi aşamaların koşmadığını yazar
+
+    Neden künyede: bu sayfa indirilip saklanıyor. Aşama 1-3'ü atlayıp
+    yalnızca yerleştirme koşturan birinin sayfası, tam bir koşumun
+    sayfasından AYIRT EDİLEBİLİR olmalı.
+    """
+    kayit = k.get("adim_araligi")
+    if not isinstance(kayit, dict) or not kayit:
+        return None
+    ozet = [str(x) for x in (kayit.get("ozet") or [])]
+    if not ozet:
+        return ("hiçbiri — bu koşum bütün adımları baştan sona koştu "
+                f"(aşama {kayit.get('basla')}-{kayit.get('bitir')})")
+    return " ".join(ozet)
+
+
 def _test_secimi_metni(k: Dict[str, Any]) -> Optional[str]:
     """Künyedeki "Bu koşumda kapalı olanlar" satırı (A69).
 
@@ -2443,6 +2473,10 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
         # kosumda gercekten ne kostugunu BILMEDIGIMIZ halde guvence
         # vermek olurdu.
         ("Bu koşumda kapalı olanlar", _test_secimi_metni(k)),
+        # A68: HANGI ADIMLAR KOSMADI. Kayit yoksa satir hic cikmaz; olmayan
+        # bir kaydi "hepsi kostu" diye okumak, o kosumda gercekten ne
+        # kostugunu BILMEDIGIMIZ halde guvence vermek olurdu.
+        ("Bu koşumda koşmayan adımlar", _adim_araligi_metni(k)),
         ("Pozitif kontrol", k.get("kontrol_adi")),
         ("Ligand kaynağı", k["ligand_kaynagi"]),
         ("Kütüphane", k.get("kutuphane_molekulu")),
