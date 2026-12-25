@@ -521,29 +521,70 @@ function ek_analiz_rozetini_yenile() {
   } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
 
-function gelismis_rozeti_yenile() {
-  const rozet = $("gelismis-rozet");
+/** "Gelismis" sekmesinde varsayilandan FARKLI olan ayarlar, ADLARIYLA.
+ *
+ *  A71 kural (ii): eskiden burada yalnizca bir SAYI uretiliyordu ("3 ayar
+ *  degistirildi") ve o sayi yalnizca kutunun kendi basliginda duruyordu.
+ *  Kutu artik ayri bir SEKMEDE, yani "Sifreli gonder" dugmesine basan
+ *  kisi onu hic gormeyebilir. Bu yuzden liste adlarla donuyor: hem sekme
+ *  rozeti hem "Ne olacak?" kutusu ayni kaynaktan okuyor. */
+function gelismis_degisenler() {
+  const liste = [];
   const t = testler_degeri();
   const a = adim_degeri();
-  if (!t && !a) { rozet.classList.add("gizli"); return; }
-  let n = 0;
   if (t) {
     const vars_ = testler_kaydi.varsayilan || {};
-    if (t.kapi !== (vars_.kapi || "katalog")) n += 1;
-    if (t.admet !== null) n += 1;
-    if (t.ilac_benzerligi !== (vars_.ilac_benzerligi !== false)) n += 1;
+    if (t.kapi !== (vars_.kapi || "katalog")) {
+      const k = (testler_kaydi.kapilar || []).find(x => x.anahtar === t.kapi);
+      liste.push("ön eleme kapısı: " + ((k && k.ad) || t.kapi));
+    }
+    if (t.admet !== null) {
+      liste.push("ADMET ölçümleri: " + t.admet.length + " tanesi açık"
+        + " (varsayılan: hepsi)");
+    }
+    if (t.ilac_benzerligi !== (vars_.ilac_benzerligi !== false)) {
+      liste.push("ilaç benzerliği etiketleri: "
+        + (t.ilac_benzerligi ? "açık" : "KAPALI"));
+    }
   }
-  // A68: adim araligi da bir AYAR. Rozete girmeseydi, kapali bolumde
+  // A68: adim araligi da bir AYAR. Listeye girmeseydi, baska bir sekmede
   // unutulan bir aralik sessizce yarim bir kosum uretirdi.
   if (a) {
     const av = adim_kaydi.varsayilan || {};
-    if (a.basla !== (av.basla === undefined ? null : av.basla)) n += 1;
-    if (a.bitir !== (av.bitir != null ? av.bitir : adim_kaydi.son)) n += 1;
+    const ad = (no) => {
+      const x = (adim_kaydi.adimlar || []).find(y => y.no === no);
+      return x ? (no + ". " + x.ad) : String(no);
+    };
+    if (a.basla !== (av.basla === undefined ? null : av.basla)) {
+      liste.push("başlangıç adımı: " + (a.basla == null
+        ? "kaldığı yerden" : ad(a.basla)));
+    }
+    if (a.bitir !== (av.bitir != null ? av.bitir : adim_kaydi.son)) {
+      liste.push("bitiş adımı: " + ad(a.bitir));
+    }
   }
-  if (!n) { rozet.classList.add("gizli"); rozet.textContent = ""; return; }
-  rozet.classList.remove("gizli");
-  rozet.textContent = n === 1 ? "1 ayar değiştirildi"
-                              : n + " ayar değiştirildi";
+  return liste;
+}
+
+function gelismis_rozeti_yenile() {
+  const rozet = $("gelismis-rozet");
+  const n = gelismis_degisenler().length;
+  // Kutunun KENDI basligindaki isaret duruyor (sekmeyi acan kisi icin),
+  // ama asil gorunurluk sekme rozetinde ve "Ne olacak?" kutusunda.
+  if (rozet) {
+    if (!n) { rozet.classList.add("gizli"); rozet.textContent = ""; }
+    else {
+      rozet.classList.remove("gizli");
+      rozet.textContent = n === 1 ? "1 ayar değiştirildi"
+                                  : n + " ayar değiştirildi";
+    }
+  }
+  try {
+    if (window.OnkoSekme && window.OnkoSekme.rozet) {
+      window.OnkoSekme.rozet("ana", n ? n + " ayar değişti" : "",
+                             "Gelişmiş");
+    }
+  } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
 
 function secili_hedef() {
@@ -1017,6 +1058,11 @@ function ne_olacak_yenile() {
   if (_degisen.length) {
     parca.push(`**“Ek analizler” sekmesinde varsayılandan farklı `
       + `${_degisen.length} ayar var:** ${_degisen.join("; ")}.`);
+  }
+  const _gel = gelismis_degisenler();
+  if (_gel.length) {
+    parca.push(`**“Gelişmiş” sekmesinde varsayılandan farklı `
+      + `${_gel.length} ayar var:** ${_gel.join("; ")}.`);
   }
 
   for (const t of parca) kutu.appendChild(kalinli_paragraf(t));
@@ -1492,6 +1538,54 @@ async function ek_kosumu_birak(skorlama) {
   bag.appendChild(a);
   durum.appendChild(bag);
   try { await navigator.clipboard.writeText(j.dize); } catch { /* elle kopyalanir */ }
+  yerine_yenisini_isaretle(j.dize, skorlama);
+}
+
+/** A71 madde 8: "Sonuclar" sekmesindeki sonucu "yerine yenisi gecti" diye
+ *  isaretle.
+ *
+ *  NEDEN: ek kosum ana kosumun TUM agacini geri kurup asama 7'yi yeniden
+ *  kosturuyor, yani yeni paket eskisinin her seyini tasiyor (olculdu 25
+ *  Aralik 2026: ana kosumun sonuc zip'indeki 19 dosyanin 19'u yeni
+ *  zip'te var, ustune 3 dosya daha). Indirilecek dogru dosya artik o.
+ *  Eski sonuc EKRANDAN KALDIRILMIYOR: ek kosum henuz bitmedi ve
+ *  bitmeyebilir de; elde olani silmek, olmayan bir seyi vadetmek olurdu. */
+function yerine_yenisini_isaretle(yeni_dize, skorlama) {
+  const kutu = $("yerine-yenisi");
+  if (!kutu) return;
+  while (kutu.firstChild) kutu.removeChild(kutu.firstChild);
+  const ek = ((ek_kosum_kaydi && ek_kosum_kaydi.ekler) || {})[skorlama] || {};
+  const b = document.createElement("b");
+  b.textContent = "Bu sonucun yerine yeni bir koşum bırakıldı: "
+    + (ek.ad || skorlama) + ".";
+  const p1 = document.createElement("p");
+  p1.appendChild(b);
+  kutu.appendChild(p1);
+  const p2 = document.createElement("p");
+  p2.textContent = "Ek koşum bitince İNDİRİLECEK DOĞRU DOSYA o koşumun "
+    + "paketidir: ana koşumun bütün tabloları, grafikleri ve sayfası onun "
+    + "içinde de var, üstüne ek analizin çıktısı ekleniyor. Aşağıda "
+    + "gördüğün sonuç ANA koşumunki; ek koşum bitene kadar duruyor, "
+    + "çünkü ek koşum bitmeyebilir de.";
+  kutu.appendChild(p2);
+  const p3 = document.createElement("p");
+  p3.textContent = "Yeni işin eşleştirme dizesi: ";
+  const kod = document.createElement("code");
+  kod.className = "dize";
+  kod.textContent = yeni_dize;
+  p3.appendChild(kod);
+  kutu.appendChild(p3);
+  const p4 = document.createElement("p");
+  p4.className = "ipucu";
+  p4.textContent = "Ana koşumun dizesini SİLME: ek koşum onun paketinden "
+    + "sürüyor ve o paket 7 gün sonra sunucudan silinir.";
+  kutu.appendChild(p4);
+  kutu.classList.remove("gizli");
+  try {
+    if (window.OnkoSekme && window.OnkoSekme.rozet) {
+      window.OnkoSekme.rozet("ana", "yerine yenisi geçti", "Sonuçlar");
+    }
+  } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
 
 async function sonucu_goster() {
@@ -2319,7 +2413,7 @@ async function basla() {
   // ve surenin nasil degistigini ANINDA gormeli.
   for (const alan of ["kapi-liste", "admet-liste", "ib-alani"]) {
     $(alan).addEventListener("change", () => {
-      gelismis_rozeti_yenile();
+      gelismis_rozeti_yenile(); ne_olacak_yenile();
       ne_olacak_yenile();
     });
   }
@@ -2327,7 +2421,7 @@ async function basla() {
   // aralik sectiginde bunu BASARKEN degil SECERKEN gormeli.
   $("adim-alani").addEventListener("change", () => {
     adim_uyarisini_yenile();
-    gelismis_rozeti_yenile();
+    gelismis_rozeti_yenile(); ne_olacak_yenile();
     ne_olacak_yenile();
   });
   $("admet-hepsi").addEventListener("click", () => {
@@ -2389,6 +2483,15 @@ async function basla() {
 
   // A71: "Tara"daki kucuk bolmeden sekmeye gidis (kural i: secenek orada
   // YINELENMIYOR, oraya YONLENDIRILIYOR).
+  const _sekmeye = (ad) => () => {
+    try { window.OnkoSekme.ac("ana", ad); }
+    catch { /* sekme kodu yoksa sayfa yine calisir */ }
+  };
+  const _gg = $("gelismise-git");
+  if (_gg) _gg.addEventListener("click", _sekmeye("Gelişmiş"));
+  const _td = $("taraya-don");
+  if (_td) _td.addEventListener("click", _sekmeye("Tara"));
+
   const _eag = $("ek-analize-git");
   if (_eag) _eag.addEventListener("click", () => {
     try { window.OnkoSekme.ac("ana", "Ek analizler"); }

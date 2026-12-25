@@ -397,6 +397,161 @@ if JSON_YOL.exists():
 else:
     ok("kayit dosyasi var", False, str(JSON_YOL))
 
+# ===========================================================================
+baslik("13) KUNYE: bu sonuc KAC kosumda uretildi (A71 madde 8-iii)")
+# Arat onayladi (25 Aralik 2026, 15:09): dosya tek kosumun urunu gibi
+# dursun ama kunyede bir satir kalsin. Satir ayrica OLCULEN bir kusuru
+# kapatiyor: ek kosumda asama 0 yeniden kosuyor ve kendi ozetini yaziyor,
+# bu yuzden kunyedeki "Kosum tarihi" SESSIZCE ek kosumun tarihi oluyordu.
+_kk = GECICI / "kunye"
+shutil.rmtree(_kk, ignore_errors=True)
+_kk.mkdir(parents=True)
+ok("ek kosum YOKKEN satir HIC cikmiyor",
+   EK.kunye_satiri([]) is None,
+   "her sonuca '1 kosum' yazmak gurultu olurdu")
+ok("kayit dosyasi yoksa bos liste", EK.kosum_kaydini_oku(_kk) == [])
+_l1 = EK.kosumu_kaydet(_kk, "yan_hedef")
+ok("kayit diske yazildi", (_kk / EK.KOSUM_KAYDI_ADI).is_file())
+_s1 = EK.kunye_satiri(_l1, "2026-12-23 16:18:32")
+ok("satir ANA kosumun tarihini yaziyor", "2026-12-23 16:18:32" in _s1)
+ok("satir EK kosumu adiyla yaziyor",
+   EK.EKLER["yan_hedef"]["ad"] in _s1)
+ok("satir ek kosumun ORTAMINI yaziyor", "İşlemci" in _s1)
+ok("satir 'iki kosum' diyor", "iki koşumda üretildi" in _s1)
+_l2 = EK.kosumu_kaydet(_kk, "cnn")
+_s2 = EK.kunye_satiri(_l2, "2026-12-23 16:18:32")
+ok("ZINCIR: ikinci ek kosum EKLENIYOR, ezmiyor", len(_l2) == 2)
+ok("ZINCIR: satir 'uc kosum' diyor", "üç koşumda üretildi" in _s2)
+ok("ZINCIR: iki ek kosum da yazili",
+   EK.EKLER["yan_hedef"]["ad"] in _s2 and EK.EKLER["cnn"]["ad"] in _s2)
+ok("ana tarih bilinmiyorsa UYDURMUYOR",
+   "yazmıyor" in (EK.kunye_satiri(_l2) or ""))
+ok("bozuk kayit kosumu DURDURMUYOR",
+   ((_kk / EK.KOSUM_KAYDI_ADI).write_text("{bozuk", encoding="utf-8") or True)
+   and EK.kosum_kaydini_oku(_kk) == [])
+ok("ana kosumun tarihi kayitta IKINCI KEZ tutulmuyor",
+   "PLATFORM_ASAMALARI" in K_EK,
+   "iki liste zamanla ayrisirdi (A48)")
+
+K_A7b = (PROJE / "src" / "07_yayinla.py").read_text(encoding="utf-8")
+ok("asama 7 kaydi okuyor", "kosum_kaydini_oku(config.LOG_DIR)" in K_A7b)
+ok("EK KOSUMDA asama 0'in ozeti kullanilmiyor",
+   'if s0.get("platform") and not ek_kosum_mu:' in K_A7b,
+   "yoksa kunye ana kosumun tarihini kaybediyordu")
+ok("kusur kodda OLCUMUYLA yazili", "2026-12-25 gosteriyordu" in K_A7b)
+ok("kunyede satir var", '("Kaç koşumda üretildi"' in K_A7b)
+ok("isci kaydi ek kosumun BASINDA yaziyor",
+   "EK.kosumu_kaydet(" in K_ISCI
+   and K_ISCI.index("EK.kosumu_kaydet(") < K_ISCI.index("for no, betik"))
+ok("kayit yazilamazsa kosum durmuyor ama sessiz de kalmiyor",
+   "Ek kosum kaydi yazilamadi" in K_ISCI)
+
+# ===========================================================================
+baslik("14) TEK, EKSIKSIZ SON DOSYA (A71 madde 8) -- olculuyor")
+# Ek kosumun sonuc zip'i, ana kosumun zip'indeki HER SEYI tasimali;
+# yoksa kullanicinin iki dosyayi birlikte saklamasi gerekirdi.
+import devam_paketi as _DP            # noqa: E402
+_td = GECICI / "tamdosya"
+shutil.rmtree(_td, ignore_errors=True)
+_ANA, _H = _td / "ana", "egfr"
+for _d in ("results/consensus_ranking.csv", "results/docking_results.csv",
+           "results/cmnpd_admet_full.csv", "results/top10_summary.md",
+           "figures/02_bbb_funnel.png", "site/index.html", "site/veri.json",
+           "site/cizimler/01-X.svg", "logs/04_docking_summary.json",
+           "logs/06_consensus_ranking.log",
+           "interim/dl_selected_candidates.csv",
+           "docking/docking_poses_best.sdf", "docking/docking_poses_top3.sdf",
+           "docking/interactions.json", "docking/grid_box.json",
+           "docking/receptor_clean.pdb", "docking/ligand_AQ4_crystal.sdf",
+           "docking/poses/L1_out.pdbqt", "docking/plip/rapor.txt",
+           "docking/complexes/L1.pdb"):
+    _p = _ANA / _H / _d
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+
+_ana_sonuc = sorted(a for a, _ in _DP.icindekiler(_ANA, _H, "sonuc"))
+_ana_kosum = sorted(a for a, _ in _DP.icindekiler(_ANA, _H, "kosum"))
+ok("ana kosumun sonuc zip'i dolu", len(_ana_sonuc) >= 15,
+   f"{len(_ana_sonuc)} dosya")
+# EK KOSUM: sunucudaki devam paketi yeni bir agaca aciliyor.
+_EKK = _td / "ek"
+for _ad in _ana_kosum:
+    _p = _EKK / _ad
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+for _yeni in ("results/" + EK.ONCEKI_SIRALAMA_ADI,
+              "logs/" + EK.KOSUM_KAYDI_ADI):
+    _p = _EKK / _H / _yeni
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+_ek_sonuc = sorted(a for a, _ in _DP.icindekiler(_EKK, _H, "sonuc"))
+_eksik = [a for a in _ana_sonuc if a not in _ek_sonuc]
+ok("ANA zip'teki HER DOSYA ek kosumun zip'inde de var", not _eksik,
+   "eksik: " + ", ".join(_eksik[:4]) if _eksik
+   else f"{len(_ana_sonuc)} dosyanin {len(_ana_sonuc)}'i")
+ok("ek kosumun zip'i ustune ESKI SIRALAMAYI da tasiyor",
+   any(a.endswith(EK.ONCEKI_SIRALAMA_ADI) for a in _ek_sonuc))
+ok("ve kosum kaydini", any(a.endswith(EK.KOSUM_KAYDI_ADI)
+                           for a in _ek_sonuc))
+ok("PLIP ve complexes ZATEN sonuc zip'inde degildi (kayip sayilmaz)",
+   not any("/plip/" in a or "/complexes/" in a for a in _ana_sonuc))
+
+# ===========================================================================
+baslik("15) 'GELISMIS' SEKMESI (A71 madde 6, Arat'in karari)")
+_tara = K_HTML[K_HTML.index('id="panel-tara"'):
+               K_HTML.index('id="panel-ek-analiz"')]
+_gel = K_HTML[K_HTML.index('id="panel-gelismis"'):
+              K_HTML.index('id="panel-sonuc"')]
+ok("sekme var", 'data-sekme="Gelişmiş"' in K_HTML)
+ok("sekmenin rozeti var",
+   'id="panel-gelismis" class="sekme-bolum" data-sekme="Gelişmiş" '
+   'data-rozet="1"' in K_HTML)
+ok("sekme 'Ek analizler' ile 'Sonuclar' arasinda",
+   K_HTML.index('id="panel-ek-analiz"') < K_HTML.index('id="panel-gelismis"')
+   < K_HTML.index('id="panel-sonuc"'))
+ok("KURAL (i): A69 test secimi artik 'Tara'da DEGIL",
+   'id="kapi-liste"' not in _tara and 'id="admet-liste"' not in _tara)
+ok("KURAL (i): A68 adim araligi artik 'Tara'da DEGIL",
+   'id="adim-alani"' not in _tara)
+ok("ikisi de 'Gelismis' sekmesinde",
+   'id="kapi-liste"' in _gel and 'id="adim-alani"' in _gel)
+ok("KURAL (i): 'Tara'da YONLENDIRME var", 'id="gelismise-git"' in _tara)
+ok("sekmeden 'Tara'ya donus var", 'id="taraya-don"' in _gel)
+ok("KURAL (iv): panel VARSAYILAN KAPALI",
+   "<details id=\"gelismis-testler\">" in _gel
+   and "<details id=\"gelismis-testler\" open" not in _gel)
+ok("KURAL (ii): sekme basliginda rozet",
+   '"Gelişmiş");' in K_JS and "ayar değişti" in K_JS)
+ok("KURAL (ii): 'Ne olacak?' kutusunda da yaziyor",
+   "“Gelişmiş” sekmesinde varsayılandan farklı" in K_JS)
+ok("hangi ayarlar oldugu TEK TEK yazili (sayi degil)",
+   "gelismis_degisenler" in K_JS and "_gel.join" in K_JS)
+ok("ayar adlari kayittan geliyor (elle yazilmiyor)",
+   "testler_kaydi.kapilar" in K_JS and "adim_kaydi.adimlar" in K_JS)
+ok("'Ne olacak?' kutusu hala 'Tara' sekmesinde",
+   'id="ne-olacak"' in _tara,
+   "'Sifreli gonder'e basilan yerde gorunmeli")
+ok("ayar degisince kutu da yenileniyor",
+   K_JS.count("gelismis_rozeti_yenile(); ne_olacak_yenile();") >= 4)
+
+# ===========================================================================
+baslik("16) ESKI IS 'YERINE YENISI GECTI' DIYE ISARETLENIYOR")
+ok("kutu 'Sonuclar' sekmesinde", 'id="yerine-yenisi"' in K_HTML
+   and K_HTML.index('id="panel-sonuc"') < K_HTML.index('id="yerine-yenisi"')
+   < K_HTML.index('id="sonuc-bos"'))
+ok("kutu VARSAYILAN GIZLI", 'id="yerine-yenisi" role="note"' in K_HTML
+   and 'class="kart uyari gizli" id="yerine-yenisi"' in K_HTML)
+ok("ek kosum birakilinca aciliyor",
+   "yerine_yenisini_isaretle(j.dize, skorlama)" in K_JS)
+ok("indirilecek DOGRU dosyanin hangisi oldugu yazili",
+   "İNDİRİLECEK DOĞRU DOSYA" in K_JS)
+ok("eski sonuc EKRANDAN KALDIRILMIYOR (ek kosum bitmeyebilir)",
+   "ek koşum bitmeyebilir" in K_JS)
+ok("'Sonuclar' sekmesine de rozet dusuyor",
+   '"yerine yenisi geçti", "Sonuçlar"' in K_JS)
+ok("ana kosumun dizesini silmeme uyarisi duruyor",
+   "Ana koşumun dizesini SİLME" in K_JS)
+
 shutil.rmtree(GECICI, ignore_errors=True)
 
 # ===========================================================================

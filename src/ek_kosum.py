@@ -387,6 +387,93 @@ def onceki_siralamayi_sakla(sonuc_dizini: Any) -> Optional[str]:
     return hedef.name
 
 
+# --------------------------------------------------------------------------
+# KOSUM KAYDI: bu sonuc KAC kosumda uretildi? (A71 madde 8-iii)
+# --------------------------------------------------------------------------
+# Arat'in karari (25 Aralik 2026, 15:09): dosya her bakimdan TEK kosumun
+# urunu gibi dursun -- tek siralama, tek tablo takimi -- ama kunyede bir
+# satir kalsin: "Bu sonuc iki kosumda uretildi: ana kosum <tarih>; ek
+# kosum <tarih>: <ne>". Sebebi: siralamanin BILESENLERI degisti (CNN'li /
+# CNN'siz) ve referans ilacin ayni bilesenlerle skorlanip skorlanmadigi
+# sonucu okuyan icin onemli.
+#
+# AYRICA BIR KUSURU KAPATIYOR (olculdu 25 Aralik 2026): ek kosumda asama 0
+# YENIDEN kosuyor ve kendi ozetini yaziyor. Asama 7'nin platform/tarih
+# cozumu once asama 0'in ozetine bakiyor, yani kunyedeki "Kosum tarihi"
+# SESSIZCE ek kosumun tarihi oluyordu; ana kosumun tarihi kayboluyordu.
+# Olcum: ana kosum 2026-12-23 iken ek kosumdan sonra kunye 2026-12-25
+# gosteriyordu. Bu kayit, ana kosumun tarihini ek kosum BASLAMADAN once
+# saklayip asama 7'ye veriyor.
+KOSUM_KAYDI_ADI = "ek_kosum_kaydi.json"
+
+
+def kosum_kaydini_oku(logs_dizini: Any) -> List[Dict[str, Any]]:
+    """Kayıt listesi; yoksa boş liste. Bozuksa da boş (koşum durmaz)."""
+    import json  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+    yol = _P(logs_dizini) / KOSUM_KAYDI_ADI
+    if not yol.is_file():
+        return []
+    try:
+        ham = json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [x for x in ham if isinstance(x, dict)] if isinstance(ham, list) \
+        else []
+
+
+def kosumu_kaydet(logs_dizini: Any, skorlama: str) -> List[Dict[str, Any]]:
+    """Bu ek koşumu kayda EKLE (üzerine yazma) ve listeyi döndür.
+
+    EKLENIYOR, EZILMIYOR: iki ek analiz zincirlenirse (iş 1 → iş 2 işlemci
+    → iş 3 GPU) künye ikisini de yazmalı. Üzerine yazsaydık ortadaki koşum
+    sessizce kaybolurdu.
+
+    ANA KOŞUMUN TARİHİ BURADA SAKLANMIYOR, bilerek: onu aşama 7 zaten
+    aşama 4/5/3/1 özetlerinden çözüyor (`PLATFORM_ASAMALARI`) ve o
+    aşamalar ek koşumda YENİDEN KOŞMUYOR, yani özetleri ana koşumun
+    kalıyor. Burada ikinci bir kopya tutsaydık, iki liste zamanla
+    ayrışırdı (A48'in dersi).
+    """
+    import json  # noqa: PLC0415
+    from datetime import datetime  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+    yol = _P(logs_dizini)
+    yol.mkdir(parents=True, exist_ok=True)
+    liste = kosum_kaydini_oku(yol)
+    ek = EKLER.get(str(skorlama)) or {}
+    liste.append({
+        "skorlama": str(skorlama),
+        "ad": ek.get("ad") or str(skorlama),
+        "ortam": ek.get("ortam"),
+        "ortam_adi": (ORTAMLAR.get(str(ek.get("ortam"))) or {}).get("ad"),
+        "tarih": datetime.now().strftime("%Y-%m-%d %H:%M"),
+    })
+    (yol / KOSUM_KAYDI_ADI).write_text(
+        json.dumps(liste, ensure_ascii=False, indent=2), encoding="utf-8")
+    return liste
+
+
+def kunye_satiri(kayit: List[Dict[str, Any]],
+                 ana_tarih: Optional[str] = None) -> Optional[str]:
+    """Künyedeki "kaç koşumda üretildi" satırı; ek koşum yoksa None."""
+    if not kayit:
+        return None
+    sayi = len(kayit) + 1
+    yazi = {2: "iki", 3: "üç", 4: "dört"}.get(sayi, str(sayi))
+    parca = ["ana koşum "
+             + (ana_tarih or "tarihi bu koşumun kaydında yazmıyor")]
+    for g in kayit:
+        parca.append(
+            f"ek koşum {g.get('tarih') or 'tarihi yazmıyor'}: "
+            f"{g.get('ad') or g.get('skorlama')}"
+            + (f" ({g['ortam_adi']})" if g.get("ortam_adi") else ""))
+    return (f"Bu sonuç {yazi} koşumda üretildi: " + "; ".join(parca)
+            + ". Tablolar ve sıralama tek koşummuş gibi birleşiktir; "
+            "satır, sıralamanın bileşenlerinin değişmiş olabileceğini "
+            "söylemek için duruyor.")
+
+
 def kayit() -> Dict[str, Any]:
     """Sayfanın "Ek skorlamalar" bölmesinde kullandığı kayıt."""
     return {

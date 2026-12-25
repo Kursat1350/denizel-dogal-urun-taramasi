@@ -1161,6 +1161,22 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     # Ek kosum ANA ISIN paketinden suruyor; kendi isinin paketi (henuz) yok.
     if _ek:
         devam = ana_isin_paketini_al(isci, hedef, _ek)
+        # A71 madde 8-iii: bu sonucun KAC kosumda uretildigi kunyeye
+        # yazilacak. Kayit, ana kosumun agaci acildiktan HEMEN SONRA ve
+        # hicbir asama kosmadan once yaziliyor; ustune eklenerek, cunku
+        # ek kosumlar zincirlenebiliyor (is 2 islemci -> is 3 GPU).
+        try:
+            _kk = EK.kosumu_kaydet(isci.kok / hedef / "logs",
+                                   str(_ek.get("skorlama") or ""))
+            isci.yaz(f"  Kosum kaydi: {len(_kk)} ek kosum "
+                     "(kunyeye yazilacak)")
+        except OSError as _e:
+            # Kayit yazilamazsa KOSUM DURMUYOR, ama sessiz de kalmiyor:
+            # eksik olan sey kunyedeki bir satir, sonuclar degil.
+            isci.uyarilar.append(
+                f"Ek kosum kaydi yazilamadi ({_e}); kunyedeki \"kac "
+                "kosumda uretildi\" satiri bu sonucta eksik kalacak.")
+            isci.yaz("  ! " + isci.uyarilar[-1])
     else:
         devam = devam_paketi_al(isci, hedef)
     D = _devam_modulu()

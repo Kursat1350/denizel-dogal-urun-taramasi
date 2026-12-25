@@ -7095,3 +7095,71 @@ Ayrıca `tests/test_capraz_hedef.py`'de dört beklenti güncellendi: "notlar
 'yerleştirme YAPMAZ' diyor" gibi denetimler artık YANLIŞ olanı
 sabitliyordu. Niyetleri korundu — "sayfada 'yarım saat' sözü yok" kuralı
 duruyor ve "uydurma eşik yok" denetimi eklendi.
+
+### 2.75 A71 ÜÇÜNCÜ İŞ: KÜNYE SATIRI, "GELİŞMİŞ" SEKMESİ, "YERİNE YENİSİ GEÇTİ" (25 Aralık 2026)
+
+**Künyedeki "kaç koşumda üretildi" satırı (Arat onayladı, 15:09).** Ek
+koşum bitince dosya her bakımdan tek koşumun ürünü gibi duruyor — tek
+sıralama, tek tablo takımı — ama künyede bir satır kalıyor: *"Bu sonuç
+iki koşumda üretildi: ana koşum &lt;tarih&gt;; ek koşum &lt;tarih&gt;:
+&lt;ne&gt; (&lt;ortam&gt;)."* Sebebi, sıralamanın **bileşenlerinin**
+değişmiş olabilmesi: CNN'li konsensüs CNN'siz olanla aynı şey değil ve
+referans ilacın aynı bileşenlerle skorlanıp skorlanmadığı sonucu okuyan
+için önemli.
+
+İşçi kaydı ek koşumun **başında**, ana koşumun ağacı açıldıktan hemen
+sonra yazıyor (`logs/ek_kosum_kaydi.json`). **Ekliyor, ezmiyor:** iki ek
+analiz zincirlenirse (iş 1 → iş 2 işlemci → iş 3 GPU) künye ikisini de
+yazmalı; üzerine yazsaydık ortadaki koşum sessizce kaybolurdu. Ölçüldü:
+iki ek koşumda satır "üç koşumda üretildi" diyor ve ikisini de adıyla,
+ortamıyla sayıyor. Ek koşum yoksa satır **hiç çıkmıyor** — her sonuca
+"1 koşum" yazmak okuyana hiçbir şey katmayan bir gürültü olurdu.
+
+**Satır bir kusuru da kapattı (ölçüldü).** Ek koşumda aşama 0 yeniden
+koşuyor ve kendi özetini yazıyor. Aşama 7'nin platform/tarih çözümü
+**önce** aşama 0'ın özetine bakıyordu, yani künyedeki "Koşum tarihi"
+sessizce **ek koşumun** tarihi oluyor ve ana koşumun tarihi kayboluyordu.
+Ölçüm: ana koşum 2026-12-23 16:18 iken ek koşumdan sonra künye
+2026-12-25 22:40 gösteriyordu. Artık ek koşumda aşama 0'ın özeti
+kullanılmıyor; tarih, ek koşumda **yeniden koşmayan** aşama 4/5/3/1'in
+özetlerinden geliyor. Ana koşumun tarihi kayıtta **ikinci kez
+tutulmuyor**: iki liste zamanla ayrışırdı (A48'in dersi).
+
+**"Tek, eksiksiz son dosya" ölçüldü** (maddenin istediği denetim). Ana
+koşumun sonuç zip'indeki **19 dosyanın 19'u** ek koşumun zip'inde de var;
+üstüne üç dosya ekleniyor (ana koşumun sıralaması, koşum kaydı, yeni
+aşama 7 özeti). Sebebi yapısal: sunucudaki devam paketi (`kosum` kapsamı)
+sonuç paketinin (`sonuc` kapsamı) **üst kümesi** — `results`, `figures`,
+`site`, `logs` bütün, üstüne `interim` ve `docking`. PLIP çıktısı ve
+`complexes/` zaten sonuç zip'inde değildi, yani kayıp sayılmıyor. Denetim
+teste bağlandı; bu yapı bozulursa test düşer.
+
+**"Gelişmiş" sekmesi.** A68'in adım aralığı ve A69'un test seçimi "Tara"
+sekmesinden **taşındı**. Dört kural da tutuyor:
+* **(i) Her seçenek bir yerde.** Kutular "Tara"da yinelenmiyor; orada
+  yalnızca "Gelişmiş sekmesine geç" düğmesi, sekmede de "Tara'ya dön".
+* **(ii) Değişiklik "Tara"da görünür.** Eskiden yalnızca bir SAYI vardı
+  ("3 ayar değiştirildi") ve o da kutunun kendi başlığındaydı. Kutu ayrı
+  bir sekmeye taşınınca "Şifreli gönder" düğmesine basan kişi onu hiç
+  görmeyebilirdi; bu yüzden artık **adlarıyla** bir liste üretiliyor ve
+  "Ne olacak?" kutusunda tek tek yazıyor: *"Gelişmiş sekmesinde
+  varsayılandan farklı 2 ayar var: başlangıç adımı: 2. Beyne geçebilir
+  mi? / İlaç benzerliği; bitiş adımı: 3. Hedefe uyanlar tahmin
+  ediliyor."* Adlar kayıttan geliyor, sayfada elle yazılı değil.
+* **(iii)** Sekme adı adrese yazılmıyor. **(iv)** Panel varsayılan kapalı.
+
+**"Yerine yenisi geçti" işareti.** Ek koşum bırakılınca "Sonuçlar"
+sekmesinde bir kutu açılıyor: indirilecek **doğru dosyanın** ek koşumun
+paketi olduğunu, ana koşumun her şeyinin onun içinde de bulunduğunu ve
+ana koşumun dizesinin silinmemesi gerektiğini yazıyor. **Eski sonuç
+ekrandan kaldırılmıyor:** ek koşum henüz bitmedi ve bitmeyebilir de;
+elde olanı silmek, olmayan bir şeyi vadetmek olurdu.
+
+**A71 hâlâ AÇIK.** Kalanlar: elle yükleme yolu (7 günü geçmiş iş için;
+ön koşulu ölçüldü ve tuttu), iki ek analizin kendiliğinden zincirlenmesi
+(künye satırı zinciri zaten taşıyabiliyor), yan hedefleri çoğaltmak
+(Arat'ın bilimsel kararı) ve **gerçek Colab'da uçtan uca deneme** —
+kalan her parça ona bakıyor.
+
+**Test:** `tests/test_yan_hedef_olcumu.py` 98 → **144 denetim**
+(16 bölüm).

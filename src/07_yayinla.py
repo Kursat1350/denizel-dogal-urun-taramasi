@@ -411,9 +411,9 @@ PLATFORM_ASAMALARI = (
 )
 
 
-def _kosum_platformu(C, s0: Dict[str, Any]) -> Tuple[Optional[str],
-                                                     Optional[str],
-                                                     Optional[str]]:
+def _kosum_platformu(C, s0: Dict[str, Any],
+                     ek_kosum_mu: bool = False
+                     ) -> Tuple[Optional[str], Optional[str], Optional[str]]:
     """(platform, kosum tarihi, nereden okundugu). Yoksa (None, None, None).
 
     SAYFAYI URETEN makineye ASLA dusmuyor: bu alan kosumun nerede
@@ -424,7 +424,13 @@ def _kosum_platformu(C, s0: Dict[str, Any]) -> Tuple[Optional[str],
     makinenin YEREL saati (saat dilimi yazmiyor), bu yuzden ekranda
     nereden geldigi belirtiliyor.
     """
-    if s0.get("platform"):
+    # EK KOSUMDA ASAMA 0'IN OZETI KULLANILMIYOR (kusur, olculdu 25 Aralik
+    # 2026): ek kosumda asama 0 YENIDEN kosuyor ve kendi ozetini yaziyor,
+    # yani buradaki "once asama 0" kurali kunyedeki "Kosum tarihi"ni
+    # SESSIZCE ek kosumun tarihi yapiyordu -- ana kosum 2026-12-23 iken
+    # kunye 2026-12-25 gosteriyordu. Asagidaki asamalar (4, 5, 3, 1) ek
+    # kosumda yeniden kosmuyor, yani ozetleri ANA kosumun kaliyor.
+    if s0.get("platform") and not ek_kosum_mu:
         return (str(s0["platform"]), s0.get("_timestamp"), "aşama 0 özeti")
     for asama, nereden in PLATFORM_ASAMALARI:
         ozet = C.read_summary(asama)
@@ -453,7 +459,11 @@ def koken_bilgisi() -> Dict[str, Any]:
     ve bu durum alanın adında belli olur.
     """
     s0 = C.read_summary("00_setup")
-    kosum_platformu = _kosum_platformu(C, s0)
+    # A71 madde 8-iii: bu sonuc kac kosumda uretildi? Kaydi isci, ek
+    # kosumun BASINDA yaziyor; burada yalnizca okunuyor.
+    import ek_kosum as _EK  # noqa: PLC0415
+    ek_kosum_kaydi = _EK.kosum_kaydini_oku(config.LOG_DIR)
+    kosum_platformu = _kosum_platformu(C, s0, bool(ek_kosum_kaydi))
     s1 = C.read_summary("01_data_prep")
     # ASAMA 2'nin ozeti: filtre kunyesi (hangi filtre eledi/etiketledi ve
     # esigin kaynagi) buradan okunuyor.
@@ -513,6 +523,10 @@ def koken_bilgisi() -> Dict[str, Any]:
         # satirda duruyor.
         "platform": kosum_platformu[0],
         "kosum_tarihi": kosum_platformu[1],
+        # Ek kosum kaydi: kunyedeki "kac kosumda uretildi" satiri.
+        "ek_kosum_satiri": _EK.kunye_satiri(ek_kosum_kaydi,
+                                            kosum_platformu[1]),
+        "ek_kosum_sayisi": len(ek_kosum_kaydi),
         "platform_kaynagi": kosum_platformu[2],
         "yayin_platformu": config.platform_adi(),
         "hedef": hedef_metni,
@@ -2591,6 +2605,14 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
          (f"{k['kosum_tarihi']} (koşum makinesinin yerel saati, "
           f"kaynak: {k['platform_kaynagi']})" if k.get("kosum_tarihi")
           else None)),
+        # A71 madde 8-iii (Arat onayladi, 25 Aralik 2026): dosya tek
+        # kosumun urunu gibi duruyor (tek siralama, tek tablo takimi) ama
+        # BU SATIR kaliyor. Sebebi: siralamanin BILESENLERI degismis
+        # olabilir (CNN'li / CNN'siz) ve referans ilacin ayni bilesenlerle
+        # skorlanip skorlanmadigi sonucu okuyan icin onemli. Ek kosum
+        # yoksa satir HIC cikmiyor: her sonucta "1 kosum" yazmak, okuyana
+        # hicbir sey katmayan bir gurultu olurdu.
+        ("Kaç koşumda üretildi", k.get("ek_kosum_satiri")),
         # AYRI satir: bu makine sayfayi URETTI, taramayi yapmis olmak
         # zorunda degil. Ikisi ayni satirda olsaydi okuyan kisi yayin
         # makinesini kosum makinesi sanardi -- kusurun kendisi buydu.

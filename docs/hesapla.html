@@ -443,56 +443,21 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     koşuyor — bu yüzden aynı iki ad <em>prova / tam koşum</em> anlamına geliyor.</p>
   </div>
 
-  <!-- A69: GELISMIS AYARLAR. Arat'in karari (25 Aralik 2026): testleri
-       kapatma ve kapiyi degistirme ILERI SEVIYE bir ozelliktir, normal
-       akistan AYRI bir yerde durur, acilip kapanir ve VARSAYILAN OLARAK
-       KAPALIDIR. Normal ekranda yalnizca tek bir "Taramayi baslat" kalir.
-       Bolumun icerigini sayfa KENDI yazmiyor: kapi secenekleri, dokuz
-       ADMET uc noktasi ve ilac benzerligi etiketleri
-       `hesapla-hedefler.json` icindeki kayittan (src/testler.py)
-       uretiliyor. -->
+  <!-- A71 (Arat'in karari): A68 adim araligi ve A69 test secimi artik
+       "Gelismis" sekmesinde. KURAL (i): secenekler burada YINELENMIYOR,
+       buradan oraya YONLENDIRILIYOR. KURAL (ii): orada yapilan degisiklik
+       hem sekme basliginda hem asagidaki "Ne olacak?" kutusunda yaziyor,
+       yani "Sifreli gonder"e basilan yerde gorunuyor. -->
   <div class="kart">
-    <details id="gelismis-testler">
-      <summary>5. Gelişmiş: hangi testler, hangi adımlar koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
-      <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen
-      ayarlarla koşar. Bu bölüm, hangi ön elemenin, hangi ADMET ölçümlerinin
-      ve hangi adımların yapılacağını kendi belirlemek isteyen kullanıcılar
-      için.</p>
-      <!-- Kirmizi uyari SECIMIN USTUNDE (Arat'in kendi sozu). Metni
-           `src/testler.py` yaziyor; sayfada ikinci bir kopya YOK. -->
-      <div class="kart uyari" id="testler-uyari" role="note"></div>
-      <fieldset id="kapi-alani">
-        <legend>Ön eleme kapısı — molekül kaybettiren tek yer</legend>
-        <div id="kapi-liste" role="radiogroup" aria-label="Ön eleme kapısı"></div>
-      </fieldset>
-      <fieldset id="admet-alani">
-        <legend>ADMET ölçümleri — hiçbiri molekül elemez</legend>
-        <p class="ipucu">Kapatmak sıralamayı değiştirmez (bu etiketler
-        konsensüs skoruna girmiyor); yalnızca süre kazandırır ve o bilgi
-        tablodan eksilir. İlk koşumda bu modellerin verisi ChEMBL'den iner.</p>
-        <div id="admet-liste" class="uc-liste" role="group" aria-label="ADMET uç noktaları"></div>
-        <p class="dugmeler"><button type="button" class="ikincil" id="admet-hepsi">Hepsini seç</button>
-        <button type="button" class="ikincil" id="admet-hicbiri">Hiçbirini seçme</button></p>
-      </fieldset>
-      <fieldset id="ib-alani">
-        <legend>İlaç benzerliği etiketleri — hiçbiri molekül elemez</legend>
-        <label><input type="checkbox" id="ib-kutu" checked> Hesaplansın</label>
-        <p class="ipucu" id="ib-liste"></p>
-      </fieldset>
-      <!-- A68: adim araligi. Secenekler `src/adim_araligi.py` kaydindan
-           geliyor (o da asama adlarini `sade_adimlar`dan okuyor); sayfada
-           tek bir asama adi ya da numarasi ELLE yazili degil. Kayit yoksa
-           alan HIC gorunmez. -->
-      <fieldset id="adim-alani">
-        <legend>Hangi adımdan başlasın, hangisinde bitsin?</legend>
-        <p class="ipucu" id="adim-not"></p>
-        <p><label for="adim-basla">Başlangıç:</label>
-        <select id="adim-basla"></select></p>
-        <p><label for="adim-bitir">Bitiş:</label>
-        <select id="adim-bitir"></select></p>
-        <div class="kart uyari gizli" id="adim-uyari" role="note"></div>
-      </fieldset>
-    </details>
+    <h2>5. Gelişmiş ayarlar</h2>
+    <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle,
+    önerilen ayarlarla koşar. Hangi ön elemenin, hangi ADMET ölçümlerinin
+    ve hangi adımların koşacağını kendin seçmek istersen
+    <strong>&ldquo;Gelişmiş&rdquo;</strong> sekmesine geç. Orada
+    değiştirdiğin her ayar aşağıdaki &ldquo;Ne olacak?&rdquo; kutusunda
+    tek tek yazıyor.</p>
+    <p class="dugmeler"><button type="button" class="ikincil"
+      id="gelismise-git">&ldquo;Gelişmiş&rdquo; sekmesine geç</button></p>
   </div>
 
   <div class="kart" id="ne-olacak">
@@ -541,7 +506,93 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 
 </section>
 
+<!-- A71 (Arat'in karari, 25 Aralik 2026, 14:59): A68'in adim araligi ve
+     A69'un test secimi AYRI BIR SEKMEDE. Eskiden "Tara" sekmesinde, "5.
+     Gelismis" baslikli kapali bir kutudaydilar; sekmeye tasindilar ve
+     "Tara"da yerlerine bir YONLENDIRME kaldi.
+
+     KURAL (i): her secenek YALNIZCA BIR YERDE. Bu kutular "Tara"da
+     YINELENMIYOR; orada yalnizca sekmeye gecis dugmesi var.
+     KURAL (ii): burada yapilan degisiklik "Tara"da GORUNUR kalir --
+     sekme basligindaki rozet ve "Ne olacak?" kutusundaki satir.
+     KURAL (iii): sekme adi ADRESE YAZILMIYOR.
+     KURAL (iv): paneller acilip kapaniyor, VARSAYILAN KAPALI. -->
+<section id="panel-gelismis" class="sekme-bolum" data-sekme="Gelişmiş" data-rozet="1" tabindex="-1">
+
+<div class="kart">
+  <h2>Gelişmiş ayarlar</h2>
+  <p class="ipucu">Burada değiştirdiğin her ayar
+  &ldquo;Tara&rdquo; sekmesindeki &ldquo;Ne olacak?&rdquo; kutusunda tek
+  tek yazıyor; gizli kalan bir ayar sonucu sessizce değiştirmesin diye.
+  Hedef, moleküller, yan hedefler ve derinlik
+  &ldquo;Tara&rdquo; sekmesinde kalıyor.</p>
+  <p class="dugmeler"><button type="button" class="ikincil"
+    id="taraya-don">&ldquo;Tara&rdquo; sekmesine dön</button></p>
+</div>
+
+  <!-- A69: GELISMIS AYARLAR. Arat'in karari (25 Aralik 2026): testleri
+       kapatma ve kapiyi degistirme ILERI SEVIYE bir ozelliktir, normal
+       akistan AYRI bir yerde durur, acilip kapanir ve VARSAYILAN OLARAK
+       KAPALIDIR. Normal ekranda yalnizca tek bir "Taramayi baslat" kalir.
+       Bolumun icerigini sayfa KENDI yazmiyor: kapi secenekleri, dokuz
+       ADMET uc noktasi ve ilac benzerligi etiketleri
+       `hesapla-hedefler.json` icindeki kayittan (src/testler.py)
+       uretiliyor. -->
+  <div class="kart">
+    <details id="gelismis-testler">
+      <summary>Hangi testler, hangi adımlar koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
+      <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen
+      ayarlarla koşar. Bu bölüm, hangi ön elemenin, hangi ADMET ölçümlerinin
+      ve hangi adımların yapılacağını kendi belirlemek isteyen kullanıcılar
+      için.</p>
+      <!-- Kirmizi uyari SECIMIN USTUNDE (Arat'in kendi sozu). Metni
+           `src/testler.py` yaziyor; sayfada ikinci bir kopya YOK. -->
+      <div class="kart uyari" id="testler-uyari" role="note"></div>
+      <fieldset id="kapi-alani">
+        <legend>Ön eleme kapısı — molekül kaybettiren tek yer</legend>
+        <div id="kapi-liste" role="radiogroup" aria-label="Ön eleme kapısı"></div>
+      </fieldset>
+      <fieldset id="admet-alani">
+        <legend>ADMET ölçümleri — hiçbiri molekül elemez</legend>
+        <p class="ipucu">Kapatmak sıralamayı değiştirmez (bu etiketler
+        konsensüs skoruna girmiyor); yalnızca süre kazandırır ve o bilgi
+        tablodan eksilir. İlk koşumda bu modellerin verisi ChEMBL'den iner.</p>
+        <div id="admet-liste" class="uc-liste" role="group" aria-label="ADMET uç noktaları"></div>
+        <p class="dugmeler"><button type="button" class="ikincil" id="admet-hepsi">Hepsini seç</button>
+        <button type="button" class="ikincil" id="admet-hicbiri">Hiçbirini seçme</button></p>
+      </fieldset>
+      <fieldset id="ib-alani">
+        <legend>İlaç benzerliği etiketleri — hiçbiri molekül elemez</legend>
+        <label><input type="checkbox" id="ib-kutu" checked> Hesaplansın</label>
+        <p class="ipucu" id="ib-liste"></p>
+      </fieldset>
+      <!-- A68: adim araligi. Secenekler `src/adim_araligi.py` kaydindan
+           geliyor (o da asama adlarini `sade_adimlar`dan okuyor); sayfada
+           tek bir asama adi ya da numarasi ELLE yazili degil. Kayit yoksa
+           alan HIC gorunmez. -->
+      <fieldset id="adim-alani">
+        <legend>Hangi adımdan başlasın, hangisinde bitsin?</legend>
+        <p class="ipucu" id="adim-not"></p>
+        <p><label for="adim-basla">Başlangıç:</label>
+        <select id="adim-basla"></select></p>
+        <p><label for="adim-bitir">Bitiş:</label>
+        <select id="adim-bitir"></select></p>
+        <div class="kart uyari gizli" id="adim-uyari" role="note"></div>
+      </fieldset>
+    </details>
+  </div>
+
+
+</section>
+
 <section id="panel-sonuc" class="sekme-bolum" data-sekme="Sonuçlar" data-rozet="1" tabindex="-1">
+
+<!-- A71 madde 8: ek kosum birakilinca bu kutu aciliyor. Sebebi: ek
+     kosumun sonucu ANA KOSUMUN her seyini tasiyan TAM bir pakettir, yani
+     indirilecek dogru dosya artik o. Bunu yazmasaydik kullanici ekrandaki
+     (eski) sonucu indirir ve ek analizin ciktisini hic gormezdi --
+     yapilan isin gorunmemesi, kusur 31 ailesinin bir baska bicimi. -->
+<div class="kart uyari gizli" id="yerine-yenisi" role="note" aria-live="polite"></div>
 
 <div class="kart" id="sonuc-bos">
   <h2>Henüz bir iş yok</h2>

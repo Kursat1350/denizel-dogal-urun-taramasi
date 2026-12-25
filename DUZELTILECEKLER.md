@@ -57,6 +57,8 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 ### A72. SİTEYE İKİNCİ DİL: İNGİLİZCE, SİTENİN KENDİ DİL DÜĞMESİNDEN — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
 
+- **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` ve `design:ux-copy` (dil düğmesinin yeri ve İngilizce metinlerin doğal olması), bitince `design:accessibility-review` (dil düğmesi klavyeyle ve ekran okuyucuyla çalışıyor mu). Oturum başında bu araçların listede olup olmadığına bak; yoksa Arat'a söyle.
+
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
   Arat bu üç işi (A72 dil, A73 logo, A74 temalar) site tasarımı başlığı
   altında, bu sırayla söyledi; öncelik sırası belirtmedi.
@@ -130,6 +132,8 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 ### A73. SİTEYE LOGO VE SEKME SİMGESİ (FAVICON) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
 
+- **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` (logo yönü), bitince `ui-design-review:review` ve `design:accessibility-review` (tema renkleriyle uyum, karşıtlık). Araç listede yoksa Arat'a söyle.
+
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
 - **ARAT'IN İSTEĞİ:** "Siteye ayrı bir logo yapılmalı, nasıl boş duruyor."
   Gönderdiği ekran görüntüsünde tarayıcı sekmesi "OnkoSilico — denizel doğ…"
@@ -172,6 +176,8 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Bağlantılı:** A62 (tema ve ortak dosyalar), A72, A74.
 
 ### A74. FİGÜRLÜ, ETKİLEŞİMLİ TEMALAR (BUGÜNKÜ TEMALAR YALNIZ RENK) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `playground` (sahneyi ayar ayar denetip beğenileni metin olarak almak için; önce Arat'a göster, onaydan sonra koda geç), `frontend-design` (figür ve etkileşim tasarımı), bitince `design:accessibility-review` (azaltılmış hareket, karşıtlık) ve `ui-design-review:polish`. Playwright EKLİ DEĞİL; sayfayı tarayıcıda denemek için ayrıca sorulmalı. Araç listede yoksa Arat'a söyle.
 
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
 - **ARAT'IN İSTEĞİ:** "İnteraktif temalar eklenmeli, figürlü falan olacak,
@@ -326,23 +332,52 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   * **Sayfa (tarayıcıda):** sekme kuruldu, iki ek analiz kayıttan geldi,
     yan hedef seçimi sekmede yinelenmedi, rozet "1 ayar değişti" dedi ve
     "Sonuçlar" rozeti bozulmadı, "Ne olacak?" kutusuna satır düştü.
-- **AÇIK KALAN (A71 bu yüzden kapanmıyor):**
-  1. **Ek koşumun ana koşumun TÜM ağacını geri kurması** (madde 8, "tek,
-     eksiksiz son dosya"): bugün ek koşum devam paketini açıyor ama
-     "eski işin zip'indeki her şey yeni zip'te var mı" **denetlenmedi**.
-  2. **Künyedeki "iki koşumda üretildi" satırı** (madde 8-iii, Arat
-     onayladı): **yazılmadı.**
-  3. **"Sonuçlar" sekmesinin eski işi "yerine yenisi geçti" diye
-     işaretlemesi:** yapılmadı.
-  4. **Elle yükleme yolu** (7 günü geçmiş iş için): yapılmadı.
-  5. **İki ek analiz birlikte seçilirse zincir** (iş 1 → iş 2 işlemci →
+- **YAPILDI — ÜÇÜNCÜ İŞ (25 Aralık 2026, kod oturumu): künye satırı,
+  "Gelişmiş" sekmesi, "yerine yenisi geçti" işareti ve tek dosya ölçümü.**
+  1. **Künyedeki "iki koşumda üretildi" satırı** (madde 8-iii, Arat
+     onayladı) yazıldı. İşçi, ek koşumun **başında** `logs/
+     ek_kosum_kaydi.json`'a bir giriş **ekliyor** (ezmiyor: zincir için);
+     aşama 7 onu okuyup künyeye tek bir satır koyuyor. Ek koşum yoksa
+     satır **hiç çıkmıyor** — her sonuca "1 koşum" yazmak gürültü olurdu.
+  2. **Satır bir KUSURU da kapattı (ölçüldü).** Ek koşumda aşama 0
+     yeniden koşuyor ve kendi özetini yazıyor; aşama 7'nin platform/tarih
+     çözümü **önce** aşama 0'a baktığı için künyedeki "Koşum tarihi"
+     **sessizce ek koşumun tarihi** oluyordu. Ölçüm: ana koşum 2026-12-23
+     iken künye 2026-12-25 gösteriyordu. Artık ek koşumda aşama 0'ın
+     özeti kullanılmıyor; tarih, ek koşumda **koşmayan** aşama 4/5/3/1'in
+     özetlerinden, yani ana koşumdan geliyor.
+  3. **"Tek, eksiksiz son dosya" ÖLÇÜLDÜ** (madde 8, maddenin istediği
+     denetim): ana koşumun sonuç zip'indeki **19 dosyanın 19'u** ek
+     koşumun zip'inde de var; üstüne 3 dosya ekleniyor (eski sıralama,
+     koşum kaydı, yeni aşama 7 özeti). PLIP ve `complexes/` zaten sonuç
+     zip'inde değildi, yani kayıp sayılmıyor. Denetim teste bağlandı.
+  4. **"Gelişmiş" sekmesi** (Arat'ın kararı) kuruldu: A68 adım aralığı ve
+     A69 test seçimi "Tara"dan **taşındı**, yerlerine yönlendirme kaldı.
+     Kural (i): seçenekler yinelenmiyor. Kural (ii): değişiklik hem sekme
+     rozetinde hem **"Ne olacak?" kutusunda tek tek** yazıyor — eskiden
+     yalnızca bir SAYI vardı ("3 ayar değiştirildi") ve o da kutunun
+     kendi başlığındaydı; kutu ayrı bir sekmeye taşınınca "Şifreli
+     gönder"e basan kişi onu hiç görmeyebilirdi. Ayar adları kayıttan
+     geliyor. Kural (iii) ve (iv) de tutuyor.
+  5. **"Yerine yenisi geçti" işareti** yapıldı: ek koşum bırakılınca
+     "Sonuçlar" sekmesinde bir kutu açılıyor ve indirilecek **doğru
+     dosyanın** hangisi olduğunu yazıyor. Eski sonuç ekrandan
+     **kaldırılmıyor**: ek koşum bitmeyebilir, elde olanı silmek olmayan
+     bir şeyi vadetmek olurdu.
+  6. `tests/test_yan_hedef_olcumu.py` **98 → 144 denetim.**
+- **AÇIK KALAN (A71 bu yüzden hâlâ kapanmıyor):**
+  1. **Elle yükleme yolu** (7 günü geçmiş iş için): yapılmadı. Ön koşulu
+     ölçüldü ve **tuttu** — indirilen zip `results/` klasörünü bütün
+     taşıyor, aşama 6 o zip'ten koşar (ama `cmnpd_admet_full.csv` yoksa
+     konsensüs iki bileşenle kurulur; işçi bunu artık uyarıyor).
+  2. **İki ek analiz birlikte seçilirse zincir** (iş 1 → iş 2 işlemci →
      iş 3 GPU): bugün her ek koşum tek tek bırakılıyor; kendiliğinden
-     zincirlenmiyor.
-  6. **Yan hedefleri çoğaltmak** (madde 5): yeni hedef eklemek Arat'ın
+     zincirlenmiyor. Künye satırı zinciri **zaten taşıyabiliyor** (ölçüldü:
+     iki ek koşumda "üç koşumda üretildi" çıkıyor).
+  3. **Yan hedefleri çoğaltmak** (madde 5): yeni hedef eklemek Arat'ın
      **bilimsel kararı**; bu madde aday listesi yazmıyor.
-  7. **Gerçek Colab'da uçtan uca deneme:** yapılmadı (A40/8-c de açık).
-  8. **"Gelişmiş" sekmesi** (A68 adım aralığı + A69 test seçimi oraya
-     taşınacaktı): yapılmadı, o seçenekler hâlâ "Tara" sekmesinde.
+  4. **Gerçek Colab'da uçtan uca deneme:** yapılmadı (A40/8-c de açık).
+     Bu maddenin kalan her parçası oraya bakıyor.
 - **ARAT'IN İSTEĞİ / KARARLARI:**
   1. GNINA skorlaması ("CNN") **yan hedeflerle birlikte dursun**; oraya bir
      **"Ek skorlamalar"** bölümü açılsın. GNINA gibi başka şeyler de ileride
@@ -6423,3 +6458,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A71'in ASIL İŞİ YAPILDI (madde AÇIK kalıyor): A21(a) tamam, yan hedef taraması artık GERÇEK bir ölçüm.** Adaylar yan hedeflere doğrudan yerleştiriliyor (`src/yan_hedef_kosumu.py`, işlemci — GPU gerekmez); aşama 4 yeniden yazılmadı, alt süreç olarak çağrılıyor. Ölçüldü: eski yolda 20/20 aday "hiç ölçülmedi" çıkıyordu, şimdi 20/20 tam ölçülüyor ve dört durum ayrımı korunuyor. Ek analiz kaydı (ortam, sıralama etkisi, çalışma biçimi) ve **"Ek analizler" sekmesi** kuruldu; her seçenek yalnızca bir yerde yaşıyor ve sekmedeki değişiklik hem rozette hem "Ne olacak?" kutusunda görünüyor. **Açık kalanlar:** künye satırı, tek eksiksiz son dosya denetimi, elle yükleme yolu, ek koşum zinciri, "Gelişmiş" sekmesi, Colab'da uçtan uca deneme. (`tests/test_yan_hedef_olcumu.py` yeni, 98 kontrol.)
 - 25 Aralık 2026 — **A71 ölçümü: aşama 6'nın girdileri denetlendi (maddenin istediği iş).** Aşama 6 yalnızca `docking_results.csv` ile KOŞUYOR ama konsensüsü üç bileşen yerine İKİ bileşenle kuruyor (`cmnpd_admet_full.csv` yoksa BBB bileşeni düşüyor). Maddenin korktuğu şey çıkmadı: indirilen zip `results/` klasörünü bütün taşıyor, yükleme yolu çalışır. Buna karşılık A68'in kapısı bu farkı söylemiyordu; `ASAMA_SONUCU_DEGISTIREN_GIRDILER` tablosu eklendi ve işçi artık "koşacak ama SONUÇ FARKLI olacak" diye uyarıyor (koşumu durdurmuyor).
 - 25 Aralık 2026 — **KAPANDI (Arat gördü ve sordu): örnek sonuç paketindeki 2B çizimlerin HEPSİ bozuktu.** Sebep ölçüldü: `src/ornek_paket.py`'deki yol gizleme deseni (`[A-Za-z]:[\\/]`) yalnız Windows sürücü harfini değil, **her adresin `://` ayracını** da yakalıyordu — `http://www.w3.org/2000/svg` içinde `p://…` eşleşip geriye `htt<yol-gizlendi>` kalıyordu. SVG'nin ad alanı yok olunca tarayıcı resmi çizemiyor; sayfada kırık resim kutusu görünüyordu. Aynı kusur `site/index.html` ve `site/veri.json` içindeki bağlantıları da kırmıştı (191 gizlemenin 75'i yanlış eşleşmeydi). **Düzeltme:** desene iki koşul eklendi (sürücü harfi bir harf/rakamın ardından gelemez; `://` her zaman adrestir) ve `.svg` dokunulmayanlar listesine alındı — çizimleri RDKit üretiyor, içinde makine yolu yok. Paket yeniden üretildi: 10/10 çizim tarayıcıda yüklendi (320×240), kırık adres 0, **sızan mutlak yol 0** (gizlemenin asıl amacı duruyor). `tests/test_is_kuyrugu.py`'ye 8 yeni denetim eklendi.
+- 25 Aralık 2026 — **A71 üçüncü iş: künye satırı, "Gelişmiş" sekmesi, "yerine yenisi geçti" işareti.** Künyeye Arat'ın onayladığı "Bu sonuç iki koşumda üretildi…" satırı geldi; satır ayrıca **ölçülen bir kusuru** kapattı — ek koşumda aşama 0 yeniden koştuğu için künyedeki "Koşum tarihi" sessizce ek koşumun tarihi oluyordu (ana koşum 2026-12-23 iken künye 2026-12-25 gösteriyordu). **"Tek, eksiksiz son dosya" ölçüldü:** ana koşumun zip'indeki 19 dosyanın 19'u ek koşumun zip'inde de var. A68 ve A69 seçenekleri "Gelişmiş" sekmesine taşındı; değişen ayarlar artık sayı olarak değil **adlarıyla**, "Şifreli gönder"e basılan yerdeki "Ne olacak?" kutusunda yazıyor. Ek koşum bırakılınca "Sonuçlar" sekmesi eski sonucu "yerine yenisi geçti" diye işaretliyor ama **silmiyor** (ek koşum bitmeyebilir). `tests/test_yan_hedef_olcumu.py` 98 → 144. **A71 hâlâ AÇIK:** elle yükleme yolu, ek koşum zinciri, yan hedefleri çoğaltmak (Arat'ın bilimsel kararı) ve Colab'da uçtan uca deneme.
