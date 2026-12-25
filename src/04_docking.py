@@ -1128,6 +1128,11 @@ def main() -> None:
         print(f"        (sinir {vina_sinir} s. Daha fazla sure vermek icin: "
               f"--vina-timeout {vina_sinir * 2}. Bu ligandlar AŞAMA 5 ve 6'ya "
               "girmez.)")
+    # A7 (25 Aralik 2026): KULLANILAN sinir kayda geciyor. Eskiden yalnizca
+    # kac ligandin astigi yaziliyordu; sinirin kendisi yalnizca config'te
+    # duruyordu ve yayin makinesinin config'i kosumunkinden farkli
+    # olabilir (A63'te ayni tuzaga dusulmustu).
+    maliyet["vina_timeout_s"] = int(vina_sinir)
     maliyet["actual_minutes"] = round(dock_dk, 1)
     maliyet["n_cached"] = n_onbellek
     maliyet["n_timeout"] = len(zaman_asimi)

@@ -86,14 +86,27 @@ DURUM_ACIKLAMA: Dict[str, str] = {
     "ml_siralamasinda_secilmedi":
         "ML ön elemesinde üst dilime girmediği için yerleştirilmedi. "
         "Tahmin skoru defterde yazılı.",
+    # A7 OLCUMU (25 Aralik 2026, bes yayin kosumunun 105 ligandi):
+    # sure en cok molekulun BUYUKLUGUYLE artiyor (agir atom sayisiyla
+    # iliski 0,53), esneklikle daha az (donebilen bag 0,38). Eski metin
+    # yalnizca esneklikten soz ediyordu; olcum onu tek sebep saymayi
+    # desteklemiyor.
     "yerlestirme_zaman_asimi":
-        "Vina süre sınırını aştı. Dönebilen bağı çok olan esnek "
-        "moleküllerde olağan; süreyi artırmak için: --vina-timeout",
+        "Vina süre sınırını aştı ve YERLEŞTİRİLMEDİ (aşama 5-6'ya "
+        "girmedi). Süre en çok molekülün büyüklüğüyle artıyor; süreyi "
+        "artırmak için: --vina-timeout",
     "yerlestirme_hatasi":
         "Yerleştirme teknik bir hatayla sonuçlandı; sebep 'hata' "
         "sütununda.",
+    # KUSUR (25 Aralik 2026, A7 olcumu sirasinda bulundu): bu durum
+    # "nihai siralama tablosuna girmedi" diyordu, ama sayfanin siralama
+    # tablosunda bu molekuller DURUYOR -- defter top10_lead_candidates.csv
+    # ile karsilastiriyor. Yani "rapor" iki ayri sey demek oluyordu ve
+    # okuyan kisi tabloda GORDUGU molekul icin "rapora girmedi" yazisini
+    # okuyordu. Dogru ifade: ilk-10 kisa listesine girmedi.
     "yerlestirildi_raporda_yok":
-        "Yerleştirildi ama nihai sıralama tablosuna girmedi.",
+        "Yerleştirildi ve sonuç tablosunda yer alıyor, ama ilk-10 kısa "
+        "listesine (top10_lead_candidates.csv) girmedi.",
     # KUSUR 42 (23 Aralık 2026) — aşağıdaki iki durumun AÇIKLAMASI YOKTU.
     # Kod bunları üretiyordu ("islenmedi"), ama sözlükte karşılıkları
     # olmadığı için üç şey birden oluyordu: (a) açıklama sütununa "Durum

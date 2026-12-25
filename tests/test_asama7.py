@@ -363,6 +363,66 @@ _y7_kaynak = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
 ko("alt baslikta tarihin ne oldugu yaziyor (uretim)",
    "sayfa üretimi {kunye['tarih']}" in _y7_kaynak)
 
+# --- YERLESTIRME ZAMAN SINIRI (A7, 25 Aralik 2026) -------------------------
+# Siniri asan ligand yerlestirilmeden atiliyor ve asama 5-6'ya girmiyor.
+# Defterde sebebiyle duruyordu ama KUNYEDE hic yazmiyordu: "Yerlestirilen
+# 20" satirini goren kisi hepsinin yerlestirildigini saniyordu.
+print("\n== kunye: yerlestirme zaman siniri ==")
+_zam = y7.zaman_asimi_metni
+ko("asan ligand varsa SAYIYLA ve KIMLIKLE yaziyor",
+   "1 ligand aştı" in (_zam({"vina_zaman_siniri_s": 600, "zaman_asimi_n": 1,
+                             "zaman_asimi_idler": ["CMNPD15870"]}) or "")
+   and "CMNPD15870" in (_zam({"vina_zaman_siniri_s": 600, "zaman_asimi_n": 1,
+                              "zaman_asimi_idler": ["CMNPD15870"]}) or ""))
+ko("asan yoksa bu da YAZILIYOR (bos birakilmiyor)",
+   _zam({"vina_zaman_siniri_s": 600, "zaman_asimi_n": 0,
+         "zaman_asimi_idler": []}) == "ligand başına 600 s — aşan ligand yok")
+# A63'un dersi: kosumun kaydinda olmayan bir sayiyi KOSUMUN sayisi gibi
+# gostermek yanlistir. Sinir kayitli degilse bu acikca yaziliyor.
+_eski = _zam({"vina_zaman_siniri_s": None, "zaman_asimi_n": 1,
+              "zaman_asimi_idler": ["X"]}) or ""
+ko("sinir kayitli degilse bugunku varsayilan OYLE oldugu soylenerek yaziliyor",
+   "bu koşumun kaydında yazmıyor" in _eski and "varsayılan" in _eski)
+ko("hicbir kayit yoksa satir KONMUYOR",
+   _zam({"vina_zaman_siniri_s": None, "zaman_asimi_n": None}) is None)
+ko("kunyede 'Yerleştirme zaman sınırı' satiri var",
+   "Yerleştirme zaman sınırı" in (SRC / "07_yayinla.py").read_text(encoding="utf-8"))
+# Asama 4 kullandigi siniri KAYDETMELI, yoksa yayin onu bilemez.
+ko("asama 4 kullandigi siniri ozetine yaziyor",
+   'maliyet["vina_timeout_s"] = int(vina_sinir)'
+   in (SRC / "04_docking.py").read_text(encoding="utf-8"))
+
+# --- BAYAT DEFTER (A7 olcumu sirasinda bulunan kusur, 25 Aralik 2026) ----
+# Defter yerlestirme sonuclarindan once yazilmissa onceki bir denemeyi
+# anlatir. EGFR sayfasinda tam bu oldu: tablo "21 yerlestirildi" derken
+# defter "4'u zaman asimindan dustu, 16 aday yerlestirilmedi" diyordu.
+print("\n== bayat defter ==")
+_y7 = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
+ko("defterin yasi yerlestirme sonuclariyla KARSILASTIRILIYOR",
+   "docking_results.csv" in _y7 and "st_mtime <" in _y7)
+ko("bayat defter yeniden uretiliyor (var diye atlanmiyor)",
+   "if yol.exists() and not bayat:" in _y7)
+ko("yeniden uretilemezse sayfa BAYAT oldugunu yaziyor",
+   'uretim_notu.startswith("BAYAT")' in _y7
+   and "yerleştirme sonuçlarından" in _y7)
+ko("yeniden uretildiyse SEBEBI kayitta yaziyor",
+   "yerlestirme sonuclarindan ESKIYDI, yeniden uretildi" in _y7)
+
+# --- "RAPORA GIRMEDI" IKI AYRI SEY DEMEKTI (25 Aralik 2026) -------------
+# Defter top10_lead_candidates.csv ile karsilastiriyor, ama sayfanin
+# siralama tablosunda yerlestirilen BUTUN ligandlar duruyor. Eski ozet
+# cumlesi, okuyanin tabloda GORDUGU molekul icin "rapora girmedi" diyordu.
+print("\n== defter ozeti: yerlestirilen vs ilk-10 ==")
+ko("ozet cumlesi 'ilk-10 kisa listesi' ayrimini yapiyor",
+   "ilk-10 kısa listesine girdi" in _y7 and "hiç yerleştirilmedi" in _y7)
+ko("yerlestirilen sayisi tamam + raporda_yok olarak hesaplaniyor",
+   "n_yerles = n_tamam + n_raporda_yok" in _y7)
+ko("ozet, pozitif kontrolun defterde olmadigini soyluyor",
+   "pozitif kontrol kütüphaneye dahil değildir" in _y7)
+ko("durum aciklamasi da tabloda DURDUGUNU soyluyor",
+   "sonuç tablosunda yer alıyor, ama ilk-10 kısa"
+   in (SRC / "ligand_defteri.py").read_text(encoding="utf-8"))
+
 # --- depo adi cozumleme sirasi
 d, nereden = y7.colab_depo_coz("kullanici/depo")
 ko("--colab-depo once gelir", (d, nereden) == ("kullanici/depo", "--colab-depo"),

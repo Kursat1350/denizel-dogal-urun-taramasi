@@ -1,0 +1,6 @@
+A7 olcumu basladi: 2026-12-24 23:24 UTC
+makine: 4 cekirdek, 4.4.0-19041-Microsoft
+kosumun_ayari_cpu1|exh=16|cpu=1|sure_s=465|en_iyi_skor=-5.675
+cpu4|exh=16|cpu=4|sure_s=173|en_iyi_skor=-5.675
+exh8_cpu1|exh=8|cpu=1|sure_s=271|en_iyi_skor=-5.459
+bitti: 2026-12-24 23:39 UTC

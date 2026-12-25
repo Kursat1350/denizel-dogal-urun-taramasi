@@ -453,6 +453,7 @@ def koken_bilgisi() -> Dict[str, Any]:
     s2 = C.read_summary("02_bbb_admet")
     s3 = C.read_summary("03_dl_screening")
     s4 = C.read_summary("04_docking")
+    _maliyet = s4.get("docking_cost") or {}
     s5 = C.read_summary("05_rescoring")
     s6 = C.read_summary("06_consensus_ranking")
 
@@ -553,6 +554,15 @@ def koken_bilgisi() -> Dict[str, Any]:
         "redock_gecti": redock.get("passed"),
         "redock_atlandi": bool(redock.get("skipped")),
         "redock_esik": redock.get("cutoff", config.REDOCK_RMSD_CUTOFF),
+        # A7 (25 Aralik 2026): ZAMAN ASIMI kunyede yaziyor. Sinirini asan
+        # ligand yerlestirilmeden atiliyor ve asama 5-6'ya hic girmiyor;
+        # defterde sebebiyle duruyor ama kunyeye bakan kisi "Yerlestirilen
+        # 20" satirini gorup hepsinin yerlestirildigini saniyordu. Sayi
+        # SIFIR olsa da yaziliyor: "asan yok" demek, hic soylememekten
+        # farklidir (kusur 35 ailesi).
+        "vina_zaman_siniri_s": _maliyet.get("vina_timeout_s"),
+        "zaman_asimi_n": _maliyet.get("n_timeout"),
+        "zaman_asimi_idler": _maliyet.get("timeout_ids") or [],
         "vina_surum": s4.get("vina_version") or config.VINA_VERSION,
         "vina_exhaustiveness": s4.get("exhaustiveness",
                                       config.VINA_EXHAUSTIVENESS),
@@ -1525,12 +1535,25 @@ def defteri_gerekirse_uret() -> Tuple[bool, str]:
     ise siteyi kim uretirse uretsin kosuyor; defteri buraya baglamak
     bes giristen BIRINI degil hepsini kapatiyor.
 
-    VAR OLAN DEFTERE DOKUNULMAZ: kullanici `ligand_defteri.py`'yi elle
-    kosturduysa (ornek: `--hedef` ile baska ayarlarla) onun dosyasi
-    korunur. Burasi yalnizca BOSLUGU doldurur.
+    VAR OLAN DEFTERE DOKUNULMAZ -- BAYAT DEGILSE. Kullanici
+    `ligand_defteri.py`'yi elle kosturduysa onun dosyasi korunur.
+
+    BAYAT DEFTER (kusur, 25 Aralik 2026'da A7 olcumu sirasinda bulundu):
+    defter yerlestirme sonuclarindan ONCE yazilmissa, o sonuclari degil
+    bir ONCEKI denemeyi anlatir. Yayindaki EGFR sayfasinda tam bu oldu:
+    defter 04:10'da, `docking_results.csv` 04:12'de yazilmisti; sayfa ayni
+    anda "21 ligand yerlestirildi" (tablo) ve "4 ligand zaman asimindan
+    dustu, 16 aday yerlestirilmedi" (defter) diyordu. Ikisi ayni kosum
+    DEGILDI. Defter bir hesap degil, onceki asamalarin eserleri
+    arasindaki kume farki; yeniden uretmek sonucu DEGISTIRMEZ. Bu yuzden
+    sonuclardan eski bir defter yeniden uretiliyor. Uretilemezse eski
+    dosya silinmiyor ama durum SEBEBIYLE bildiriliyor.
     """
     yol = config.RESULTS_DIR / "tum_ligandlar_durum.csv"
-    if yol.exists():
+    dock = config.RESULTS_DIR / "docking_results.csv"
+    bayat = (yol.exists() and dock.exists()
+             and yol.stat().st_mtime < dock.stat().st_mtime)
+    if yol.exists() and not bayat:
         return False, "zaten vardi (dokunulmadi)"
     try:
         import ligand_defteri as LD
@@ -1543,6 +1566,13 @@ def defteri_gerekirse_uret() -> Tuple[bool, str]:
         # bir eser eksikse (ornek yalnizca 6 ve 7 yeniden kosturulduysa)
         # defter uretilemez. Site yine de yayinlanmali, ama sayfa SEBEBI
         # yazmali -- sessizce eksik kalmamali.
+        if bayat:
+            # Eski dosya duruyor ama YERLESTIRME SONUCLARINDAN ESKI.
+            # Sessizce gostermek, sayfanin iki ayri kosumu tek kosum gibi
+            # anlatmasi demek olurdu.
+            return False, ("BAYAT: defter yerlestirme sonuclarindan eski "
+                           f"ve yeniden uretilemedi ({type(exc).__name__}: "
+                           f"{exc})")
         return False, f"uretilemedi: {type(exc).__name__}: {exc}"
 
     n_girdi = int(ozet.get("n_standart_kutuphane", 0)) + \
@@ -1557,9 +1587,11 @@ def defteri_gerekirse_uret() -> Tuple[bool, str]:
     # yok" demekle ayni kapiya cikardi ve okuyan kisi ligandlarin akibetini
     # hic goremezdi; sessizce yayinlamak ise eksik bir defteri tam gibi
     # gosterirdi. Ucuncu yol: yaz, ve bozuk oldugunu sayfada da yaz.
+    nicin = ("yerlestirme sonuclarindan ESKIYDI, yeniden uretildi"
+             if bayat else "uretildi")
     if sorun:
-        return True, "DEGISMEZ BOZUK: " + "; ".join(sorun)
-    return True, f"uretildi, {len(defter)} ligand (degismez saglam)"
+        return True, f"DEGISMEZ BOZUK ({nicin}): " + "; ".join(sorun)
+    return True, f"{nicin}, {len(defter)} ligand (degismez saglam)"
 
 
 def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
@@ -1616,6 +1648,17 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
     # "girdideki her ligand burada" guvencesi bu kosumda verilemiyor; o
     # guvenceyi vermeden gostermek, vermeyip gizlemekten iyidir.
     degismez_uyari = ""
+    # BAYAT DEFTER yeniden uretilemediyse: sayfa iki ayri kosumu tek kosum
+    # gibi anlatmasin diye durum ACIKCA yaziliyor (25 Aralik 2026).
+    if uretim_notu and uretim_notu.startswith("BAYAT"):
+        degismez_uyari = (
+            '<p class="uyari"><b>Bu defter, yerleştirme sonuçlarından '
+            'ESKİ.</b> Yani aşağıdaki akıbetler bu sayfanın tablosundaki '
+            'koşumu değil, ondan önceki bir denemeyi anlatıyor olabilir; '
+            'yeniden üretmek de denendi, olmadı. Sayılar çelişiyorsa '
+            'doğru olan tablodur. Düzeltmek için: '
+            '<code>python src/ligand_defteri.py</code> ve sayfayı yeniden '
+            f'üret. Ayrıntı: <code>{_kacir(uretim_notu)}</code></p>')
     if uretim_notu and uretim_notu.startswith("DEGISMEZ BOZUK"):
         degismez_uyari = (
             '<p class="uyari"><b>Defterin tutarlılık denetimi geçmedi.</b> '
@@ -1689,11 +1732,22 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
                          f'<b>{gecti}</b> ligandın hepsi kuralı geçti, '
                          f'güvenlik ağı hiç çalışmadı.{_esik_c}</p>')
 
-    ozet = (f'<p class="defter-ozet">Girdide <b>{n}</b> ligand vardı. '
-            f'<b>{n_tamam}</b> tanesi yerleştirilip nihai raporda yer aldı. '
-            f'<b>{len(kalan)}</b> tanesi aşağıdaki sebeplerle rapora '
-            f'girmedi. <b>Hiçbir ligand sessizce düşmedi:</b> her biri '
-            f'burada sebebiyle listelidir.</p>')
+    # SAYILAR OKUYANIN GORDUGUYLE UYUSMALI (25 Aralik 2026). Eski cumle
+    # "n_tamam tanesi raporda, kalani rapora girmedi" diyordu; oysa
+    # "yerlestirildi_raporda_yok" dedigi molekuller sayfanin siralama
+    # tablosunda DURUYOR (defter yalnizca ilk-10 kisa listesiyle
+    # karsilastiriyor). Yani sayfa, okuyanin gozuyle gordugu bir molekul
+    # icin "rapora girmedi" diyordu.
+    n_raporda_yok = int((d["durum"] == "yerlestirildi_raporda_yok").sum())
+    n_yerles = n_tamam + n_raporda_yok
+    ozet = (f'<p class="defter-ozet">Girdide <b>{n}</b> ligand vardı '
+            f'(pozitif kontrol kütüphaneye dahil değildir, defterde yer '
+            f'almaz). <b>{n_yerles}</b> tanesi yerleştirildi ve bu '
+            f'sayfanın sonuç tablosunda yer alıyor; bunlardan '
+            f'<b>{n_tamam}</b> tanesi ilk-10 kısa listesine girdi. '
+            f'<b>{n - n_yerles}</b> ligand hiç yerleştirilmedi. Aşağıdaki '
+            f'tablo her grubun sebebini yazıyor. <b>Hiçbir ligand sessizce '
+            f'düşmedi:</b> her biri burada sebebiyle listelidir.</p>')
 
     if kalan.empty:
         return ("<h2>Her ligandın akıbeti</h2>" + degismez_uyari + ozet + capa +
@@ -2205,6 +2259,35 @@ def ozet_blogu() -> str:
             f'<ul class="yontem">{satirlar}</ul>')
 
 
+def zaman_asimi_metni(k: Dict[str, Any]) -> Optional[str]:
+    """Yerlestirme zaman siniri ve bu kosumda kac ligandin astigi.
+
+    A7 olcumu (25 Aralik 2026): yayindaki bes kosumda 105 ligandin
+    1'i siniri asti; tamamlananlarin ortancasi 56 s, en uzunu 513 s.
+    Yani sinir cogu molekule genis geliyor ama bir kismina yetmiyor --
+    ve asan ligand sessizce degil, SAYIYLA gorunmeli.
+    """
+    sinir = k.get("vina_zaman_siniri_s")
+    n = k.get("zaman_asimi_n")
+    if sinir:
+        bas = f"ligand başına {sinir} s"
+    elif n is None:
+        return None                      # bu koşumun aşama 4 özeti yok
+    else:
+        # Sinir kosumun kaydinda yok. Bugunku ayari KOSUMUN ayariymis gibi
+        # yazmak yanlis olurdu (A63'teki kusurun aynisi): ayrimi soyluyoruz.
+        bas = (f"bu koşumun kaydında yazmıyor; bugünkü varsayılan "
+               f"{config.VINA_TIMEOUT_S} s")
+    if n is None:
+        return f"{bas} — kaç ligandın aştığı KAYDEDİLMEMİŞ"
+    if not n:
+        return f"{bas} — aşan ligand yok"
+    idler = ", ".join(str(x) for x in (k.get("zaman_asimi_idler") or [])[:5])
+    return (f"{bas} — {n} ligand aştı ve YERLEŞTİRİLMEDİ"
+            + (f" ({idler})" if idler else "")
+            + "; defterde sebebiyle duruyor, aşama 5-6'ya girmedi")
+
+
 def kunye_blogu(k: Dict[str, Any]) -> str:
     if k.get("redock_rmsd") is not None:
         redock = (f"{k['redock_rmsd']} Å — "
@@ -2228,6 +2311,7 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
             k.get("docking_secilen"), k.get("hepsini_yerlestir_siniri"),
             k.get("taranan_molekul"))[0]),
         ("Yerleştirilen", k.get("docking_yapilan")),
+        ("Yerleştirme zaman sınırı", zaman_asimi_metni(k)),
         ("Vina", (f"{k.get('vina_surum')} · exhaustiveness "
                   f"{k.get('vina_exhaustiveness')}")),
         ("Redocking RMSD", redock),

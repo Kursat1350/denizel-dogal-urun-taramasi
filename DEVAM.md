@@ -368,6 +368,30 @@ molekülleri sistematik olarak kaybediyor.
 Hafifletme: `--embed-timeout` ve `--vina-timeout 1200` yükselt,
 ve/veya kaybı telafi etmek için daha fazla aday seç.
 
+**ÖLÇÜLDÜ — 25 ARALIK 2026 (yukarıdaki sayılar 10 Aralık koşumunundur ve
+artık geçerli değil).** Yayındaki beş koşumun (23 Aralık) kendi
+yerleştirme sonuçlarında 105 ligandın **1'i** zaman aşımına uğradı
+(VEGFR2/CMNPD15870), 4'ü değil. "4" sayısı EGFR'nin **bayat** ligand
+defterinden geliyordu: defter 04:10'da, sonuçlar 04:12'de yazılmış;
+defter bir önceki denemeyi anlatıyordu (kusur kapandı, DUZELTILECEKLER
+A65). Ölçülenler:
+
+- Tamamlanan 104 ligandın süresi: ortanca **56 s**, %90'lık dilim 322 s,
+  en uzun **513 s**. Sınır 900 s olsaydı hiçbiri düşmezdi.
+- Düşen ligand **tek başına 465 saniyede bitiyor** (aynı ayarlar, sınırsız
+  süre) — yani 600 s'nin altında. Gerçek koşumda düşmesinin sebebi
+  molekülün kendisi değil, **dört ligandın dört çekirdeği paylaşması**:
+  sınır duvar saatiyle ölçülüyor.
+- O ligandın skoru **-5,675 kcal/mol**: VEGFR2 sıralamasında 14/21 olurdu
+  (en iyi aday -7,80; kontrol -9,74). ML sırası da 18/21'di. Yani bu
+  koşumlarda kayıp **en iyi adaylarda yoğunlaşmıyor**.
+- Süre, esneklikten çok **büyüklükle** artıyor (ağır atom 0,53; dönebilen
+  bağ 0,38; 105 ligand).
+- `--embed-timeout` tarafında bu beş koşumda **hiç** zaman aşımı yok.
+
+Ölçüm betiği: `olcumler/a7_zaman_asimi.sh`. Sınırın kendisi DEĞİŞTİRİLMEDİ;
+900 s'ye çıkarma kararı Arat'a bırakıldı (DUZELTILECEKLER A7).
+
 ### 2.3 ARACIN AMACI — BUNU BİLMEDEN TASARIM KARARI VERME (10 Aralık 2026)
 
 Kullanıcının düzelttiği çerçeve, önceki oturumların kaçırdığı en önemli şey:

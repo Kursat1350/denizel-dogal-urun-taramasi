@@ -905,11 +905,62 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
 - **Ne yapılacak:** İsteğe bağlı: kısa süreli GPU makinesi (ör. Azure kredisi).
   Yapılmazsa sitede "ikinci puanlama yok" sınırı açıkça yazılı kalmalı.
 
-### A7. Yerleştirme zaman aşımı en iyi adayları kaybettiriyor — ORTA
-- **Sorun:** ML'in sevdiği büyük/esnek moleküller Vina'da 600 s sınırını
-  aşıyor (20 adayın 4'ü). 3B konformer kaybı kapandı ama bu kısım açık.
-- **Ne yapılacak:** `--vina-timeout` ve `--embed-timeout` artırmayı ölç; kaybı
-  telafi için daha fazla aday seçmeyi değerlendir.
+### A7. Yerleştirme zaman aşımı — ÖLÇÜLDÜ (25 Aralık 2026), KARAR BEKLENİYOR — ORTA
+- **İlk sorun (yazıldığı hâliyle):** "ML'in sevdiği büyük/esnek moleküller
+  Vina'da 600 s sınırını aşıyor (20 adayın 4'ü)."
+- **ÖLÇÜM 1 — kayıp ne kadar?** Yayındaki beş koşumun yerleştirme
+  sonuçlarında (`<hedef>/results/docking_results.csv`, 105 ligand) sınırı
+  **1 ligand** aştı: VEGFR2'de CMNPD15870. Yani kayıp **1/105 (%0,95)**,
+  "20 adayın 4'ü" değil. **"20 adayın 4'ü" nereden geliyormuş:** EGFR'nin
+  ligand defteri 4 zaman aşımı yazıyor ama o defter yerleştirme
+  sonuçlarından ESKİ (23 Aralık 04:10 vs 04:12) ve bir ÖNCEKİ denemeyi
+  anlatıyordu. Bu ayrı bir kusurdu, kapatıldı: **A65**.
+- **ÖLÇÜM 2 — süre dağılımı (tamamlanan 104 ligand):** ortanca **56 s**,
+  %90'lık dilim **322 s**, en uzun **513 s** (EGFR/CMNPD18947). 300 s'yi
+  aşan 17, 450 s'yi aşan 4 ligand var. Yani sınır 900 s olsaydı bu 105
+  ligandın **hiçbiri** düşmezdi.
+- **ÖLÇÜM 3 — düşen ligandı uzun sınırla yeniden yerleştirdik.** Aynı
+  ayarlarla (exhaustiveness 16, num_modes 9, seed 42), süre sınırı yok:
+  | koşum | çekirdek | süre | en iyi skor |
+  |---|---|---|---|
+  | aşama 4'ün birebir ayarı | 1 | **465 s** | **-5,675 kcal/mol** |
+  | aynı ligand, dört çekirdek | 4 | 173 s | -5,675 kcal/mol |
+  | arama derinliği yarıya (exh 8) | 1 | 271 s | -5,459 kcal/mol |
+- **ÖLÇÜMÜN SÖYLEDİĞİ:** (a) Molekül aslında **465 saniyede bitiyor**, yani
+  600 s sınırının ALTINDA. Gerçek koşumda düşmesinin sebebi molekülün
+  kendisi değil, **dört ligandın dört çekirdekte aynı anda koşması**: sınır
+  duvar saatiyle ölçülüyor, yük altında aynı iş 600 s'yi geçiyor.
+  (b) Kaybedilen ligand **en iyi adaylardan değildi**: -5,675 kcal/mol ile
+  VEGFR2'de **14/21** sıraya girerdi (en iyi aday -7,80; kontrol Axitinib
+  -9,74). ML sırasında da 18/21'di. Yani "en iyi adayları kaybettiriyor"
+  bu koşumlar için **doğrulanmadı**.
+  (c) Süre en çok molekülün **büyüklüğüyle** artıyor (ağır atom sayısıyla
+  ilişki 0,53), esneklikle daha az (dönebilen bağ 0,38). Defterdeki
+  açıklama yalnızca esneklikten söz ediyordu; düzeltildi.
+  (d) `--embed-timeout` (3B konformer, 120 s) tarafında bu beş koşumda
+  **hiç** zaman aşımı yok (defterlerde `3b_konformer_zaman_asimi` 0 satır;
+  9 molekül konformer üretilemediği için düştü, süre yüzünden değil).
+- **BU OTURUMDA YAPILAN (ayar DEĞİŞTİRİLMEDİ):**
+  1. Aşama 4 artık **kullandığı sınırı** özetine yazıyor
+     (`docking_cost.vina_timeout_s`) — eskiden yalnızca kaç ligandın
+     aştığı yazıyordu, sınırın kendisi yalnızca config'te duruyordu.
+  2. Sonuç sayfasının künyesinde **"Yerleştirme zaman sınırı"** satırı var:
+     sınır + bu koşumda kaç ligandın aştığı + kimlikleri. Aşan yoksa
+     "aşan ligand yok" yazıyor (boş bırakılmıyor).
+  3. Defterdeki açıklama ölçümle uyumlu hâle getirildi.
+- **ARAT'IN KARARI BEKLENİYOR (iki soru):**
+  1. **Sınır 600 s'den 900 s'ye çıkarılsın mı?** Ölçülen maliyet: sınır
+     yalnızca AŞILDIĞINDA iş yapar, erken biten ligandlara hiç
+     dokunmaz. Yani 105 ligandlık bu koşumlarda ek süre maliyeti
+     **yok**; kötü senaryo, patolojik bir ligandın bir işçiyi 600 s
+     yerine 900 s meşgul etmesi (toplam koşum 223 dk). Karşılığında bu
+     ölçümdeki tek kayıp da kurtulurdu.
+  2. **Kaybı telafi için daha fazla aday seçilsin mi?** Ölçüm bunu
+     gerektirmiyor gibi: kaybedilen tek ligand sıralamanın alt yarısına
+     girecekti. Aday sayısını artırmanın maliyeti doğrudan süre (ligand
+     başına ortanca 56 s, dört işçiyle ~15 s).
+- **Ölçüm betiği:** `olcumler/a7_zaman_asimi.sh` (WSL'de koşar), çıktısı
+  `olcumler/a7_cikti/sonuc.txt`.
 
 ### A9. Üç Colab başlatıcısı + iki site klasörü — BAŞLATICI KISMI KAPANDI (19 Aralık 2026) — DÜŞÜK
 - **KAPANAN KISIM (19 Aralık 2026):** Üç başlatıcı `BASLAT.py` içinde
@@ -2935,6 +2986,47 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A65. Bayat ligand defteri: sayfa iki ayrı koşumu tek koşum gibi anlatıyordu — KAPANDI (25 Aralık 2026) — ORTA
+
+- **Nasıl bulundu:** A7 ölçümü sırasında. A7 maddesi "20 adayın 4'ü zaman
+  aşımına uğruyor" diyordu; yerleştirme sonuçlarına bakınca 4 değil 1
+  çıktı. Aradaki fark EGFR'nin **ligand defterinden** geliyormuş.
+- **Sorun:** Defter (`results/tum_ligandlar_durum.csv`) 23 Aralık **04:10**'da,
+  yerleştirme sonuçları (`results/docking_results.csv`) **04:12**'de
+  yazılmış. Yani defter, o sonuçları değil bir ÖNCEKİ denemeyi
+  anlatıyordu. Yayındaki EGFR sayfası aynı anda iki şey söylüyordu:
+  tablo "21 ligand yerleştirildi", defter "4 ligand zaman aşımından
+  düştü, 16 aday seçildi ama yerleştirilmedi". İkisi aynı koşum değildi;
+  defterin 'aday_secildi_yerlestirilmedi' dediği 16 molekül sonuçlarda
+  **yerleştirilmiş** olarak duruyordu.
+- **Sebebi:** Aşama 7'deki `defteri_gerekirse_uret()` defteri yalnızca
+  **yoksa** üretiyordu ("var olan deftere dokunulmaz"). Bu kural
+  kullanıcının elle ürettiği defteri korumak için konmuştu, ama bayat
+  defteri de koruyordu.
+- **Düzeltme:** Aşama 7 artık defterin yaşını yerleştirme sonuçlarıyla
+  karşılaştırıyor. Defter sonuçlardan eskiyse **yeniden üretiliyor**
+  (defter bir hesap değil, önceki aşamaların eserleri arasındaki küme
+  farkı; yeniden üretmek sonucu değiştirmez). Yeniden üretilemezse eski
+  dosya silinmiyor ama sayfa "bu defter yerleştirme sonuçlarından ESKİ,
+  sayılar çelişirse doğru olan tablodur" diye **yazıyor**.
+- **Sonuç:** EGFR defteri yeniden üretildi; sayfadaki çelişki kalktı.
+  Diğer dört hedefin defteri tutarlıydı (tamam + raporda_yok = yerleştirilen).
+- **Testler:** `test_asama7.py` içinde 4 yeni denetim (yaş karşılaştırması
+  var mı, bayat defter yeniden üretiliyor mu, üretilemezse sayfa söylüyor
+  mu, sebep kayda geçiyor mu).
+
+- **AYNI YERDE İKİNCİ KUSUR (aynı gün bulundu ve kapatıldı):** defter
+  "yerleştirildi ama **nihai sıralama tablosuna girmedi**" diyordu, oysa o
+  moleküller sayfanın sıralama tablosunda **duruyor** — defter yalnızca
+  `top10_lead_candidates.csv` (ilk-10 kısa liste) ile karşılaştırıyor.
+  Yani "rapor" iki ayrı şey demek oluyordu ve okuyan kişi tabloda GÖRDÜĞÜ
+  molekül için "rapora girmedi" yazısını okuyordu. Özet cümlesi de aynı
+  hatayı yapıyordu: "190 tanesi rapora girmedi" diyordu ama bunların 10'u
+  tablodaydı. Yeni cümle: "Girdide 200 ligand vardı (pozitif kontrol
+  kütüphaneye dahil değildir). 20 tanesi yerleştirildi ve bu sayfanın
+  sonuç tablosunda yer alıyor; bunlardan 10 tanesi ilk-10 kısa listesine
+  girdi. 180 ligand hiç yerleştirilmedi." (4 denetim daha.)
+
 ### A24. Veber kuralının sınırında sürüm farkı var — KAPANDI (25 Aralık 2026; sınır özgün makaleden doğrulandı) — DÜŞÜK
 
 - **Soruydu:** ChemAxon'un belgesi Veber'i "dönebilen bağ < 12" diye yazıyor,
@@ -4302,6 +4394,30 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- 25 Aralık 2026 — **A7 ÖLÇÜLDÜ (karar bekliyor), A65 açılıp KAPANDI.**
+  (a) Yerleştirme zaman aşımı ölçüldü: beş koşumun 105 ligandının **1'i**
+  düştü (A7'nin yazdığı "4" değil). Düşen ligand tek başına **465 s**'de
+  bitiyor — 600 s'nin altında; gerçek koşumda düşmesinin sebebi dört
+  ligandın dört çekirdeği paylaşması. Skoru -5,675 kcal/mol olurdu, yani
+  21 ligandlık sıralamada 14. — "en iyi adayları kaybettiriyor" bu
+  koşumlar için doğrulanmadı. Tamamlananların süresi: ortanca 56 s, en
+  uzun 513 s; 900 s sınır olsaydı hiçbiri düşmezdi.
+  (b) Ölçüm sırasında **A65** bulundu ve kapatıldı: EGFR'nin ligand
+  defteri yerleştirme sonuçlarından eskiydi, sayfa aynı anda "21
+  yerleştirildi" (tablo) ve "4'ü zaman aşımından düştü, 16 aday
+  yerleştirilmedi" (defter) diyordu. Aşama 7 artık bayat defteri yeniden
+  üretiyor; üretemezse sayfa durumu yazıyor. EGFR sayfası düzeldi.
+  (c) Sonuç sayfalarının künyesine **"Yerleştirme zaman sınırı"** satırı
+  eklendi (sınır + kaç ligandın aştığı + kimlikler; aşan yoksa "aşan
+  ligand yok"). Aşama 4 artık kullandığı sınırı özetine yazıyor.
+  (d) Defterdeki zaman aşımı açıklaması ölçümle uyumlu hâle getirildi
+  (süre esneklikten çok büyüklükle artıyor: 0,53 vs 0,38).
+  (d2) A65'in içinde ikinci bir kusur daha kapandı: defter tabloda duran
+  molekül için "rapora girmedi" diyordu; "ilk-10 kısa listesine girmedi"
+  oldu.
+  (e) **Arat'ın kararı bekleniyor:** sınır 600 s'den 900 s'ye çıkarılsın
+  mı, ve kaybı telafi için daha fazla aday seçilsin mi (ölçüm
+  gerektirmiyor gibi görünüyor). Ayrıntı: A7 maddesi.
 - 25 Aralık 2026 — **A24 KAPANDI, A44 doğrulanıp kapatıldı, A64 açıldı.**
   (a) Veber'in sınırı **özgün makaleden** doğrulandı (PubMed 12036371,
   doi:10.1021/jm020017n): "10 ya da daha az dönebilen bağ" ve "TPSA ≤ 140 Å²
