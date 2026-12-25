@@ -552,6 +552,216 @@ ok("'Sonuclar' sekmesine de rozet dusuyor",
 ok("ana kosumun dizesini silmeme uyarisi duruyor",
    "Ana koşumun dizesini SİLME" in K_JS)
 
+# ===========================================================================
+baslik("17) ELLE YUKLEME YOLU (A71 madde 8) -- gercek paketle olculuyor")
+# Ek kosum normalde ana kosumun devam paketini SUNUCUDAN okuyor; o paket
+# isin 7 gunluk suresi dolunca siliniyor. 7 gunu gecmis bir is ya da
+# baska bir bilgisayarda indirilmis bir sonuc icin elle yol gerekiyor.
+_ornek_zip = PROJE / "docs" / "ornek" / "sonuc-paketi.zip"
+ok("iki duzen de taniniyor",
+   hasattr(_DP, "zip_duzeni") and hasattr(_DP, "sonuc_zipini_ac"))
+if _ornek_zip.is_file():
+    ok("indirilen SONUC paketi 'sonuc' duzeni olarak taniniyor",
+       _DP.zip_duzeni(_ornek_zip) == "sonuc")
+    _ey = GECICI / "elle"
+    shutil.rmtree(_ey, ignore_errors=True)
+    _ey.mkdir(parents=True)
+    _b = _DP.sonuc_zipini_ac(_ornek_zip, _ey, "egfr")
+    ok("gercek paket aciliyor", _b["dosya_sayisi"] > 50,
+       f"{_b['dosya_sayisi']} dosya, {_b['boyut']/1e6:.1f} MB")
+    ok("EK KOSUMUN istedigi asamalar bu dosyadan SURULEBILIYOR",
+       set(EK.araligi("cnn").values()) <= set(
+           _b["devam_edilebilir_asamalar"] + [7]),
+       str(_b["devam_edilebilir_asamalar"]))
+    for _g in ("results/docking_results.csv", "docking/docking_poses_best.sdf",
+               "docking/receptor_clean.pdb", "docking/grid_box.json"):
+        ok(f"  {_g} acildi", (_ey / "egfr" / _g).is_file())
+    ok("interim/ YOK (durust sinir: asama 1-4 bu dosyadan kosturulamaz)",
+       not (_ey / "egfr" / "interim").exists())
+else:
+    ok("ornek paket var", False, str(_ornek_zip))
+
+# GUVENLIK: yuklenen zip GUVENILMEZ girdi.
+import zipfile as _zf2                                    # noqa: E402
+_kz = GECICI / "kotu"
+shutil.rmtree(_kz, ignore_errors=True)
+_kz.mkdir(parents=True)
+_kotu = _kz / "kotu.zip"
+with _zf2.ZipFile(_kotu, "w") as _z:
+    _z.writestr("../../kacti.csv", "x")
+    _z.writestr("results/../../kacti2.csv", "x")
+    _z.writestr("C:/kacti3.csv", "x")
+    _z.writestr("results/kotu.exe", "x")
+    _z.writestr("results/iyi.csv", "x")
+_bk = _DP.sonuc_zipini_ac(_kotu, _kz / "varis", "egfr")
+ok("yol kacisi ENGELLENIYOR", _bk["yazilan"] == ["results/iyi.csv"],
+   f"yazilan: {_bk['yazilan']}")
+ok("izinsiz uzanti ENGELLENIYOR",
+   any(a.endswith(".exe") for a in _bk["atlanan"]))
+ok("kok disina HICBIR dosya cikmadi",
+   not list(_kz.glob("kacti*")) and not list(_kz.glob("**/kacti*")))
+
+K_ISCI2 = (PROJE / "src" / "is_isci.py").read_text(encoding="utf-8")
+ok("isci --ana-paket alıyor", '"--ana-paket"' in K_ISCI2)
+ok("elle paket varsa SUNUCUYA HIC GIDILMIYOR",
+   "if isci.ana_paket is not None:" in K_ISCI2
+   and K_ISCI2.index("if isci.ana_paket is not None:")
+   < K_ISCI2.index('kod = str(ek["ana_is"])'))
+ok("dosya SUNUCUYA GITMIYOR, gerekcesi yazili",
+   "sunucuya hic\n    gitmiyor" in K_ISCI2
+   or "DOSYA SUNUCUYA GITMIYOR" in K_ISCI2)
+ok("sunucudaki paket yoksa ELLE YOL oneriliyor",
+   "ELLE YOL:" in K_ISCI2)
+ok("yanlis dosya yuklenirse sebebi yaziliyor",
+   "ne SONUC paketine ne DEVAM paketine benziyor" in K_ISCI2)
+ok("bos/bitmemis paket REDDEDILIYOR",
+   "hicbir asama surulemiyor" in K_ISCI2)
+ok("elle yol kosumun UYARILARINA giriyor",
+   "ELLE YUKLENEN dosyadan acildi" in K_ISCI2,
+   "sonucu okuyan, paketin nereden geldigini bilmeli")
+
+import json as _js2                                        # noqa: E402
+for _nb in ("BASLA.ipynb", "BASLA_GPU.ipynb"):
+    _kay = _js2.loads((PROJE / "notebooks" / _nb).read_text(encoding="utf-8"))
+    _h = "".join(_kay["cells"][1]["source"])
+    ok(f"{_nb}: dosya kutusu var", "ana_kosum_zip" in _h)
+    ok(f"{_nb}: isciye --ana-paket gecirilyor", "--ana-paket" in _h)
+    ok(f"{_nb}: yol yanlissa ISCI BASLAMADAN soyluyor",
+       "Yazdigin dosya yok" in _h)
+    ok(f"{_nb}: dosyanin sunucuya gitmedigi yaziyor",
+       "SUNUCUYA GITMEZ" in _h or "sunucuya gitmez" in _h)
+
+# UCTAN UCA: sunucu KASITLI olarak patlayici yapiliyor. Paket yine de
+# acilirsa, "dosya sunucuya gitmiyor" iddiasi KANITLANMIS olur -- koda
+# bakarak degil, kosturarak.
+sys.path.insert(0, str(PROJE / "src"))
+import is_isci as _W                                       # noqa: E402
+
+_ck = GECICI / "cli"
+shutil.rmtree(_ck, ignore_errors=True)
+_ck.mkdir(parents=True)
+
+
+class _PatlayiciSunucu:
+    adres = "http://127.0.0.1:1/BURAYA-GIDILMEMELI"
+
+    def ara_paket_al(self, *a, **k):
+        raise AssertionError("sunucuya gidildi")
+
+    def paket_al(self, *a, **k):
+        raise AssertionError("sunucuya gidildi")
+
+
+if _ornek_zip.is_file():
+    _satir = []
+    _i = _W.Isci(_PatlayiciSunucu(), b"\0" * 32, PROJE / "src", _ck,
+                 hizli=True, gnina=False, gunluk=_satir.append,
+                 ana_paket=_ornek_zip)
+    try:
+        _bb = _W.ana_isin_paketini_al(
+            _i, "egfr", {"skorlama": "cnn", "ana_is": "ABCD1234",
+                         "ana_anahtar": "x" * 26})
+        ok("UCTAN UCA: sunucuya HIC gidilmeden paket acildi",
+           _bb.get("elle") is True and _bb["dosya_sayisi"] > 50,
+           f"{_bb['dosya_sayisi']} dosya")
+        ok("  isci ne yaptigini EKRANA yaziyor",
+           any("ELLE YUKLENEN" in x for x in _satir))
+        ok("  'sunucuya gidilmiyor' ekranda",
+           any("Sunucuya gidilmiyor" in x for x in _satir))
+        ok("  surulebilen asamalar ekranda",
+           any("surulebilen asamalar" in x for x in _satir))
+        ok("  dürüst sinir kosumun UYARILARINA girdi",
+           any("ELLE YUKLENEN dosyadan acildi" in u for u in _i.uyarilar))
+    except AssertionError:
+        ok("UCTAN UCA: sunucuya HIC gidilmeden paket acildi", False,
+           "SUNUCUYA GIDILDI")
+
+_bosz = _ck / "bos.zip"
+with _zf2.ZipFile(_bosz, "w") as _z:
+    _z.writestr("results/bos.csv", "x")
+_i2 = _W.Isci(_PatlayiciSunucu(), b"\0" * 32, PROJE / "src", _ck / "b2",
+              hizli=True, gnina=False, gunluk=lambda *_: None,
+              ana_paket=_bosz)
+try:
+    _W.ana_isin_paketini_al(_i2, "egfr", {"skorlama": "cnn"})
+    ok("BITMEMIS paket reddediliyor", False, "kabul edildi")
+except ValueError as _e3:
+    ok("BITMEMIS paket reddediliyor",
+       "hicbir asama surulemiyor" in str(_e3))
+except AssertionError:
+    ok("BITMEMIS paket reddediliyor", False, "sunucuya gidildi")
+
+# ===========================================================================
+baslik("18) EK KOSUM ZINCIRI (A71 madde 8-iv)")
+# is 1 -> is 2 (yan hedef, islemci) -> is 3 (CNN, GPU). Her halka bir
+# oncekinin devam paketini okuyor; SON isin sonucu tek dosya oluyor.
+_zk = GECICI / "zincir"
+shutil.rmtree(_zk, ignore_errors=True)
+_IS1, _H2 = _zk / "is1", "egfr"
+for _d in ("results/consensus_ranking.csv", "results/docking_results.csv",
+           "results/rescoring_results.csv", "results/cmnpd_admet_full.csv",
+           "figures/06.png", "site/veri.json",
+           "logs/04_docking_summary.json",
+           "interim/dl_selected_candidates.csv",
+           "docking/docking_poses_best.sdf", "docking/receptor_clean.pdb",
+           "docking/grid_box.json", "docking/interactions.json",
+           "docking/poses/L1_out.pdbqt", "docking/plip/r.txt"):
+    _p = _IS1 / _H2 / _d
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+_p1 = sorted(a for a, _ in _DP.icindekiler(_IS1, _H2, "kosum"))
+_IS2 = _zk / "is2"
+for _a in _p1:
+    _p = _IS2 / _a
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+for _y in ("results/yan_hedef_docking_ache.csv", "logs/" + EK.KOSUM_KAYDI_ADI):
+    _p = _IS2 / _H2 / _y
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+_p2 = sorted(a for a, _ in _DP.icindekiler(_IS2, _H2, "kosum"))
+ok("IS 2'nin devam paketi IS 1'inkinin her dosyasini tasiyor",
+   not [a for a in _p1 if a not in _p2],
+   f"{len(_p1)} -> {len(_p2)} dosya")
+_IS3 = _zk / "is3"
+for _a in _p2:
+    _p = _IS3 / _a
+    _p.parent.mkdir(parents=True, exist_ok=True)
+    _p.write_text("x", encoding="utf-8")
+_sur3 = _DP.devam_edilebilir_asamalar(_IS3, _H2)
+ok("IS 3 (CNN) kendi baslangic asamasindan SURULEBILIYOR",
+   EK.araligi("cnn")["basla"] in _sur3, f"surulebilen: {_sur3}")
+for _g in ("docking/docking_poses_best.sdf", "docking/receptor_clean.pdb",
+           "docking/grid_box.json"):
+    ok(f"  GNINA'nin ihtiyaci zincirin sonunda duruyor: {_g}",
+       (_IS3 / _H2 / _g).is_file())
+
+ok("ek kosum da her asamadan sonra devam paketi birakiyor",
+   "devam_paketi_yaz(isci, hedef)" in K_ISCI2,
+   "yoksa zincirin ikinci halkasi okunamazdi")
+ok("ZINCIR ARTIK GIZLENMIYOR (kusur: kart ek kosumda bastan kapaniyordu)",
+   "const zaten = !!(ozet && ozet.kosum && ozet.kosum.ek_kosum);" not in K_JS)
+ok("bu isin KENDI ozeti kosmus analizi dusuruyor",
+   "ozet.kosum.ek_kosum.skorlama" in K_JS)
+ok("paketin kaydi da dusuruyor (zincirin TUM gecmisi)",
+   "paket.ek_kosumlar" in K_JS and "_kosmus.has(k)" in K_JS)
+ok("iki kaynagin NEDEN birlikte durdugu yazili",
+   "yalnizca son\n  // halkayi bilir" in K_JS)
+ok("hepsi kostuysa kart SESSIZCE kaybolmuyor",
+   "Ek analizlerin hepsi koştu" in K_JS)
+ok("zincirde nerede oldugumuz yaziliyor",
+   "Bu sonuç zaten" in K_JS and "Sıradaki ek koşum" in K_JS)
+ok("eski (artik YANLIS) aciklama kodda kalmadi",
+   "ek kosumun ek kosumu diye bir sey" not in K_JS,
+   "kodla celisen yorum, kusurun ta kendisi")
+ok("gizlenen dugme geri aciliyor",
+   '_dg.classList.remove("gizli")' in K_JS,
+   "yoksa ayni sayfada baska bir is acilinca dugme gizli kalirdi")
+K_SON = (PROJE / "docs" / "hesapla-sonuc.js").read_text(encoding="utf-8")
+ok("paket okuyucu kaydi cikariyor", "ek_kosumlar" in K_SON)
+ok("bozuk kayit SESSIZCE 'hic kosmadi' diye okunmuyor",
+   "BİLİNMİYOR" in K_SON)
+
 shutil.rmtree(GECICI, ignore_errors=True)
 
 # ===========================================================================

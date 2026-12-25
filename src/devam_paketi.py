@@ -400,6 +400,96 @@ def paketi_ac(zip_yolu: Path, kok: Path,
             "kunye": k}
 
 
+# --------------------------------------------------------------------------
+# ELLE YUKLEME YOLU (A71 madde 8): indirilen SONUC zip'inden ek kosum
+# --------------------------------------------------------------------------
+# NEDEN VAR: ek kosum normalde ana kosumun devam paketini SUNUCUDAN okuyor.
+# O paket isin 7 gunluk suresi dolunca siliniyor. 7 gunu gecmis bir is ya
+# da baska bir bilgisayarda indirilmis bir sonuc icin otomatik yol
+# calismaz; o zaman kullanici elindeki zip'i DOGRUDAN Colab defterine
+# yukluyor. Dosya SUNUCUYA GITMIYOR: sunucudaki girdi tavani 8 MB, sonuc
+# paketi bundan buyuk olabiliyor ve dosyanin sunucudan gecmesine gerek de
+# yok (sunucu zaten icerigi goremiyor).
+#
+# IKI AYRI DUZEN VAR, ikisi de kabul ediliyor:
+#   * SONUC paketi (`is_isci.sonuc_paketi`): uyeler `results/...`,
+#     `site/...`, `docking/<ad>` -- HEDEF ONEKI YOK, `paket.json` yok.
+#     Kullanicinin sayfadan indirdigi dosya budur.
+#   * DEVAM paketi (`paketi_yaz`): uyeler `<hedef>/results/...`,
+#     `paket.json` var. Sunucudan inen, `interim/` de tasiyan paket.
+# Hangisi oldugu BULUNUYOR ve kullaniciya YAZILIYOR: yanlis dosyayi
+# yukleyen kisi "hicbir sey olmadi" ile birakilmamali.
+#
+# SONUC PAKETINDE OLMAYANLAR (durust sinir): `interim/` ve `docking/`un
+# buyuk kismi. Yani elle yukleme yoluyla asama 1-4 TEKRAR KOSTURULAMAZ;
+# ek kosumun kostugu asamalar (yan hedef yerlestirmesi, 5'in CNN kismi,
+# 6, 7) icin gereken dosyalar vardir.
+SONUC_PAKETI_KLASORLERI = ("results", "figures", "site", "logs", "docking")
+
+
+def zip_duzeni(zip_yolu: Path) -> str:
+    """'devam' (hedef önekli, künyeli) mi, 'sonuc' mu, 'bilinmiyor' mu."""
+    with zipfile.ZipFile(zip_yolu) as z:
+        adlar = [_temiz_ad(b.filename) for b in z.infolist()
+                 if not b.filename.endswith("/")]
+    if any(a == KUNYE_ADI for a in adlar):
+        return "devam"
+    ilkler = {a.split("/")[0] for a in adlar if "/" in a}
+    if ilkler & set(SONUC_PAKETI_KLASORLERI):
+        return "sonuc"
+    return "bilinmiyor"
+
+
+def sonuc_zipini_ac(zip_yolu: Path, kok: Path, hedef: str) -> Dict:
+    """İNDİRİLEN sonuç zip'ini `<kok>/<hedef>/` altına aç (güvenilmez girdi).
+
+    `paketi_ac`in yaptığı her denetim burada da var: üye sayısı, açılmış
+    boyut, yol kaçışı, uzantı beyaz listesi. Tek farkı, üye adlarında
+    hedef öneki ARAMIYOR — sonuç paketinde o önek yok.
+    """
+    yazilan, atlanan, toplam = [], [], 0
+    varis_kok = (kok / hedef).resolve()
+    with zipfile.ZipFile(zip_yolu) as z:
+        bilgiler = z.infolist()
+        if len(bilgiler) > EN_COK_UYE:
+            raise ValueError(f"Zip'te {len(bilgiler)} dosya var; sinir "
+                             f"{EN_COK_UYE}. Acilmiyor.")
+        acilmis = sum(b.file_size for b in bilgiler)
+        if acilmis > EN_COK_ACILMIS:
+            raise ValueError(
+                f"Zip acildiginda {acilmis/1e9:.1f} GB yer kapliyor; sinir "
+                f"{EN_COK_ACILMIS/1e9:.1f} GB. Acilmiyor.")
+        for b in bilgiler:
+            ad = _temiz_ad(b.filename)
+            parcalar = ad.split("/")
+            if (not ad or ad.endswith("/") or ad.startswith("/")
+                    or ":" in ad
+                    or any(x in ("", ".", "..") for x in parcalar)
+                    or len(parcalar) < 2
+                    or parcalar[0] not in SONUC_PAKETI_KLASORLERI
+                    or Path(ad).suffix.lower() not in IZINLI_UZANTI):
+                atlanan.append(ad)
+                continue
+            varis = (varis_kok / ad).resolve()
+            # Ikinci savunma hatti: cozulen yol gercekten hedefin ICINDE mi.
+            if not str(varis).startswith(str(varis_kok)):
+                atlanan.append(ad)
+                continue
+            varis.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(b) as kaynak, open(varis, "wb") as cikti:
+                while True:
+                    parca = kaynak.read(1 << 20)
+                    if not parca:
+                        break
+                    cikti.write(parca)
+                    toplam += len(parca)
+            yazilan.append(ad)
+    return {"hedef": hedef, "kapsam": "sonuc", "duzen": "sonuc",
+            "yazilan": yazilan, "atlanan": atlanan, "boyut": toplam,
+            "dosya_sayisi": len(yazilan),
+            "devam_edilebilir_asamalar": devam_edilebilir_asamalar(kok, hedef)}
+
+
 def ozet_metni(bilgi: Dict) -> str:
     """Kullaniciya gosterilecek sade ozet (indirme tarafı)."""
     mb = bilgi.get("zip_boyutu", 0) / 1e6

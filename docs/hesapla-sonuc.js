@@ -83,7 +83,8 @@ function metin(bayt) {
  * Sonuc ZIP'ini oku.
  *
  * Doner: {veri, figurler:[{ad,bayt}], tablolar:[{ad,satirlar,basliklar}],
- *         dosyalar:[ad], eksikler:[metin]}
+ *         dosyalar:[ad], eksikler:[metin],
+ *         ek_kosumlar:[{skorlama,ad,ortam,tarih}]}
  *
  * `eksikler` BOS GECILMEZ: pakette olmayan her sey adiyla yazilir, cunku
  * "gosterilmedi" ile "pakette yok" ayri seylerdir ve kullanici hangisi
@@ -211,7 +212,34 @@ export async function paketi_ac(bayt) {
                   eksik_poz.join(" · ") + ".");
   }
 
-  return { veri, figurler, cizimler, tablolar, pozlar, dosyalar, eksikler, bayt };
+  // --- hangi EK KOSUMLAR zaten kostu (logs/ek_kosum_kaydi.json) ----------
+  // A71 madde 8-iv: ek kosumlar zincirlenebiliyor (is 1 -> is 2 islemci ->
+  // is 3 GPU). Sayfa yeni bir dizeyle acildiginda kendi form durumunu
+  // BILMIYOR; bu kaydi okumazsa, zaten kosmus bir ek analizi bir daha
+  // teklif eder -- yani YAPILMIS isi yapilmamis gibi gosterirdi.
+  // Kayit ek kosumun paketinde geliyor; ana kosumun paketinde YOKTUR ve
+  // o zaman liste bos kalir (dogru cevap: hicbir ek analiz kosmadi).
+  let ek_kosumlar = [];
+  const ekg = bul("logs/ek_kosum_kaydi.json");
+  if (ekg) {
+    try {
+      const ham = JSON.parse(metin(await zip_ver(bayt, ekg)));
+      if (Array.isArray(ham)) {
+        ek_kosumlar = ham.filter((x) => x && typeof x === "object");
+      }
+    } catch (e) {
+      // Bozuk kayit SESSIZCE "hic kosmadi" diye okunmuyor: oyle okursak
+      // sayfa kosmus bir analizi yeniden teklif eder ve kullanici ayni
+      // isi ikinci kez koşturur.
+      eksikler.push("logs/ek_kosum_kaydi.json okunamadı (" + e.message +
+                    "); bu pakette hangi ek analizlerin koştuğu " +
+                    "BİLİNMİYOR, aşağıdaki ek koşum önerileri eksik ya da " +
+                    "fazla olabilir.");
+    }
+  }
+
+  return { veri, figurler, cizimler, tablolar, pozlar, dosyalar, eksikler,
+           ek_kosumlar, bayt };
 }
 
 /**

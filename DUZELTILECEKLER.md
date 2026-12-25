@@ -179,6 +179,17 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `playground` (sahneyi ayar ayar denetip beğenileni metin olarak almak için; önce Arat'a göster, onaydan sonra koda geç), `frontend-design` (figür ve etkileşim tasarımı), bitince `design:accessibility-review` (azaltılmış hareket, karşıtlık) ve `ui-design-review:polish`. Playwright EKLİ DEĞİL; sayfayı tarayıcıda denemek için ayrıca sorulmalı. Araç listede yoksa Arat'a söyle.
 
+- **KARARLAR VE SERBESTLİK (Arat, 25 Aralık 19:28: "kod oturumuna özgürlük tanıyalım"; 19:25 bloğunun yerine geçer):**
+  - **Serbestlik:** Figürleri, temaları, etkileşimi ve görünümü KOD OTURUMU eklentileri ve becerileri (`frontend-design`, `playground`, `design:*`, `ui-design-review:*`) kullanarak KENDİ düşünüp seçer. CLAUDE.md'deki "karar çıkarsa Arat'a bırak" kuralı TASARIM AYRINTILARI için Arat tarafından kaldırıldı; bu ayrıntılar için Arat'a soru sorulmaz. Arat'a yalnızca sonuç gösterilir.
+  - **SABİT (kod oturumu değiştirmez):**
+    1. **Açık ve Koyu temalara, "Cihazımın ayarı"na DOKUNULMAZ.**
+    2. **Yüksek karşıtlık teması KALIR** (az gören gözler için; Arat "sebep yoksa kaldır" demişti, sebep erişilebilirlik; kaldırılacaksa Arat tek cümleyle ister) ve sahnesiz kalır.
+    3. Deniz ve Yılbaşı bugün yalnız renk: ikisine figür katmanı eklenir, renkleri korunur. Ek olarak yeni temalar eklenir (kaç tane ve hangileri kod oturumunun işi).
+    4. **Üstteki "kurallar" aynen geçerli:** azaltılmış harekette durağan/yok, figürler metnin arkasında, sekme gizliyken dur, dış kütüphane/resim yok, iş sayfasını yavaşlatmaz, zip çevrimdışı çalışır, seçim adrese yazılmaz.
+    5. Sahne varsayılan KAPALI; yalnız kullanıcı o temayı seçince çıkar. Sahnesiz hâli de okunur olmalı.
+  - **Yalnızca ÖNERİ (bağlayıcı değil, daha iyisi bulunursa değişir):** Deniz için balık, Caretta kaplumbağası, kabarcık, dalga. Yılbaşı için kar, çam siluetleri, ışık dizisi. Yeni tema fikirleri: "Moleküller" (atom-bağ ağı, fare yaklaşınca bağ kurulur; projenin konusu) ve "Gece Gökyüzü" (yıldız, ay, kayan yıldız). Etkileşim hafif olsun: kendi kendine yavaş hareket, fareye küçük tepki, tıklayınca küçük sürpriz; ağır fizik, ses, tam ekran yok.
+  - **Sonuç Arat'a gösterilir:** Önce `playground` ile taslaklar, sonra bitmiş hâl ekran görüntüsüyle/canlı olarak; beğenmezse oturumda düzeltilir.
+
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
 - **ARAT'IN İSTEĞİ:** "İnteraktif temalar eklenmeli, figürlü falan olacak,
   şimdiki gibi sadece dümdüz renkli temalar değil."
@@ -365,19 +376,46 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
      **kaldırılmıyor**: ek koşum bitmeyebilir, elde olanı silmek olmayan
      bir şeyi vadetmek olurdu.
   6. `tests/test_yan_hedef_olcumu.py` **98 → 144 denetim.**
+- **YAPILDI — DÖRDÜNCÜ İŞ (25 Aralık 2026, kod oturumu): elle yükleme
+  yolu ve ek koşum zinciri.**
+  1. **Elle yükleme yolu** kuruldu. Ek koşum normalde ana koşumun
+     paketini **sunucudan** okuyor; o paket işin 7 günü dolunca siliniyor.
+     Artık defterde bir kutu var: indirilen sonuç zip'inin yolunu yazınca
+     işçi sunucuya **hiç gitmiyor**. Dosya **sunucuya yüklenmiyor** —
+     sunucudaki girdi tavanı 8 MB, sonuç paketi bundan büyük olabilir ve
+     dosyanın sunucudan geçmesine gerek de yok.
+     **Ölçüldü (gerçek örnek paketle):** 74 üyenin 73'ü açıldı (atlanan
+     tek üye `.nojekyll`, izinli uzantı listesinde yok), 3,7 MB, ve o
+     dosyadan **sürülebilen aşamalar 5-6-7** çıktı — yani ek koşumun
+     istediği her şey var. `interim/` yok; bu **dürüst sınır** olarak
+     yazılıyor (aşama 1-4 bu dosyadan koşturulamaz).
+     **Güvenlik ölçüldü:** yüklenen zip güvenilmez girdi sayılıyor; yol
+     kaçışı (`../../`), sürücü harfi ve izinsiz uzantı denemelerinin
+     **dördü de** engellendi, kök dışına hiçbir dosya çıkmadı.
+     Sunucudaki paket okunamazsa hata artık elle yolu **öneriyor**.
+  2. **Ek koşum zinciri** açıldı ve bir kusur kapandı. A70'te kart, iş bir
+     ek koşumsa **baştan gizleniyordu**: yani zincir (iş 1 → iş 2 işlemci
+     → iş 3 GPU) sayfadan **hiç kurulamıyordu**. Artık gizlenmiyor;
+     **koşmuş** ek analizler listeden düşüyor, kalanlar teklif ediliyor.
+     Koşmuş olanlar **iki kaynaktan** biliniyor: işin kendi özeti (her
+     zaman var, son halkayı bilir) ve paketteki kayıt (zincirin tüm
+     geçmişi, yalnızca rapor açıksa). Hepsi koştuysa kart **sessizce
+     kaybolmuyor**, zincirin bittiğini yazıyor.
+     **Ölçüldü:** iş 2'nin devam paketi iş 1'inkinin **her dosyasını**
+     taşıyor ve iş 3 (CNN) kendi başlangıç aşamasından (5) sürülebiliyor;
+     GNINA'nın ihtiyacı olan üç dosya zincirin sonunda duruyor.
+  3. `tests/test_yan_hedef_olcumu.py` **144 → 193 denetim.** İçinde
+     uçtan uca bir kanıt var: sunucu kasıtlı olarak ulaşılmaz
+     yapılıyor ve paket yine de açılıyor — yani "dosya sunucuya
+     gitmiyor" koda bakarak değil, **koşturarak** doğrulanıyor.
 - **AÇIK KALAN (A71 bu yüzden hâlâ kapanmıyor):**
-  1. **Elle yükleme yolu** (7 günü geçmiş iş için): yapılmadı. Ön koşulu
-     ölçüldü ve **tuttu** — indirilen zip `results/` klasörünü bütün
-     taşıyor, aşama 6 o zip'ten koşar (ama `cmnpd_admet_full.csv` yoksa
-     konsensüs iki bileşenle kurulur; işçi bunu artık uyarıyor).
-  2. **İki ek analiz birlikte seçilirse zincir** (iş 1 → iş 2 işlemci →
-     iş 3 GPU): bugün her ek koşum tek tek bırakılıyor; kendiliğinden
-     zincirlenmiyor. Künye satırı zinciri **zaten taşıyabiliyor** (ölçüldü:
-     iki ek koşumda "üç koşumda üretildi" çıkıyor).
-  3. **Yan hedefleri çoğaltmak** (madde 5): yeni hedef eklemek Arat'ın
-     **bilimsel kararı**; bu madde aday listesi yazmıyor.
-  4. **Gerçek Colab'da uçtan uca deneme:** yapılmadı (A40/8-c de açık).
-     Bu maddenin kalan her parçası oraya bakıyor.
+  1. **Yan hedefleri çoğaltmak** (madde 5): yeni hedef eklemek Arat'ın
+     **bilimsel kararı**; bu madde aday listesi yazmıyor. Her yeni hedef
+     için doğrulanmış reseptör, redocking (RMSD < 2 Å), yan etki
+     gerekçesi ve kaynak gerekiyor.
+  2. **Gerçek Colab'da uçtan uca deneme:** yapılmadı (A40/8-c de açık).
+     Maddenin kalan tek kod işi yok; bu madde artık **yalnızca** bu
+     denemeyi ve Arat'ın hedef kararını bekliyor.
 - **ARAT'IN İSTEĞİ / KARARLARI:**
   1. GNINA skorlaması ("CNN") **yan hedeflerle birlikte dursun**; oraya bir
      **"Ek skorlamalar"** bölümü açılsın. GNINA gibi başka şeyler de ileride
@@ -5453,6 +5491,9 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- **25 Aralık 2026 19:28 (düz oturum):** Arat, A74 (tema tasarımı) için kod oturumuna serbestlik tanıdı: figür/tema/etkileşim kararlarını eklentilerle kod oturumu verir; benim 19:25 figür listem yalnız ÖNERİ oldu. Sabit kalanlar: Açık/Koyu dokunulmaz, Yüksek karşıtlık kalır, erişilebilirlik ve çevrimdışı kurallar geçerli.
+- **25 Aralık 2026 19:25 (düz oturum):** Arat A74'ün figür ve etkileşim kararlarını bana bıraktı; Açık/Koyu dokunulmaz dedi. Kararlar A74 "KARARLAR" bloğunda: Deniz ve Yılbaşı'ya sahne, iki yeni tema (Moleküller, Gece Gökyüzü), Yüksek karşıtlık teması erişilebilirlik sebebiyle KALDI (Arat isterse kaldırtır).
+- **25 Aralık 2026 19:22 (düz oturum):** Arat A72/A73/A74'te `playground`, `frontend-design`, `design:*` ve `ui-design-review:*` araçlarının kullanılmasını istedi; maddelere "kullanılacak araçlar" satırı yazıldı. Ayrıca A74 kapsamı genişledi: mevcut temalar da figürlü olarak yeniden yapılacak.
 - **25 Aralık 2026 (kod oturumu, A68):** adım aralığı yapıldı. Yeni tek
   kaynak `src/adim_araligi.py`; işe isteğe bağlı `adim_araligi` alanı eklendi
   (sürüm artmadı, sunucu değişmedi); imkânsız seçim koşum başlamadan
@@ -6459,3 +6500,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A71 ölçümü: aşama 6'nın girdileri denetlendi (maddenin istediği iş).** Aşama 6 yalnızca `docking_results.csv` ile KOŞUYOR ama konsensüsü üç bileşen yerine İKİ bileşenle kuruyor (`cmnpd_admet_full.csv` yoksa BBB bileşeni düşüyor). Maddenin korktuğu şey çıkmadı: indirilen zip `results/` klasörünü bütün taşıyor, yükleme yolu çalışır. Buna karşılık A68'in kapısı bu farkı söylemiyordu; `ASAMA_SONUCU_DEGISTIREN_GIRDILER` tablosu eklendi ve işçi artık "koşacak ama SONUÇ FARKLI olacak" diye uyarıyor (koşumu durdurmuyor).
 - 25 Aralık 2026 — **KAPANDI (Arat gördü ve sordu): örnek sonuç paketindeki 2B çizimlerin HEPSİ bozuktu.** Sebep ölçüldü: `src/ornek_paket.py`'deki yol gizleme deseni (`[A-Za-z]:[\\/]`) yalnız Windows sürücü harfini değil, **her adresin `://` ayracını** da yakalıyordu — `http://www.w3.org/2000/svg` içinde `p://…` eşleşip geriye `htt<yol-gizlendi>` kalıyordu. SVG'nin ad alanı yok olunca tarayıcı resmi çizemiyor; sayfada kırık resim kutusu görünüyordu. Aynı kusur `site/index.html` ve `site/veri.json` içindeki bağlantıları da kırmıştı (191 gizlemenin 75'i yanlış eşleşmeydi). **Düzeltme:** desene iki koşul eklendi (sürücü harfi bir harf/rakamın ardından gelemez; `://` her zaman adrestir) ve `.svg` dokunulmayanlar listesine alındı — çizimleri RDKit üretiyor, içinde makine yolu yok. Paket yeniden üretildi: 10/10 çizim tarayıcıda yüklendi (320×240), kırık adres 0, **sızan mutlak yol 0** (gizlemenin asıl amacı duruyor). `tests/test_is_kuyrugu.py`'ye 8 yeni denetim eklendi.
 - 25 Aralık 2026 — **A71 üçüncü iş: künye satırı, "Gelişmiş" sekmesi, "yerine yenisi geçti" işareti.** Künyeye Arat'ın onayladığı "Bu sonuç iki koşumda üretildi…" satırı geldi; satır ayrıca **ölçülen bir kusuru** kapattı — ek koşumda aşama 0 yeniden koştuğu için künyedeki "Koşum tarihi" sessizce ek koşumun tarihi oluyordu (ana koşum 2026-12-23 iken künye 2026-12-25 gösteriyordu). **"Tek, eksiksiz son dosya" ölçüldü:** ana koşumun zip'indeki 19 dosyanın 19'u ek koşumun zip'inde de var. A68 ve A69 seçenekleri "Gelişmiş" sekmesine taşındı; değişen ayarlar artık sayı olarak değil **adlarıyla**, "Şifreli gönder"e basılan yerdeki "Ne olacak?" kutusunda yazıyor. Ek koşum bırakılınca "Sonuçlar" sekmesi eski sonucu "yerine yenisi geçti" diye işaretliyor ama **silmiyor** (ek koşum bitmeyebilir). `tests/test_yan_hedef_olcumu.py` 98 → 144. **A71 hâlâ AÇIK:** elle yükleme yolu, ek koşum zinciri, yan hedefleri çoğaltmak (Arat'ın bilimsel kararı) ve Colab'da uçtan uca deneme.
+- 25 Aralık 2026 — **A71 dördüncü iş: elle yükleme yolu ve ek koşum zinciri.** Defterde "ana koşumun sonuç zip'i" kutusu açıldı: 7 günü geçmiş bir iş ya da başka bilgisayarda indirilmiş bir sonuç için ek koşum artık sunucuya hiç gitmeden koşuyor; **dosya sunucuya yüklenmiyor.** Ölçüldü: gerçek örnek paketin 74 üyesinden 73'ü açıldı ve o dosyadan sürülebilen aşamalar 5-6-7 çıktı; yol kaçışı denemelerinin dördü de engellendi. **Zincirde bir kusur kapandı:** A70'te kart, iş bir ek koşumsa baştan gizleniyordu, yani zincir sayfadan hiç kurulamıyordu. Artık koşmuş analizler düşüyor, kalanlar teklif ediliyor; hepsi koştuysa kart sessizce kaybolmuyor. Ölçüldü: iş 2'nin devam paketi iş 1'inkinin her dosyasını taşıyor ve iş 3 (CNN) aşama 5'ten sürülebiliyor. `test_yan_hedef_olcumu.py` 144 → 193 (içinde uçtan uca kanıt: sunucu ulaşılmaz yapıldı, paket yine de açıldı). **A71'in kod işi bitti;** madde yalnızca Colab denemesi ve Arat'ın yan hedef kararı için açık.

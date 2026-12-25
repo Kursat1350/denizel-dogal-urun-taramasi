@@ -629,13 +629,18 @@ def ilerleme_paketi(anahtar: bytes, asama: Optional[int], asama_adi: str,
 class Isci:
     def __init__(self, sunucu: Sunucu, anahtar: bytes, kaynak: Path, kok: Path,
                  *, hizli: bool, gnina: bool, yoklama_sn: int = 15,
-                 gunluk=print, akis=None):
+                 gunluk=print, akis=None, ana_paket: Optional[Path] = None):
         self.s = sunucu
         self.anahtar = anahtar
         self.kaynak = kaynak
         self.kok = kok
         self.hizli = hizli
         self.gnina = gnina
+        # A71 madde 8 -- ELLE YUKLEME YOLU: ek kosum normalde ana kosumun
+        # devam paketini SUNUCUDAN okuyor; o paket 7 gun sonra siliniyor.
+        # Dolu ise, sunucu yerine BU DOSYA aciliyor. Dosya sunucuya hic
+        # gitmiyor: Colab defterindeki dosya seciciden geliyor.
+        self.ana_paket = Path(ana_paket) if ana_paket else None
         self.yoklama_sn = max(yoklama_sn, 5)   # sunucunun en az araligi 5 sn
         self.yaz = gunluk
         # Alt surecin ciktisi BURAYA aynen akitilir (Colab'da canli gorunsun).
@@ -911,6 +916,11 @@ def ana_isin_paketini_al(isci: "Isci", hedef: str,
     HATA ISI DUSURMEZ DEMIYORUZ: ek kosum paketi okunamazsa YAPILACAK IS
     KALMAZ (asama 1-4 bu kosumda kosmuyor), o yuzden burada hata ATILIYOR.
     """
+    # A71 madde 8: ELLE YUKLENEN paket varsa sunucuya hic gidilmiyor.
+    # Kullanicinin kendi elindeki dosya, sunucudakinden her zaman daha
+    # gunceldir ve 7 gun sinirina takilmaz.
+    if isci.ana_paket is not None:
+        return elle_yuklenen_paketi_ac(isci, hedef)
     kod = str(ek["ana_is"])
     try:
         anahtar = SIFRE.base32_coz(str(ek["ana_anahtar"]))
@@ -929,7 +939,11 @@ def ana_isin_paketini_al(isci: "Isci", hedef: str,
             f"Ana kosumun ({kod}) devam paketi okunamadi: {e.mesaj} "
             f"(HTTP {e.durum}). Ek kosum YERLESTIRMEYI TEKRARLAMAZ; "
             "pozlar o paketten geliyor. Ana kosum bitmis olmali ve 7 "
-            "gunluk suresi dolmamis olmali.") from e
+            "gunluk suresi dolmamis olmali.\n"
+            "ELLE YOL: ana kosumun 7 gunu dolduysa ya da sonucu baska bir "
+            "bilgisayarda indirdiysen, indirdigin sonuc zip'ini defterdeki "
+            "dosya seciciye yukle; dosya SUNUCUYA GITMEZ. Defterde "
+            "'ana kosumun sonuc zip'i' kutusu bunun icin.") from e
     try:
         ham = SIFRE.coz(anahtar, "ara", sifreli)
     except Exception as exc:  # noqa: BLE001
@@ -954,6 +968,76 @@ def ana_isin_paketini_al(isci: "Isci", hedef: str,
         return bilgi
     finally:
         gecici.unlink(missing_ok=True)
+
+
+def elle_yuklenen_paketi_ac(isci: "Isci", hedef: str) -> Dict[str, Any]:
+    """EK KOSUM: ana kosumun paketini ELLE YUKLENEN zip'ten ac (A71/8).
+
+    NEDEN VAR: sunucudaki devam paketi isin 7 gunluk suresi dolunca
+    siliniyor. 7 gunu gecmis bir is -- ya da baska bir bilgisayarda
+    indirilmis bir sonuc -- icin otomatik yol calismaz.
+
+    DOSYA SUNUCUYA GITMIYOR. Colab defterindeki dosya seciciden geliyor:
+    sunucudaki GIRDI tavani 8 MB, sonuc paketi bundan buyuk olabiliyor ve
+    dosyanin sunucudan gecmesine gerek de yok (sunucu zaten icerigi
+    goremiyor, A43).
+
+    IKI DUZEN de kabul ediliyor -- sayfadan indirilen SONUC zip'i ve
+    sunucudan inmis DEVAM paketi. Hangisi oldugu bulunup EKRANA
+    yaziliyor: yanlis dosyayi yukleyen kisi "hicbir sey olmadi" ile
+    birakilmamali.
+    """
+    D = _devam_modulu()
+    yol = isci.ana_paket
+    if yol is None or not yol.is_file():
+        raise ValueError(
+            f"Elle yuklenen paket bulunamadi: {yol}. Defterdeki dosya "
+            "seciciye zip'i yukledin mi?")
+    try:
+        duzen = D.zip_duzeni(yol)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError(
+            f"Yuklenen dosya zip olarak acilamadi ({type(exc).__name__}). "
+            "Sayfadan indirdigin sonuc paketini (.zip) yukle.") from exc
+    isci.yaz(f"Ek kosum: ana kosumun paketi ELLE YUKLENEN dosyadan "
+             f"aciliyor ({yol.name}, duzen: {duzen}). Sunucuya "
+             "gidilmiyor.")
+    if duzen == "devam":
+        bilgi = D.paketi_ac(yol, isci.kok, beklenen_hedef=hedef)
+        bilgi["elle"] = True
+        isci.yaz(f"  devam paketi acildi ({len(bilgi.get('yazilan') or [])} "
+                 "dosya)")
+        return bilgi
+    if duzen != "sonuc":
+        raise ValueError(
+            "Yuklenen zip ne SONUC paketine ne DEVAM paketine benziyor "
+            "(icinde results/ figures/ site/ logs/ docking/ klasorlerinden "
+            "hicbiri yok). Sayfadaki 'Sonuc paketini indir' dugmesinin "
+            "verdigi dosyayi yukle.")
+    bilgi = D.sonuc_zipini_ac(yol, isci.kok, hedef)
+    bilgi["elle"] = True
+    isci.yaz(f"  sonuc paketi acildi ({bilgi['dosya_sayisi']} dosya, "
+             f"{bilgi['boyut'] / 1e6:.1f} MB)")
+    if bilgi.get("atlanan"):
+        isci.yaz(f"  ({len(bilgi['atlanan'])} uye atlandi: izin verilmeyen "
+                 "uzanti ya da yol)")
+    # DURUST SINIR: sonuc paketinde `interim/` ve `docking/`un buyuk kismi
+    # YOK, yani asama 1-4 bu dosyadan TEKRAR KOSTURULAMAZ. Ek kosumun
+    # kostugu asamalar icin gerekenler var; hangi asamalarin surulebildigi
+    # DISKE BAKILARAK bulunuyor, paketin iddiasina gore degil.
+    _sur = bilgi.get("devam_edilebilir_asamalar") or []
+    isci.yaz(f"  bu dosyadan surulebilen asamalar: "
+             f"{_sur if _sur else 'HICBIRI'}")
+    if not _sur:
+        raise ValueError(
+            "Yuklenen sonuc paketinden hicbir asama surulemiyor: icinde "
+            "yerlestirme sonuclari (results/docking_results.csv) yok. "
+            "Bu, bitmemis bir kosumun paketi olabilir.")
+    isci.uyarilar.append(
+        "Ana kosumun paketi ELLE YUKLENEN dosyadan acildi (sunucudan "
+        "degil). Sonuc paketinde ara dosyalar (interim/, docking/ un buyuk "
+        f"kismi) YOKTUR; bu dosyadan surulebilen asamalar: {_sur}.")
+    return bilgi
 
 
 # ---------------------------------------------------------------------------
@@ -1562,6 +1646,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="girdi gelmezse en fazla bu kadar beklenir")
     ap.add_argument("--yalniz-dogrula", action="store_true",
                     help="girdiyi indir ve denetle, HICBIR SEY kosturma")
+    # A71 madde 8: ELLE YUKLEME YOLU. Yalnizca EK KOSUMDA anlamli.
+    ap.add_argument("--ana-paket", default=None, metavar="ZIP",
+                    help="EK KOSUM: ana kosumun sonuc zip'ini sunucudan "
+                         "degil BU DOSYADAN oku (7 gunu gecmis is ya da "
+                         "baska bilgisayarda indirilmis sonuc icin)")
     args = ap.parse_args(argv)
 
     try:
@@ -1584,7 +1673,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     # ve anahtari goren icerigi acar.
 
     isci = Isci(s, anahtar, kaynak, kok, hizli=not args.tam, gnina=args.gnina,
-                yoklama_sn=args.yoklama_sn)
+                yoklama_sn=args.yoklama_sn,
+                ana_paket=Path(args.ana_paket) if args.ana_paket else None)
+    if isci.ana_paket is not None:
+        print(f"ana paket: {isci.ana_paket} (ELLE -- sunucuya gidilmiyor)")
 
     # --- 1) isi bekle ------------------------------------------------------
     bitis = time.time() + args.bekle_dakika * 60

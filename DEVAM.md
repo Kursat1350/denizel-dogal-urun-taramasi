@@ -7163,3 +7163,59 @@ kalan her parça ona bakıyor.
 
 **Test:** `tests/test_yan_hedef_olcumu.py` 98 → **144 denetim**
 (16 bölüm).
+
+### 2.76 A71 dördüncü iş: elle yükleme yolu ve ek koşum zinciri (25 Aralık 2026)
+
+**Elle yükleme yolu.** Ek koşum normalde ana koşumun "devam paketini"
+sunucudan okuyor. O paket işin **7 günü** dolunca siliniyor; ayrıca sonucu
+başka bir bilgisayarda indirdiysen sunucuda sana ait bir şey kalmıyor.
+Artık defterde bir kutu var: **"ana koşumun sonuç zip'i"**. İndirdiğin
+dosyanın yolunu oraya yazınca işçi sunucuya **hiç gitmiyor**.
+
+Dosya **sunucuya yüklenmiyor**, doğrudan Colab oturumunda açılıyor. İki
+sebebi var: sunucudaki girdi tavanı 8 MB (sonuç paketi bundan büyük
+olabiliyor) ve dosyanın sunucudan geçmesine gerek yok — sunucu zaten
+içeriği göremiyor (A43).
+
+İki ayrı düzen de kabul ediliyor: sayfadan indirilen **sonuç** paketi
+(üyeler `results/…`, hedef öneki yok) ve sunucudan inen **devam** paketi
+(üyeler `<hedef>/results/…`, `paket.json` var). Hangisi olduğu bulunup
+ekrana yazılıyor; yanlış dosyayı yükleyen kişi "hiçbir şey olmadı" ile
+bırakılmıyor.
+
+**Dürüst sınır:** sonuç paketinde `interim/` ve `docking/`un büyük kısmı
+**yok**. Yani bu dosyadan aşama 1-4 tekrar koşturulamaz. Hangi aşamaların
+sürülebildiği **diske bakılarak** bulunuyor, paketin iddiasına göre değil;
+hiçbiri sürülemiyorsa koşum başlamıyor ve sebebi yazılıyor.
+
+**Ölçüldü (gerçek örnek paketle):** 74 üyenin 73'ü açıldı (atlanan tek üye
+`.nojekyll`), 3,7 MB; o dosyadan sürülebilen aşamalar **5-6-7** çıktı.
+GNINA'nın ihtiyacı olan üç dosya (poz SDF'i, reseptör, kutu) pakette var.
+**Güvenlik ölçüldü:** yüklenen zip güvenilmez girdi sayılıyor; yol kaçışı
+(`../../`), sürücü harfi ve izinsiz uzantı denemelerinin **dördü de**
+engellendi, kök dışına hiçbir dosya çıkmadı.
+
+**Ek koşum zinciri ve kapanan kusur.** A70'te kart, iş bir ek koşumsa
+**baştan gizleniyordu**. Yani tasarımda yazan zincir — iş 1 → iş 2 (yan
+hedefler, işlemci) → iş 3 (CNN, GPU) — sayfadan **hiç kurulamıyordu**.
+Artık gizlenmiyor: **koşmuş** ek analizler listeden düşüyor, kalanlar
+teklif ediliyor.
+
+Koşmuş olanlar **iki kaynaktan** biliniyor, çünkü ikisi de tek başına
+yetmiyor: işin kendi özeti her zaman elde ama yalnızca **son halkayı**
+bilir; paketteki kayıt (`logs/ek_kosum_kaydi.json`) zincirin **tüm
+geçmişini** bilir ama yalnızca "Tam raporu aç" denmişse elde olur. Kayıt
+bozuksa sessizce "hiç koşmadı" diye okunmuyor — öyle okunsaydı sayfa
+koşmuş bir analizi yeniden teklif eder, kullanıcı aynı işi ikinci kez
+koştururdu. Hepsi koştuysa kart **sessizce kaybolmuyor**, zincirin
+bittiğini yazıyor.
+
+**Ölçüldü:** iş 2'nin devam paketi iş 1'inkinin **her dosyasını** taşıyor
+(13 → 15 dosya, eksik yok) ve iş 3 (CNN) kendi başlangıç aşamasından (5)
+sürülebiliyor. Yani son işin sonucu, ana koşumun her şeyini taşıyan **tek
+dosya** oluyor.
+
+`tests/test_yan_hedef_olcumu.py` **144 → 193 denetim.** İçlerinden biri
+uçtan uca kanıt: sunucu kasıtlı olarak ulaşılmaz yapılıyor ve paket
+yine de açılıyor. Yani "dosya sunucuya gitmiyor" iddiası koda
+bakarak değil, **koşturarak** doğrulanıyor.

@@ -1399,34 +1399,93 @@ function tablo_okuma_notu(satirlar, elenen) {
 }
 
 
-/** A70: biten isin altinda "CNN ile yeniden sirala" kartini goster.
+/** Biten isin altinda "ek kosum birak" kartini goster.
  *
- * Zaten bir EK KOSUMSA kart cikmiyor: ek kosumun ek kosumu diye bir sey
- * yok (CNN bir kez eklenir).
+ * A70'te kural suydu: is zaten bir EK KOSUMSA kart cikmaz. A71 madde
+ * 8-iv zinciri getirince bu kural KALKTI -- ek analiz birden cok ve
+ * ikisi ayri oturumlarda kosuyor (is 1 -> is 2 islemci -> is 3 GPU).
+ * Artik kart cikiyor, KOSMUS olanlar listeden dusuyor.
  */
+/** Kosmus ek analizlerin sade adlari; kayitta yoksa anahtarin kendisi. */
+function _kosmus_adlari(kume, ekler) {
+  const ad = new Map(ekler.map(([k, e]) => [k, String(e.ad || k)]));
+  return [...kume].map((k) => ad.get(k) || k).join(" ve ");
+}
+
 function ek_kosum_kartini_yenile(ozet) {
   const kart = $("ek-kosum-karti");
   if (!kart) return;
   const ekler = ek_kosum_kaydi && ek_kosum_kaydi.ekler
     ? Object.entries(ek_kosum_kaydi.ekler) : [];
-  const zaten = !!(ozet && ozet.kosum && ozet.kosum.ek_kosum);
-  if (!ekler.length || zaten || !aktif) { kart.classList.add("gizli"); return; }
+  if (!ekler.length || !aktif) { kart.classList.add("gizli"); return; }
   // A71: ek analiz artik BIRDEN COK. Kullanicinin "Ayri kosumda" dedigi
   // ya da bu kosumda hic kosmamis olanlar teklif ediliyor; "Ayni kosumda"
   // kosmus olani yeniden teklif etmek, yapilmis isi yapilmamis gibi
   // gostermek olurdu.
+  // A71 madde 8-iv ZINCIR, IKI KAYNAKTAN. Kosmus bir analizi yeniden
+  // teklif etmek, yapilmis isi yapilmamis gibi gostermek (kusur 31
+  // ailesi) ve kullaniciya ayni isi ikinci kez kosturtmak olurdu. Eskiden bu kart, is bir EK KOSUMSA bastan
+  // GIZLENIYORDU; yani zincir (is 1 -> is 2 islemci -> is 3 GPU)
+  // sayfadan hic kurulamiyordu. Artik gizlenmiyor, KOSMUS olanlar
+  // listeden dusuruluyor:
+  //   (1) bu isin KENDI ozeti -- bu is bir ek kosumsa hangi analizi
+  //       kosturdugunu soyluyor; paket acilmadan da elde.
+  //   (2) paketin kaydi (logs/ek_kosum_kaydi.json) -- zincirin TUM
+  //       gecmisi; yalnizca "Tam raporu ac" denmisse elde olur.
+  // Ikisi birlikte duruyor cunku (1) her zaman var ama yalnizca son
+  // halkayi bilir, (2) hepsini bilir ama her zaman acik degil.
+  const _kosmus = new Set(((paket && paket.ek_kosumlar) || [])
+    .map((x) => String(x.skorlama)));
+  const _bu = ozet && ozet.kosum && ozet.kosum.ek_kosum
+    && ozet.kosum.ek_kosum.skorlama;
+  if (_bu) _kosmus.add(String(_bu));
   const ayrilabilir = ekler.filter(([k, ek]) => {
     const b = Array.isArray(ek.bicimler) ? ek.bicimler : ["ayri"];
     if (!b.includes("ayri")) return false;
     // Ana kosumda ayni oturumda kostuysa tekrar teklif etme.
     if (ek_analiz_secim[k] === "ayni") return false;
+    // Bir onceki ek kosumda kostuysa da tekrar teklif etme.
+    if (_kosmus.has(k)) return false;
     return true;
   });
-  if (!ayrilabilir.length) { kart.classList.add("gizli"); return; }
+  if (!ayrilabilir.length) {
+    // Hepsi kostuysa kart SESSIZCE kaybolmuyor: zincirin bittigini
+    // soylemek, hicbir sey dememekten iyidir.
+    if (_kosmus.size) {
+      kart.classList.remove("gizli");
+      $("ek-kosum-baslik").textContent = "Ek analizlerin hepsi koştu";
+      const m0 = $("ek-kosum-metin");
+      m0.textContent = "";
+      const p0 = document.createElement("p");
+      p0.textContent = "Bu sonuç " + _kosmus_adlari(_kosmus, ekler)
+        + " ek koşumunu da içeriyor; bırakılacak başka ek koşum yok.";
+      m0.appendChild(p0);
+      const dg0 = $("ek-kosum-baslat");
+      if (dg0) dg0.classList.add("gizli");
+      return;
+    }
+    kart.classList.add("gizli");
+    return;
+  }
   kart.classList.remove("gizli");
-  $("ek-kosum-baslik").textContent = "\u26A0 Ek koşum bırakabilirsin";
+  // Dugme, "hepsi kostu" dalinda gizleniyor; ayni sayfada baska bir is
+  // acilirsa gizli kalmasin diye BURADA geri aciliyor.
+  const _dg = $("ek-kosum-baslat");
+  if (_dg) _dg.classList.remove("gizli");
+  $("ek-kosum-baslik").textContent = _kosmus.size
+    ? "\u26A0 Zincirin sırası: bırakılabilecek ek koşum var"
+    : "\u26A0 Ek koşum bırakabilirsin";
   const metin = $("ek-kosum-metin");
   metin.textContent = "";
+  if (_kosmus.size) {
+    // Zincirde neredeyiz: KOSAN da yaziliyor, yalnizca kalan degil.
+    const p0 = document.createElement("p");
+    p0.textContent = "Bu sonuç zaten " + _kosmus_adlari(_kosmus, ekler)
+      + " ek koşumunu içeriyor. Sıradaki ek koşum BU işin paketinden "
+      + "sürer (en yenisinden), sonucu yine TEK dosya olur ve ana "
+      + "koşumun her şeyini taşır.";
+    metin.appendChild(p0);
+  }
   for (const [anahtar, ek] of ayrilabilir) {
     const alt = document.createElement("div");
     alt.className = "kart";

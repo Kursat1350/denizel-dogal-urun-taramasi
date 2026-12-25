@@ -249,7 +249,17 @@ ok("js ek kosumu YENI IS olarak birakiyor", "ek_kosumu_birak" in K_JS)
 ok("gonderilen alanlar: skorlama, ana_is, ana_anahtar",
    "skorlama: skorlama" in K_JS and "ana_is: ana.kod" in K_JS
    and "ana_anahtar: S.base32_kodla" in K_JS)
-ok("ek kosumun ek kosumu TEKLIF EDILMIYOR", "const zaten =" in K_JS)
+# A70'te kural "ek kosumun ek kosumu TEKLIF EDILMEZ"di: o zaman zincir
+# diye bir tasarim yoktu ve kart, is bir ek kosumsa bastan gizleniyordu.
+# A71 madde 8-iv zinciri ISTIYOR (is 1 -> is 2 islemci -> is 3 GPU), yani
+# o kural artik gecerli degil. Yerine gecen kural: AYNI ek analiz iki kez
+# teklif edilmiyor; kosmus olanlar listeden dusuyor.
+ok("AYNI ek analiz iki kez teklif edilmiyor (A71 zinciri)",
+   "ozet.kosum.ek_kosum.skorlama" in K_JS and "_kosmus.has(k)" in K_JS)
+ok("kart ek kosumda artik BASTAN gizlenmiyor",
+   "const zaten =" not in K_JS,
+   "A70'in kurali A71 madde 8-iv ile degisti")
+ok("hepsi kostuysa SESSIZ kalmiyor", "Ek analizlerin hepsi koştu" in K_JS)
 ok("ana isin silinmemesi gerektigi YAZIYOR",
    "Ana koşumun dizesini SİLME" in K_JS)
 ok("GPU defterinin adresi ANA DEFTERDEN turetiliyor",
