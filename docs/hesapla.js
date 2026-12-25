@@ -11,6 +11,14 @@ import { ozel_hedefi_oku, secili_hedefi_kur, SMILES_KARAKTER }
 import * as PB from "./poz-bolum.js";
 
 const SUNUCU = sunucu_adresi(location.search);
+// A70: ek kosum GPU'lu defterle kosar. Adres HTML'deki ana defter
+// baglantisindan TURETILIYOR; iki yerde ayri yazilsaydi biri degisince
+// oteki eskirdi (A48'in dersi). Islev, cunku modul yuklenirken DOM'a
+// bakmak kirilgan olurdu.
+function colab_gpu_bag() {
+  const a = document.getElementById("colab-bag");
+  return a ? a.href.replace("BASLA.ipynb", "BASLA_GPU.ipynb") : "";
+}
 const is = new Is(SUNUCU);
 const $ = (id) => document.getElementById(id);
 const EN_COK_MOLEKUL = 1000;
@@ -28,6 +36,7 @@ let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
 let tahmin = null;            // olculen sure/eleme sabitleri (A57)
 let testler_kaydi = null;     // "Gelismis" bolumunun secenek kaydi (A69)
 let adim_kaydi = null;        // adim araligi secenekleri (A68)
+let ek_kosum_kaydi = null;    // ek kosum (CNN yeniden skorlama, A70)
 let son_katalog = null;
 let ornek_acik = false;          // A61/4: ekranda ORNEK bir kosum mu duruyor       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
@@ -79,6 +88,9 @@ async function hedefleri_yukle() {
   // kullanici uretirdi.
   adim_kaydi = d.adim_araligi || null;
   adimlari_kur(adim_kaydi);
+  // A70: ek skorlamalar. Kayit yoksa bolme de dugme de HIC gorunmez.
+  ek_kosum_kaydi = d.ek_kosum || null;
+  ek_skorlamalari_kur(ek_kosum_kaydi);
   const sec = $("hedef");
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
@@ -329,6 +341,44 @@ function adim_uyarisini_yenile() {
     const pr = document.createElement("p");
     pr.textContent = "\u26A0 " + t;
     kutu.appendChild(pr);
+  }
+}
+
+/** A70: "Ek skorlamalar" bolmesi — Tara sekmesinde, yan hedeflerin yaninda.
+ *
+ * ISARETLENEBILIR KUTU YOK, bilerek: CNN bu kosumda yapilmiyor, ana kosum
+ * BITTIKTEN sonra GPU'lu bir ikinci kosumda yapiliyor. Kutu koysaydik
+ * "basinca bu kosumda olacak" sanisi uretirdi; oysa olmayacak.
+ */
+function ek_skorlamalari_kur(kayit) {
+  const bolme = $("ek-skorlama-bolme");
+  if (!bolme) return;
+  const ekler = kayit && kayit.ekler ? Object.entries(kayit.ekler) : [];
+  if (!ekler.length) { bolme.classList.add("gizli"); return; }
+  bolme.classList.remove("gizli");
+  const liste = $("ek-skorlama-liste");
+  liste.textContent = "";
+  const nasil = document.createElement("p");
+  nasil.className = "ipucu";
+  nasil.textContent = String(kayit.nasil || "");
+  liste.appendChild(nasil);
+  for (const [, ek] of ekler) {
+    const kutu = document.createElement("div");
+    kutu.className = "kart uyari";
+    const bas = document.createElement("p");
+    const b = document.createElement("b");
+    b.textContent = "\u26A0 " + String(ek.ad || "");
+    bas.appendChild(b);
+    kutu.appendChild(bas);
+    for (const alan of ["ne_yapar", "neyi_degistirir", "gerekli", "bedel",
+                        "olculmedi"]) {
+      if (!ek[alan]) continue;
+      const pr = document.createElement("p");
+      pr.textContent = (alan === "gerekli" ? "Gerekiyor: " : "")
+        + String(ek[alan]);
+      kutu.appendChild(pr);
+    }
+    liste.appendChild(kutu);
   }
 }
 
@@ -1147,13 +1197,112 @@ function tablo_okuma_notu(satirlar, elenen) {
 }
 
 
+/** A70: biten isin altinda "CNN ile yeniden sirala" kartini goster.
+ *
+ * Zaten bir EK KOSUMSA kart cikmiyor: ek kosumun ek kosumu diye bir sey
+ * yok (CNN bir kez eklenir).
+ */
+function ek_kosum_kartini_yenile(ozet) {
+  const kart = $("ek-kosum-karti");
+  if (!kart) return;
+  const ekler = ek_kosum_kaydi && ek_kosum_kaydi.ekler
+    ? Object.entries(ek_kosum_kaydi.ekler) : [];
+  const zaten = !!(ozet && ozet.kosum && ozet.kosum.ek_kosum);
+  if (!ekler.length || zaten || !aktif) { kart.classList.add("gizli"); return; }
+  const [anahtar, ek] = ekler[0];
+  kart.classList.remove("gizli");
+  $("ek-kosum-baslik").textContent = "\u26A0 " + String(ek.ad || "");
+  const metin = $("ek-kosum-metin");
+  metin.textContent = "";
+  for (const alan of ["ne_yapar", "neyi_degistirir", "gerekli", "bedel",
+                      "olculmedi"]) {
+    if (!ek[alan]) continue;
+    const pr = document.createElement("p");
+    pr.textContent = (alan === "gerekli" ? "Gerekiyor: " : "") + String(ek[alan]);
+    metin.appendChild(pr);
+  }
+  const dg = $("ek-kosum-baslat");
+  dg.textContent = "Ek koşum bırak: " + String(ek.ad || anahtar);
+  dg.dataset.skorlama = anahtar;
+}
+
+/** Ek kosumu YENI BIR IS olarak birak (A70).
+ *
+ * Sunucu DEGISMIYOR: bitmis bir is yeniden kosturulamadigi icin ek kosum
+ * ayri bir is. Ana isin kodu ve anahtari, yeni isin SIFRELI girdisinde
+ * gidiyor; isci onlarla ana isin devam paketini okuyup aciyor (olculdu:
+ * sunucunun blob okumasi isin DURUMUNA bakmiyor, yani "bitti" isin paketi
+ * okunabiliyor). Paketin kendisi hicbir zaman yeni isin girdisinden
+ * gecmiyor -- girdi tavani 8 MB, paket tavani 20 MB.
+ */
+async function ek_kosumu_birak() {
+  const dg = $("ek-kosum-baslat");
+  const durum = $("ek-kosum-durum");
+  if (!aktif || !ek_kosum_kaydi) return;
+  const skorlama = dg.dataset.skorlama;
+  const ana = { kod: aktif.kod, anahtar: aktif.anahtar };
+  dg.disabled = true;
+  durum.textContent = "Ek koşum bırakılıyor...";
+  let j = null;
+  try {
+    j = await is.ac();
+    await is.girdi_yaz(j.kod, j.anahtar, {
+      // Ek kosum molekul LISTESI kullanmiyor: molekuller ana kosumun
+      // paketinden geliyor (asama 1-4 kosmuyor). Ama isin bicimi en az bir
+      // molekul istiyor, o yuzden ana kosumun kutusundaki liste aynen
+      // gidiyor; bos ise tek bir yer tutucu konmuyor -- bos liste
+      // reddedilir ve sebebi ekranda yazar.
+      surum: 1, hedef: $("hedef").value,
+      ligandlar: molekulleri_ayikla($("molekuller").value).ligandlar,
+      yan_hedefler: [],
+      hizli_mod: kip_hizli_mi(),
+      // Ek kosum: hangi ek skorlama ve ANA KOSUMUN kimligi.
+      ek_kosum: {
+        skorlama: skorlama,
+        ana_is: ana.kod,
+        ana_anahtar: S.base32_kodla(ana.anahtar),
+      },
+      olusturma: new Date().toISOString(),
+    });
+  } catch (e) {
+    if (j) { try { await is.sil(j.kod, j.anahtar); } catch { /* sure dolunca silinir */ } }
+    dg.disabled = false;
+    durum.textContent = "Ek koşum bırakılamadı: " + anlasilir(e);
+    return;
+  }
+  // ANA ISIN DIZESI EKRANDAN KAYBOLMUYOR: ek kosum ana isin paketini
+  // okuyor, yani ana is 7 gun dolana kadar durmali. Kullaniciya ikisi de
+  // gosteriliyor ve hangisinin hangisi oldugu yaziliyor.
+  durum.textContent = "";
+  const p1 = document.createElement("p");
+  p1.textContent = "Ek koşum bırakıldı. Bu İKİNCİ bir iştir ve GPU'lu "
+    + "defterle koşturulur (BASLA_GPU.ipynb). Ana koşumun dizesini SİLME: "
+    + "ek koşum onun paketinden sürüyor.";
+  durum.appendChild(p1);
+  const kod = document.createElement("code");
+  kod.className = "dize";
+  kod.textContent = j.dize;
+  durum.appendChild(kod);
+  const bag = document.createElement("p");
+  const a = document.createElement("a");
+  a.href = colab_gpu_bag();
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.textContent = "GPU'lu defteri aç (BASLA_GPU.ipynb)";
+  bag.appendChild(a);
+  durum.appendChild(bag);
+  try { await navigator.clipboard.writeText(j.dize); } catch { /* elle kopyalanir */ }
+}
+
 async function sonucu_goster() {
   if (!son_kunye || $("sonuc-karti").dataset.yuklendi) return;
   $("sonuc-karti").classList.remove("gizli");
   const tablo = $("sonuc-tablo");
+  let o_ozet = null;
   try {
     if (son_kunye.ozet_boyut > 0) {
       const o = await is.ozet_oku(aktif.kod, aktif.anahtar);
+      o_ozet = o;
       const satirlar = Array.isArray(o.adaylar) ? o.adaylar : [];
       if (satirlar.length) {
         // SUTUN SIRASI (olculdu 24 Aralik 2026, ilk gercek kosum): `durum`
@@ -1190,6 +1339,9 @@ async function sonucu_goster() {
       $("indir").classList.remove("gizli");
       $("raporu-ac").classList.remove("gizli");
     }
+    // A70: ek kosum ancak is BITINCE teklif ediliyor -- ana kosumun devam
+    // paketinden suruyor, o da is bitmeden tam olmuyor.
+    ek_kosum_kartini_yenile(o_ozet);
     $("sonuc-karti").dataset.yuklendi = "1";
   } catch (e) {
     $("sonuc-not").textContent = "Sonuç çözülemedi: " + anlasilir(e);
@@ -2034,6 +2186,10 @@ async function basla() {
         + "elle seçip kopyala (Ctrl+C), sonra Colab'da Ctrl+V yap.";
     });
   });
+
+  // A70: ek kosum dugmesi.
+  const _ekdg = $("ek-kosum-baslat");
+  if (_ekdg) _ekdg.addEventListener("click", () => { ek_kosumu_birak(); });
 
   $("kopyala").addEventListener("click", async () => {
     try { await panoya_yaz(); $("kopyala").textContent = "Kopyalandı"; }

@@ -48,6 +48,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import config
+import model_motoru as MM
 import hiz_kaydi as HK
 import onbellek as OB
 import ligand_defteri as LD
@@ -664,7 +665,14 @@ def main() -> None:
     # Sebep artik kosumun kendi kaydinda duruyor.
     yedek_sebep: Optional[str] = None
     y_test = parts["test"][target].to_numpy(dtype=float)
-    if info.get("available") and not args.force_fallback:
+    # A70 (Arat'in karari, 25 Aralik 2026): "D-MPNN olmasin." chemprop
+    # HICBIR YOLDAN denenmiyor. Bu bir ariza degil SECIM: asagidaki sebep
+    # metni de oyle yaziyor, cunku "yedege dusuldu" demek yanlis olurdu.
+    _chemprop_acik = bool(getattr(config, "CHEMPROP_DENENSIN", False))
+    if not _chemprop_acik:
+        yedek_sebep = MM.KARAR_NOTU
+        print("    " + MM.KARAR_NOTU)
+    elif info.get("available") and not args.force_fallback:
         C.check("chemprop surumu", info["version"])
         try:
             ckpt = train_chemprop(info, target, args.task, epochs,
@@ -692,9 +700,14 @@ def main() -> None:
     if backend is None:
         if not config.ALLOW_FALLBACK_MODEL:
             raise RuntimeError("Chemprop kullanilamadi ve yedek model kapali.")
-        C.step("2b) YEDEK MODEL: Random Forest + Morgan parmak izi")
-        print("    !! Bu bir D-MPNN DEGILDIR. Tum ciktilarda "
-              "model_backend='rf_morgan_fallback' olarak etiketlenir.")
+        # A70: baslik artik "YEDEK MODEL" demiyor. chemprop kapaliyken
+        # bu ASIL model; acikken (ve basarisizken) gercekten yedek. Iki
+        # durumun sozu AYRI, cunku biri secim oteki ariza.
+        C.step("2b) AKTIVITE TAHMINI MODELI: Random Forest + Morgan parmak izi"
+               if not _chemprop_acik
+               else "2b) YEDEK MODEL: Random Forest + Morgan parmak izi")
+        print(f"    model_backend='{MM.RF_ANAHTAR}' olarak etiketlenir "
+              "(bu dize bes yayin kosumuyla ayni kalsin diye degismedi).")
         fb = FallbackModel(args.task).fit(parts["train"]["smiles"],
                                           parts["train"][target].to_numpy())
         y_pred = fb.predict(parts["test"]["smiles"])

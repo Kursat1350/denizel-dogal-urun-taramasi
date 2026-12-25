@@ -608,6 +608,19 @@ def main() -> None:
                     help="kac en iyi poz icin etkilesim analizi yapilsin")
     ap.add_argument("--no-gpu", action="store_true")
     ap.add_argument("--skip-gnina", action="store_true")
+    # A70 — EK KOSUM KIPI. Ek kosum (GPU'lu ikinci kosum) yalnizca CNN
+    # yeniden skorlamasi icin kosuyor: PLIP etkilesim analizi ANA KOSUMDA
+    # zaten yapildi ve ciktisi (results/interaction_profiles.csv,
+    # docking/interactions.json) devam paketinde geliyor. OLCULDU: paketin
+    # tasidiklari `devam_paketi.TUM_KLASORLER` -- results, figures, site,
+    # logs, interim, docking; disarida kalan yalnizca PLIP'in 19 MB'lik
+    # ham ciktisi ile 10 MB'lik birlesikler, ki bu kip onlara dokunmuyor.
+    # Bu yuzden PLIP yeniden kosturulmuyor: ayni isi ikinci kez yapmak
+    # GPU oturumunun dakikalarini harcar ve SONUCU DEGISTIRMEZ.
+    ap.add_argument("--yalniz-gnina", action="store_true",
+                    help="Yalnizca GNINA CNN yeniden skorlamasi kossun; "
+                         "etkilesim analizi ANA KOSUMDAN oldugu gibi "
+                         "korunsun (ek kosum kipi, A70)")
     ap.add_argument("--chunk-size", type=int, default=config.GNINA_PARCA,
                     help="GNINA kac pozluk parcalar halinde kossun. Parca ayni "
                          "zamanda ARA KAYIT birimi: oturum kapanirsa en fazla "
@@ -632,6 +645,13 @@ def main() -> None:
         C.warn("kilit rezidu listesi BOS: kilit rezidu kapsami hesaplanamaz. "
                "Once asama 4 kosmali (ko-kristal ligandin temas kabugunu o "
                "cikariyor) ya da hedef tanimina kilit_rezidu yazilmali.")
+
+    # Iki bayrak birlikte anlamsiz: biri "GNINA kosmasin", oteki "YALNIZ
+    # GNINA kossun" diyor. Sessizce birini kazandirmak yerine reddediliyor.
+    if args.yalniz_gnina and args.skip_gnina:
+        raise SystemExit("--yalniz-gnina ile --skip-gnina birlikte "
+                         "verilemez: biri 'GNINA kosmasin', oteki 'yalniz "
+                         "GNINA kossun' demek.")
 
     dock_csv = config.RESULTS_DIR / "docking_results.csv"
     pose_sdf = config.DOCKING_DIR / "docking_poses_best.sdf"
@@ -697,6 +717,74 @@ def main() -> None:
     lig_resname = (config.hedef_cozum().get("ligand_resname")
                    or config.LIGAND_RESNAME or "LIG")
     kristal_ref_adi = f"{lig_resname}_kristal_referans"
+    if args.yalniz_gnina:
+        # EK KOSUM: etkilesim analizi ATLANIYOR ve ANA KOSUMUN ciktisina
+        # DOKUNULMUYOR. "Atlandi" ile "yapilmadi" ayni sey degil: burada
+        # yapildi, sadece bu kosumda degil. Ozete de oyle yaziliyor.
+        C.step("2) Etkilesim analizi — BU KOSUMDA KOSMADI (--yalniz-gnina)")
+        print("    Etkilesim analizi ANA KOSUMDA yapildi; ciktisi devam "
+              "paketinden geldi ve DEGISTIRILMEDI.")
+        _eski_prof = config.RESULTS_DIR / "interaction_profiles.csv"
+        _var = _eski_prof.is_file()
+        C.check("ana kosumun etkilesim tablosu", _eski_prof.name if _var
+                else "YOK -- sayfa etkilesim bolumunu bos gosterecek",
+                ok=_var)
+        if not _var:
+            C.warn("Ana kosumun etkilesim tablosu bu agacta YOK. Ek kosum "
+                   "yine de gecerli (CNN skorlari hesaplanir) ama sonuc "
+                   "sayfasinda etkilesim bolumu bos kalir; sebebi budur, "
+                   "'etkilesim bulunamadi' demek DEGILDIR.")
+        # Eski tablodaki etkilesim kolonlari KORUNUYOR: asama 6'nin
+        # konsensusu onlari kullanmiyor ama asama 7'nin sayfasi
+        # gosteriyor; silinseydi ek kosum sonrasi sayfa, ana kosumda
+        # OLCULEN etkilesimleri yitirirdi.
+        _onceki = config.RESULTS_DIR / "rescoring_results.csv"
+        if _onceki.is_file():
+            try:
+                _o = pd.read_csv(_onceki)
+                _tasi = [c for c in _o.columns
+                         if c.startswith("jaccard_vs_")
+                         or c in ("n_hbond", "n_hydrophobic",
+                                  "key_residue_hits", "key_residue_fraction")]
+                _tasi = [c for c in _tasi if c not in merged.columns]
+                if _tasi:
+                    merged = merged.merge(
+                        _o[["ligand_id"] + _tasi], on="ligand_id", how="left")
+                    C.check("ana kosumdan tasinan etkilesim kolonu",
+                            ", ".join(_tasi))
+            except (OSError, ValueError, KeyError) as _exc:
+                C.warn(f"Onceki yeniden skorlama tablosu okunamadi ({_exc}); "
+                       "etkilesim kolonlari bu kosumda tasinmadi.")
+        merged.to_csv(out_csv, index=False)
+        C.step("3) Grafikler")
+        plot_gnina_vs_vina(merged)
+        C.write_summary(STAGE, {
+            "gnina_used": bool(gnina_ok),
+            "gnina_skipped_reason": gnina_atlandi_sebep or None,
+            "gnina_binary": ("ATLANDI" if gnina_atlandi_sebep
+                             else str(gnina_available() or "YOK")),
+            "gnina_cnn_scoring": config.GNINA_CNN_SCORING,
+            "n_rescored": int(merged["gnina_CNNscore"].notna().sum()),
+            "cnn_score_mean": (None if not gnina_ok
+                               else float(merged["gnina_CNNscore"].mean())),
+            "cnn_affinity_max": (None if not gnina_ok
+                                 else float(merged["gnina_CNNaffinity"].max())),
+            # Bu kosumda etkilesim analizi KOSMADI; sayi uydurulmuyor.
+            "interaction_engine": "KOSMADI (--yalniz-gnina)",
+            "n_profiles": None,
+            "etkilesim_onceki_kosumdan": bool(_var),
+            "yalniz_gnina": True,
+            "reference_profiles": [],
+            "hedef": config.HEDEF.anahtar,
+            "crystal_ligand": lig_resname,
+            "control_name": config.kontrol_adi(),
+            "key_pocket_residues": kilit,
+            "key_pocket_source": config.kilit_rezidu_kaynagi(),
+            "outputs": {"rescoring": str(out_csv)},
+        })
+        C.banner("ASAMA 5 TAMAM (yalniz GNINA) — siradaki: "
+                 "python src/06_consensus_ranking.py")
+        return
     C.step(f"2) Etkilesim analizi (referans: {config.PDB_ID} kristal "
            f"{lig_resname} + dock edilmis kontrol)")
     from rdkit import Chem

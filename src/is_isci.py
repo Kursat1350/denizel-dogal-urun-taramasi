@@ -86,7 +86,8 @@ from sunucu_istemci import ISTEMCI_KIMLIGI  # noqa: E402
 # asama 2 icin TEK kaynak. Ikinci bir dogrulama yazilsaydi biri otekinin
 # kabul ettigini reddederdi.
 import testler as T
-import adim_araligi as AA  # noqa: E402
+import adim_araligi as AA
+import ek_kosum as EK  # noqa: E402
 
 VARSAYILAN_SUNUCU = "https://onkosilico-devam.onkosilico.workers.dev"
 
@@ -122,7 +123,10 @@ ASAMALAR = [
     (0, "00_setup.py", "kurulum (paketler, AutoDock Vina)", 2),
     (1, "01_data_prep.py", "veri hazirligi (ChEMBL egitim verisi + molekullerin)", 12),
     (2, "02_bbb_admet.py", "on eleme kapisi ve ADMET tanimlayicilari", 28),
-    (3, "03_dl_screening.py", "makine ogrenmesi sirlamasi (D-MPNN)", 45),
+    # A70: "D-MPNN" yaziyordu ve YANLISTI -- bes yayin kosumunun besi de
+    # Random Forest ile kosmustu; Arat'in karari da "D-MPNN olmasin".
+    # Bu ad sayfanin "teknik" alanina da buradan gidiyor.
+    (3, "03_dl_screening.py", "makine ogrenmesi siralamasi (Random Forest)", 45),
     (4, "04_docking.py", "redocking dogrulamasi + yerlestirme (EN UZUN ADIM)", 55),
     (5, "05_rescoring.py", "PLIP etkilesim analizi (+ GPU varsa CNN)", 82),
     (6, "06_consensus_ranking.py", "konsensus siralama", 90),
@@ -547,6 +551,12 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
             "true/false kabul ediliyor. Yok sayildi: derinlik defterdeki "
             "kutudan okunacak.")
 
+    # --- EK KOSUM (A70) ----------------------------------------------------
+    # Alan ISTEGE BAGLI: yoksa normal kosum. VARSA eksik olamaz -- eksik bir
+    # ek kosum istegi sessizce normal kosuma cevrilmiyor, reddediliyor:
+    # kullanici CNN istedi, CNN'siz bir sonuc "istedigi sey" degil.
+    ek = EK.dogrula(girdi.get("ek_kosum"), uyarilar)
+
     # --- hangi asamalar kosacak (A68) -------------------------------------
     # Alan ISTEGE BAGLI: yoksa bugunku davranis (asama 1'den -- devam
     # paketi varsa kaldigi yerden -- 7'ye). `testler` ile ayni kalip:
@@ -580,7 +590,7 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
 
     return {"hedef": hedef, "ozel_hedef": ozel_hedef,
             "ligandlar": ligandlar, "yan_hedefler": yan,
-            "adim_araligi": adim_araligi,
+            "adim_araligi": adim_araligi, "ek_kosum": ek,
             "hizli_mod": hizli_mod,
             "testler": testler,
             "uyarilar": uyarilar, "dusen": dusen,
@@ -869,6 +879,79 @@ def devam_paketi_al(isci: "Isci", hedef: str) -> Optional[Dict[str, Any]]:
         gecici.unlink(missing_ok=True)
 
 
+def ana_isin_paketini_al(isci: "Isci", hedef: str,
+                         ek: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """EK KOSUM: ANA KOSUMUN devam paketini indir ve bu agaca ac (A70).
+
+    NEDEN BOYLE, PAKETI ISE KOYMAK YERINE. A70 iki yol oneriyordu: (i)
+    sayfa bitmis isin paketini kendi tarayicisinda cozup YENI ISIN
+    GIRDISINE koyar, (ii) sunucuya "ek kosum" durumu eklenir. Ucuncu bir
+    yol olctum ve o secildi:
+
+      * OLCULDU (sunucu tavanlari, `sunucu/src/is.js`): GIRDI tavani 8 MB,
+        DEVAM PAKETI tavani 20 MB. Yani (i) yolu, paketi 8 MB'in altinda
+        kalan kucuk kosumlarda calisir, buyuklerinde SESSIZCE kirilirdi.
+        Olculen paket zaten 3,4-3,8 MB ve kutuphaneyle birlikte buyuyor.
+      * OLCULDU (sunucu kodu, `blob_oku`): `GET /ara` yalnizca "is var mi,
+        suresi dolmus mu, belirtec dogru mu, blob yuklenmis mi" diye
+        bakiyor; ISIN DURUMUNA BAKMIYOR. Yani "bitti" durumundaki bir isin
+        devam paketi okunabiliyor.
+      * Eslestirme dizesinden (`KOD.ANAHTAR`) hem `isci` belirteci hem
+        `aes` anahtari turuyor (`is_sifre.belirtecler`). Ek is, ANA ISIN
+        kodunu ve anahtarini kendi SIFRELI girdisinde tasiyor; sunucu
+        onlari goremiyor.
+
+    Boylece sunucu DEGISMIYOR, yeniden dagitim gerekmiyor ve 20 MB'lik
+    paket hicbir zaman 8 MB'lik girdiden gecmiyor.
+
+    HATA ISI DUSURMEZ DEMIYORUZ: ek kosum paketi okunamazsa YAPILACAK IS
+    KALMAZ (asama 1-4 bu kosumda kosmuyor), o yuzden burada hata ATILIYOR.
+    """
+    kod = str(ek["ana_is"])
+    try:
+        anahtar = SIFRE.base32_coz(str(ek["ana_anahtar"]))
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError(
+            "Ek kosumun tasidigi ANA KOSUM anahtari okunamadi "
+            f"({type(exc).__name__}). Ek kosum ana kosumun paketinden "
+            "suruyor; anahtarsiz o paket acilamaz.") from exc
+    _, isci_tok = SIFRE.belirtecler(anahtar)
+    ana = Sunucu(isci.s.adres, kod, isci_tok, isci.s.zaman_asimi)
+    isci.yaz(f"Ek kosum: ana kosumun ({kod}) devam paketi okunuyor...")
+    try:
+        sifreli = ana.blob_oku("ara")
+    except SunucuHatasi as e:
+        raise ValueError(
+            f"Ana kosumun ({kod}) devam paketi okunamadi: {e.mesaj} "
+            f"(HTTP {e.durum}). Ek kosum YERLESTIRMEYI TEKRARLAMAZ; "
+            "pozlar o paketten geliyor. Ana kosum bitmis olmali ve 7 "
+            "gunluk suresi dolmamis olmali.") from e
+    try:
+        ham = SIFRE.coz(anahtar, "ara", sifreli)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError(
+            "Ana kosumun devam paketi COZULEMEDI: anahtar bu ise ait "
+            "degil ya da veri bozulmus.") from exc
+
+    D = _devam_modulu()
+    gecici = isci.kok / ".ek_kosum_paketi.zip"
+    try:
+        gecici.write_bytes(ham)
+        bilgi = D.paketi_oku(gecici)
+        if bilgi.get("hedef") != hedef:
+            raise ValueError(
+                f"Ana kosumun paketi baska bir hedefe ait "
+                f"('{bilgi.get('hedef')}'), bu is ise '{hedef}'. Baska bir "
+                "hedefin sonuclarini bu klasore dokmek hatasiz ama YANLIS "
+                "bir kosum uretirdi.")
+        D.paketi_ac(gecici, isci.kok)
+        isci.yaz(f"  ana kosumun paketi acildi ({len(ham) / 1e6:.1f} MB, "
+                 f"{bilgi.get('dosya_sayisi')} dosya)")
+        return bilgi
+    finally:
+        gecici.unlink(missing_ok=True)
+
+
 # ---------------------------------------------------------------------------
 # Sonuc paketi ve ozet
 # ---------------------------------------------------------------------------
@@ -1028,9 +1111,31 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     yan = dogrulanan["yan_hedefler"]
 
     hedef_istegi = hedef_istegini_hazirla(isci, dogrulanan)
-    ortam = isci.ortam_kur(hedef_istegi, yan)
     hizli = ["--smoke"] if isci.hizli else []
     sureler: Dict[str, float] = {}
+
+    # --- EK KOSUM: GPU KAPISI, ASAMA 0'DAN ONCE (A70) ---------------------
+    # GNINA ikilisini asama 0 indiriyor (1,9 GB). GPU'suz bir oturumda o
+    # indirmeyi yapip sonra "CNN kosamadi" demek, kullanicinin kotasini da
+    # dakikalarini da bos yere harcamak olurdu (A29'un mantigi).
+    _ek = dogrulanan.get("ek_kosum")
+    if _ek:
+        _sebep = EK.gpu_kapisi(_ek)
+        if _sebep:
+            raise ValueError(_sebep)
+        isci.yaz("Ek kosum: " + " ".join(x for x in EK.ozet(_ek) if x))
+        # CNN'i ISIN KENDISI istiyor: defterdeki kutu degil, sayfadaki
+        # secim gecerli (A57'nin kurali). Zorlamasaydik asama 5 hem
+        # --skip-gnina hem --yalniz-gnina alir ve COKERDI; oysa burada
+        # yapilacak dogru sey, kullanicinin istedigini yapmak.
+        if not isci.gnina:
+            isci.yaz("  CNN acildi: bu is CNN yeniden skorlamasi istiyor "
+                     "(defterdeki kutu KAPALI idi; isin secimi gecerli).")
+            isci.gnina = True
+
+    # Ortam GPU kapisindan SONRA kuruluyor: `ONKO_GNINA` degerini
+    # `isci.gnina` belirliyor ve ek kosum onu yukarida aciyor olabilir.
+    ortam = isci.ortam_kur(hedef_istegi, yan)
 
     # --- ASAMA 0 EN BASTA, TEK BASINA ------------------------------------
     # Sebep: RDKit bu asamada kuruluyor. Girdi denetimi RDKit'siz yapildiysa
@@ -1049,7 +1154,11 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     # isi RDKit/pandas degil, yalnizca `zipfile` istiyor -- ama kurulum
     # asamasi calisma agacini (klasorleri) kuruyor. Once kurulum, sonra
     # uzerine devam paketi.
-    devam = devam_paketi_al(isci, hedef)
+    # Ek kosum ANA ISIN paketinden suruyor; kendi isinin paketi (henuz) yok.
+    if _ek:
+        devam = ana_isin_paketini_al(isci, hedef, _ek)
+    else:
+        devam = devam_paketi_al(isci, hedef)
     D = _devam_modulu()
     # HANGI ASAMADAN SURULEBILECEGI DISKE BAKILARAK bulunuyor, paketin
     # kendi iddiasina gore degil: paket "asama 4 bitti" dese bile dosyalar
@@ -1058,8 +1167,28 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     surulebilir = D.devam_edilebilir_asamalar(isci.kok, hedef)
 
     # --- A68: ADIM ARALIGI -------------------------------------------------
-    aralik = dogrulanan.get("adim_araligi") or AA.varsayilan()
+    # EK KOSUMDA aralik KULLANICININ secimi degil, ek kosumun TANIMI: CNN
+    # yeniden skorlamasi asama 5'te, sonuc ise asama 6-7'de olusuyor.
+    # Kullanici ayrica bir aralik yollamissa yok sayiliyor ve SEBEBI
+    # yaziliyor -- sessizce ezmek, "ben 3-4 demistim" diyen birini yanlis
+    # birakirdi.
+    if _ek:
+        if (dogrulanan.get("adim_araligi")
+                and not AA.varsayilan_mi(dogrulanan["adim_araligi"])):
+            isci.uyarilar.append(
+                "Bu bir EK KOSUM: adim araligini ek kosumun kendisi "
+                f"belirliyor (asama {EK.araligi()['basla']}-"
+                f"{EK.araligi()['bitir']}), gonderilen aralik yok sayildi.")
+            isci.yaz("  ! " + isci.uyarilar[-1])
+        aralik = dict(EK.araligi())
+    else:
+        aralik = dogrulanan.get("adim_araligi") or AA.varsayilan()
     baslanacak, baslangic_sebebi = AA.baslangici_coz(aralik, surulebilir)
+    if _ek:
+        # "Kullanici bu asamadan baslatti" demek yanlis olurdu: ek kosumda
+        # araligi kullanici degil ek kosumun TANIMI secti.
+        baslangic_sebebi = ("EK KOSUM: aralik ek kosumun tanimindan geliyor "
+                            "(yerlestirme tekrarlanmiyor)")
     bitis = int(aralik.get("bitir") or AA.son_asama())
 
     # ELLE secilen baslangicin ZORUNLU GIRDISI diskte var mi? Yoksa kosum
@@ -1076,13 +1205,24 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
                     f"{e['dosya']}"
                     + (f" (asama {ureten} uretir)" if ureten is not None
                        else ""))
+            # Ogut, isin TURUNE gore degisiyor: ek kosumda kullanici zaten
+            # aralik secmiyor (ek kosumun tanimi belirliyor), o yuzden
+            # "daha erken bir asama sec" demek YANLIS yol gosterirdi.
+            if _ek:
+                _ogut = ("Bu bir EK KOSUM: aralik ek kosumun tanimindan "
+                         "geliyor, degistirilemez. Eksik dosya ANA KOSUMUN "
+                         "devam paketinden gelmeliydi; demek ki ana kosum o "
+                         "asamaya kadar gelmemis ya da paketi eksik. Once "
+                         "ana kosumun bittiginden emin ol.")
+            else:
+                _ogut = ("Bu is sifirdan kosuyorsa o dosyalari kimse "
+                         "uretmemistir: baslangici kendiliginden birak ya da "
+                         "daha erken bir asama sec.")
             raise ValueError(
                 f"Asama {baslanacak}'ten baslatilamaz: bu asamanin zorunlu "
                 "girdisi bu calisma agacinda YOK -- "
-                + "; ".join(satirlar)
-                + ". Bu is sifirdan kosuyorsa o dosyalari kimse uretmemistir: "
-                "baslangici kendiliginden birak ya da daha erken bir asama "
-                "sec. (TARAMA HIC BASLAMADI: yalnizca kurulum asamasi "
+                + "; ".join(satirlar) + ". " + _ogut
+                + " (TARAMA HIC BASLAMADI: yalnizca kurulum asamasi "
                 "kostu -- o da devam paketini acabilmek icin gerekiyordu. "
                 "Molekullerin de, varsa onceki sonuclarin da kaybolmadi.)")
 
@@ -1213,6 +1353,27 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
             bayraklar += ["--baslik", "Is kuyrugundan kosan tarama", "--colab-yok"]
         else:
             bayraklar += hizli
+        # A70: ek kosumun kendi bayraklari (asama 5'te --yalniz-gnina).
+        # Zincirin DISINDA, cunku her asamaya bakmasi gerekiyor.
+        bayraklar += EK.bayraklar(_ek, no)
+        # A70: ANA KOSUMUN SIRALAMASINI SAKLA. Asama 6 consensus_ranking.csv'yi
+        # uzerine yaziyor; kopyalamasaydik ek kosum ana kosumun siralamasini
+        # YOK EDERDI. Arat'in karari: iki siralama da gorunur, eskisi
+        # "Gelismis" altinda ve kapali.
+        if _ek and no == 6:
+            try:
+                _ad = EK.onceki_siralamayi_sakla(
+                    hedef_kokunu_bul(isci.kaynak, ortam, isci.kok, hedef)
+                    / "results")
+                isci.yaz("Ana kosumun siralamasi saklandi: "
+                         + (_ad or "saklanacak siralama YOK"))
+            except OSError as _exc:
+                # Kosumu DUSURMUYOR ama sessiz de kalmiyor: o zaman sonuc
+                # sayfasinda eski siralama GORUNMEYECEK demektir.
+                isci.uyarilar.append(
+                    f"Ana kosumun siralamasi saklanamadi ({_exc}); sonuc "
+                    "sayfasinda CNN'siz siralama gorunmeyecek.")
+                isci.yaz("  ! " + isci.uyarilar[-1])
         t0 = time.time()
         isci.asama_kostur(betik, bayraklar, no, f"Asama {no} — {ad}", yuzde, ortam)
         sureler[str(no)] = round(time.time() - t0, 1)
@@ -1598,6 +1759,10 @@ def _ozeti_yukle(isci: Isci, hedef_kok: Path, d: Dict[str, Any],
         # yazabilsin diye ozete giriyor; kosumun kendi kaydi, formun
         # durumu degil. Koscak asamalar ozete GERCEKTEN kosulandan
         # cikariliyor: `asama_sureleri_sn` her kosan asama icin bir satir.
+        # A70: bu bir EK KOSUM mu? Sayfa iki siralamayi birbirine
+        # karistirmasin diye kosumun kendi kaydinda duruyor.
+        "ek_kosum": (dict(d["ek_kosum"]) if d.get("ek_kosum") else None),
+        "ek_kosum_ozeti": [x for x in EK.ozet(d.get("ek_kosum")) if x],
         "adim_araligi": d.get("adim_araligi") or AA.varsayilan(),
         "adim_araligi_ozeti": AA.kapali_ozeti(d.get("adim_araligi")),
         "kosan_asamalar": sorted(int(k) for k in

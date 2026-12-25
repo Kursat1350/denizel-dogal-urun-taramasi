@@ -795,7 +795,20 @@ CHEMPROP_HIDDEN = 300
 CHEMPROP_DEPTH = 3
 CHEMPROP_DROPOUT = 0.0
 CHEMPROP_ENSEMBLE = 1        # >1 ise Chemprop'a --ensemble-size olarak geçer
-# Chemprop kurulumu başarısızsa açıkça etiketlenen yedek model kullanılır
+# ---------------------------------------------------------------------------
+# AKTİVİTE TAHMİNİ MOTORU (A70, Arat'ın kararı 25 Aralık 2026)
+# ---------------------------------------------------------------------------
+# "D-MPNN olmasın." Aşama 3 Random Forest ile koşar; chemprop (D-MPNN)
+# HİÇBİR YOLDAN denenmez. Seçenek olarak da sunulmuyor.
+#
+# NEDEN BİR ANAHTAR, NEDEN KOD SİLİNMEDİ: chemprop kodu A5'te düzeltilmişti;
+# silinmesi Arat'a sorulmadı, o yüzden yerinde duruyor ama kapalı. Anahtarı
+# açan biri D-MPNN'i yine deneyebilir — ama varsayılan KAPALI ve bu, arıza
+# değil SEÇİM olduğu için "yedeğe düşüldü" diye anlatılmıyor
+# (bkz. src/model_motoru.py).
+CHEMPROP_DENENSIN = False
+# Chemprop denenir de başarısız olursa açıkça etiketlenen model kullanılır.
+# CHEMPROP_DENENSIN=False iken bu alanın hiçbir etkisi yoktur.
 ALLOW_FALLBACK_MODEL = True
 # Bölmede herhangi bir küme bu kadar molekülün altına düşerse Aşama 3 durur
 MIN_SPLIT_SIZE = 5

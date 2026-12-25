@@ -215,7 +215,7 @@
       "ad": "Hedefe uyanlar tahmin ediliyor",
       "kisa": "Tahmin",
       "nicin": "Bir yapay öğrenme modeli, ölçülmüş moleküllerden öğrendiğiyle kalan moleküllerin hedefe bağlanma ihtimalini tahmin ediyor. En umut verici dilim bir sonraki adıma geçer; bu adım ucuz, sonraki pahalı.",
-      "teknik": "makine ogrenmesi sirlamasi (D-MPNN)",
+      "teknik": "makine ogrenmesi siralamasi (Random Forest)",
       "yuzde": 45
     },
     {
@@ -657,5 +657,30 @@
         "kisa": "Sonuç sayfası"
       }
     ]
+  },
+  "ek_kosum": {
+    "ekler": {
+      "cnn": {
+        "ad": "CNN yeniden skorlama (GNINA)",
+        "ne_yapar": "Ana koşumun yerleştirme pozlarını GNINA'nın evrişimli sinir ağıyla yeniden puanlar. Yerleştirmeyi TEKRARLAMAZ: pozlar ana koşumdan geliyor.",
+        "neyi_degistirir": "Sıralamayı DEĞİŞTİRİR, sütun eklemekle kalmaz: CNN'siz konsensüste toplam ağırlık 2,5 iken CNN'li koşumda 4,5 oluyor ve CNN'in payı yaklaşık %44. Ana koşumun sıralaması silinmiyor, \"Gelişmiş\" altında kapalı duruyor.",
+        "gerekli": "GPU (NVIDIA ekran kartı olan bir Colab oturumu)",
+        "bedel": "GNINA ikilisi 1,9 GB iniyor. Bu yüzden ek koşum GPU'suz bir oturumda İNDİRMEYE BAŞLAMADAN durur ve sebebini yazar.",
+        "olculmedi": "Ek koşumun gerçek bir GPU'lu Colab'da ne kadar sürdüğü HENÜZ ÖLÇÜLMEDİ; bu yüzden süre sayısı vermiyoruz."
+      }
+    },
+    "aralik": {
+      "basla": 5,
+      "bitir": 7
+    },
+    "gpu_yok_sebebi": "Bu ek koşum GPU istiyor ama bu Colab oturumunda ekran kartı YOK. GNINA ikilisi 1,9 GB; GPU'suz indirilmesi boş yere kotadan yerdi ve CNN yine koşamazdı. Colab'da Çalışma Zamanı → Çalışma zamanı türünü değiştir → T4 GPU seçip işi yeniden bırak.",
+    "nasil": "Ek koşum ayrı bir iştir: ana koşum BİTTİKTEN sonra, GPU'lu bir Colab oturumunda bırakılır. Ana koşumun sonuçları yeniden hesaplanmaz; sunucudaki devam paketinden okunur."
+  },
+  "model_motoru": {
+    "anahtar": "rf_morgan_fallback",
+    "ad": "Random Forest (Morgan parmak izi üzerinde)",
+    "ne_yapar": "ChEMBL biyoaktivite verisiyle eğitilmiş Random Forest (Morgan parmak izi) ön taraması",
+    "karar_notu": "Bu projede grafik sinir ağı (D-MPNN / Chemprop) KULLANILMIYOR: aşama 3 Random Forest ile koşuyor. Bu, 25 Aralık 2026'da verilmiş bir KARAR — o tarihten sonraki koşumlarda chemprop hiç denenmiyor, yani \"yedeğe düşme\" diye bir şey de olmuyor.",
+    "kayit_yok": "bu koşumun kaydında yazmıyor"
   }
 }

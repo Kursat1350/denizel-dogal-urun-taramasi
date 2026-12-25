@@ -23,7 +23,9 @@ import filtreler as FL  # noqa: E402
 import admet_modelleri as AM  # noqa: E402
 import testler as TS
 import capraz_hedef as CH
-import adim_araligi as AA  # noqa: E402
+import adim_araligi as AA
+import ek_kosum as EKK
+import model_motoru as MM  # noqa: E402
 from sade_adimlar import KISA_ADLAR, SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
@@ -130,7 +132,13 @@ def uret():
             # `sade_adimlar`dan geliyor (ayni liste "Ne olacak?" kutusunun
             # adim listesini de besliyor): sayfaya elle yazilsaydi listeye
             # bir asama eklenince aralik eski kalirdi.
-            "adim_araligi": AA.kayit()}
+            "adim_araligi": AA.kayit(),
+            # A70: ek kosum (CNN yeniden skorlama). Sayfa bolmeyi ve
+            # dugmeyi bu kayittan kuruyor; kayit yoksa ikisi de HIC
+            # gorunmez (yarim bir secenek, "bu kosumda olacak" sanisi
+            # uretirdi).
+            "ek_kosum": EKK.kayit(),
+            "model_motoru": MM.kayit()}
 
 
 def adimlar():

@@ -6887,3 +6887,96 @@ güvence vermiyor: devam paketi sunucuda ve şifreli, sayfa onu göremez.
 **Test:** `tests/test_adim_araligi.py`, 117 denetim, 12 bölüm. Maddenin
 dört test önerisinin dördü de karşılandı (üçüncüsü geçiş kipi yerine yedek
 yolla). **Ölçülmeyen:** bu yolun gerçek bir Colab koşumunda denenmesi.
+
+### 2.73 A70: CNN ARTIK "EK KOŞUM", D-MPNN KULLANILMIYOR (25 Aralık 2026)
+
+**Madde iki ayrı kararı birden taşıyordu; ikisi de yapıldı.**
+
+**(a) "Yedek model" sözcüğü yalandı.** Kod chemprop'u (D-MPNN) kurmaya
+çalışıyor, başaramıyor ve sonuca `rf_morgan_fallback` — yani "yedeğe
+düştü" — diye yazıyordu. Yayınlanan beş sayfa da "Akış: … D-MPNN
+(Chemprop) ön taraması" diyordu. İkisi birden yanlıştı: **hiçbir koşumda
+D-MPNN koşmadı.** Artık `config.CHEMPROP_DENENSIN = False`; aşama 3
+chemprop'u denemiyor, `00_setup.py` onu kurmuyor ve "bu bir arıza değil
+SEÇİM" diyor. Model adı tek kaynaktan geliyor (`src/model_motoru.py`):
+"Random Forest (Morgan parmak izi üzerinde)". Yayındaki beş sayfada iki
+cümle 20 yerde düzeltildi. **"Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş
+Random Forest yedek modelidir" cümlesi DURUYOR:** o beş koşum gerçekten
+yedeğe düştü (A5 üç kusur ölçmüştü); tarih silinmiyor.
+
+**(b) CNN yeniden skorlaması ek koşum oldu.** Ana koşum GPU istemiyor;
+CNN isteyen, ana koşum bittikten sonra GPU'lu bir Colab'da **ikinci bir
+iş** bırakıyor. Aralık 5-7: yerleştirme tekrarlanmıyor, pozlar ana
+koşumun devam paketinden geliyor. Aşama 5 `--yalniz-gnina` alıyor: GNINA
+koşuyor, PLIP koşmuyor, etkileşim sütunları önceki koşumdan taşınıyor ve
+özet bunu `interaction_engine: "KOSMADI (--yalniz-gnina)"` diye yazıyor.
+
+**Paket nasıl geçiyor (maddedeki üç yoldan hiçbiri):** maddenin önerdiği
+(i) "paketi yeni işin girdisine yükle" yolu reddedildi — girdi tavanı
+8 MB, devam paketi tavanı 20 MB; ölçülen paket 3,4-3,8 MB, yani bugün
+sığardı ama kütüphane büyüdükçe **sessizce** kırılırdı. (ii) "Sunucuyu
+değiştir" yolu da gerekmedi. Üçüncü yol: ek işin **şifreli** girdisi ana
+işin kodunu ve anahtarını taşıyor; işçi bunlardan `isci` ve `aes`
+belirteçlerini türetip ana işin `/ara` blobunu kendisi okuyup çözüyor.
+**Sunucu değişmedi.** (Sunucunun `blob_oku`'su işin durumuna bakmıyor —
+bu, sunucunun kodundan okundu, canlı sunucuya karşı ölçülmedi.)
+
+**Eksik alanlı ek koşum REDDEDİLİYOR.** Bu, iş biçiminin genel kuralının
+(tanınmayan değer sessizce atılmaz, uyarıya yazılır, varsayılana dönülür)
+bilinçli istisnası: eksik alanla "normal koşuma" düşseydik, kullanıcının
+CNN için bıraktığı iş saatlerce baştan sona bir tarama koşturur ve
+istediği şeyi yapmazdı.
+
+**Ana koşumun sıralaması silinmiyor.** Aşama 6 `consensus_ranking.csv`'yi
+üzerine yazdığı için işçi önce `consensus_ranking_onceki.csv` olarak
+kopyalıyor. Sonuç sayfası iki sıralamayı da gösteriyor; eskisi
+**"Gelişmiş" altında ve KAPALI** (Arat'ın kararı) ve hangi bileşenlerle
+kurulduğu yazıyor (CNN'siz toplam ağırlık 2,5; CNN'li 4,5, CNN payı ≈%44).
+Hangisinin "doğru" olduğu **ölçülmedi**; sayfa da öyle diyor.
+
+**Defterler:** `BASLA.ipynb` artık GPU istemiyor (meta veriden
+`accelerator` ve `gpuType` kalktı). `BASLA_GPU.ipynb` ek koşum içindir ve
+`src/defter_uret.py` ile **türetiliyor** — iki kopya elle tutulsaydı biri
+değişince öteki eskirdi (A48'in dersi). Süit, iki defterin gövdesinin tek
+fark (CNN kutusu) dışında birebir aynı kaldığını denetliyor.
+
+**Sayfa:** "Ek skorlamalar" bölmesi yan hedeflerin yanında, **ama
+işaretlenebilir kutu yok** — kutu, "basınca bu koşumda olacak" sanısı
+üretirdi; oysa olmayacak. İş bitince sonuç kartının altında "Ek koşum
+bırak" düğmesi çıkıyor, yeni iş `ek_kosum: {skorlama, ana_is,
+ana_anahtar}` taşıyor ve sayfa "ana koşumun dizesini SİLME" diyor. GPU
+defterinin adresi, HTML'deki ana defter bağlantısından türetiliyor.
+
+**Ölçülenler:** ek koşum yolu sahte işçiyle koşturuldu —
+`00_setup.py → 05_rescoring.py (--yalniz-gnina) → 06 → 07 →
+ligand_defteri.py`, aşama 1-4 koşmadı, gönderilen aralık yok sayıldı ve
+sebebi yazıldı. `--yalniz-gnina` iki gerçek koşumda denendi:
+`interaction_profiles.csv`, `interaction_comparison.csv` ve
+`docking/interactions.json` **bayt bayt aynı** kaldı. Referans ilaç riski
+gerçekleşmiyor: `docking_poses_best.sdf` içinde kontrol ilacı da var,
+kristal ligand yok; bileşen kümeleri eşit kalıyor ve ★ işareti Vina
+yakınlığına dayandığı için ek koşumdan etkilenmiyor.
+
+**Ölçülmeyenler:** PLIP'in maliyeti ölçülemedi (PLIP bu Windows
+makinesinde çalışmıyor, her çağrı rc=1); Colab'ın defter meta verisindeki
+GPU isteğini gerçekten uygulayıp uygulamadığı ölçülmedi (bu yüzden defter
+ayrıca "T4 GPU seçili olmalı" diyor ve işçi GPU'yu kendisi denetliyor);
+**ek koşum uçtan uca Colab'da hiç denenmedi** — yol birim ölçümlerle
+doğrulandı, canlı GPU koşumuyla değil.
+
+**Yapılırken ÖLÇÜLEN ve DÜZELTİLEN iki kendi kusurum:**
+1. İlk hâlde karar notu "bu bir arıza ya da yedeğe düşme değil" diyordu ve
+   yayındaki beş koşumun sayfasında, "bu koşum yedeğe DÜŞMÜŞTÜ" cümlesinin
+   **hemen yanında** çıkıyordu: iki cümle birbiriyle çelişiyordu. Not artık
+   yalnızca **projenin bugünkü kararını** söylüyor; koşumun kendi geçmişini
+   koşuma ait cümle anlatıyor ve sıra da öyle: önce bu koşumda ne olduğu,
+   sonra bundan sonra ne olacağı.
+2. A5'in kuralını bir süre düşürmüştüm: kaydı "fallback" diyen koşumun
+   **yedeğe düşme sebebini** yazan cümleyi, model satırını yeniden yazarken
+   silmiştim. `tests/test_model_motoru.py` bunu yakaladı; cümle geri geldi
+   (sebep kayıtta yoksa bunu da açıkça yazıyor).
+
+**Test:** `tests/test_ek_kosum.py`, 105 denetim, 11 bölüm.
+`tests/test_asama7.py`'deki "Random Forest yedek" beklentisi güncellendi:
+o sözcük artık yanlış; denetim şimdi modelin adının, ham kayıt adının ve
+"D-MPNN KULLANILMIYOR" cümlesinin sayfada olduğunu arıyor.

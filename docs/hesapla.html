@@ -409,6 +409,15 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     </fieldset>
     <p class="ipucu"><strong>"İstemiyorum" demek "yan etkisi yok" demek değildir:</strong> o durumda yan etkilere
     hiç bakılmaz ve sonuç sayfası bunu yazar.</p>
+    <!-- A70 (Arat: "CNN ekle yan hedeflerle ayni yerde dursun"). Burada
+         KUTU YOK, bilerek: CNN bu kosumda yapilmiyor, ek kosumda
+         yapiliyor. Isaretlenebilir bir kutu koymak "bu kosumda olacak"
+         sanisini uretirdi. Metin `src/ek_kosum.py` kaydindan geliyor;
+         kayit yoksa bolme HIC gorunmez. -->
+    <div id="ek-skorlama-bolme" class="gizli">
+      <h3>Ek skorlamalar</h3>
+      <div id="ek-skorlama-liste"></div>
+    </div>
   </div>
 
   <div class="kart">
@@ -572,6 +581,15 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <button id="indir" class="gizli">Sonuç paketini indir (şifresi çözülür)</button>
     <button id="raporu-ac" class="gizli">Tam raporu burada aç (künye, grafikler, tablolar)</button>
     <p class="ipucu" id="rapor-durum" aria-live="polite"></p>
+    <!-- A70: EK KOSUM. Dugme ancak is BITINCE goruniyor, cunku ek kosum
+         ana kosumun devam paketinden suruyor. Metin `src/ek_kosum.py`
+         kaydindan geliyor. -->
+    <div id="ek-kosum-karti" class="kart uyari gizli">
+      <h3 id="ek-kosum-baslik"></h3>
+      <div id="ek-kosum-metin"></div>
+      <p class="dugmeler"><button id="ek-kosum-baslat" class="ikincil"></button></p>
+      <p class="ipucu" id="ek-kosum-durum" aria-live="polite"></p>
+    </div>
   </div>
 
 </div>

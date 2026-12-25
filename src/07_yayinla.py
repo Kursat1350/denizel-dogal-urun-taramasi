@@ -73,6 +73,7 @@ import hedefler as H
 # A69: "KAPATILDI" sozu de tek kaynakta (src/testler.py); kart ve kunye
 # onu kendi yazmiyor, yoksa yarin metin degisince kart eski sozu arardi.
 import testler as T
+import model_motoru as MM
 
 STAGE = "07_yayinla"
 
@@ -675,14 +676,60 @@ def veriyi_oku(tablo: Path) -> Dict[str, Any]:
     }
 
 
+def onceki_siralama_blogu() -> str:
+    """ANA KOŞUMUN (CNN'siz) sıralaması — "Gelişmiş" altında, KAPALI (A70).
+
+    Arat'ın kararı: ek koşumdan sonra iki sıralama da görünür, ama eski
+    olan gelişmiş bir özelliktir ve kapalı durur. Normal kullanıcı yalnızca
+    güncel (CNN'li) sıralamayı görür.
+
+    Dosya YOKSA bu blok hiç çıkmaz: bu normal bir koşumdur, saklanmış bir
+    önceki sıralama da yoktur. "Yok" diye bir bölüm göstermek, olmayan bir
+    şeyi arattırırdı.
+    """
+    import ek_kosum as EK  # noqa: PLC0415
+    yol = config.RESULTS_DIR / EK.ONCEKI_SIRALAMA_ADI
+    if not yol.is_file():
+        return ""
+    try:
+        df = pd.read_csv(yol)
+    except (OSError, ValueError) as exc:
+        return ('<p class="sinir">Önceki (CNN\'siz) sıralama dosyası '
+                f'okunamadı: {_kacir(type(exc).__name__)}. Dosya duruyor: '
+                f'<code>{_kacir(EK.ONCEKI_SIRALAMA_ADI)}</code>.</p>')
+    kolonlar = [c for c in ("consensus_rank", "ligand_id", "source_name",
+                            "consensus_z", "vina_affinity", "components_used")
+                if c in df.columns]
+    if not kolonlar or df.empty:
+        return ""
+    bas = "".join(f"<th>{_kacir(c)}</th>" for c in kolonlar)
+    satirlar = []
+    for _, r in df.head(10).iterrows():
+        huc = "".join(f"<td>{_kacir(str(r[c]))}</td>" for c in kolonlar)
+        satirlar.append(f"<tr>{huc}</tr>")
+    return (
+        '<details class="gelismis-siralama">'
+        '<summary>Gelişmiş: ana koşumun (CNN\'siz) sıralaması</summary>'
+        f'<p class="sinir">{_kacir(EK.ONCEKI_SIRALAMA_NOTU)}</p>'
+        f'<div class="tablo-kaydir"><table><thead><tr>{bas}</tr></thead>'
+        f'<tbody>{"".join(satirlar)}</tbody></table></div>'
+        f'<p>Tamamı: <code>{_kacir(EK.ONCEKI_SIRALAMA_ADI)}</code> '
+        f'({len(df)} satır).</p>'
+        '</details>')
+
+
 def yontem_metni(k: Dict[str, Any]) -> List[str]:
     """Koşumun gerçeğine göre yazılan yöntem/sınır listesi."""
+    # A70 — ÖLÇÜLEN YALAN DÜZELTİLDİ. Burada "D-MPNN (Chemprop) ön
+    # taraması" SABİTİ duruyordu; beş yayın koşumunun beşinde de yanlıştı
+    # (hepsi rf_morgan_fallback ile koştu) ve aynı sayfa birkaç satır
+    # aşağıda "Bu bir D-MPNN DEĞİL" diyordu. Ad artık koşumun KENDİ
+    # kaydından geliyor; kayıt yoksa ad uydurulmuyor.
     satirlar = [
         f"Hedef: {k['hedef']}. Ligand kaynağı: {k['ligand_kaynagi']}.",
-        "Akış: ChEMBL biyoaktivite verisiyle eğitilmiş D-MPNN (Chemprop) "
-        "ön taraması → BBB/ADMET süzgeci → AutoDock Vina "
-        f"{k['vina_surum']} (exhaustiveness {k['vina_exhaustiveness']}) ile "
-        "yerleştirme → konsensüs sıralama.",
+        f"Akış: {MM.ne_yapar(k.get('model_motoru'))} → BBB/ADMET süzgeci → "
+        f"AutoDock Vina {k['vina_surum']} (exhaustiveness "
+        f"{k['vina_exhaustiveness']}) ile yerleştirme → konsensüs sıralama.",
     ]
     # METAL KOORDINASYONU (Y4, 25 Aralik 2026). Reseptorde metal iyonu
     # korunan hedeflerde (karbonik anhidrazlarda Zn), iyonu KORUMAK onu
@@ -713,16 +760,32 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             "!! Protokol doğrulaması (redocking) bu koşumda kayıtlı değil.")
 
     if k.get("model_motoru"):
-        _yedek = ""
+        # A70 — "YEDEK MODEL" DİLİ BİTTİ. Arat'ın kararı: bu projede
+        # D-MPNN kullanılmıyor, Random Forest ASIL modeldir. "Yedeğe
+        # düşüldü, sebebi şu" demek yanıltıcı olurdu: düşme yok, seçim
+        # var. Kayıttaki dize (rf_morgan_fallback) DEĞİŞTİRİLMEDİ — o beş
+        # koşumun bilimsel kaydı — ama okunurken doğru anlatılıyor.
+        _not = ""
+        # A5'IN KURALI DURUYOR: kaydı "fallback" diyen bir koşum GERÇEKTEN
+        # yedeğe düşmüştü ve SEBEBİ yazılmalı. A70, yeni koşumlarda düşme
+        # olmadığını söylüyor; eski koşumların tarihini silmiyor. Sebep
+        # kayıtta yoksa bu da AÇIKÇA yazılıyor -- sessiz kalmak, sebebin
+        # bilindiğini ima ederdi.
         if "fallback" in str(k["model_motoru"]):
             _sebep = k.get("yedek_model_sebebi")
-            _yedek = (" Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random "
-                      "Forest yedek modelidir. Sebep: "
-                      + (str(_sebep) if _sebep
-                         else "bu koşumun kaydında yazmıyor (aşama 3 "
-                              "özeti sebebi tutmuyordu)") + ".")
-        satirlar.append(f"Aktivite tahmini motoru: {k['model_motoru']}."
-                        + _yedek)
+            _not += (" Bu koşum, karardan ÖNCE koştu: chemprop denendi ve "
+                     "başarısız olduğu için yedeğe DÜŞTÜ. Sebep: "
+                     + (str(_sebep) if _sebep
+                        else "bu koşumun kaydında yazmıyor (aşama 3 "
+                             "özeti sebebi tutmuyordu)") + ".")
+        # Projenin bugünkü kararı EN SONA: önce bu koşumda ne olduğu,
+        # sonra bundan sonra ne olacağı. Tersi olsaydı iki cümle
+        # birbiriyle çelişiyormuş gibi okunurdu (ölçüldü).
+        if not MM.dmpnn_mi(k.get("model_motoru")):
+            _not += " " + MM.KARAR_NOTU
+        satirlar.append(
+            f"Aktivite tahmini motoru: {MM.sade_ad(k['model_motoru'])} "
+            f"(kayıttaki ad: {k['model_motoru']})." + _not)
     ref = k.get("referans") or {}
     if ref.get("var"):
         _kc = ref.get("chembl")
@@ -1073,11 +1136,12 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             f"({k.get('gnina_skorlanan')} poz).")
     else:
         sebep = k.get("gnina_atlanma_sebebi") or "GPU bulunmadığı için"
+        # A70: "D-MPNN tahmini" SABİTİ buradaydı ve aynı kusurdandı.
         satirlar.append(
             "SINIR — CNN yeniden skorlama YAPILMADI ({}). Sıralama Vina "
-            "skoru, D-MPNN tahmini ve ADMET bileşenleriyle kuruldu; "
-            "derin öğrenme tabanlı poz yeniden skorlaması bu sürümde "
-            "yoktur.".format(sebep))
+            "skoru, {} ve ADMET bileşenleriyle kuruldu; derin öğrenme "
+            "tabanlı poz yeniden skorlaması bu koşumda yapılmadı.".format(
+                sebep, MM.siralama_bileseni(k.get("model_motoru"))))
 
     if k.get("etkilesim_profili"):
         kalintilar = [str(r) for r in (k.get("anahtar_kalintilar") or [])]
@@ -1399,6 +1463,7 @@ SAYFA = """<!DOCTYPE html>
   <section class="sekme-bolum" data-sekme="Yöntem ve sınırlar">
   <h2>Yöntem ve sınırlar</h2>
   <ul class="yontem">__YONTEM__</ul>
+  __ONCEKI_SIRALAMA__
   </section>
 
   </div>
@@ -2745,6 +2810,9 @@ def main() -> None:
              .replace("__ALTBASLIK__", _kacir(altbaslik))
              .replace("__KUNYE__", kunye_blogu(kunye))
              .replace("__YONTEM__", yontem)
+             # A70: ek kosumdan sonra ANA KOSUMUN siralamasi. Dosya yoksa
+             # bos dize -- normal kosumda boyle bir bolum cikmiyor.
+             .replace("__ONCEKI_SIRALAMA__", onceki_siralama_blogu())
              .replace("__BASLIKLAR__", basliklar)
              .replace("__SUZGECLER__", suzgec_blogu(veri))
              .replace("__DEFTER__", defter_blogu(kunye, defter_notu))

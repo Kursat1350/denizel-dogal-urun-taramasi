@@ -92,6 +92,10 @@ def plan(gecici: Path):
          "kullanicinin adim araligi (A68): varsayilan bugunku davranis, "
          "imkansiz secim kosum baslamadan reddediliyor, kosmayan adim "
          "sessiz kalmiyor"),
+        ("test_ek_kosum.py", [str(KOK)],
+         "ek kosum ve aktivite modeli (A70): D-MPNN iddiasi kalkti, eksik "
+         "alanli ek kosum reddediliyor, yerlestirme tekrarlanmiyor, ana "
+         "kosumun siralamasi silinmiyor, ana defter GPU istemiyor"),
         ("test_secim_gorunurlugu.py", [str(KOK)],
          "secim kipi ve ADMET kapisi kullaniciya gorunuyor mu"),
         ("test_kapak.py", [str(KOK)],

@@ -489,98 +489,6 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Bağlantılı:** A70 (ek koşum mekanizması ve GNINA), A21 (a), A20, A49, A50,
   A33 (gelişmiş seçenekler kuralı), A69 (kayıt yolu).
 
-### A70. GNINA ve CUDA artık "ek koşum": ana koşum GPU'suz, CNN isteğe bağlı ikinci koşumda — ARAT KARAR VERDİ, KOD OTURUMUNDA YAPILACAK — ORTA
-
-- **Durum:** AÇIK (25 Aralık 2026, düz oturum). **Bu kayıt kod içermez.**
-  Önceki taslağın ("iki parçalı koşum: aşama 4'ten sonra duraklat, GPU'ya
-  geç") **yerine** Arat'ın kararı geçti: varsayılan GNINA'sız olsun (zaten
-  öyle); GNINA ve CUDA kısmı yan hedefler gibi **isteğe bağlı bir ek**
-  olsun; **asıl koşum bittikten sonra** ikinci bir koşumda yalnızca bunun
-  için, GPU'lu Colab'da çalışsın. İki parçalı koşum seçeneği **vazgeçildi.**
-- **GPU'yu kim kullanıyor (kodda okundu):** yalnızca aşama 5'in GNINA CNN
-  yeniden skorlaması. Aşama 2'nin ADMET modelleri scikit-learn Random Forest
-  (işlemci), aşama 4 AutoDock Vina (işlemci, `--cpu`), aşama 5'in PLIP'i
-  işlemci. Tek ince nokta: aşama 3'teki chemprop (D-MPNN) modeli kuruluysa
-  ve GPU varsa kodda cihaz seçen bir ayar olmadığı için kendi
-  varsayılanına bırakılmış; GPU'yu kullanıp kullanmadığı bu projede
-  ölçülmedi. GPU'suz makinede chemprop zaten kurulmuyor. **CUDA** NVIDIA
-  ekran kartlarında hesap yapmayı sağlayan yazılım katmanı; bu projede ayrı
-  bir hesap adımı değil, GNINA'nın çalışması için gereken kütüphaneler
-  (`src/00_setup.py`, `cuda_tamamla`).
-- **EN ÖNEMLİ BULGU — ek koşum sıralamayı DEĞİŞTİRİR, yalnızca sütun
-  eklemez.** Konsensüste ağırlıklar: Chemprop 1,0 + Vina 1,0 + CNNscore 1,0
-  + CNNaffinity 1,0 + BBB bileşik 0,5 (`config.CONSENSUS_COMPONENTS`).
-  CNN'siz toplam ağırlık 2,5 ve CNN payı 0; CNN'li toplam 4,5 ve CNN payı
-  2/4,5 ≈ %44. Yani CNN eklemek aday sırasını ciddi biçimde değiştirebilir.
-  Ek koşum bu yüzden aşama 5'in GNINA kısmı + **aşama 6'nın yeniden koşması**
-  + **aşama 7'nin sayfayı yeniden üretmesi** demek. Referans ilacın da aynı
-  bileşenlerle skorlanması gerekiyor (`CONTROL_REQUIRE_SAME_COMPONENTS`);
-  referans ve kristal ligandın CNN'e sokulup sokulmadığı kod oturumunda
-  denetlenecek, sokulmuyorsa "referanstan iyi (★)" işareti kıyaslanamaz olur.
-- **ARAT'IN KARARI (25 Aralık 2026, 14:34): ek koşumdan sonra İKİ sıralama
-  da görünür, ama eski (CNN'siz) sıralama gelişmiş bir özelliktir ve KAPALI
-  durur.** Yani normal kullanıcı yalnızca güncel (CNN'li) sıralamayı görür;
-  ana koşumun CNN'siz sıralaması "Gelişmiş" altında, açılıp kapanan bir
-  bölümde durur. Eski sıralama silinmez, yalnızca kapalı başlar. Sayfa iki
-  sıralamayı karıştırmamalı: her biri hangi bileşenlerle yapıldığını
-  söylesin (CNN'li/CNN'siz, kaç bileşen).
-- **ARAT'IN CEVABI (25 Aralık 2026, 14:43): "CNN ekle" yan hedeflerle aynı
-  yerde dursun**, "Ek skorlamalar" bölümünde (14:49: bu bölüm ayrı bir sekme +
-  "Tara"da küçük bir bölme olacak, A71 madde 6); ileride GNINA gibi başka ek
-  skorlamalar da gelebilir. Ayrıntı ve **yan hedeflerle ilgili önemli bulgu
-  A71'de.**
-- **Girdi hazır mı:** GNINA'nın girdisi aşama 4'ün Vina pozları
-  (`docking_poses_best.sdf`); bu dosya hem devam paketinde hem sonuç
-  paketinde duruyor (`SONUC_DOCKING_DOSYALARI`). Yani ek koşum yerleştirmeyi
-  tekrarlamaz. **ÖLÇÜLMEDİ:** aşama 5'in PLIP kısmı ana koşumda zaten
-  bitmiş olacak; ek koşumda PLIP yeniden koşar mı, maliyeti ne? (PLIP'in 19
-  MB'lık çıktısı devam paketine bilerek girmiyor.) Seçenekler: aşama 5'e
-  "yalnız GNINA" kipi eklemek ya da PLIP'i yeniden koşmak; kod oturumu ölçüp
-  seçsin.
-- **Ek koşum işi nasıl temsil edilecek:** sunucu kuralı gereği **bitmiş iş
-  yeniden koşturulmuyor** ("Bu iş zaten 'bitti' durumunda"). İki yol: (i)
-  sayfa bitmiş işin paketini kendi tarayıcısında çözüp **yeni bir iş**
-  olarak yeni anahtarla şifreleyip bırakır — sunucu değişmez, yeniden
-  dağıtım gerekmez (Arat dağıtıyor); paket boyutu ölçülmeli; (ii) sunucuya
-  "ek koşum" durumu eklenir (Cloudflare yeniden dağıtımı gerekir). Önerim
-  (i); ikisi de ölçülmedi, kod oturumu karar verecek.
-- **Defter ve GPU:** `notebooks/BASLA.ipynb`'nin meta verisi bugün T4 GPU
-  istiyor; ana koşum GPU'suz olduğundan **bu kalkmalı.** GPU isteyen ayrı bir
-  defter (ör. `BASLA_GPU.ipynb`) olsun; sayfadaki "Colab'ı aç" düğmesi iş
-  türüne göre doğrusunu açsın. Colab'ın defter meta verisindeki GPU ayarını
-  gerçekten uyguladığı **ölçülmedi.** Ek koşum GPU'suz bir oturumda açılırsa
-  işçi 1,9 GB indirmeye başlamadan durmalı ve sebebini yazmalı (A29'un
-  mantığı, `gpu_var_mi_hizli`).
-- **Kazanç / bedel (dürüst):** ana koşum artık hiçbir zaman GPU'ya bağlı
-  değil, boşta GPU tutulmuyor, Colab'ın kısıtlı ücretsiz GPU kotası yalnızca
-  CNN isteyen kişiye ve yalnızca gereken dakikalarda harcanıyor. Bedeli: iki
-  koşum, iki sıralama ve ek koşum için devam yolunun çalışması. **Devam yolu
-  gerçek Colab'da hâlâ denenmedi** (A40/8-c); bu özelliğin ilk gerçek
-  denemesi o testi de kapatır. Önerilen deneme: EGFR, 10 molekül, hızlı kip →
-  ana koşum (GPU'suz) → ek koşum (GPU'lu Colab).
-- **ARAT'IN KARARI (25 Aralık 2026, 14:35): "D-MPNN olmasın."** İsteğe
-  bağlı kutu da eklenmeyecek; ana koşumda aşama 3 **Random Forest** ile koşar
-  (yayındaki beş koşumla aynı; hiçbir yoldan chemprop kurulmaz). Bu A5'in iki
-  sorusunu da kapatıyor: 1. soru (yayın koşumları D-MPNN ile yeniden
-  koşulsun mu) konusuz, 2. soru (chemprop GPU'suz kurulsun mu) cevabı hayır.
-  *Yorumum: "D-MPNN olmasın" = seçenek olarak da sunulmasın. Başka
-  kastettiyse düzeltsin.* **Sonuçları, kod oturumu yapacak:**
-  1. **Kullanıcıya görünen metinler hâlâ "D-MPNN" diyor ve bu yanlış
-     kalır:** `src/is_isci.py` (`ASAMALAR`, aşama 3'ün adı),
-     `docs/hesapla-hedefler.json` (`teknik` alanı), `README.md` (aşama 3
-     bölümü, tablolar, kaynakça) ve `docs/index.html`'de 5 yer. Gerçek modele
-     göre ("Random Forest, Morgan parmak izi üzerinde") düzeltilecek. Sayfa
-     zaten `model_backend`'den okuyor; hangisinin koştuğu uydurulmayacak.
-  2. **"Yedek model" dili:** Random Forest artık yedek değil asıl model;
-     A5'te yazılan "yedek modele düşüldü, sebebi şu" uyarısı yanıltıcı olur
-     (düşme yok, seçim var). Uyarının ve `ALLOW_FALLBACK_MODEL` / "fallback"
-     adlandırmasının buna göre gözden geçirilmesi gerekiyor. **Metni
-     okumadım, ölçülmedi.**
-  3. **chemprop kodunun kendisi** (A5'te düzeltilmişti) silinsin mi, yerinde
-     mi kalsın: Arat'a sorulmadı. Şimdilik yerinde kalır, hiçbir yoldan
-     açılmaz.
-- **Bağlantılı:** A5, A29, A40/8-c, A57, A59, A68.
-
 ### A67. Uygulanabilirlik eşiğinin ÖLÇÜLMÜŞ karşılığı sitede yazmıyor — ORTA
 
 - **Durum:** AÇIK. (25 Aralık 2026'da yayın denetimi Y7'den çıktı.)
@@ -3555,7 +3463,127 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
+### A75. Sütun ve dosya adları hâlâ "chemprop" diyor — DÜŞÜK, ARAT KARAR VERECEK
+
+- **Durum:** AÇIK (25 Aralık 2026, kod oturumu, A70 yapılırken ölçüldü).
+  **Bu kayıt kod içermez.**
+- **Bulgu:** A70, "akış: D-MPNN ön taraması" gibi **iddiaları** temizledi.
+  Ama veride ve grafiklerde `chemprop` adı duruyor:
+  - sıralama sütunu `chemprop_pred` (sayfadaki başlığı "Tahmini pAktivite"),
+  - grafik dosyası `03_chemprop_parity.png`,
+  - yöntem listesindeki "Kullanılan bileşenler: `chemprop_pred`(+, w=1.0)".
+- **Bu bir yalan DEĞİL:** bunlar o koşumların **gerçek** sütun ve dosya
+  adları; değiştirsek sayfa kendi veri dosyalarıyla uyuşmazdı. Sayfa ayrıca
+  aynı listede "Aktivite tahmini motoru: … Bu bir D-MPNN DEĞİL" diyor, yani
+  iddia düzeltilmeden bırakılmıyor.
+- **Ama risk var:** `chemprop_pred` sütununu gören biri, chemprop'un koştuğu
+  sonucuna varabilir. Bugünkü hâlde bunu engelleyen tek şey, aynı sayfadaki
+  düzeltme cümlesini okumuş olması.
+- **Karar Arat'ın:** (i) olduğu gibi kalsın (tarih bozulmaz, en ucuzu),
+  (ii) sütun `aktivite_tahmini` gibi bir adla **yeniden adlandırılsın**
+  (aşama 3, 5, 6, 7 ve testler etkilenir; eski koşumların dosyalarıyla
+  uyumu kırar), (iii) yalnızca **sayfadaki görünen başlık ve açıklama**
+  değişsin, dosyadaki ad kalsın (orta yol).
+- **Ölçülmeyen:** yeniden adlandırmanın kaç yeri etkilediği sayılmadı.
+- **Bağlantılı:** A70, A5, A48.
+
 ## B. KAPANANLAR
+
+### A70. GNINA ve CUDA artık "ek koşum": ana koşum GPU'suz, CNN isteğe bağlı ikinci koşumda — KAPANDI
+
+- **Durum:** KAPANDI (25 Aralık 2026, kod oturumu). Arat'ın kararı uygulandı:
+  ana koşum GPU istemiyor, CNN yeniden skorlaması ayrı bir **ek koşum** oldu.
+  Aynı maddede kapanan ikinci karar: **D-MPNN (Chemprop) KULLANILMIYOR** ve
+  bu artık her yerde böyle yazıyor.
+
+- **YAPILANLAR (25 Aralık 2026):**
+  1. **`src/model_motoru.py` (yeni):** aktivite modelinin adı TEK KAYNAKTAN.
+     `rf_morgan_fallback` kaydı "Random Forest (Morgan parmak izi üzerinde)"
+     diye okunuyor; kayıt yoksa "bu koşumun kaydında yazmıyor" diyor,
+     uydurmuyor.
+  2. **"Yedek model" sözcüğü kalktı.** "Yedek", D-MPNN'in denenip
+     başarısız olduğunu ima ediyordu; oysa artık hiç denenmiyor.
+     `config.CHEMPROP_DENENSIN = False`: aşama 3 chemprop'u denemiyor,
+     `00_setup.py` onu kurmuyor ve "bu bir arıza değil SEÇİM" diyor.
+  3. **Yayınlanan beş sayfadaki iki yanlış cümle düzeltildi** (20 yer):
+     "Akış: … D-MPNN (Chemprop) ön taraması" ve "Sıralama … D-MPNN tahmini
+     … ile kuruldu". Hiçbir koşumda D-MPNN koşmamıştı. "Bu bir D-MPNN
+     DEĞİL, açıkça etiketlenmiş Random Forest yedek modelidir" cümlesi
+     DURUYOR: o beş koşum gerçekten yedeğe düştü, tarih silinmiyor.
+  4. **`src/ek_kosum.py` (yeni):** ek koşumun TEK KAYNAĞI. Aralık 5-7
+     (yerleştirme tekrarlanmıyor), aşama 5'e `--yalniz-gnina`, GPU kapısı,
+     metinler. **Eksik alanlı ek koşum REDDEDİLİYOR** — sessizce normal
+     koşuma düşseydi, CNN için bırakılan iş saatlerce baştan sona tarama
+     koşturur ve istenen şeyi yapmazdı.
+  5. **`--yalniz-gnina` (aşama 5):** GNINA koşuyor, PLIP koşmuyor;
+     etkileşim sütunları önceki koşumdan taşınıyor ve özet
+     `interaction_engine: "KOSMADI (--yalniz-gnina)"` yazıyor. İki bayrak
+     çakışırsa (hem `--skip-gnina` hem `--yalniz-gnina`) koşum duruyor.
+  6. **Ana koşumun sıralaması silinmiyor.** Aşama 6 dosyayı üzerine
+     yazdığı için işçi önce `consensus_ranking_onceki.csv` olarak
+     kopyalıyor; sonuç sayfası iki sıralamayı da gösteriyor, eskisi
+     "Gelişmiş" altında ve **KAPALI** (Arat'ın kararı).
+  7. **Defterler:** `BASLA.ipynb` artık GPU İSTEMİYOR (meta veriden
+     `accelerator`/`gpuType` kalktı). `BASLA_GPU.ipynb` (yeni) ek koşum
+     içindir ve `src/defter_uret.py` ile **türetiliyor** — iki kopya elle
+     tutulsaydı biri değişince öteki eskirdi.
+  8. **Sayfa:** "Ek skorlamalar" bölmesi yan hedeflerin yanında (Arat'ın
+     isteği), **işaretlenebilir kutu YOK** (kutu, "bu koşumda olacak"
+     sanısı üretirdi). İş bitince sonuç kartının altında "Ek koşum bırak"
+     düğmesi çıkıyor; yeni iş `ek_kosum: {skorlama, ana_is, ana_anahtar}`
+     taşıyor ve sayfa "ana koşumun dizesini SİLME" diyor.
+  9. **`sunucu/IS_BICIMI.md`:** `ek_kosum` alanı belgelendi (sürümün neden
+     artmadığı dahil).
+  10. **`tests/test_ek_kosum.py` (yeni, 105 kontrol)** ve
+      `tests/hepsini_kostur.py` kaydı.
+  11. **Yapılırken iki kendi kusurum ölçüldü ve düzeltildi:** (a) karar
+      notu "yedeğe düşme değil" derken, aynı sayfada "bu koşum yedeğe
+      DÜŞMÜŞTÜ" cümlesiyle çelişiyordu — not artık yalnızca projenin
+      kararını söylüyor, sıra da düzeltildi; (b) model satırını yeniden
+      yazarken A5'in "yedeğe düşme sebebini yaz" kuralını düşürmüştüm,
+      `tests/test_model_motoru.py` yakaladı, cümle geri geldi.
+
+- **TASARIM KARARI (kod oturumu, Arat'a bırakılan üç yoldan hiçbiri):**
+  maddedeki (i) "paketi yeni işin girdisine yükle" yolu reddedildi (girdi
+  tavanı 8 MB, paket tavanı 20 MB; bugün 3,4-3,8 MB sığardı ama kütüphane
+  büyüdükçe **sessizce** kırılırdı) ve (ii) "sunucuyu değiştir" yolu da
+  gerekmedi. Üçüncü yol: ek işin **şifreli** girdisi ana işin kodunu ve
+  anahtarını taşıyor, işçi ana işin `/ara` blobunu kendisi okuyup çözüyor.
+  **Sunucu değişmedi, yeniden dağıtım gerekmedi.**
+
+- **ÖLÇÜLENLER:**
+  - Ek koşum yolu (sahte işçiyle): koşan betikler
+    `00_setup.py → 05_rescoring.py (--yalniz-gnina) → 06 → 07 →
+    ligand_defteri.py`; aşama 1-4 koşmadı; iş ayrıca aralık gönderince
+    yok sayıldı ve sebebi uyarıya yazıldı.
+  - `--yalniz-gnina` iki kez gerçek koşumda denendi: `interaction_profiles.csv`,
+    `interaction_comparison.csv` ve `docking/interactions.json` **bayt bayt
+    aynı** kaldı — ana koşumun etkileşim sonucu bozulmuyor.
+  - Referans ilaç riski **gerçekleşmiyor:** `docking_poses_best.sdf` içinde
+    kontrol ilacı da var (21 poz), kristal ligand yok; yani GNINA kontrolü
+    adaylarla birlikte yeniden puanlıyor, bileşen kümeleri eşit kalıyor.
+    ★ "referanstan iyi" işareti Vina yakınlığına dayanıyor ve ek koşum onu
+    yeniden hesaplamıyor.
+  - Yayınlanan beş koşumun hepsinde `gnina_used: False` — CNN hiç koşmamış.
+  - Sunucunun `blob_oku`'su işin **durumuna** bakmıyor; "bitti" işin paketi
+    okunabiliyor. **Bu sunucunun kodundan okundu, canlı sunucuya karşı
+    ölçülmedi.**
+
+- **ÖLÇÜLMEYENLER (dürüstlük):**
+  - **PLIP'in maliyeti ölçülemedi:** PLIP bu Windows makinesinde çalışmıyor
+    (her çağrı rc=1). `--yalniz-gnina` kararı, paket ölçümüne (etkileşim
+    sonucu sağ kalıyor) ve profil sayısının kütüphane büyüklüğünden bağımsız
+    olmasına dayanıyor.
+  - **Colab'ın defter meta verisindeki GPU isteğini gerçekten uygulayıp
+     uygulamadığı ölçülmedi.** Bu yüzden GPU defteri ayrıca "Çalışma
+     Zamanı → T4 GPU seçili olmalı" diyor ve işçi GPU'yu kendisi
+     denetliyor.
+  - **Ek koşum uçtan uca Colab'da denenmedi** (GPU'lu bir koşum hiç
+     yapılmadı). Yol birim ölçümlerle doğrulandı, canlı koşumla değil.
+  - **chemprop kodu silinmedi,** yerinde duruyor ve hiçbir yoldan açılmıyor
+     (Arat'a sorulmadı).
+
+- **Bağlantılı:** A5, A29, A40/8-c, A57, A59, A68, A71.
 
 ### A68. Adım aralığı ve elle başlangıç noktası ("yalnız docking" dahil) — KAPANDI (25 Aralık 2026) — ORTA
 
@@ -6308,3 +6336,6 @@ girmez (kural 7).
 - 24 Aralık 2026 — **A61/3 KARARI (Arat):** 3B görüntüleyicinin ÖZELLİKLERİNİN HEPSİ ilk sürüme girer (3 poz + en iyisi belirtilmiş, referans bindirmesi, etkileşim çizgileri, kilit rezidü etiketi + cep yüzeyi, tablodan seçme, PNG/PDB/SDF dışa aktarma, dürüstlük kutusu). Tek kod oturumuna sığmazsa oturum ikiye bölünür (3a veri/paket, 3b görüntüleyici). Poz koordinatları değişmeden taşınır; paket büyümesi ölçülüp yazılacak, 3Dmol.js lisansı A35'te doğrulanacak. Bu kayıt kod içermez; uygulama kod oturumunda.
 - 25 Aralık 2026 — **A69 KAPANDI: hangi testlerin koşacağını artık kullanıcı seçiyor (kapı, dokuz ADMET uç noktası, ilaç benzerliği etiketleri).** Yeni tek kaynak `src/testler.py`: bütün seçenekler, metinler, izin listesi ve bayraklar orada; uç noktalar `admet_modelleri.HEDEFLER`'den, etiketler `filtreler.kaynak_tablosu()`'ndan, kapı adları `config.kapi_adi_modla()`'dan geliyor — sayfaya tek bir ad elle yazılmadı. **Arat'ın üç kuralı uygulandı:** kapı da kapanabiliyor; kırmızı uyarı seçimin ÜSTÜNDE (dört maddesi kayıttan); bölüm `<details>` ile **varsayılan kapalı** ve başlığında "N ayar değiştirildi" rozeti var. **Varsayılan bugünkü davranış:** seçim yapmayan kullanıcı için tek bir bayrak bile üretilmiyor; alanı bilmeyen eski bir işçi onu yok sayar ve BÜTÜN testleri koşar (eksik değil, fazla ölçüm), bu yüzden iş biçiminin sürümü artmadı. **Dürüstlük:** kapatılan uç nokta `KAPATILDI (kullanıcı bu testi istemedi)` yazıyor, "uyarı yok" DEĞİL; "kullanıcı kapattı" ile "model tahmin edemedi" (`bakilmadi`) ayrı; sonuç sayfasının en üstünde (sekmelerin dışında) zorunlu şerit ve künyede "Bu koşumda kapalı olanlar" satırı var — **kayıt yoksa satır hiç çıkmıyor**, çünkü eski bir koşum için "hiçbiri" yazmak bilmediğimiz şeye güvence vermek olurdu. **ÖLÇÜLDÜ (EGFR, 40 molekül, aşama 2 dört kez koştu):** varsayılan kapı 26 molekül bırakıyor (%65), `--kapi yok` ile 40'ı da geçiyor (%100), `--kapi ilac_benzeri` ile 30 (%75) ve "beyne geçebilir iddiası taşımaz" uyarısı basılıyor, `--admet-uc dili` ile yalnızca DILI koştu (ROC-AUC 0,914) ve öteki sekiz uç nokta `KAPATILDI` yazdı, `--ilac-benzerligi-yok` ile ucuz etiketler boş kaldı ama **eleyen kolonlar yine hesaplandı** ve kapı yine 26 bıraktı. Sayfa gerçek tarayıcıda denendi (yerel sunucu): bölüm kapalı açılıyor, rozet 1/2/3 sayıyor, dört kapı seçeneği de kutuya bir kez yazılıyor. **YOL ÜSTÜNDE ÜÇ KUSUR, hepsi ölçümle bulundu:** (a) kapı kapalıyken huninin "kapı açık olsaydı N kalırdı" satırı **yanlış kapıdan** hesaplanıyordu (gerçek kapı 26, yazdığı 30); (b) "Ne olacak?" kutusunda aynı cümle iki kez çıkıyordu (metin hem kayıtta hem sayfada elle yazılıydı); (c) etiketler kapalıyken kutu hâlâ "hesaplanır" diyerek bir üstteki paragrafı yalanlıyordu. **BİLEREK YAPILMADI:** ucuz etiketler tek tek değil **grup** olarak kapanıyor (hiçbiri eleme yapmıyor, hepsi saniyeler içinde hesaplanıyor; tek tek kapatmanın kazancı yalnızca daha sade bir tablo olurdu) — Arat isterse açılır. Yeni süit `tests/test_testler.py` **124 denetim**; ilgili süitler yeniden koştu. Ayrıntı: A69 ve `DEVAM.md` §2.70.
 - 25 Aralık 2026 — **A71'in ilk işi yapıldı: sayfa, YAPILMAYAN yan hedef ölçümünü yapılmış gibi göstermeyi bıraktı (madde AÇIK kaldı).** Önce ölçüldü: tek hedefli bir ağaçta (Colab işçisinin kurduğu ağacın aynısı) yan hedefler açıkken aşama 6 koşturuldu — `ache` ve `maob` "koşum yok" diye **atlandı**, 21 adayın **21'i** "yan hedefte hiç ölçülmedi" çıktı, işaretlenen aday 0. Sebep kusur değil tasarım: `capraz_hedef.py` yerleştirme yapmaz, iki ayrı koşumun bitmiş tablolarını birleştirir; işçi ise yalnızca ana hedefi koşturur. **Yanlış olan sayfaydı:** "Her ek hedef taramayı yaklaşık yarım saat uzatır" diyordu, yani kullanıcı süre ödeyeceğini ve sonuç alacağını sanıyordu (kusur 31/35 ailesi). O cümle kaldırıldı; yerine kırmızı bir kutu geldi: taramanın yerleştirme yapmadığı, bu yolda hiçbir şey ölçmediği (ölçüm tarihi ve 21/21 sayısıyla), süre de eklemediği ve gerçek ölçümün ne gerektirdiği (A21/a) yazılı. Metin tek kaynakta: `capraz_hedef.yan_hedef_durust_notlar()` → `docs/hesapla-hedefler.json` → sayfa; kayıt yoksa kutu hiç görünmüyor. "Ne olacak?" kutusu da artık o tek cümleyi gösteriyor. **İşçi**, yan hedefi AÇIKÇA seçen kullanıcıya da uyarıyı yazıyor — eskiden bu dalda hiçbir uyarı yoktu, yani tam da seçimini yapan kullanıcı hiçbir şey duymuyordu. Gerçek tarayıcıda doğrulandı: kutu dört maddesiyle çıkıyor, sayfanın kendi metninde o sayı kalmadı. `tests/test_capraz_hedef.py` 107 → **124**; `test_is_kuyrugu.py` 532, `test_asama7.py` 378, `test_tek_sayfa.py` 172, `test_konsensus.py` ve `test_testler.py` geçti. **A71 AÇIK:** asıl iş (A21/a doğrudan yerleştirme, ek analiz kaydı, "Ek analizler" sekmesi, zincirleme ek koşum) yapılmadı.
+- 25 Aralık 2026 — **A68 KAPANDI: koşum hangi adımdan başlayıp hangisinde biteceğini kullanıcı seçiyor ("yalnız yerleştirme" dahil); imkânsız seçim koşum BAŞLAMADAN, hangi dosyanın eksik olduğu yazılarak reddediliyor.** (`src/adim_araligi.py` yeni, 117 kontrol.)
+- 25 Aralık 2026 — **A70 KAPANDI: CNN yeniden skorlaması (GNINA) artık EK KOŞUM; ana koşum GPU istemiyor.** Aynı maddede: **D-MPNN (Chemprop) KULLANILMIYOR** — "yedek model" sözcüğü kalktı (denenip başarısız olunduğunu ima ediyordu), yayınlanan beş sayfadaki iki yanlış cümle 20 yerde düzeltildi, `BASLA.ipynb` GPU isteğini bıraktı ve ek koşum için `BASLA_GPU.ipynb` türetildi. Ana koşumun CNN'siz sıralaması silinmiyor, "Gelişmiş" altında KAPALI duruyor. Sunucu DEĞİŞMEDİ. (`src/ek_kosum.py` ve `src/model_motoru.py` yeni, 105 kontrol.) **PLIP maliyeti ve uçtan uca GPU koşumu ölçülmedi.**
+- 25 Aralık 2026 — **A75 AÇILDI (A70 yapılırken ölçüldü):** sıralama sütunu `chemprop_pred` ve grafik `03_chemprop_parity.png` hâlâ o adı taşıyor. Yalan değil (gerçek dosya adları) ve sayfa aynı listede "bu bir D-MPNN DEĞİL" diyor, ama okuyan yanılabilir. **Yeniden adlandırma kararı Arat'ın.**

@@ -63,7 +63,7 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 ## Düz metin şemaları (şifrelenmeden önce)
 * girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...],
   hizli_mod: true|false|yok, ozel_hedef: {...}|yok, testler: {...}|yok,
-  adim_araligi: {...}|yok}`
+  adim_araligi: {...}|yok, ek_kosum: {...}|yok}`
   (`yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI)
   (`hizli_mod`: `true` = kısa prova, `false` = tam koşum, **alan yoksa**
   işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
@@ -135,6 +135,66 @@ aynı gerekçe). Bunu bilmeyen eski bir işçi alanı görmezden gelir ve
 **bütün** aşamaları koşturur: yani kullanıcının istediğinden daha az
 değil, daha çok iş yapar. Tersi olsaydı (eski işçi aşamaları sessizce
 atlasaydı) sürüm artmak zorundaydı.
+
+## Ek koşum (`ek_kosum`, A70, 25 Aralık 2026)
+
+`ek_kosum` **isteğe bağlı** bir nesnedir; yoksa iş normal bir koşumdur.
+Varsa iş **ek koşumdur**: ana koşum bittikten sonra bırakılan, yalnızca
+ek bir skorlama yapan ikinci bir iş.
+
+```
+ek_kosum: { skorlama: "cnn", ana_is: "<ana işin kodu>",
+            ana_anahtar: "<ana işin anahtarı, base32>" }
+```
+
+**Üç alan da ZORUNLU ve eksikse iş REDDEDİLİR.** Bu, iş biçiminin genel
+kuralının (tanınmayan değer sessizce atılmaz, uyarıya yazılır ve
+varsayılana dönülür) bilinçli istisnasıdır: eksik alanla "normal koşuma"
+düşseydik, kullanıcının CNN için bıraktığı iş **sessizce baştan sona bir
+tarama** koşturur, saatler harcar ve istenen şeyi yapmazdı. Reddetmek
+burada daha dürüst.
+
+**Ne yapıyor:** ek koşum yerleştirmeyi TEKRARLAMAZ. Aşama aralığı işin
+kendisinden değil, `src/ek_kosum.py`'den geliyor (bugün **5-7**). İş
+ayrıca bir `adim_araligi` gönderse bile yok sayılır ve sebebi uyarıya
+yazılır. Aşama 5 `--yalniz-gnina` bayrağıyla koşuyor: GNINA yeniden
+skorlaması yapılıyor, PLIP etkileşim analizi **koşmuyor** (sonucu ana
+koşumun devam paketinden geliyor; ölçüldü: `--yalniz-gnina` koşumu
+`interaction_profiles.csv`, `interaction_comparison.csv` ve
+`docking/interactions.json` dosyalarını bayt bayt aynı bırakıyor).
+
+**Pozlar nereden geliyor:** ana işin devam paketinden. Paket yeni işin
+girdisinden GEÇMİYOR — girdi tavanı 8 MB, devam paketi tavanı 20 MB,
+ölçülen paket 3,4-3,8 MB; bugün sığardı ama kütüphane büyüdükçe sessizce
+kırılırdı. Onun yerine yeni işin **şifreli** girdisi ana işin kodunu ve
+anahtarını taşıyor; işçi bunlardan `isci` ve `aes` belirteçlerini türetip
+ana işin `/ara` blobunu kendisi okuyup çözüyor. Sunucu DEĞİŞMEDİ:
+`blob_oku` işin **durumuna** bakmıyor (yalnızca iş var mı, süresi dolmuş
+mu, belirteç doğru mu, blob yüklenmiş mi), yani "bitti" durumundaki bir
+işin paketi okunabiliyor. Bu, sunucunun kodundan okundu; canlı sunucuya
+karşı ölçülmedi.
+
+**Anahtar nerede duruyor:** ana işin anahtarı ek işin şifreli girdisinin
+İÇİNDE. Sunucu onu göremez (girdiyi çözemez). Ama şu doğru: ek işin
+anahtarını bilen, ana işin de anahtarını öğrenir. Bu bir sızıntı değil —
+zaten aynı kişinin iki işi — ama ek işin dizesi de ana işinki kadar
+gizlidir.
+
+**Ana iş silinmemeli:** ek koşum onun paketinden sürüyor. Sayfa bunu
+yazıyor; ana iş 7 günlük süresi dolup silindiyse ek koşum paketi
+bulamaz ve **sebebini söyleyerek** durur.
+
+**GPU kapısı:** ek koşum GPU istiyor. İşçi aşama 0'dan ÖNCE `nvidia-smi`
+ile bakıyor; GPU yoksa 1,9 GB'lık GNINA indirmesine başlamadan duruyor ve
+sebebini yazıyor. GPU var mı anlaşılamıyorsa (komut yoksa) koşum
+DURMUYOR: anlaşılamayan şeyi "yok" saymak, çalışacak bir koşumu boşuna
+engellerdi.
+
+**Sürüm neden artmadı:** alan isteğe bağlı. Bunu bilmeyen eski bir işçi
+alanı görmezden gelir ve **normal bir koşum** yapar: istenen CNN'i
+yapmaz, ama yanlış bir şey de üretmez — çıkan sonuç CNN'siz bir koşumdur
+ve künye bunu zaten yazar. Yani eski işçi *eksik* iş yapar, *yanlış*
+etiketli iş değil.
 
 ## Hangi testler koşacak (`testler`, A69, 25 Aralık 2026)
 

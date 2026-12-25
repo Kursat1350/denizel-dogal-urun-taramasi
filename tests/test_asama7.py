@@ -262,7 +262,17 @@ if idx.exists():
        "kayıtlı değil" not in html)
     ko("kunyede Vina exhaustiveness 4 goruunuyor",
        "exhaustiveness 4" in html)
-    ko("yedek model uyarisi sayfada", "Random Forest yedek" in html)
+    # A70 (25 Aralik 2026): burada "Random Forest yedek" araniyordu. O
+    # sozcuk artik YANLIS: "yedek" demek, D-MPNN'in denenip basarisiz
+    # oldugunu ima ediyor; oysa bu projede D-MPNN hic denenmiyor, aktivite
+    # modeli SECILEREK Random Forest. Denetimin amaci degismedi: sayfa,
+    # hangi modelin kostugunu ve D-MPNN'in kullanilmadigini SOYLEMELI.
+    ko("aktivite modelinin adi sayfada",
+       "Aktivite tahmini motoru: Random Forest" in html)
+    ko("kayittaki ham ad da sayfada (iz surulebilsin)",
+       "rf_morgan_fallback" in html)
+    ko("D-MPNN'in KULLANILMADIGI sayfada yaziyor",
+       "KULLANILMIYOR" in html)
     # Ad kolonundaki '&' ve '<b>' HTML'e KACIRILMIS olarak gommeli; sayfa
     # isaretlemesi bozulmamali. (Veri JSON'a gidiyor; burada aranan sey
     # kunye/baslik kaciriminin calistigi.)

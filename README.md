@@ -173,7 +173,7 @@ Boyutlar: Vina ~4 MB, **GNINA ~1.91 GB** (Drive'da + Colab diskinde birer kopya;
 | `src/00_setup.py` | Vina 1.2.5 + GNINA 1.3 indirme, paket/GPU doğrulaması |
 | `src/01_data_prep.py` | Hedefin ChEMBL kaydı (kimlik doğrulamalı) + CMNPD okuma + standartlaştırma (+ `--embed-all` ile 3B) |
 | `src/02_bbb_admet.py` | **Docking öncesi** eleme: CNS hedefinde BBB/ADMET + CNS MPO + BBB sınıflandırıcısı, CNS olmayan hedefte ilaç-benzerliği + QED |
-| `src/03_dl_screening.py` | Chemprop D-MPNN eğitimi (`scaffold_balanced`) + CMNPD skorlaması |
+| `src/03_dl_screening.py` | Random Forest (Morgan) eğitimi (`scaffold_balanced`) + CMNPD skorlaması |
 | `src/04_docking.py` | Hedef PDB hazırlığı, ko-kristal ligandtan grid merkezi, **redocking RMSD < 2 Å**, Vina docking |
 | `src/05_rescoring.py` | GNINA CNN yeniden skorlama + PLIP/ProLIF etkileşim analizi |
 | `src/06_consensus_ranking.py` | Z-score konsensüs → `top10_lead_candidates.csv` |
@@ -221,16 +221,16 @@ Her aşama `logs/<asama>_summary.json` yazar: sayılar, metrikler, paket sürüm
 
 > Çok az molekül geçerse (`config.BBB_MIN_KEEP`, varsayılan 300) birleşik skora göre tamamlama yapılır ve bu satırlar `pass_mode='tamamlama'` olarak **etiketlenir** — sessiz bir gevşetme yoktur.
 
-### Aşama 3 — Chemprop (D-MPNN)
-* Bölme bu script içinde yapılır: **Bemis-Murcko `scaffold_balanced`**, 80/10/10, tohum 42. Chemprop'a `--separate-val-path` / `--separate-test-path` verilir → test seti bizim kontrolümüzde kalır, metrikler bağımsız hesaplanır.
+### Aşama 3 — Aktivite tahmini (Random Forest, Morgan parmak izi)
+* **Bu projede grafik sinir ağı (D-MPNN / Chemprop) KULLANILMIYOR** (Arat'ın kararı, 25 Aralık 2026). Aşama 3 Random Forest'ı Morgan parmak izi üzerinde eğitir; yayındaki beş koşum da aynı modelle yapıldı. Bu bir arıza ya da "yedeğe düşme" değil, projenin seçimidir.
+* Bölme bu script içinde yapılır: **Bemis-Murcko `scaffold_balanced`**, 80/10/10, tohum 42; test seti bizim kontrolümüzde kalır, metrikler bağımsız hesaplanır.
 * Küme boyutları **denetlenir**: herhangi bir küme `config.MIN_SPLIT_SIZE`'ın altına düşerse ya da iskelet örtüşmesi sıfır değilse aşama açık bir hatayla durur. Tek bir iskelet grubu eğitim bütçesinden büyükse (CHEMBL203'te kinazolin grubu) o grup zorunlu olarak train'e konur ve ekrana uyarı basılır — eskiden böyle bir grup doğrudan test setine düşüp train'i boşaltabiliyordu.
 * Metrikler: RMSE, MAE, R², Pearson r, Spearman rho + parity grafiği.
-* Chemprop sürüm farklarına karşı: tanınmayan CLI bayrakları otomatik atılıp komut yeniden denenir (v1 ve v2 bayrak setleri ayrı tutulur).
 * En iyi %10 (en çok 200, en az 20) aday Aşama 4'e geçer.
 
 **Doğrulama:** her kümenin molekül/iskelet sayısı, **kümeler arası iskelet örtüşmesi = 0**, test metrikleri, skor dağılımı, docking'e aktarılan bileşik sayısı ve seçim eşiği.
 
-> Chemprop kurulamazsa `config.ALLOW_FALLBACK_MODEL=True` ile aynı iskelet bölmesinde RandomForest yedek modeli eğitilir ve **tüm çıktılarda `model_backend='rf_morgan_fallback'`** yazar. Bu bir D-MPNN değildir; raporda böyle belirtilmelidir.
+> Çıktılardaki `model_backend` değeri `rf_morgan_fallback` olarak kalıyor: o dize beş yayın koşumunun kaydıdır ve geriye dönük karşılaştırmayı bozmamak için **değiştirilmedi**. Adlandırmadaki "fallback" sözcüğü bugün yanıltıcıdır — düşülen bir yedek yok, seçilen bir model var. Kullanıcıya görünen her yerde ad `src/model_motoru.py`'den okunuyor ve "Random Forest (Morgan parmak izi üzerinde)" diye yazılıyor.
 
 ### Aşama 4 — Hedef hazırlığı, redocking, docking
 * `1M17` indirilir; su silinir, zincir A alınır, altLoc ≠ A atılır. Reseptörde korunan/atılan hetero rezidüler (yapısal Zn/Mg gibi kofaktörler, `config.KEEP_HETERO_RESNAMES`) **ekrana ve özete yazılır** — hiçbir şey sessizce atılmaz.
@@ -273,7 +273,7 @@ Eksik bileşen otomatik dışarıda bırakılır (hangi bileşenlerin kullanıld
 
 **Çıktılar:** `results/consensus_ranking.csv`, **`results/top10_lead_candidates.csv`**, `results/top10_summary.md`, 3 grafik (konsensüs barları, bileşen Z-skoru ısı haritası, yöntemler arası Spearman uyumu) + ilk 10 adayın 2B yapı tablosu.
 
-**Doğrulama:** kullanılan bileşen sayısı, sıralanan ligand sayısı, **Erlotinib kontrolünün konsensüs sırası** (pozitif kontrol kalibrasyonu), ilk 10'un afinite/pActivity aralığı, ve tüm pipeline huni özeti (CMNPD → BBB → D-MPNN → docking → GNINA → 10 öncü).
+**Doğrulama:** kullanılan bileşen sayısı, sıralanan ligand sayısı, **Erlotinib kontrolünün konsensüs sırası** (pozitif kontrol kalibrasyonu), ilk 10'un afinite/pActivity aralığı, ve tüm pipeline huni özeti (CMNPD → BBB → aktivite tahmini → docking → GNINA → 10 öncü).
 
 ### Aşama 7 — Statik yayın + "kendi molekülünü dene"
 İki katmanlı yayın. **Birinci katman:** `site/index.html` — tek dosya, veri içine gömülü, sunucu gerekmez, GitHub Pages'te ücretsiz ve trafik sınırsız (çünkü hesaplama yapılmıyor). Künyesi koşumun **gerçeğini** yazar: redocking geçti mi, exhaustiveness kaçtı, CNN yeniden skorlama yapıldı mı.
@@ -328,7 +328,7 @@ Depo adı çözülemezse şerit **eklenmez** (ölü bağlantı yayınlamaktansa)
 | Yanlış girdi dosyası okunuyor | `python src/01_data_prep.py --input-file input/<cmnpd dosyasi>` |
 | `Iskelet tabanli bolme kullanilamaz` | ChEMBL verisinde iskelet çeşitliliği yetersiz; `config.SPLIT_SIZES` / `config.MIN_SPLIT_SIZE` ayarla veya daha fazla veri topla |
 | `PLIP raporunda 'LIG' hetid'i yok` | uyarıdır, tüm bölgelere düşülür; yine de `which obabel` ve `pip install plip` kontrol et |
-| Kontrol sırası `KIYASLANAMAZ` | Aşama 2 ve 3'ü yeniden çalıştır (kontrolün ADMET + D-MPNN skorlarını onlar üretir) |
+| Kontrol sırası `KIYASLANAMAZ` | Aşama 2 ve 3'ü yeniden çalıştır (kontrolün ADMET + aktivite tahmini skorlarını onlar üretir) |
 | `grid kutusu ligandi tam kapsamiyor` | `config.BOX_MAX_SIZE`'ı büyüt veya `config.BOX_BUFFER`'ı küçült |
 | Figür/CSV yok diye not defteri hücresi patlıyor | artık patlamaz: eksik dosya `[yok] ...` olarak bildirilir, çizim fonksiyonları sebebi yazan yer tutucu figür üretir |
 | Aşama 1 ChEMBL indirmesi çok uzun sürüyor | `config.CHEMBL_PAGE_SIZE` 1000 olmalı (20 ile ~35 dk, 1000 ile ~6.5 dk). Ekranda `sayfa boyutu ayarlanamadi` uyarısı varsa `pip install -U chembl_webresource_client` |
@@ -395,7 +395,7 @@ koşuda artifact olarak duruyor.
 
 ## 7. Atıf gerektiren araçlar
 
-RDKit · ChEMBL web resource client · CMNPD · B3DB / MoleculeNet BBBP · Chemprop (Heid et al., D-MPNN) · AutoDock Vina 1.2 (Eberhardt et al.) · Meeko · OpenBabel · pdb2pqr + PROPKA · GNINA 1.3 (McNutt et al.) · PLIP (Adasme et al.) · ProLIF (Bouysset & Fiorucci) · CNS MPO (Wager et al. 2010) · PDB 1M17 (Stamos et al. 2002).
+RDKit · ChEMBL web resource client · CMNPD · B3DB / MoleculeNet BBBP · AutoDock Vina 1.2 (Eberhardt et al.) · Meeko · OpenBabel · pdb2pqr + PROPKA · GNINA 1.3 (McNutt et al.) · PLIP (Adasme et al.) · ProLIF (Bouysset & Fiorucci) · CNS MPO (Wager et al. 2010) · PDB 1M17 (Stamos et al. 2002).
 
 ## 8. Lisans ve atıf
 

@@ -600,9 +600,18 @@ def main() -> None:
     # BU BILIMSEL BIR EKSILTMEDIR VE GIZLENMIYOR: model adi her koşumda
     # ciktida, ozet JSON'da ve yayinlanan sayfada yaziyor. Isteyen
     # `--chemprop` ile kurdurur.
+    # A70 (Arat'in karari, 25 Aralik 2026): "D-MPNN olmasin." chemprop
+    # artik GPU'lu makinede de, --chemprop ile de kurulmuyor; kurulum
+    # `config.CHEMPROP_DENENSIN` anahtarina bagli ve o KAPALI. Boylece
+    # kurulum ile kullanim ayni yerden karar aliyor: asama 3 kullanmayacak
+    # bir paketi indirmek 547 MB'lik bos is olurdu.
     paketler = list(PIP_PACKAGES)
     chemprop_atlandi = False
-    if (not args.chemprop_zorla and gpu_hizli is False
+    _chemprop_acik = bool(getattr(config, "CHEMPROP_DENENSIN", False))
+    if not _chemprop_acik and "chemprop" in paketler:
+        paketler.remove("chemprop")
+        chemprop_atlandi = True
+    elif (not args.chemprop_zorla and gpu_hizli is False
             and "chemprop" in paketler):
         paketler.remove("chemprop")
         chemprop_atlandi = True
@@ -617,11 +626,18 @@ def main() -> None:
             C.check("chemprop", "kurulum listesinden cikarildi ama ZATEN "
                                 "KURULU — kullanilabilir", ok=None)
         else:
-            C.check("chemprop", "KURULMAYACAK — ekran karti yok", ok=None)
-            print("        yerine etiketli yedek model (rf_morgan_fallback) "
-                  "kullanilir;")
-            print("        bu, raporda ve yayinlanan sayfada ACIKCA yazar")
-            print("        yine de kurmak icin: --chemprop")
+            if not _chemprop_acik:
+                # Sebep ekran karti DEGIL, projenin karari: oyle yaziyor.
+                C.check("chemprop", "KURULMUYOR — bu projede D-MPNN "
+                                    "kullanilmiyor (Arat'in karari)", ok=None)
+                print("        asama 3 Random Forest ile kosuyor; bu bir "
+                      "ariza degil SECIM.")
+            else:
+                C.check("chemprop", "KURULMAYACAK — ekran karti yok", ok=None)
+                print("        yerine etiketli yedek model "
+                      "(rf_morgan_fallback) kullanilir;")
+                print("        bu, raporda ve yayinlanan sayfada ACIKCA yazar")
+                print("        yine de kurmak icin: --chemprop")
     if args.install_deps:
         C.step("1) Sistem ve Python paketleri")
         apt_install(APT_PACKAGES)
