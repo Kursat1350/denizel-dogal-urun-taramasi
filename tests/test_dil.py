@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+test_dil.py — SİTENİN İKİNCİ DİLİ: İNGİLİZCE (A72).
+
+argv[1] = proje kökü
+
+Ne denetleniyor:
+  * TR ve EN anahtar kümeleri BİREBİR aynı mı. Eksik çeviri sayfada
+    boşluk ya da anahtar adı olarak görünmemeli (A72 test önerisi a).
+  * Parçalı metinlerde KORUNAN FORM KUTULARI iki dilde de aynı yerde mi.
+    Kayarsa İngilizce sayfada onay kutusu kaybolur ya da iki kez çıkar.
+  * İngilizce sözlükte Türkçe harf ya da ham HTML varlığı kalmış mı.
+    Varlık `textContent` ile harfi harfine görünürdü.
+  * Dil seçimi ADRESE yazılmıyor mu. Adresin "#" kısmı eşleştirme
+    dizesini (şifre anahtarını) taşıyor; oraya dil yazılsa dize bozulur
+    (A72 tasarım notu 2, A71 madde 6-iii).
+  * Dil dosyaları ORTAK DOSYALAR listesinde mi. Değilse kullanıcının
+    indirdiği sonuç zip'i diskten açılınca dil düğmesi çalışmaz
+    (A72 test önerisi d).
+  * Sayfa dil dosyalarını yüklüyor mu ve sözlük mekanizmadan ÖNCE mi.
+  * Karşılığı olmayan metin SESSİZCE Türkçe gösterilmiyor mu: yanında
+    "(Türkçe)" işareti olmalı.
+  * Çevirinin KAPSAMI sayfada yazılı mı: bugün betiklerin ürettiği metin
+    çevrilmedi ve bunu söylemek gerekiyor (kusur 31 ailesi).
+  * Bilimsel terimler çevrilmemiş mi (ADMET, Lipinski, hERG...).
+  * Sayılar ve eşikler iki dilde aynı mı.
+"""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+KOK = Path(sys.argv[1]).resolve()
+os.environ["GBM_ROOT"] = str(KOK)
+
+gecti = basarisiz = 0
+
+
+def ko(ad, kosul, ek=""):
+    global gecti, basarisiz
+    if kosul:
+        gecti += 1
+        print(f"  [OK]   {ad}")
+    else:
+        basarisiz += 1
+        print(f"  [HATA] {ad}  {ek}")
+
+
+def baslik(s):
+    print("\n" + s)
+    print("-" * min(len(s), 70))
+
+
+SAYFA = (KOK / "docs" / "hesapla.html").read_text(encoding="utf-8")
+DIL_JS = (KOK / "docs" / "dil.js").read_text(encoding="utf-8")
+EN_JS = (KOK / "docs" / "dil-en.js").read_text(encoding="utf-8")
+TEMA_JS = (KOK / "docs" / "tema.js").read_text(encoding="utf-8")
+SEKME_JS = (KOK / "docs" / "sekme.js").read_text(encoding="utf-8")
+# `ceviri/` altinda, `docs/` altinda DEGIL: `docs/` yayinlanan sitenin
+# kendisi ve bu dosyayi sayfa okumuyor.
+KAYNAK = json.loads(
+    (KOK / "ceviri" / "dil-kaynak.json").read_text(encoding="utf-8"))
+
+# `dil-en.js` yalnizca veri: `window.OnkoDilEN = {...};` govdesini JSON
+# olarak okuyoruz. JavaScript calistirmiyoruz -- test icin gerekmiyor.
+_m = re.search(r"window\.OnkoDilEN\s*=\s*(\{[\s\S]*\});\s*$", EN_JS)
+EN = json.loads(_m.group(1)) if _m else {}
+
+
+def duz(deger):
+    """Bir sözlük değerinin bütün metnini tek dizede topla."""
+    if isinstance(deger, str):
+        return deger
+    parcalar = []
+    for p in deger:
+        if isinstance(p, str):
+            parcalar.append(p)
+        elif isinstance(p, dict):
+            for a, v in p.items():
+                if a != "x":
+                    parcalar.append(str(v))
+    return " ".join(parcalar)
+
+
+def kutu_yerleri(deger):
+    """Parçalı değerdeki korunan form kutularının sırası."""
+    if not isinstance(deger, list):
+        return []
+    return [p["x"] for p in deger if isinstance(p, dict) and "x" in p]
+
+
+# ===========================================================================
+baslik("1) İKİ SÖZLÜK BİREBİR EŞLEŞİYOR MU")
+ko("Türkçe kaynak okundu", len(KAYNAK) > 100, f"{len(KAYNAK)} anahtar")
+ko("İngilizce sözlük okundu", len(EN) > 100, f"{len(EN)} anahtar")
+_eksik = sorted(set(KAYNAK) - set(EN))
+_fazla = sorted(set(EN) - set(KAYNAK))
+ko("İngilizcede EKSİK anahtar yok", not _eksik, str(_eksik[:5]))
+ko("İngilizcede FAZLA anahtar yok", not _fazla, str(_fazla[:5]))
+ko("anahtar sayıları eşit", len(KAYNAK) == len(EN),
+   f"TR {len(KAYNAK)} / EN {len(EN)}")
+
+# ===========================================================================
+baslik("2) FORM KUTULARI iki dilde AYNI YERDE")
+# Kayarsa Ingilizce sayfada onay kutusu kaybolur ya da iki kez cikar.
+_kayan = [k for k in KAYNAK
+          if k in EN and kutu_yerleri(KAYNAK[k]) != kutu_yerleri(EN[k])]
+ko("korunan kutuların sırası tutuyor", not _kayan, str(_kayan[:5]))
+_kutulu = [k for k in KAYNAK if kutu_yerleri(KAYNAK[k])]
+ko("kutu koruyan anahtar VAR (denetim boşa çalışmıyor)",
+   len(_kutulu) >= 10, f"{len(_kutulu)} anahtar")
+
+# ===========================================================================
+baslik("3) İNGİLİZCE SÖZLÜK TEMİZ Mİ")
+_tr_harf = set("çğışÇĞİŞ")
+_turkceli = [k for k, v in EN.items() if any(c in _tr_harf for c in duz(v))]
+ko("İngilizcede Türkçe harf kalmamış", not _turkceli, str(_turkceli[:5]))
+_varlik = [k for k, v in EN.items()
+           if re.search(r"&[a-zA-Z]+;|&#\d+;", duz(v))]
+ko("ham HTML varlığı yok (textContent harfi harfine gösterirdi)",
+   not _varlik, str(_varlik[:5]))
+_bos = [k for k, v in EN.items() if not duz(v).strip()]
+ko("boş çeviri yok", not _bos, str(_bos[:5]))
+
+# ===========================================================================
+baslik("4) BİLİMSEL TERİMLER ÇEVRİLMEMİŞ (A72 tasarım notu 4)")
+TERIMLER = ("ADMET", "Lipinski", "Veber", "hERG", "RDKit", "ChEMBL",
+            "PDB", "SMILES", "SDF", "Vina", "GNINA", "CMNPD",
+            "redocking", "ROC-AUC", "AES-256-GCM")
+_tum_tr = " ".join(duz(v) for v in KAYNAK.values())
+_tum_en = " ".join(duz(v) for v in EN.values())
+for _t in TERIMLER:
+    if _t.lower() not in _tum_tr.lower():
+        continue
+    ko(f"  {_t} İngilizcede de duruyor", _t.lower() in _tum_en.lower())
+
+# ===========================================================================
+baslik("5) SAYILAR VE EŞİKLER AYNEN KALIYOR")
+# Bu projenin kurali: sayi uydurulmaz, degistirilmez. Ceviride bir
+# sayinin kaybolmasi ya da degismesi, olcumu degistirmek demektir.
+_sayi = re.compile(r"\d+(?:[.,]\d+)?")
+_bozuk = []
+for _k in KAYNAK:
+    if _k not in EN:
+        continue
+    # Turkce ondalik virgul, Ingilizce nokta olabilir: ikisini de
+    # noktaya cevirip karsilastiriyoruz.
+    _a = sorted(x.replace(",", ".") for x in _sayi.findall(duz(KAYNAK[_k])))
+    _b = sorted(x.replace(",", ".") for x in _sayi.findall(duz(EN[_k])))
+    if _a != _b:
+        _bozuk.append((_k, _a, _b))
+ko("her anahtarda sayılar birebir aynı", not _bozuk,
+   str(_bozuk[:3]))
+
+# ===========================================================================
+baslik("6) DÜRÜSTLÜK: ölçülmedi / ölçüldü ayrımı korunuyor")
+# "olculmedi" ile "olculdu, temiz" ayri seylerdir; ceviride birbirine
+# karismasi, bu araci yanlis gosterir.
+_olcumsuz_tr = [k for k in KAYNAK
+                if re.search(r"ölçülmedi|denenmedi|ÖLÇÜLMEDİ|ölçülmeyen",
+                             duz(KAYNAK[k]))]
+ko("Türkçede 'ölçülmedi' geçen anahtar var", len(_olcumsuz_tr) >= 5,
+   f"{len(_olcumsuz_tr)} anahtar")
+_kayip = [k for k in _olcumsuz_tr
+          if k in EN and not re.search(
+              r"not (?:be )?measured|never (?:been )?measured|"
+              r"never (?:been )?tried|not been measured|"
+              r"has never|was never|do(?:es)? not know",
+              duz(EN[k]), re.I)]
+ko("hepsinin İngilizcesinde de olumsuzluk duruyor", not _kayip,
+   str(_kayip[:5]))
+
+# ===========================================================================
+baslik("7) EKSİK ÇEVİRİ SESSİZCE TÜRKÇE GÖSTERİLMİYOR")
+ko("karşılığı olmayan metne işaret ekleniyor",
+   'ISARET = " (Türkçe)"' in DIL_JS)
+ko("işaret düz metinde kullanılıyor", "tr + ISARET" in DIL_JS)
+ko("işaret parçalı metinde de kullanılıyor",
+   "createTextNode(ISARET)" in DIL_JS)
+ko("betiklerin metni için de aynı kural", "turkcesi + ISARET" in DIL_JS)
+ko("eksikler sayılıyor ve bildiriliyor",
+   "eksikler.push" in DIL_JS and "eksik: eksikler.length" in DIL_JS)
+
+# ===========================================================================
+baslik("8) ÇEVİRİNİN KAPSAMI SAYFADA YAZILI (kusur 31 ailesi)")
+ko("kapsam kutusu HTML'de", 'id="dil-eksik"' in SAYFA)
+ko("kutu varsayılan GİZLİ", 'id="dil-eksik"' in SAYFA
+   and 'class="kart uyari gizli" id="dil-eksik"' in SAYFA)
+ko("kutuyu dil.js dolduruyor", "kapsam_notunu_yenile" in DIL_JS)
+ko("çevrilmeyen parçalar TEK TEK sayılıyor", "KAPSAM_DISI" in DIL_JS)
+for _p in ("step list", "target catalogue", "worker"):
+    ko(f"  kapsam dışı yazılı: {_p}", _p in DIL_JS)
+ko("kutu yalnızca İngilizce kipte görünüyor",
+   'if (dil !== "en")' in DIL_JS)
+
+# ===========================================================================
+baslik("9) DİL ADRESE YAZILMIYOR (eşleştirme dizesi bozulmasın)")
+# Adresin "#" kismi sifre anahtarini tasiyor.
+for _ad, _kaynak in (("dil.js", DIL_JS), ("tema.js", TEMA_JS),
+                     ("sekme.js", SEKME_JS)):
+    ko(f"  {_ad}: location.hash'e yazmıyor",
+       not re.search(r"location\.hash\s*=|hash\s*=\s*[\"']", _kaynak))
+    ko(f"  {_ad}: history'ye yazmıyor",
+       "pushState" not in _kaynak and "replaceState" not in _kaynak)
+ko("dil yalnızca localStorage'da", 'localStorage.setItem(ANAHTAR' in DIL_JS)
+ko("saklanamıyorsa çökmüyor", "catch (e)" in DIL_JS)
+
+# ===========================================================================
+baslik("10) ÇEVRİMDIŞI ÇALIŞIR MI (indirilen sonuç zip'i)")
+YAYIN = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
+_m2 = re.search(r"ORTAK_DOSYALAR = \(([^)]*)\)", YAYIN)
+_ortak = _m2.group(1) if _m2 else ""
+ko("dil.js ORTAK dosyalarda", '"dil.js"' in _ortak, _ortak)
+ko("dil-en.js ORTAK dosyalarda", '"dil-en.js"' in _ortak, _ortak)
+ko("betikler KLASİK (modül değil): file:// ile de çalışır",
+   "import " not in DIL_JS.split("*/")[-1]
+   and "export " not in DIL_JS)
+ko("sayfa dil dosyalarını yüklüyor",
+   'src="dil.js"' in SAYFA and 'src="dil-en.js"' in SAYFA)
+ko("SÖZLÜK mekanizmadan ÖNCE yükleniyor",
+   SAYFA.index('src="dil-en.js"') < SAYFA.index('src="dil.js"'),
+   "sonra olsaydı ilk çeviride sözlük bulunamaz, her metin eksik sayılırdı")
+ko("ikisi de ERTELENMEDEN (defer yok): <html lang> çizimden önce",
+   'src="dil.js" defer' not in SAYFA)
+
+# ===========================================================================
+baslik("11) İLK AÇILIŞ DİLİ: tarayıcıya göre (Arat'ın kararı)")
+ko("tarayıcı dili okunuyor", "navigator.languages" in DIL_JS)
+ko("Türkçe VARSAYILAN (tanımadığı dilde Türkçe)",
+   'return "tr";' in DIL_JS)
+ko("tercih SIRASI gözetiliyor", "SIRA ÖNEMLİ" in DIL_JS)
+ko("saklanan seçim tarayıcı dilinden ÖNCE geliyor",
+   DIL_JS.index("getItem(ANAHTAR)") < DIL_JS.index("return tarayici_dili()"))
+
+# ===========================================================================
+baslik("12) SAYFADAKİ HER TÜRKÇE BLOĞUN ANAHTARI VAR")
+_anahtarli = len(re.findall(r'data-dil="', SAYFA))
+ko("sayfadaki anahtar sayısı kaynakla aynı", _anahtarli == len(KAYNAK),
+   f"sayfa {_anahtarli} / kaynak {len(KAYNAK)}")
+_sayfadaki = set(re.findall(r'data-dil="([^"]+)"', SAYFA))
+ko("sayfadaki her anahtar sözlükte var",
+   not (_sayfadaki - set(EN)), str(sorted(_sayfadaki - set(EN))[:5]))
+ko("sözlükteki her anahtar sayfada var",
+   not (set(EN) - _sayfadaki), str(sorted(set(EN) - _sayfadaki)[:5]))
+
+# ===========================================================================
+baslik("13) SEKME ADLARI: görünen ad çevriliyor, KİMLİK Türkçe kalıyor")
+# `data-sekme` ayni zamanda sekmenin kimligi: `ac()` onunla buluyor,
+# rozetler onunla saklaniyor. Cevrilseydi dil degisince acik sekme
+# kaybolur, rozet baska bir ada yazilirdi.
+ko("İngilizce sekme adı ayrı öznitelikte", "data-sekme-en" in SAYFA)
+ko("sekme.js görünen adı ayırıyor", "gosterilen_ad" in SEKME_JS)
+ko("kimlik olarak hâlâ data-sekme kullanılıyor",
+   'getAttribute("data-sekme")' in SEKME_JS
+   and "g.rozetler[baslik]" in SEKME_JS)
+ko("dil değişince sekme yazıları yenileniyor",
+   'addEventListener("onko-dil"' in SEKME_JS)
+ko("İngilizce adı olmayan sekme Türkçe kalıyor (üretilen sayfalar)",
+   "return baslik;" in SEKME_JS)
+_sekme_tr = set(re.findall(r'data-sekme="([^"]+)"', SAYFA))
+_sekme_en = len(re.findall(r'data-sekme-en="', SAYFA))
+ko("her sekmenin İngilizcesi var", _sekme_en == len(_sekme_tr),
+   f"TR {len(_sekme_tr)} / EN {_sekme_en}")
+
+# ===========================================================================
+baslik("14) SEÇİCİLERİN KENDİ YAZILARI DA ÇEVRİLİYOR")
+ko("dil seçicinin etiketi iki dilde", "SECICI_YAZISI" in DIL_JS
+   and "Language:" in DIL_JS)
+ko("tema seçicinin etiketi iki dilde", '"Theme:"' in TEMA_JS)
+ko("tema adlarının İngilizcesi var", '"High contrast"' in TEMA_JS)
+ko("tema adları tema.js'te kalıyor (tek kaynak, test_tema.py eşliyor)",
+   "High contrast" not in EN_JS)
+ko("dil.js yoksa tema seçici Türkçe çalışmaya devam eder",
+   "window.OnkoDil &&" in TEMA_JS)
+
+# ===========================================================================
+baslik("15) SAYFAYA HAM HTML YAZILMIYOR")
+for _ad, _k in (("dil.js", DIL_JS), ("dil-en.js", EN_JS),
+                ("tema.js", TEMA_JS), ("sekme.js", SEKME_JS)):
+    ko(f"  {_ad}: temiz",
+       "innerHTML" not in _k and "outerHTML" not in _k
+       and "insertAdjacentHTML" not in _k and "eval(" not in _k)
+
+# ===========================================================================
+baslik("16) ANAHTAR ÜRETİCİSİ TEKRAR KOŞTURULABİLİR")
+URETICI = (KOK / "src" / "dil_anahtarlari.py").read_text(encoding="utf-8")
+ko("üretici var", len(URETICI) > 1000)
+ko("çeviri kaynağı docs/ İÇİNDE DEĞİL (site yayınlanıyor)",
+   not (KOK / "docs" / "dil-kaynak.json").exists()
+   and (KOK / "ceviri" / "dil-kaynak.json").is_file())
+ko("var olan anahtara DOKUNMUYOR", 'if b["vardi"]:' in URETICI)
+ko("anahtar metinden türetilmiyor (metin değişince kaymasın)",
+   "Metinden TÜRETİLMİYOR" in URETICI or "TÜRETİLMİYOR" in URETICI)
+ko("form kutuları korunuyor", "KONTROL_ETIKET" in URETICI)
+
+# ===========================================================================
+print("\n" + "=" * 70)
+print(f"  GECEN: {gecti}   KALAN: {basarisiz}")
+print("  SONUC: " + ("GECTI" if basarisiz == 0 else "BASARISIZ"))
+print("=" * 70)
+sys.exit(1 if basarisiz else 0)

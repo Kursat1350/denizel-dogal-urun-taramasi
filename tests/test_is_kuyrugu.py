@@ -1605,9 +1605,11 @@ ok("A59/1: pano reddedilirse YEDEK duruyor ('Yalnizca kopyala' + dizenin kendisi
    'id="kopyala"' in _h5 and 'id="dize"' in _h5 and "panoya yazmayı reddetti" in _j5)
 _m5 = re.search(r'<ol class="sirada">(.*?)</ol>', _h5, re.S)
 ok("A59/3: yonlendirme numarali bir liste", _m5 is not None)
-ok("A59/3: liste UC adim (ac / bas / yapistir)",
-   _m5 is not None and _m5.group(1).count("<li>") == 3,
-   f"{_m5.group(1).count('<li>') if _m5 else 0} madde")
+# `<li>` yerine `<li` sayiliyor: A72'de her bloga `data-dil` ozniteligi
+# eklendi ve birebir "<li>" aramasi 0 madde buluyordu. Liste UC maddeydi;
+# bozulan denetimin YONTEMIYDI, denetledigi sey degil.
+_li5 = len(re.findall(r"<li\b", _m5.group(1))) if _m5 else 0
+ok("A59/3: liste UC adim (ac / bas / yapistir)", _li5 == 3, f"{_li5} madde")
 ok("A59/3: defter adi/yolu aratmiyor (bagi dugme aciyor)",
    "defter adını aramana gerek yok" in _h5)
 

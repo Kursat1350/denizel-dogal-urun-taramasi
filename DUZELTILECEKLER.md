@@ -59,9 +59,80 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` ve `design:ux-copy` (dil düğmesinin yeri ve İngilizce metinlerin doğal olması), bitince `design:accessibility-review` (dil düğmesi klavyeyle ve ekran okuyucuyla çalışıyor mu). Oturum başında bu araçların listede olup olmadığına bak; yoksa Arat'a söyle.
 
-- **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
+- **Durum:** AÇIK ama BİRİNCİ TUR BİTTİ (25 Aralık 2026, kod oturumu).
   Arat bu üç işi (A72 dil, A73 logo, A74 temalar) site tasarımı başlığı
   altında, bu sırayla söyledi; öncelik sırası belirtmedi.
+- **ARAT'IN KARARLARI (25 Aralık 2026, kod oturumu):**
+  1. **Kapsam:** önce site + işçi mesajları; `README.md` ve `BASLA.ipynb`
+     sonra.
+  2. **İlk açılış dili:** tarayıcının diline göre (İngilizceyse
+     İngilizce), seçim sonra hatırlanır.
+  3. **İngilizce metni ben yazıyorum, Arat gözden geçirecek.**
+- **ARAÇ UYARISI:** Arat'ın istediği `frontend-design`, `design:ux-copy` ve
+  `design:accessibility-review` bu oturumda **yüklü değildi**. Üçü de
+  katalogda var (`Design` ve `frontend-design` eklentileri); kurulum kartı
+  Arat'a gösterildi. Erişilebilirlik bu turda **elle** denetlendi: dil
+  seçici `<label for>` ile bağlı, klavyeyle odaklanabiliyor, `<html lang>`
+  dil değişince güncelleniyor. Eklentiler kurulunca `accessibility-review`
+  ile ayrıca bakılmalı.
+- **BİRİNCİ TURDA YAPILANLAR (25 Aralık 2026):**
+  1. **Mekanizma kuruldu:** `docs/dil.js` (klasik betik, `file://` ile de
+     çalışır) + `docs/dil-en.js` (yalnızca veri, 163 anahtar). Türkçe
+     sözlük YOK ve gerekmiyor: sayfanın kendi metni zaten Türkçe. Bunun iki
+     faydası ölçüldü — sayfa boyutu iki katına çıkmıyor ve betik hiç
+     çalışmasa bile Türkçe okunur kalıyor.
+  2. **Dil düğmesi** tema seçicinin ÖNÜNE kondu (`tema-yeri`): sayfayı
+     okuyamayan kişi önce dili bulsun. İki seçicinin kendi yazıları da
+     çevriliyor ("Tema:" → "Theme:", tema adları dahil).
+  3. **Elle yazılan sayfanın TAMAMI çevrildi:** `docs/hesapla.html` içindeki
+     163 Türkçe blok. Anahtarları `src/dil_anahtarlari.py` üretti — elle
+     değil, çünkü sayfa değişince liste bayatlardı; betik ikinci koşumda
+     hiçbir şeyi değiştirmiyor (ölçüldü).
+  4. **PARÇALI METİN:** sayfadaki 72 blok cümle ortasında vurgu taşıyor
+     (`<strong>`, `<em>`, `<code>`). Her parçayı ayrı anahtar yapmak
+     İngilizceyi kopuk parçalara böler, tek düz metin yapmak vurguları
+     siler. Bu yüzden blok `["düz", {"b":"kalın"}, ...]` olarak duruyor ve
+     `dil.js` parçaları tek tek kuruyor — sayfaya ham HTML yazmadan.
+  5. **FORM KUTULARI KORUNUYOR:** 13 `<label>` bir onay kutusu ya da radyo
+     düğmesi sarıyor. Çeviri o kutuyu YENİDEN KURMUYOR, sayfadaki ögenin
+     KENDİSİNİ yerine koyuyor. Kopya konsaydı iki şey bozulurdu: kutunun
+     işaretli durumu ve `hesapla.js`in `id` ile tuttuğu bağ. Ölçüldü:
+     çeviriden sonra kutu aynı öge (`ayni_oge_mi: true`) ve işareti
+     korundu.
+  6. **SEKME ADLARI çevriliyor ama KİMLİK Türkçe kalıyor.** `data-sekme`
+     hem görünen ad hem sekmenin kimliği: `ac()` onunla buluyor, rozetler
+     onunla saklanıyor. Çevirseydik dil değişince açık sekme kaybolur,
+     rozet başka bir ada yazılırdı. Görünen ad ayrı bir öznitelikte
+     (`data-sekme-en`). Ölçüldü: dil değişince açık sekme açık kaldı ve
+     rozet korundu.
+  7. **Dil ADRESE yazılmıyor** (yalnızca `localStorage`): adresin "#" kısmı
+     şifre anahtarını taşıyor. Ölçüldü: dil değişince adres değişmedi.
+  8. **ÇEVRİMDIŞI:** `dil.js` ve `dil-en.js` `ORTAK_DOSYALAR` listesine
+     eklendi; yoksa indirilen sonuç zip'i diskten açılınca dil düğmesi hiç
+     çalışmazdı.
+  9. **İKİ KUSUR BULUNDU VE KAPANDI** (ikisi de bu turda yazılmıştı):
+     `uygula()` sayfayı çevirirken seçili dili güncellemiyordu — yani
+     betiklerin ürettiği metin öteki dilde kalırdı; ve tema seçicinin
+     etiketi sayfaya eklenmeden yazılmaya çalışılıyordu, etiket BOŞ
+     kalıyordu.
+  10. `tests/test_dil.py` **yeni: 81 denetim.**
+  11. **TAM PAKET BIR KUSUR YAKALADI VE KAPANDI:**
+      `test_yan_hedef_olcumu.py`in iki denetimi, panelin özniteliklerinin
+      **yan yana** yazılmasını şart koşuyordu (`data-sekme="..." `
+      hemen ardından `data-rozet="1"`). A72'de araya `data-sekme-en`
+      girince bu iki denetim kaldı — oysa sayfada bozulan bir şey yoktu,
+      rozet özniteliği yerindeydi. Denetimin niyeti "bu panelde rozet
+      özniteliği VAR"; sırası değil. Yazılışı niyete uyacak şekilde
+      düzeltildi (`panel_etiketi()` yardımcısı), denetimler ve niyetleri
+      duruyor.
+- **DÜRÜSTLÜK — ÇEVİRİ KISMİ VE SAYFA BUNU YAZIYOR:** İngilizce seçilince
+  sayfanın en üstünde bir kutu çıkıyor ve hangi parçaların hâlâ Türkçe
+  olduğunu TEK TEK sayıyor (adım listesi, hedef kataloğu, "Ne olacak?"
+  kutusu, işçinin gönderdiği cümleler). Ölçüldü: İngilizce kipte ekranda
+  287 Türkçe metin parçası kalıyor ve **hepsi** betiklerin ürettiği ya da
+  katalogdan gelen metin — elle yazılan sayfanın tamamı çevrildi. Bunu
+  yazmasaydık "sayfa İngilizce" demiş olurduk; bu, kusur 31'in ailesi
+  olurdu.
 - **ARAT'IN İSTEĞİ:** Siteye 2. dil olarak **İngilizce** eklensin; dil,
   "şu dil sembolünün altından" seçilsin.
 - **Simge hakkında (yorumum, Arat yanlışsa düzeltsin):** Arat'ın gösterdiği
@@ -125,14 +196,33 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   yoksa herkese Türkçe mi? (önerim: tarayıcı diline göre; kullanıcı
   istediğinde değiştirir). (3) İngilizce metni ben mi yazayım (Arat
   gözden geçirir)? (önerim: evet.)
-- **İş büyüklüğü (tahmin, ölçülmedi):** üç iş içinde en büyüğü bu, çünkü
-  metin dört yere dağılmış ve işçi mesajlarının biçimi değişiyor.
+- **İKİNCİ TURDA YAPILACAKLAR (ölçüldü, tahmin değil):**
+  1. **Betiklerin ürettiği metin:** `docs/hesapla.js` (133 Türkçe dize) ve
+     `docs/poz-bolum.js` (38). `dil.js` bunun için hazır: `OnkoDil.metin()`
+     anahtar + Türkçesini alıyor, karşılığı yoksa "(Türkçe)" işaretliyor.
+  2. **Hedef kataloğu:** `docs/hesapla-hedefler.json` (243 Türkçe dize) —
+     hedef adları, kapılar, gerekçeler, filtre tabloları, ADMET uç
+     noktaları. Tek kaynağı `src/hesapla_hedef_listesi.py`, yani çeviri
+     oraya girmeli (A48).
+  3. **Python'un ürettiği sayfalar:** `src/07_yayinla.py` (575 Türkçe dize)
+     ve `src/kapak.py` (77). `docs/index.html` ELLE YAZILMIŞ DEĞİL,
+     `kapak.py` üretiyor (satır 1123) — yani çeviri üreticiye girer,
+     HTML'e değil.
+  4. **İşçinin cümleleri:** `src/is_isci.py` ilerleme mesajı ve uyarılar.
+     Tasarım notu 3 geçerli: işçi kod + değer göndersin, sayfa seçilen
+     dilde yazsın; kod tanınmıyorsa metin olduğu gibi görünsün ve yanında
+     "(Türkçe)" yazsın. `sunucu/IS_BICIMI.md` şeması değişir; alanlar
+     isteğe bağlı eklenirse eski işçi/yeni sayfa uyumu bozulmaz (A57).
+- **İş büyüklüğü (artık ölçüldü):** birinci tur 163 blok. Kalan dört
+  parçada yaklaşık 1066 Türkçe dize var (133 + 38 + 243 + 575 + 77).
+  Üç iş içinde en büyüğü bu.
 - **Bağlantılı:** A33 (tek ana sayfa), A62 (ortak dosyalar, tema),
   A71 madde 6 (sekme adı/dil adrese yazılmaz).
 
 ### A73. SİTEYE LOGO VE SEKME SİMGESİ (FAVICON) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
 
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` (logo yönü), bitince `ui-design-review:review` ve `design:accessibility-review` (tema renkleriyle uyum, karşıtlık). Araç listede yoksa Arat'a söyle.
+- **Logo için ek araç (Arat 19:54):** `SVG Logo & Icon Maker` eklendi (beceri adı `pagespool-svg-export:svg-export`). Yalnız SVG'yi PNG/PDF/EPS'ye çevirirken ve çizim SVG'sinin Inkscape'te siyah/yazısız çıkmasını önlerken kullanılır; logonun kendisi hâlâ `frontend-design` ile ve ORİJİNAL çizilir. Siteye asıl konan dosya SVG kaynağıdır. Dışarıdaki bir servis (uzak MCP) çalıştığı için siteye girmeyecek hiçbir gizli veri gönderilmez; yalnız logo çizimi gider. Günlük ücretsiz koşum sınırı küçüktür (beceri "günde iki" diyor), bu yüzden dışa aktarma sona bırakılır.
 
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
 - **ARAT'IN İSTEĞİ:** "Siteye ayrı bir logo yapılmalı, nasıl boş duruyor."
@@ -5491,6 +5581,7 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- **25 Aralık 2026 19:54 (düz oturum):** A73 için `SVG Logo & Icon Maker` eklendi ve maddeye yazıldı. i18n (A72) için ayrı eklenti alınmadı: bulunanlar React/next-intl odaklı, site düz HTML/JS.
 - **25 Aralık 2026 19:28 (düz oturum):** Arat, A74 (tema tasarımı) için kod oturumuna serbestlik tanıdı: figür/tema/etkileşim kararlarını eklentilerle kod oturumu verir; benim 19:25 figür listem yalnız ÖNERİ oldu. Sabit kalanlar: Açık/Koyu dokunulmaz, Yüksek karşıtlık kalır, erişilebilirlik ve çevrimdışı kurallar geçerli.
 - **25 Aralık 2026 19:25 (düz oturum):** Arat A74'ün figür ve etkileşim kararlarını bana bıraktı; Açık/Koyu dokunulmaz dedi. Kararlar A74 "KARARLAR" bloğunda: Deniz ve Yılbaşı'ya sahne, iki yeni tema (Moleküller, Gece Gökyüzü), Yüksek karşıtlık teması erişilebilirlik sebebiyle KALDI (Arat isterse kaldırtır).
 - **25 Aralık 2026 19:22 (düz oturum):** Arat A72/A73/A74'te `playground`, `frontend-design`, `design:*` ve `ui-design-review:*` araçlarının kullanılmasını istedi; maddelere "kullanılacak araçlar" satırı yazıldı. Ayrıca A74 kapsamı genişledi: mevcut temalar da figürlü olarak yeniden yapılacak.
@@ -6501,3 +6592,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **KAPANDI (Arat gördü ve sordu): örnek sonuç paketindeki 2B çizimlerin HEPSİ bozuktu.** Sebep ölçüldü: `src/ornek_paket.py`'deki yol gizleme deseni (`[A-Za-z]:[\\/]`) yalnız Windows sürücü harfini değil, **her adresin `://` ayracını** da yakalıyordu — `http://www.w3.org/2000/svg` içinde `p://…` eşleşip geriye `htt<yol-gizlendi>` kalıyordu. SVG'nin ad alanı yok olunca tarayıcı resmi çizemiyor; sayfada kırık resim kutusu görünüyordu. Aynı kusur `site/index.html` ve `site/veri.json` içindeki bağlantıları da kırmıştı (191 gizlemenin 75'i yanlış eşleşmeydi). **Düzeltme:** desene iki koşul eklendi (sürücü harfi bir harf/rakamın ardından gelemez; `://` her zaman adrestir) ve `.svg` dokunulmayanlar listesine alındı — çizimleri RDKit üretiyor, içinde makine yolu yok. Paket yeniden üretildi: 10/10 çizim tarayıcıda yüklendi (320×240), kırık adres 0, **sızan mutlak yol 0** (gizlemenin asıl amacı duruyor). `tests/test_is_kuyrugu.py`'ye 8 yeni denetim eklendi.
 - 25 Aralık 2026 — **A71 üçüncü iş: künye satırı, "Gelişmiş" sekmesi, "yerine yenisi geçti" işareti.** Künyeye Arat'ın onayladığı "Bu sonuç iki koşumda üretildi…" satırı geldi; satır ayrıca **ölçülen bir kusuru** kapattı — ek koşumda aşama 0 yeniden koştuğu için künyedeki "Koşum tarihi" sessizce ek koşumun tarihi oluyordu (ana koşum 2026-12-23 iken künye 2026-12-25 gösteriyordu). **"Tek, eksiksiz son dosya" ölçüldü:** ana koşumun zip'indeki 19 dosyanın 19'u ek koşumun zip'inde de var. A68 ve A69 seçenekleri "Gelişmiş" sekmesine taşındı; değişen ayarlar artık sayı olarak değil **adlarıyla**, "Şifreli gönder"e basılan yerdeki "Ne olacak?" kutusunda yazıyor. Ek koşum bırakılınca "Sonuçlar" sekmesi eski sonucu "yerine yenisi geçti" diye işaretliyor ama **silmiyor** (ek koşum bitmeyebilir). `tests/test_yan_hedef_olcumu.py` 98 → 144. **A71 hâlâ AÇIK:** elle yükleme yolu, ek koşum zinciri, yan hedefleri çoğaltmak (Arat'ın bilimsel kararı) ve Colab'da uçtan uca deneme.
 - 25 Aralık 2026 — **A71 dördüncü iş: elle yükleme yolu ve ek koşum zinciri.** Defterde "ana koşumun sonuç zip'i" kutusu açıldı: 7 günü geçmiş bir iş ya da başka bilgisayarda indirilmiş bir sonuç için ek koşum artık sunucuya hiç gitmeden koşuyor; **dosya sunucuya yüklenmiyor.** Ölçüldü: gerçek örnek paketin 74 üyesinden 73'ü açıldı ve o dosyadan sürülebilen aşamalar 5-6-7 çıktı; yol kaçışı denemelerinin dördü de engellendi. **Zincirde bir kusur kapandı:** A70'te kart, iş bir ek koşumsa baştan gizleniyordu, yani zincir sayfadan hiç kurulamıyordu. Artık koşmuş analizler düşüyor, kalanlar teklif ediliyor; hepsi koştuysa kart sessizce kaybolmuyor. Ölçüldü: iş 2'nin devam paketi iş 1'inkinin her dosyasını taşıyor ve iş 3 (CNN) aşama 5'ten sürülebiliyor. `test_yan_hedef_olcumu.py` 144 → 193 (içinde uçtan uca kanıt: sunucu ulaşılmaz yapıldı, paket yine de açıldı). **A71'in kod işi bitti;** madde yalnızca Colab denemesi ve Arat'ın yan hedef kararı için açık.
+- 25 Aralık 2026 — **A72 BİRİNCİ TUR: sitenin ikinci dili (İngilizce) kuruldu.** Arat üç kararı verdi: önce site + işçi mesajları; ilk açılış tarayıcının diline göre; İngilizceyi ben yazıyorum, o gözden geçirecek. Yeni `docs/dil.js` + `docs/dil-en.js` (163 anahtar) ve dil düğmesi tema seçicinin önünde. **Elle yazılan sayfanın tamamı çevrildi;** anahtarları `src/dil_anahtarlari.py` üretti (ikinci koşumda hiçbir şey değişmiyor). Cümle ortasındaki vurgular için parçalı metin yazıldı (72 blok) ve 13 `<label>`in sardığı form kutusu çeviride **yeniden kurulmuyor, ögenin kendisi** yerine konuyor — ölçüldü: kutu aynı öge kaldı, işareti korundu. Sekme adları çevriliyor ama **kimlik Türkçe kalıyor**, yoksa dil değişince açık sekme ve rozetler kaybolurdu. Dil adrese yazılmıyor (adresin '#' kısmı şifre anahtarını taşıyor) ve dosyalar `ORTAK_DOSYALAR`a eklendi, yoksa indirilen zip çevrimdışı açılınca düğme çalışmazdı. **Bu turda yazdığım iki kusur bulunup kapandı:** `uygula()` seçili dili güncellemiyordu ve tema etiketi sayfaya eklenmeden yazılıyordu (boş kalıyordu). **Çeviri kısmi ve sayfa bunu yazıyor:** İngilizce kipte ekranda 287 Türkçe parça kalıyor, hepsi betiklerin ürettiği metin; bir kutu bunları tek tek sayıyor. `test_dil.py` yeni: 81 denetim. **Arat'ın istediği üç tasarım aracı bu oturumda yüklü değildi;** kurulum kartı gösterildi, erişilebilirlik elle denetlendi.

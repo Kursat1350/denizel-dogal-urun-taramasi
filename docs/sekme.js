@@ -58,6 +58,10 @@
 
     bolumler.forEach(function (b, i) {
       var baslik = b.getAttribute("data-sekme") || ("Bölüm " + (i + 1));
+      // A72: GÖSTERİLEN ad dile göre, KİMLİK Türkçe kalıyor. `baslik`
+      // aynı zamanda sekmenin kimliği: `ac()` onunla buluyor ve rozetler
+      // onunla saklanıyor. Çevirseydik, dil değişince açık sekme
+      // kaybolur ve rozetler başka bir ada yazılırdı.
       var t = document.createElement("button");
       t.type = "button";
       t.className = "sekme-tus";
@@ -65,7 +69,7 @@
       t.setAttribute("role", "tab");
       t.setAttribute("aria-selected", i === 0 ? "true" : "false");
       t.tabIndex = i === 0 ? 0 : -1;
-      t.appendChild(document.createTextNode(baslik));
+      t.appendChild(document.createTextNode(gosterilen_ad(b, baslik)));
       if (b.getAttribute("data-rozet")) {
         var r = document.createElement("span");
         r.className = "sekme-rozet";
@@ -109,6 +113,43 @@
   }
 
   /** Bir sekmeyi başlığıyla aç (örnek: tablodan "3B'de göster"). */
+  /** Sekmenin EKRANDA görünen adı: seçili dile göre.
+   *
+   * `data-sekme-en` yoksa Türkçe adı dönüyor. Üretilen sonuç
+   * sayfalarında bu öznitelik henüz yok (A72 ilk tur yalnızca elle
+   * yazılan sayfayı kapsıyor); orada sekme adı Türkçe kalıyor ve bu,
+   * sayfadaki "çeviri kısmi" kutusunda yazılı.
+   */
+  function gosterilen_ad(bolum, baslik) {
+    var en = bolum.getAttribute("data-sekme-en");
+    try {
+      if (en && window.OnkoDil && window.OnkoDil.secili() === "en") {
+        return en;
+      }
+    } catch (e) { /* dil.js yoksa Türkçe */ }
+    return baslik;
+  }
+
+  /** Dil değişince sekme YAZILARINI yenile (kimlikleri değişmiyor). */
+  function adlari_yenile() {
+    for (var g in gruplar) {
+      if (!Object.prototype.hasOwnProperty.call(gruplar, g)) continue;
+      var k = gruplar[g];
+      for (var i = 0; i < k.bolumler.length; i += 1) {
+        var b = k.bolumler[i];
+        var t = k.tuslar[i];
+        if (!t) continue;
+        var baslik = b.getAttribute("data-sekme") || "";
+        var yazi = t.firstChild;
+        if (yazi && yazi.nodeType === 3) {
+          yazi.nodeValue = gosterilen_ad(b, baslik);
+        }
+      }
+    }
+  }
+
+  document.addEventListener("onko-dil", adlari_yenile);
+
   function ac(grup_adi, baslik) {
     var g = gruplar[grup_adi];
     if (!g) return false;

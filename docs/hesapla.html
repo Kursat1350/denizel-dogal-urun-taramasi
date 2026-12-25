@@ -32,6 +32,13 @@
      acilista bir an BEYAZ ekran goruyor. -->
 <link rel="stylesheet" href="temalar.css">
 <script src="tema.js"></script>
+<!-- A72: ikinci dil. `dil-en.js` SOZLUK (yalnizca veri), `dil.js`
+     mekanizma. Ikisi de ERTELENMEDEN yukleniyor: `<html lang>` sayfa
+     cizilmeden ayarlanmali, yoksa ekran okuyucu ilk cumleleri yanlis
+     dilde okur. Sozluk ONCE geliyor, yoksa mekanizma ilk cevirisinde
+     sozlugu bulamaz ve her metni "eksik" sayardi. -->
+<script src="dil-en.js"></script>
+<script src="dil.js"></script>
 <script src="sekme.js" defer></script>
 <style>
 /* A62: RENK YOK. Butun renkler `temalar.css`ten geliyor (tek kaynak).
@@ -214,8 +221,17 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 <!-- Tema secici (A62): `tema.js` dolduruyor. Betik yoksa bos kaliyor,
      yaniltici bos bir acilir liste gorunmuyor. -->
 <div class="tema-yeri" id="tema-yeri"></div>
-<h1>Kendi Colab'ında tara</h1>
-<p class="alt">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
+<!-- A72 DURUSTLUK: Ingilizce secildiginde sayfanin HANGI parcalarinin
+     hala Turkce oldugu YAZILIYOR. Olculdu (25 Aralik 2026): elle yazilan
+     metnin 163 blogunun hepsi cevrildi, ama betiklerin urettigi metin
+     (adim listesi, tablolar, hedef katalogu, ilerleme cumleleri) ve
+     iscinin gonderdigi cumleler HENUZ cevrilmedi -- 287 metin parcasi.
+     Bunu yazmamak, "sayfa Ingilizce" demek olurdu; bu proje olculmemisi
+     olculmus gibi gostermiyor (kusur 31 ailesi). Kutuyu `dil.js`
+     dolduruyor; Turkce kipte gorunmuyor. -->
+<div class="kart uyari gizli" id="dil-eksik" role="note" aria-live="polite"></div>
+<h1 data-dil="genel.h1-1">Kendi Colab'ında tara</h1>
+<p class="alt" data-dil="genel.p-1">OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.</p>
 
 <!-- Hata kutusu sekmelerin DISINDA duruyor: hata hangi sekmedeyken olursa
      olsun görünmeli. Panelin içinde olsaydı, başka bir sekmedeyken gelen
@@ -234,28 +250,28 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
      kaybolmaz. -->
 <div class="sekme-grubu" data-sekme-ad="ana">
 
-<section id="panel-tara" class="sekme-bolum" data-sekme="Tara" tabindex="-1">
+<section id="panel-tara" class="sekme-bolum" data-sekme="Tara" data-sekme-en="Screen" tabindex="-1">
 
 <div class="kart onizleme" id="onizleme">
-  <h2>Bu sayfa YENİ — uçtan uca bir kez çalıştı</h2>
-  <p><strong>24 Aralık 2026'da bu yol baştan sona koştu.</strong> Siteden bırakılan iş,
+  <h2 data-dil="tara.h2-1">Bu sayfa YENİ — uçtan uca bir kez çalıştı</h2>
+  <p data-dil="tara.p-1"><strong>24 Aralık 2026'da bu yol baştan sona koştu.</strong> Siteden bırakılan iş,
   sunucudan geçip Colab işçisine ulaştı, sekiz aşama koştu ve sonuç <strong>32 dakikada</strong>
   bu ekrana döndü. Yani artık "hiç denenmedi" demiyoruz. Ama <strong>bir kez</strong> denendi,
   ve denenenin sınırları şunlar:</p>
   <ul>
-    <li><strong>Ölçülen koşum: 10 molekül, hızlı kip, GNINA kapalı.</strong> Hızlı kipte
+    <li data-dil="tara.li-1"><strong>Ölçülen koşum: 10 molekül, hızlı kip, GNINA kapalı.</strong> Hızlı kipte
     yerleştirme kaba yapılır; çıkan sıralama bilimsel bir sıralama değildir.
     <strong>Yüzlerce moleküllük bir koşum hiç denenmedi</strong> — süre ve bellek bilinmiyor.</li>
-    <li><strong>Yarıda kesilip devam etme denenmedi.</strong> İşçi her aşamadan sonra sunucuya
+    <li data-dil="tara.li-2"><strong>Yarıda kesilip devam etme denenmedi.</strong> İşçi her aşamadan sonra sunucuya
     bir "devam paketi" bırakıyor ve bunun büyüdüğü gerçek koşumda ölçüldü; ama o paket
     <em>kullanılmadı</em>. Colab oturumun kapanırsa kaldığı yerden sürmesi beklenir,
     <strong>beklenir</strong> — ölçülmedi.</li>
-    <li><strong>GNINA açık koşum denenmedi</strong> (GPU gerekir).</li>
-    <li><strong>Colab'ın böyle bir işçiyi ne kadar ayakta bıraktığı ölçülmedi.</strong></li>
+    <li data-dil="tara.li-3"><strong>GNINA açık koşum denenmedi</strong> (GPU gerekir).</li>
+    <li data-dil="tara.li-4"><strong>Colab'ın böyle bir işçiyi ne kadar ayakta bıraktığı ölçülmedi.</strong></li>
   </ul>
-  <p>Sunucu tarafı artık dağıtıldı ve gerçek Cloudflare'a karşı ölçüldü; bu bir taklit değil.
+  <p data-dil="tara.p-2">Sunucu tarafı artık dağıtıldı ve gerçek Cloudflare'a karşı ölçüldü; bu bir taklit değil.
   Bir şey ters giderse moleküllerin kaybolmaz — Colab'da da, bu ekranda da durur.</p>
-  <p><strong>İkinci seçenek — kendi bilgisayarında çalıştırma: şimdilik kapalı.</strong>
+  <p data-dil="tara.p-3"><strong>İkinci seçenek — kendi bilgisayarında çalıştırma: şimdilik kapalı.</strong>
   Tasarımda ikinci sırada yeri var, ama bugün açık değil: denenebilecek ikinci bir
   makine olmadığı için hiç ölçülmedi. Beklemene gerek yok; bu sayfadaki yol
   hesaplamayı zaten senin kendi Colab'ında koşturuyor.</p>
@@ -263,33 +279,33 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 
 <div id="form-bolumu">
   <div class="kart">
-    <h2>1. Hedef (reseptör)</h2>
-    <label for="hedef">Hangi reseptöre karşı taransın?</label>
+    <h2 data-dil="tara.h2-2">1. Hedef (reseptör)</h2>
+    <label for="hedef" data-dil="tara.label-1">Hangi reseptöre karşı taransın?</label>
     <select id="hedef"></select>
     <p class="ipucu" id="hedef-bilgi"></p>
     <div class="kart uyari gizli" id="hedef-uyari"></div>
 
     <details id="ozel-hedef-kutu">
-      <summary>Listede olmayan bir reseptör ekle</summary>
-      <p class="ipucu">Katalogdaki 14 hedefin yerleştirme yöntemi <strong>redocking ile
+      <summary data-dil="tara.summary-1">Listede olmayan bir reseptör ekle</summary>
+      <p class="ipucu" data-dil="tara.p-4">Katalogdaki 14 hedefin yerleştirme yöntemi <strong>redocking ile
       doğrulandı</strong>: kristal yapıdaki ligand kendi cebine geri yerleştirildi ve
       2&nbsp;Å’den yakın çıktı. Kendi eklediğin hedefte bu doğrulama <strong>yapılmadı</strong>.
       Koşum redocking denetimini geçemezse <strong>durur</strong> — doğrulanmamış bir
       yöntemden sıralama üretilmez. Bu, aracın en önemli kuralı ve senin için de
       gevşetilmiyor.</p>
 
-      <label for="oh-ad">Kısa ad <span class="zorunlu">(zorunlu)</span></label>
+      <label for="oh-ad" data-dil="tara.label-2">Kısa ad <span class="zorunlu">(zorunlu)</span></label>
       <input type="text" id="oh-ad" maxlength="60" placeholder="PIM1" autocomplete="off">
-      <p class="ipucu">Ekranda ve raporlarda görünen ad.</p>
+      <p class="ipucu" data-dil="tara.p-5">Ekranda ve raporlarda görünen ad.</p>
 
-      <label for="oh-chembl">ChEMBL hedef kimliği <span class="zorunlu">(zorunlu)</span></label>
+      <label for="oh-chembl" data-dil="tara.label-3">ChEMBL hedef kimliği <span class="zorunlu">(zorunlu)</span></label>
       <input type="text" id="oh-chembl" maxlength="30" placeholder="CHEMBL2147" autocomplete="off">
-      <p class="ipucu">Etkinlik verisi (IC50/Ki) buradan iniyor; aktif/inaktif eşiği ve
+      <p class="ipucu" data-dil="tara.p-6">Etkinlik verisi (IC50/Ki) buradan iniyor; aktif/inaktif eşiği ve
       ADMET eğitim kümesi bu veriden kuruluyor. <code>CHEMBL</code> + rakam biçiminde.</p>
 
-      <label for="oh-pdb">PDB kimliği <span class="zorunlu">(zorunlu)</span></label>
+      <label for="oh-pdb" data-dil="tara.label-4">PDB kimliği <span class="zorunlu">(zorunlu)</span></label>
       <input type="text" id="oh-pdb" maxlength="4" placeholder="2O3P" autocomplete="off">
-      <p class="ipucu">Reseptörün üç boyutlu yapısı. 4 karakter, rakamla başlar.
+      <p class="ipucu" data-dil="tara.p-7">Reseptörün üç boyutlu yapısı. 4 karakter, rakamla başlar.
       <strong>Ko-kristal ligandı olan</strong> bir yapı seç: cep de, redocking denetimi de
       ondan çıkarılıyor. Ligandsız bir yapıda cep bulunamaz ve koşum durur.</p>
 
@@ -299,98 +315,98 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
       <label for="oh-tam">Tam ad</label>
       <input type="text" id="oh-tam" maxlength="120" placeholder="Proto-onkogen serin/treonin-protein kinaz Pim-1" autocomplete="off">
 
-      <label><input type="checkbox" id="oh-cns"> Bu hedef <strong>beyinle ilgili</strong></label>
-      <p class="ipucu">İşaretlersen <strong>kan-beyin bariyeri kapısı</strong> çalışır: beyne
+      <label data-dil="tara.label-5"><input type="checkbox" id="oh-cns"> Bu hedef <strong>beyinle ilgili</strong></label>
+      <p class="ipucu" data-dil="tara.p-8">İşaretlersen <strong>kan-beyin bariyeri kapısı</strong> çalışır: beyne
       geçemeyeceği öngörülen moleküller elenir. İşaretlemezsen onun yerine ilaç benzerliği
       (Lipinski + Veber) kapısı çalışır. Yanlış seçim sessiz bir hata değil, <em>yanlış
       moleküllerin elenmesi</em> demektir — hedefin beyin tümöründe mi yoksa beyin dışında mı
       hedeflendiğine göre seç.</p>
 
-      <label for="oh-rol">Glioblastomadaki rolü</label>
+      <label for="oh-rol" data-dil="tara.label-6">Glioblastomadaki rolü</label>
       <textarea id="oh-rol" rows="2" maxlength="400" placeholder="Glioblastomda aşırı ifade edilir ve ..."></textarea>
-      <label for="oh-kaynak">Bu rolün kaynağı</label>
+      <label for="oh-kaynak" data-dil="tara.label-7">Bu rolün kaynağı</label>
       <input type="text" id="oh-kaynak" maxlength="200" placeholder="Le Rhun ve ark. 2019, Cancer Treat Rev 80:101896" autocomplete="off">
-      <p class="ipucu">Rol yazarsan kaynağı da <strong>zorunlu</strong>. Kaynağı gösterilmeyen
+      <p class="ipucu" data-dil="tara.p-9">Rol yazarsan kaynağı da <strong>zorunlu</strong>. Kaynağı gösterilmeyen
       bir cümle raporda literatür gibi görünür. İkisini de boş bırakabilirsin; rapor o zaman
       &ldquo;kullanıcı ekledi, kaynaklı gerekçe girilmedi&rdquo; yazar.</p>
 
       <details>
-        <summary>Daha fazla (boş bırakılırsa otomatik belirlenir)</summary>
-        <label for="oh-resname">Ko-kristal ligandın PDB kodu</label>
+        <summary data-dil="tara.summary-2">Daha fazla (boş bırakılırsa otomatik belirlenir)</summary>
+        <label for="oh-resname" data-dil="tara.label-8">Ko-kristal ligandın PDB kodu</label>
         <input type="text" id="oh-resname" maxlength="3" placeholder="AQ4" autocomplete="off">
         <label for="oh-zincir">Zincir</label>
         <input type="text" id="oh-zincir" maxlength="1" placeholder="A" autocomplete="off">
-        <p class="ipucu">Boş bırakırsan ikisi de yapıdan otomatik seçilir.</p>
-        <label for="oh-ref-ad">Referans ilacın adı</label>
+        <p class="ipucu" data-dil="tara.p-10">Boş bırakırsan ikisi de yapıdan otomatik seçilir.</p>
+        <label for="oh-ref-ad" data-dil="tara.label-9">Referans ilacın adı</label>
         <input type="text" id="oh-ref-ad" maxlength="60" placeholder="erlotinib" autocomplete="off">
-        <label for="oh-ref-smiles">Referans ilacın SMILES'i</label>
+        <label for="oh-ref-smiles" data-dil="tara.label-10">Referans ilacın SMILES'i</label>
         <input type="text" id="oh-ref-smiles" maxlength="400" placeholder="C#Cc1cccc(Nc2ncnc3cc(OCCOC)c(OCCOC)cc23)c1" autocomplete="off">
-        <label for="oh-ref-chembl">Referans ilacın ChEMBL kimliği</label>
+        <label for="oh-ref-chembl" data-dil="tara.label-11">Referans ilacın ChEMBL kimliği</label>
         <input type="text" id="oh-ref-chembl" maxlength="30" placeholder="CHEMBL553" autocomplete="off">
-        <p class="ipucu">Aday moleküller bu ilaca göre kıyaslanır (&ldquo;referanstan iyi&rdquo;
+        <p class="ipucu" data-dil="tara.p-11">Aday moleküller bu ilaca göre kıyaslanır (&ldquo;referanstan iyi&rdquo;
         sütunu). Boş bırakırsan kıyas <strong>ko-kristal ligandına</strong> göre yapılır.
         Kimlik yazarsan SMILES de zorunlu: yapısı olmayan bir kimlik tek başına kıyas eşiği
         üretmez.</p>
       </details>
 
-      <button type="button" id="oh-ekle">Doğrula ve ekle</button>
-      <button type="button" id="oh-sil" class="ikincil gizli">Eklediğim hedefi kaldır</button>
+      <button type="button" id="oh-ekle" data-dil="tara.button-1">Doğrula ve ekle</button>
+      <button type="button" id="oh-sil" class="ikincil gizli" data-dil="tara.button-2">Eklediğim hedefi kaldır</button>
       <div class="kart uyari gizli" id="oh-durum" role="status"></div>
     </details>
   </div>
 
   <div class="kart">
-    <h2>2. Moleküller</h2>
+    <h2 data-dil="tara.h2-3">2. Moleküller</h2>
 
-    <label for="dosya">Dosyadan yükle</label>
+    <label for="dosya" data-dil="tara.label-12">Dosyadan yükle</label>
     <input type="file" id="dosya" accept=".smi,.txt,.csv,.tsv,.sdf,.gz,.zip">
-    <p class="ipucu">Okunan biçimler: <code>.smi</code> ve <code>.txt</code> (her satırda SMILES,
+    <p class="ipucu" data-dil="tara.p-12">Okunan biçimler: <code>.smi</code> ve <code>.txt</code> (her satırda SMILES,
     istersen yanında ad), <code>.csv</code> ve <code>.tsv</code> (bir sütunu SMILES olmalı),
     <code>.sdf</code>, ve bunların <code>.gz</code> / <code>.zip</code> sıkıştırılmışı.
     <strong>Dosya bilgisayarından çıkmaz:</strong> tarayıcıda okunur, aşağıdaki kutuya yazılır;
     sen "İşi oluştur" demeden hiçbir yere gitmez.</p>
-    <p class="ipucu"><strong>SDF'te bir sınır var, saklamıyoruz:</strong> bu sayfa SDF'in
+    <p class="ipucu" data-dil="tara.p-13"><strong>SDF'te bir sınır var, saklamıyoruz:</strong> bu sayfa SDF'in
     <em>atom bloğunu</em> okuyamaz (onun için RDKit gerekir, o da tarayıcıda yok). Yalnızca
     SDF'in <em>veri alanlarındaki</em> hazır SMILES'ı okur. Dosyanda SMILES alanı yoksa sayfa
     bunu açıkça söyler; o dosyayı CSV'ye çevirmen gerekir.</p>
     <p class="ipucu" id="dosya-durum" aria-live="polite"></p>
 
-    <label for="ornek">Ya da hazır bir deneme kütüphanesi kullan</label>
+    <label for="ornek" data-dil="tara.label-13">Ya da hazır bir deneme kütüphanesi kullan</label>
     <div class="satir">
       <select id="ornek">
-        <option value="">— seç —</option>
-        <option value="10">10 molekül — boru hattı çalışıyor mu?</option>
-        <option value="50">50 molekül — küçük ama gerçek bir koşu</option>
-        <option value="250">250 molekül — aşama 4'ün süresini ölçmeye yeter</option>
-        <option value="1000">1000 molekül — yarım gerçek tarama</option>
+        <option value="" data-dil="tara.option-1">— seç —</option>
+        <option value="10" data-dil="tara.option-2">10 molekül — boru hattı çalışıyor mu?</option>
+        <option value="50" data-dil="tara.option-3">50 molekül — küçük ama gerçek bir koşu</option>
+        <option value="250" data-dil="tara.option-4">250 molekül — aşama 4'ün süresini ölçmeye yeter</option>
+        <option value="1000" data-dil="tara.option-5">1000 molekül — yarım gerçek tarama</option>
       </select>
       <button class="ikincil" id="ornek-kullan">Bunu kullan</button>
     </div>
-    <p class="ipucu">Bu alt kümeler <strong>iç içedir</strong> (10'daki moleküller 50'nin, 50'dekiler
+    <p class="ipucu" data-dil="tara.p-14">Bu alt kümeler <strong>iç içedir</strong> (10'daki moleküller 50'nin, 50'dekiler
     250'nin içindedir) ve rastgele değil, belirlenmiş bir sırayla seçilmiştir: aynı dosyadan her zaman
     aynı küme çıkar. <strong>Bir sonuç ya da bilimsel bir iddia değildirler;</strong> amaçları yalnızca
     aracın çalıştığını göstermek.</p>
-    <p class="ipucu"><strong>Kaynak ve lisans:</strong> moleküller
+    <p class="ipucu" data-dil="tara.p-15"><strong>Kaynak ve lisans:</strong> moleküller
     <a href="https://www.cmnpd.org/" target="_blank" rel="noopener noreferrer">CMNPD</a>
     veritabanından (Lyu ve ark.), <strong>CC BY-NC-SA 4.0</strong> ile — yani
     <strong>ticari kullanım yasak</strong> ve türetilen veri de aynı lisansla verilmeli.
     Tam künye: <a href="ornek_kutuphaneler/KAYNAK.json" target="_blank" rel="noopener noreferrer">KAYNAK.json</a>.
     OnkoSilico'nun <em>kodu</em> bu lisansa tabi değildir (Apache 2.0); bu <em>dosyalar</em> tabidir.</p>
 
-    <label for="molekuller">Her satıra bir molekül: SMILES, istersen yanına bir ad</label>
+    <label for="molekuller" data-dil="tara.label-14">Her satıra bir molekül: SMILES, istersen yanına bir ad</label>
     <textarea id="molekuller" spellcheck="false" placeholder="CCO etanol&#10;c1ccccc1 benzen"></textarea>
-    <p class="ipucu" id="molekul-sayac">0 molekül. En fazla 1000. # ile başlayan satırlar atlanır.</p>
+    <p class="ipucu" id="molekul-sayac" data-dil="tara.p-16">0 molekül. En fazla 1000. # ile başlayan satırlar atlanır.</p>
     <details id="sorun-kutu" class="gizli">
       <summary><span id="sorun-basligi"></span></summary>
       <ul id="sorun-liste"></ul>
     </details>
-    <p class="ipucu">Bu sayfa yalnızca biçime bakar. SMILES'ın gerçekten geçerli bir molekül olup
+    <p class="ipucu" data-dil="tara.p-17">Bu sayfa yalnızca biçime bakar. SMILES'ın gerçekten geçerli bir molekül olup
     olmadığını işçi (RDKit) denetler; geçersizler <strong>sessizce düşmez</strong>, nedeniyle raporlanır.</p>
   </div>
 
   <div class="kart">
-    <h2>3. Yan hedef taraması (isteğe bağlı)</h2>
-    <p class="ipucu">Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar.</p>
+    <h2 data-dil="tara.h2-4">3. Yan hedef taraması (isteğe bağlı)</h2>
+    <p class="ipucu" data-dil="tara.p-18">Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar.</p>
     <!-- A71 (25 Aralik 2026): burada "her ek hedef taramayi yaklasik yarim
          saat uzatir" yaziyordu. OLCULDU ve YANLIS cikti: tek hedefli bir
          agacta (Colab'in kurdugu agacin aynisi) yan hedef secili kosumda
@@ -402,12 +418,12 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <div class="kart uyari" id="yan-gercek"></div>
     <fieldset>
       <legend>Yan hedef taraması</legend>
-      <label><input type="radio" name="yan" value="varsayilan" checked> Varsayılanı kullan</label>
-      <label><input type="radio" name="yan" value="yok"> İstemiyorum</label>
-      <label><input type="radio" name="yan" value="sec"> Seçtiklerim:</label>
+      <label data-dil="tara.label-15"><input type="radio" name="yan" value="varsayilan" checked> Varsayılanı kullan</label>
+      <label data-dil="tara.label-16"><input type="radio" name="yan" value="yok"> İstemiyorum</label>
+      <label data-dil="tara.label-17"><input type="radio" name="yan" value="sec"> Seçtiklerim:</label>
       <div id="yan-liste" role="group" aria-label="Taranacak yan hedefler"></div>
     </fieldset>
-    <p class="ipucu"><strong>"İstemiyorum" demek "yan etkisi yok" demek değildir:</strong> o durumda yan etkilere
+    <p class="ipucu" data-dil="tara.p-19"><strong>"İstemiyorum" demek "yan etkisi yok" demek değildir:</strong> o durumda yan etkilere
     hiç bakılmaz ve sonuç sayfası bunu yazar.</p>
     <!-- A70 (Arat: "CNN ekle yan hedeflerle ayni yerde dursun"). Burada
          KUTU YOK, bilerek: CNN bu kosumda yapilmiyor, ek kosumda
@@ -417,28 +433,28 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <div id="ek-skorlama-bolme" class="gizli">
       <h3>Ek skorlamalar</h3>
       <div id="ek-skorlama-liste"></div>
-      <p class="dugmeler"><button type="button" class="ikincil" id="ek-analize-git">Daha
+      <p class="dugmeler"><button type="button" class="ikincil" id="ek-analize-git" data-dil="tara.button-3">Daha
       fazlası: &ldquo;Ek analizler&rdquo; sekmesi</button></p>
     </div>
   </div>
 
   <div class="kart">
-    <h2>4. Derinlik: prova mı, tam koşum mu?</h2>
+    <h2 data-dil="tara.h2-5">4. Derinlik: prova mı, tam koşum mu?</h2>
     <fieldset>
       <legend>Koşum derinliği</legend>
-      <label><input type="radio" name="kip" value="hizli" checked> Hızlı (kısa prova)</label>
-      <label><input type="radio" name="kip" value="tam"> Tam koşum</label>
+      <label data-dil="tara.label-18"><input type="radio" name="kip" value="hizli" checked> Hızlı (kısa prova)</label>
+      <label data-dil="tara.label-19"><input type="radio" name="kip" value="tam"> Tam koşum</label>
     </fieldset>
-    <p class="ipucu"><strong>Hızlı</strong>, gerçek koşumun küçültülmüş bir provasıdır:
+    <p class="ipucu" data-dil="tara.p-20"><strong>Hızlı</strong>, gerçek koşumun küçültülmüş bir provasıdır:
     yerleştirme daha kaba yapılır (Vina "exhaustiveness" 16 yerine 4), tahmin modeli 16 tur yerine
     <strong>5 tur</strong> eğitilir ve modelin öğreneceği kütüphane 300 moleküle kırpılır.
     <strong>Senin molekül sayın değişmez</strong> — kapıdan geçenlerin hepsi yine yerleştirilir.
     Amacı sonuç üretmek değil, boru hattının çalıştığını görmek: çıkan sıralama
     <strong>bilimsel bir sıralama sayılmaz</strong> ve sonuç sayfası bunu yazar.</p>
-    <p class="ipucu"><strong>Tam koşum</strong> gerçek ayarlarla koşar ve belirgin biçimde daha uzun
+    <p class="ipucu" data-dil="tara.p-21"><strong>Tam koşum</strong> gerçek ayarlarla koşar ve belirgin biçimde daha uzun
     sürer. <strong>Ne kadar daha uzun olduğu ölçülmedi:</strong> elimizdeki tek ölçüm tam ayarlara ait,
     prova ayarı hiç ölçülmedi, bu yüzden bir sayı uydurmuyoruz.</p>
-    <p class="ipucu">Not: Gradio arayüzünde "Hızlı/Tam" <em>sunucu kuyruğu</em> ile ilgiliydi (bütçe
+    <p class="ipucu" data-dil="tara.p-22">Not: Gradio arayüzünde "Hızlı/Tam" <em>sunucu kuyruğu</em> ile ilgiliydi (bütçe
     kadar yerleştir / sıranı bekle). Burada paylaşılan bir sunucu yok — hesap senin Colab'ında
     koşuyor — bu yüzden aynı iki ad <em>prova / tam koşum</em> anlamına geliyor.</p>
   </div>
@@ -449,26 +465,26 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
        hem sekme basliginda hem asagidaki "Ne olacak?" kutusunda yaziyor,
        yani "Sifreli gonder"e basilan yerde gorunuyor. -->
   <div class="kart">
-    <h2>5. Gelişmiş ayarlar</h2>
-    <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle,
+    <h2 data-dil="tara.h2-6">5. Gelişmiş ayarlar</h2>
+    <p class="ipucu" data-dil="tara.p-23">Hiçbir şeye dokunmazsan araç bugünkü haliyle,
     önerilen ayarlarla koşar. Hangi ön elemenin, hangi ADMET ölçümlerinin
     ve hangi adımların koşacağını kendin seçmek istersen
     <strong>&ldquo;Gelişmiş&rdquo;</strong> sekmesine geç. Orada
     değiştirdiğin her ayar aşağıdaki &ldquo;Ne olacak?&rdquo; kutusunda
     tek tek yazıyor.</p>
     <p class="dugmeler"><button type="button" class="ikincil"
-      id="gelismise-git">&ldquo;Gelişmiş&rdquo; sekmesine geç</button></p>
+      id="gelismise-git" data-dil="tara.button-4">&ldquo;Gelişmiş&rdquo; sekmesine geç</button></p>
   </div>
 
   <div class="kart" id="ne-olacak">
-    <h2>6. Ne olacak? — basmadan önce oku</h2>
+    <h2 data-dil="tara.h2-7">6. Ne olacak? — basmadan önce oku</h2>
   </div>
 
   <div class="kart">
-    <h2>7. Şifreli gönder</h2>
-    <p>Moleküllerin ve ayarların tarayıcında <strong>AES-256-GCM</strong> ile şifrelenir; sunucuya yalnızca
+    <h2 data-dil="tara.h2-8">7. Şifreli gönder</h2>
+    <p data-dil="tara.p-24">Moleküllerin ve ayarların tarayıcında <strong>AES-256-GCM</strong> ile şifrelenir; sunucuya yalnızca
     şifreli baytlar gider. Şifre anahtarı sunucuya hiç gitmez.</p>
-    <button id="olustur">İşi oluştur ve şifreli gönder</button>
+    <button id="olustur" data-dil="tara.button-5">İşi oluştur ve şifreli gönder</button>
     <!-- A61/1: iş bırakıldıktan sonra form KAYBOLMUYOR (eskiden kayboluyordu),
          ama ikinci bir iş bu sayfadan açılamıyor: adres çubuğundaki eşleştirme
          dizesi ikincisiyle değişirdi ve birincinin anahtarı geri getirilemezdi.
@@ -492,11 +508,11 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 
      KURAL (iii): sekme adi ADRESE YAZILMIYOR. Adresin "#" kismi
      eslestirme dizesini, yani sifre anahtarini tasiyor. -->
-<section id="panel-ek-analiz" class="sekme-bolum" data-sekme="Ek analizler" data-rozet="1" tabindex="-1">
+<section id="panel-ek-analiz" class="sekme-bolum" data-sekme="Ek analizler" data-sekme-en="Extra analyses" data-rozet="1" tabindex="-1">
 
 <div class="kart">
   <h2>Ek analizler</h2>
-  <p class="ipucu">En sık kullanılan seçenekler <strong>&ldquo;Tara&rdquo; sekmesinde</strong>
+  <p class="ipucu" data-dil="ek-analiz.p-1">En sık kullanılan seçenekler <strong>&ldquo;Tara&rdquo; sekmesinde</strong>
   duruyor (yan hedef seçimi orada). Burada her ek analizin <strong>nasıl koşacağı</strong>
   var: aynı koşumda mı, ayrı bir koşumda mı; hangi Colab oturumunu ister;
   sıralamayı değiştirir mi.</p>
@@ -517,17 +533,17 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
      sekme basligindaki rozet ve "Ne olacak?" kutusundaki satir.
      KURAL (iii): sekme adi ADRESE YAZILMIYOR.
      KURAL (iv): paneller acilip kapaniyor, VARSAYILAN KAPALI. -->
-<section id="panel-gelismis" class="sekme-bolum" data-sekme="Gelişmiş" data-rozet="1" tabindex="-1">
+<section id="panel-gelismis" class="sekme-bolum" data-sekme="Gelişmiş" data-sekme-en="Advanced" data-rozet="1" tabindex="-1">
 
 <div class="kart">
-  <h2>Gelişmiş ayarlar</h2>
-  <p class="ipucu">Burada değiştirdiğin her ayar
+  <h2 data-dil="gelismis.h2-1">Gelişmiş ayarlar</h2>
+  <p class="ipucu" data-dil="gelismis.p-1">Burada değiştirdiğin her ayar
   &ldquo;Tara&rdquo; sekmesindeki &ldquo;Ne olacak?&rdquo; kutusunda tek
   tek yazıyor; gizli kalan bir ayar sonucu sessizce değiştirmesin diye.
   Hedef, moleküller, yan hedefler ve derinlik
   &ldquo;Tara&rdquo; sekmesinde kalıyor.</p>
   <p class="dugmeler"><button type="button" class="ikincil"
-    id="taraya-don">&ldquo;Tara&rdquo; sekmesine dön</button></p>
+    id="taraya-don" data-dil="gelismis.button-1">&ldquo;Tara&rdquo; sekmesine dön</button></p>
 </div>
 
   <!-- A69: GELISMIS AYARLAR. Arat'in karari (25 Aralik 2026): testleri
@@ -540,8 +556,8 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
        uretiliyor. -->
   <div class="kart">
     <details id="gelismis-testler">
-      <summary>Hangi testler, hangi adımlar koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
-      <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen
+      <summary data-dil="gelismis.summary-1">Hangi testler, hangi adımlar koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
+      <p class="ipucu" data-dil="gelismis.p-2">Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen
       ayarlarla koşar. Bu bölüm, hangi ön elemenin, hangi ADMET ölçümlerinin
       ve hangi adımların yapılacağını kendi belirlemek isteyen kullanıcılar
       için.</p>
@@ -554,16 +570,16 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
       </fieldset>
       <fieldset id="admet-alani">
         <legend>ADMET ölçümleri — hiçbiri molekül elemez</legend>
-        <p class="ipucu">Kapatmak sıralamayı değiştirmez (bu etiketler
+        <p class="ipucu" data-dil="gelismis.p-3">Kapatmak sıralamayı değiştirmez (bu etiketler
         konsensüs skoruna girmiyor); yalnızca süre kazandırır ve o bilgi
         tablodan eksilir. İlk koşumda bu modellerin verisi ChEMBL'den iner.</p>
         <div id="admet-liste" class="uc-liste" role="group" aria-label="ADMET uç noktaları"></div>
-        <p class="dugmeler"><button type="button" class="ikincil" id="admet-hepsi">Hepsini seç</button>
-        <button type="button" class="ikincil" id="admet-hicbiri">Hiçbirini seçme</button></p>
+        <p class="dugmeler"><button type="button" class="ikincil" id="admet-hepsi" data-dil="gelismis.button-2">Hepsini seç</button>
+        <button type="button" class="ikincil" id="admet-hicbiri" data-dil="gelismis.button-3">Hiçbirini seçme</button></p>
       </fieldset>
       <fieldset id="ib-alani">
         <legend>İlaç benzerliği etiketleri — hiçbiri molekül elemez</legend>
-        <label><input type="checkbox" id="ib-kutu" checked> Hesaplansın</label>
+        <label data-dil="gelismis.label-1"><input type="checkbox" id="ib-kutu" checked> Hesaplansın</label>
         <p class="ipucu" id="ib-liste"></p>
       </fieldset>
       <!-- A68: adim araligi. Secenekler `src/adim_araligi.py` kaydindan
@@ -573,9 +589,9 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
       <fieldset id="adim-alani">
         <legend>Hangi adımdan başlasın, hangisinde bitsin?</legend>
         <p class="ipucu" id="adim-not"></p>
-        <p><label for="adim-basla">Başlangıç:</label>
+        <p><label for="adim-basla" data-dil="gelismis.label-2">Başlangıç:</label>
         <select id="adim-basla"></select></p>
-        <p><label for="adim-bitir">Bitiş:</label>
+        <p><label for="adim-bitir" data-dil="gelismis.label-3">Bitiş:</label>
         <select id="adim-bitir"></select></p>
         <div class="kart uyari gizli" id="adim-uyari" role="note"></div>
       </fieldset>
@@ -585,7 +601,7 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 
 </section>
 
-<section id="panel-sonuc" class="sekme-bolum" data-sekme="Sonuçlar" data-rozet="1" tabindex="-1">
+<section id="panel-sonuc" class="sekme-bolum" data-sekme="Sonuçlar" data-sekme-en="Results" data-rozet="1" tabindex="-1">
 
 <!-- A71 madde 8: ek kosum birakilinca bu kutu aciliyor. Sebebi: ek
      kosumun sonucu ANA KOSUMUN her seyini tasiyan TAM bir pakettir, yani
@@ -595,42 +611,42 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 <div class="kart uyari gizli" id="yerine-yenisi" role="note" aria-live="polite"></div>
 
 <div class="kart" id="sonuc-bos">
-  <h2>Henüz bir iş yok</h2>
-  <p>&ldquo;Tara&rdquo; sekmesinden bir iş bıraktığında bu sekme kendiliğinden açılır: eşleştirme
+  <h2 data-dil="sonuc.h2-1">Henüz bir iş yok</h2>
+  <p data-dil="sonuc.p-1">&ldquo;Tara&rdquo; sekmesinden bir iş bıraktığında bu sekme kendiliğinden açılır: eşleştirme
   dizesi, durum, adım listesi ve biten koşumun tam raporu burada görünür.</p>
-  <p class="ipucu">Daha önce bıraktığın bir işi yeniden açmak için eşleştirme dizesini adresin
+  <p class="ipucu" data-dil="sonuc.p-2">Daha önce bıraktığın bir işi yeniden açmak için eşleştirme dizesini adresin
   sonuna <code>#</code> ile ekleyip sayfayı aç — Colab'a yapıştırdığın dizenin aynısı.
   İşler <strong>7 gün</strong> sonra sunucudan silinir.</p>
   <!-- A61/4: is birakmadan, bitmis GERCEK bir kosumun paketini acar. Paket
        sitede duruyor; sayfa onu kendi kosumunla ayni kodla aciyor. -->
-  <p class="dugmeler"><button class="ikincil" id="ornek-sonuc-ac">Örnek sonucu aç — iş bırakmadan</button></p>
+  <p class="dugmeler"><button class="ikincil" id="ornek-sonuc-ac" data-dil="sonuc.button-1">Örnek sonucu aç — iş bırakmadan</button></p>
   <p class="ipucu" id="ornek-sonuc-durum" aria-live="polite"></p>
 </div>
 
 <div id="is-bolumu" class="gizli">
   <div class="kart">
-    <h2>Eşleştirme dizesi</h2>
-    <p>İşçi (Colab) bu dizeyle işini bulur ve içeriği açar. <strong>Bu dize anahtarı içerir:</strong>
+    <h2 data-dil="sonuc.h2-2">Eşleştirme dizesi</h2>
+    <p data-dil="sonuc.p-3">İşçi (Colab) bu dizeyle işini bulur ve içeriği açar. <strong>Bu dize anahtarı içerir:</strong>
     görenin içeriği açabilir. Kimseyle paylaşma; kaybedersen içeriği kimse geri getiremez
     (ben de, sunucu da).</p>
     <code class="dize" id="dize"></code>
     <p class="dugmeler">
-      <button id="colab-ac">Colab'ı aç — dizeyi kopyalar</button>
-      <button class="ikincil" id="kopyala">Yalnızca kopyala</button>
+      <button id="colab-ac" data-dil="sonuc.button-2">Colab'ı aç — dizeyi kopyalar</button>
+      <button class="ikincil" id="kopyala" data-dil="sonuc.button-3">Yalnızca kopyala</button>
     </p>
     <p class="ipucu" id="colab-sonuc" aria-live="polite"></p>
     <ol class="sirada">
-      <li><strong>Colab'ı aç.</strong> Yukarıdaki düğme dizeyi panoya kopyalar <em>ve</em> işçi
+      <li data-dil="sonuc.li-1"><strong>Colab'ı aç.</strong> Yukarıdaki düğme dizeyi panoya kopyalar <em>ve</em> işçi
       defterini yeni sekmede açar — defter adını aramana gerek yok.
       (Düğme çalışmazsa: <a id="colab-bag" href="https://colab.research.google.com/github/Kursat1350/denizel-dogal-urun-taramasi/blob/main/notebooks/BASLA.ipynb" target="_blank" rel="noopener noreferrer">defteri aç</a>.)</li>
-      <li><strong>▶ düğmesine bas.</strong> Açılan sayfadaki tek hücre odur.</li>
-      <li><strong>Ctrl+V ile yapıştır.</strong> Hücre dizeyi gizli bir kutuda ister; yapıştırırken
+      <li data-dil="sonuc.li-2"><strong>▶ düğmesine bas.</strong> Açılan sayfadaki tek hücre odur.</li>
+      <li data-dil="sonuc.li-3"><strong>Ctrl+V ile yapıştır.</strong> Hücre dizeyi gizli bir kutuda ister; yapıştırırken
       bir şey görünmez, normaldir.</li>
     </ol>
-    <p class="ipucu">Yapıştırma adımı neden duruyor: defter dizeyi forma <strong>yazmaz</strong>
+    <p class="ipucu" data-dil="sonuc.p-4">Yapıştırma adımı neden duruyor: defter dizeyi forma <strong>yazmaz</strong>
     (kaydedilen deftere anahtar girmesin diye). Boşluk, satır sonu, tırnak ya da adresin tamamını
     yapıştırsan da defter dizeyi bulur. Hesaplama senin Colab kotandan gider.</p>
-    <p class="ipucu">Adres çubuğundaki bağlantı da aynı anahtarı taşır (# işaretinden sonrası sunucuya
+    <p class="ipucu" data-dil="sonuc.p-5">Adres çubuğundaki bağlantı da aynı anahtarı taşır (# işaretinden sonrası sunucuya
     gitmez ama tarayıcı geçmişine yazılır). Ortak bir bilgisayardaysan işin bitince "Sil" ile kapat.</p>
   </div>
 
@@ -646,20 +662,20 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <div class="cubuk"><div id="cubuk"></div></div>
     <p class="ipucu" id="ilerleme-mesaj"></p>
     <ol class="adimlar" id="adim-listesi"></ol>
-    <p class="ipucu">Bu liste boru hattının <strong>gerçek</strong> adımlarıdır; numaraları ve teknik
+    <p class="ipucu" data-dil="sonuc.p-6">Bu liste boru hattının <strong>gerçek</strong> adımlarıdır; numaraları ve teknik
     adları "Teknik ayrıntı" satırlarında duruyor, kaldırılmadı.</p>
-    <button class="ikincil" id="yenile">Şimdi yenile</button>
-    <button class="ikincil" id="iptal">İptal et</button>
-    <button class="ikincil" id="sil">Sil ve kapat</button>
+    <button class="ikincil" id="yenile" data-dil="sonuc.button-4">Şimdi yenile</button>
+    <button class="ikincil" id="iptal" data-dil="sonuc.button-5">İptal et</button>
+    <button class="ikincil" id="sil" data-dil="sonuc.button-6">Sil ve kapat</button>
   </div>
 
   <div class="kart gizli" id="sonuc-karti">
-    <h2>Sonuç</h2>
+    <h2 data-dil="sonuc.h2-3">Sonuç</h2>
     <div class="tablo-kaydir"><table id="sonuc-tablo"></table></div>
     <p class="ipucu" id="sonuc-okuma"></p>
     <p class="ipucu" id="sonuc-not"></p>
-    <button id="indir" class="gizli">Sonuç paketini indir (şifresi çözülür)</button>
-    <button id="raporu-ac" class="gizli">Tam raporu burada aç (künye, grafikler, tablolar)</button>
+    <button id="indir" class="gizli" data-dil="sonuc.button-7">Sonuç paketini indir (şifresi çözülür)</button>
+    <button id="raporu-ac" class="gizli" data-dil="sonuc.button-8">Tam raporu burada aç (künye, grafikler, tablolar)</button>
     <p class="ipucu" id="rapor-durum" aria-live="polite"></p>
     <!-- A70: EK KOSUM. Dugme ancak is BITINCE goruniyor, cunku ek kosum
          ana kosumun devam paketinden suruyor. Metin `src/ek_kosum.py`
@@ -691,29 +707,29 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
          (2B | 3B), grafikler, ham tablolar. Hicbir bolum silinmedi. -->
     <div class="sekme-grubu" data-sekme-ad="rapor">
 
-    <section class="sekme-bolum" data-sekme="Özet">
-    <h3>Bu koşum nasıl yapıldı</h3>
+    <section class="sekme-bolum" data-sekme="Özet" data-sekme-en="Summary">
+    <h3 data-dil="sonuc.h3-1">Bu koşum nasıl yapıldı</h3>
     <div class="tablo-kaydir"><table id="kunye-tablo"></table></div>
     </section>
 
-    <section class="sekme-bolum" data-sekme="Adaylar">
+    <section class="sekme-bolum" data-sekme="Adaylar" data-sekme-en="Candidates">
     <h3>Adaylar</h3>
     <p class="ipucu suzgecler">
-      <label><input type="checkbox" id="suz-ref"> Yalnızca referans ilaçtan iyi bağlananlar</label>
-      <label><input type="checkbox" id="suz-yan"> Yan etki uyarısı olanları gizle</label>
+      <label data-dil="sonuc.label-1"><input type="checkbox" id="suz-ref"> Yalnızca referans ilaçtan iyi bağlananlar</label>
+      <label data-dil="sonuc.label-2"><input type="checkbox" id="suz-yan"> Yan etki uyarısı olanları gizle</label>
       <label>Ara: <input type="search" id="ara-aday" placeholder="kimlik, iskelet, SMILES"></label>
     </p>
     <p class="ipucu" id="aday-sayi"></p>
     <div class="tablo-kaydir"><table id="aday-tablo"></table></div>
-    <p class="ipucu">Hiçbir satır silinmez: elenen molekül de, yolda düşen molekül de
+    <p class="ipucu" data-dil="sonuc.p-7">Hiçbir satır silinmez: elenen molekül de, yolda düşen molekül de
     tabloda <strong>nedeniyle</strong> durur. ⚠ yan etki uyarısı, ★ referans ilaçtan iyi.</p>
 
     </section>
 
-    <section class="sekme-bolum" data-sekme="Yapılar">
+    <section class="sekme-bolum" data-sekme="Yapılar" data-sekme-en="Structures">
     <div class="sekme-grubu" data-sekme-ad="rapor-yapi">
-    <section class="sekme-bolum" data-sekme="2B çizimler">
-    <h3>İlk adaylar</h3>
+    <section class="sekme-bolum" data-sekme="2B çizimler" data-sekme-en="2D drawings">
+    <h3 data-dil="sonuc.h3-2">İlk adaylar</h3>
     <p class="ipucu" id="cizim-not"></p>
     <div id="cizimler"></div>
 
@@ -722,39 +738,39 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
          klasorunde duruyor (script-src 'self', CDN yok). -->
     </section>
 
-    <section class="sekme-bolum" data-sekme="3B poz">
-    <h3>3B yerleştirme pozu</h3>
+    <section class="sekme-bolum" data-sekme="3B poz" data-sekme-en="3D pose">
+    <h3 data-dil="sonuc.h3-3">3B yerleştirme pozu</h3>
     <div class="kart poz-durustluk" id="poz-durustluk">
-      <p><strong>Bu bir TAHMİNDİR.</strong> Ekranda gördüğün duruş, bilgisayarın
+      <p data-dil="sonuc.p-8"><strong>Bu bir TAHMİNDİR.</strong> Ekranda gördüğün duruş, bilgisayarın
       hesapladığı bir <em>yerleştirme tahminidir</em>; deneyle ölçülmüş bir yapı
       değildir. Doğru molekülün yanlış duruşla iyi puan alması olağandır.</p>
       <p class="ipucu" id="poz-durustluk-ek"></p>
     </div>
     <p class="ipucu" id="poz-not"></p>
     <p>
-      <button type="button" id="poz-ac">3B görüntüleyiciyi aç</button>
+      <button type="button" id="poz-ac" data-dil="sonuc.button-9">3B görüntüleyiciyi aç</button>
       <span class="ipucu" id="poz-durum"></span>
     </p>
     <div id="poz-alan" class="gizli">
       <div class="poz-kontrol">
-        <label for="poz-ligand">Molekül:</label>
+        <label for="poz-ligand" data-dil="sonuc.label-3">Molekül:</label>
         <select id="poz-ligand"></select>
         <span id="poz-pozlar" class="poz-pozlar"></span>
       </div>
       <div class="poz-kontrol poz-anahtarlar">
-        <label><input type="checkbox" id="poz-kristal"> Kristaldeki gerçek ilaç</label>
-        <label><input type="checkbox" id="poz-etkilesim" checked> Etkileşim çizgileri</label>
-        <label><input type="checkbox" id="poz-rezidu" checked> Rezidü adları</label>
-        <label><input type="checkbox" id="poz-yuzey"> Cep yüzeyi</label>
+        <label data-dil="sonuc.label-4"><input type="checkbox" id="poz-kristal"> Kristaldeki gerçek ilaç</label>
+        <label data-dil="sonuc.label-5"><input type="checkbox" id="poz-etkilesim" checked> Etkileşim çizgileri</label>
+        <label data-dil="sonuc.label-6"><input type="checkbox" id="poz-rezidu" checked> Rezidü adları</label>
+        <label data-dil="sonuc.label-7"><input type="checkbox" id="poz-yuzey"> Cep yüzeyi</label>
         <label><input type="checkbox" id="poz-hidrojen"> Hidrojenler</label>
       </div>
       <div id="poz-goruntu" class="poz-goruntu"></div>
       <p class="ipucu" id="poz-bilgi"></p>
       <p>
         <button type="button" id="poz-tam">Tam ekran</button>
-      <button type="button" id="poz-png">Görüntüyü PNG indir</button>
-        <button type="button" id="poz-sdf">Bu pozu SDF indir</button>
-        <button type="button" id="poz-pdb">Reseptörü PDB indir</button>
+      <button type="button" id="poz-png" data-dil="sonuc.button-10">Görüntüyü PNG indir</button>
+        <button type="button" id="poz-sdf" data-dil="sonuc.button-11">Bu pozu SDF indir</button>
+        <button type="button" id="poz-pdb" data-dil="sonuc.button-12">Reseptörü PDB indir</button>
       </p>
     </div>
 
@@ -762,14 +778,14 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     </div><!-- /rapor-yapi -->
     </section>
 
-    <section class="sekme-bolum" data-sekme="Grafikler">
+    <section class="sekme-bolum" data-sekme="Grafikler" data-sekme-en="Figures">
     <h3>Grafikler</h3>
     <div id="figurler"></div>
     </section>
 
-    <section class="sekme-bolum" data-sekme="Ham tablolar">
+    <section class="sekme-bolum" data-sekme="Ham tablolar" data-sekme-en="Raw tables">
     <h3>Ham tablolar</h3>
-    <p class="ipucu">Aşamaların bıraktığı tabloların tamamı. Seç, altında görünsün.</p>
+    <p class="ipucu" data-dil="sonuc.p-9">Aşamaların bıraktığı tabloların tamamı. Seç, altında görünsün.</p>
     <select id="tablo-sec"></select>
     <p class="ipucu" id="ham-not"></p>
     <div class="tablo-kaydir"><table id="ham-tablo"></table></div>
@@ -786,51 +802,51 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
      da `src/hesapla_hedef_listesi.py` projenin tek kaynaklarindan uretiyor
      (config.py, filtreler.kaynak_tablosu(), admet_modelleri.HEDEFLER).
      Elle yazilsaydi bir esik degistiginde site eski sayiyi gosterirdi. -->
-<section id="panel-nasil" class="sekme-bolum" data-sekme="Nasıl çalışıyor" tabindex="-1">
+<section id="panel-nasil" class="sekme-bolum" data-sekme="Nasıl çalışıyor" data-sekme-en="How it works" tabindex="-1">
 
 <!-- Bu uyarı, bu sekmedeki tablolar ÇİZİLİNCE kayboluyor. Çizilmediyse
      (betiğin eski bir kopyası önbellekten geldiyse) tablolar boş kalır ve
      boş bir tablo "veri yok" diye okunur; o yüzden sebebini söylüyor. -->
-<p class="kart uyari" id="nasil-bos">Bu sekmedeki tablolar sayfanın kendi betiğiyle
+<p class="kart uyari" id="nasil-bos" data-dil="nasil.p-1">Bu sekmedeki tablolar sayfanın kendi betiğiyle
 çiziliyor ve şu an <strong>çizilmediler</strong>. Büyük ihtimalle tarayıcın bu sayfanın
 eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybolmadı.</p>
 
 <div class="kart">
-  <h2>Bu araç ne yapıyor?</h2>
-  <p>Elindeki molekül listesini seçtiğin reseptöre karşı <strong>bilgisayarda</strong> tarar:
+  <h2 data-dil="nasil.h2-1">Bu araç ne yapıyor?</h2>
+  <p data-dil="nasil.p-2">Elindeki molekül listesini seçtiğin reseptöre karşı <strong>bilgisayarda</strong> tarar:
   önce bir ön eleme kapısından geçirir, sonra öğrenilmiş bir modelle hangilerinin bağlanma
   ihtimali yüksek olduğunu tahmin eder, en umut verici olanları proteinin cebine
   <strong>yerleştirir</strong> ve bütün puanları tek bir sıralamada birleştirir.</p>
-  <p><strong>Ne değildir:</strong> bu bir laboratuvar sonucu değildir. Yerleştirme skoru da,
+  <p data-dil="nasil.p-3"><strong>Ne değildir:</strong> bu bir laboratuvar sonucu değildir. Yerleştirme skoru da,
   model tahmini de <em>tahmindir</em>; bir molekülün gerçekten etki ettiğini yalnızca deney
   gösterir. Çıkan liste &ldquo;önce bunlara bakılabilir&rdquo; listesidir.</p>
-  <p class="ipucu">Hedef katalogdaki 14 reseptörün hepsinde yerleştirme yöntemi
+  <p class="ipucu" data-dil="nasil.p-4">Hedef katalogdaki 14 reseptörün hepsinde yerleştirme yöntemi
   <strong>redocking</strong> ile doğrulanmıştır: kristal yapıdaki ligand kendi cebine geri
   konur ve 2&nbsp;Å'den yakın çıkması beklenir. Geçmeyen hedefte koşum durur.</p>
 </div>
 
 <div class="kart">
-  <h2>Sekiz adım</h2>
-  <p class="ipucu">Aşağıdaki liste boru hattının <strong>gerçek</strong> adımlarıdır — koşum
+  <h2 data-dil="nasil.h2-2">Sekiz adım</h2>
+  <p class="ipucu" data-dil="nasil.p-5">Aşağıdaki liste boru hattının <strong>gerçek</strong> adımlarıdır — koşum
   sırasında &ldquo;Sonuçlar&rdquo; sekmesinde hangisinde olduğunu da aynı liste gösterir.</p>
   <ol class="adimlar" id="nasil-adimlar"></ol>
 </div>
 
 <div class="kart">
-  <h2>Hangi molekül elenir, hangisi yalnızca işaretlenir?</h2>
+  <h2 data-dil="nasil.h2-3">Hangi molekül elenir, hangisi yalnızca işaretlenir?</h2>
   <p id="nasil-eleyen"></p>
   <p id="nasil-etiketleyen"></p>
-  <p class="ipucu">Elenen molekül de rapordan <strong>silinmez</strong>: tabloda nedeniyle
+  <p class="ipucu" data-dil="nasil.p-6">Elenen molekül de rapordan <strong>silinmez</strong>: tabloda nedeniyle
   durur. Bu aracın kuralı, hiçbir molekülün sessizce kaybolmamasıdır.</p>
 
-  <h3>Hedefe göre ön eleme kapısı</h3>
-  <p class="ipucu">Kapıyı hedefin kendisi belirler: beyinde etki etmesi gereken bir hedefte
+  <h3 data-dil="nasil.h3-1">Hedefe göre ön eleme kapısı</h3>
+  <p class="ipucu" data-dil="nasil.p-7">Kapıyı hedefin kendisi belirler: beyinde etki etmesi gereken bir hedefte
   kan-beyin bariyeri, beyin dışındakilerde ilaç benzerliği. Her hedefin gerekçesi
   <strong>kaynağıyla</strong> yazılıdır; kaynak gösterilemediyse o da yazılıdır.</p>
   <!-- Tablo KAPALI baslıyor: on dört hedefin gerekçesi uzun ve sayfanın
        geri kalanını bastırıyordu. Icerikten hicbir sey cikarilmadi. -->
   <details>
-    <summary>14 hedefin kapısı ve gerekçesi</summary>
+    <summary data-dil="nasil.summary-1">14 hedefin kapısı ve gerekçesi</summary>
     <div class="tablo-kaydir"><table id="nasil-kapi"></table></div>
   </details>
 
@@ -841,20 +857,20 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
 </div>
 
 <div class="kart">
-  <h2>Filtreler, eşikleri ve kaynakları</h2>
-  <p class="ipucu">Bu projenin kuralı: <strong>kaynağı gösterilemeyen bir eşik eşik
+  <h2 data-dil="nasil.h2-4">Filtreler, eşikleri ve kaynakları</h2>
+  <p class="ipucu" data-dil="nasil.p-8">Bu projenin kuralı: <strong>kaynağı gösterilemeyen bir eşik eşik
   sayılmaz.</strong> Aşağıdaki tablo aşama 2, 6 ve 7'nin okuduğu tablonun aynısıdır.</p>
   <div class="tablo-kaydir"><table id="nasil-filtre"></table></div>
 
   <h3>Bilerek eklenmeyenler</h3>
-  <p class="ipucu">&ldquo;Bakmadık&rdquo; ile &ldquo;bakmamaya karar verdik, sebebi şu&rdquo;
+  <p class="ipucu" data-dil="nasil.p-9">&ldquo;Bakmadık&rdquo; ile &ldquo;bakmamaya karar verdik, sebebi şu&rdquo;
   aynı şey değildir.</p>
   <div class="tablo-kaydir"><table id="nasil-eklenmeyen"></table></div>
 </div>
 
 <div class="kart">
   <h2>ADMET etiketleri</h2>
-  <p class="ipucu">Bu uç noktaların <strong>hiçbiri eleme yapmaz</strong>; her molekülün yanına
+  <p class="ipucu" data-dil="nasil.p-10">Bu uç noktaların <strong>hiçbiri eleme yapmaz</strong>; her molekülün yanına
   bir uyarı yazarlar. Ölçülen başarıları (ROC-AUC ve güven aralığı) koşumun kendi künyesinde
   görünür.</p>
   <div class="tablo-kaydir"><table id="nasil-etiket"></table></div>
@@ -862,43 +878,43 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
 
 </section>
 
-<section id="panel-gizlilik" class="sekme-bolum" data-sekme="Gizlilik ve SSS" tabindex="-1">
+<section id="panel-gizlilik" class="sekme-bolum" data-sekme="Gizlilik ve SSS" data-sekme-en="Privacy & FAQ" tabindex="-1">
 
 <div class="kart">
-  <h2>Gizlilik — dürüst özet</h2>
+  <h2 data-dil="gizlilik.h2-1">Gizlilik — dürüst özet</h2>
   <ul>
-    <li><strong>Sunucu ne görür:</strong> işin kodu, durumu (bekliyor/çalışıyor/bitti), işçinin son haber verme zamanı,
+    <li data-dil="gizlilik.li-1"><strong>Sunucu ne görür:</strong> işin kodu, durumu (bekliyor/çalışıyor/bitti), işçinin son haber verme zamanı,
     şifreli baytların boyutu. <strong>Ne görmez:</strong> hedef adı, moleküller, ayarlar, ilerleme metni, sonuçlar.</li>
-    <li><strong>Sunucuyu işleten kişi</strong> (Arat) içeriği okuyamaz; çünkü anahtar sunucuya gelmez.</li>
-    <li><strong>Kendi eklediğin hedef:</strong> yazdığın ad, ChEMBL ve PDB kimlikleri, rol metni ve
+    <li data-dil="gizlilik.li-2"><strong>Sunucuyu işleten kişi</strong> (Arat) içeriği okuyamaz; çünkü anahtar sunucuya gelmez.</li>
+    <li data-dil="gizlilik.li-3"><strong>Kendi eklediğin hedef:</strong> yazdığın ad, ChEMBL ve PDB kimlikleri, rol metni ve
     referans ilaç da <strong>moleküllerinle aynı pakete girer ve aynı anahtarla şifrelenir</strong>.
     Sunucu bunları da göremez. Ama <em>senin işçin</em>, ChEMBL ve RCSB'den bu kimliklerle veri
     indirecek: o iki siteye giden istek senin Colab'ından çıkar ve <strong>hangi hedefe baktığını
     o sitelere gösterir</strong>. Bu, katalogdaki hedefler için de böyledir; kendi hedefinde farklı
     olan tek şey, hedefin seçimini senin yapmış olman.</li>
-    <li><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
-    <li><strong>Tema seçimin</strong> (renkler) yalnızca bu tarayıcıda, bu
+    <li data-dil="gizlilik.li-4"><strong>Saklama:</strong> her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz.</li>
+    <li data-dil="gizlilik.li-5"><strong>Tema seçimin</strong> (renkler) yalnızca bu tarayıcıda, bu
     cihazda saklanır — sunucuya gönderilmez. Tarayıcı verisini silersen
     ayar da gider; sayfa o zaman cihazının açık/koyu ayarına döner.</li>
-    <li><strong>Devam paketi:</strong> Colab oturumun kapanırsa iş baştan koşmasın diye işçi her adımdan sonra
+    <li data-dil="gizlilik.li-6"><strong>Devam paketi:</strong> Colab oturumun kapanırsa iş baştan koşmasın diye işçi her adımdan sonra
     sunucuya küçük bir <em>devam paketi</em> bırakır (ara dosyalar ve yerleştirme çıktıları). Bu paket de
     <strong>senin anahtarınla şifrelenir</strong> ve işin geri kalanıyla birlikte 7 gün sonra silinir; sunucu
     içini göremez. Ayrı bir "devam kodu" yok: aynı eşleştirme dizesiyle açtığın yeni bir Colab
     <strong>kaldığı yerden</strong> sürer.</li>
-    <li><strong>Sınır:</strong> kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini
+    <li data-dil="gizlilik.li-7"><strong>Sınır:</strong> kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini
     ele geçiren herkes içeriği açabilir.</li>
     <!-- Bu satır 24 Aralık'a kadar sunucunun canlı davranışını ve bu sayfanın
          bir tarayıcıda denenmesini "ölçülmedi" diye sayıyordu; ikisi de o gün
          ölçüldü, ama satır güncellenmemişti. Yanlış kalan kısım çıkarıldı,
          ölçülmeyenler olduğu gibi duruyor. (Eski cümle burada ANILMIYOR:
          testi onu arıyor, yorumda geçse denetim kendi kendini kapatırdı.) -->
-    <li><strong>Ölçülenler:</strong> sunucu gerçek Cloudflare'a dağıtıldı ve canlı sunucuya karşı
+    <li data-dil="gizlilik.li-8"><strong>Ölçülenler:</strong> sunucu gerçek Cloudflare'a dağıtıldı ve canlı sunucuya karşı
     denendi; bu sayfa gerçek bir tarayıcıda çalıştırıldı; araç 24 Aralık 2026'da uçtan uca
     <strong>bir kez</strong> koştu (10 molekül, hızlı kip, GNINA kapalı, 32 dakika).
     <strong>Henüz ölçülmeyenler:</strong> yüzlerce moleküllük bir koşum, GNINA açık koşum,
     yarıda kesilip devam etme, ve Colab'ın böyle bir işçiyi ne kadar süre ayakta bırakacağı
     (A43 deneyi).</li>
-    <li><strong>İşçi ne görür:</strong> her şeyi — moleküllerin, ayarların ve sonuçların senin Colab'ında
+    <li data-dil="gizlilik.li-9"><strong>İşçi ne görür:</strong> her şeyi — moleküllerin, ayarların ve sonuçların senin Colab'ında
     <em>açık</em> durur. Şifreleme sunucuya karşıdır, kendi bilgisayarına karşı değil.</li>
   </ul>
 </div>
@@ -906,25 +922,25 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
 <!-- A61/1: SSS. Buradaki her cevap ya olculen bir seye ya da projenin kendi
      kuralina dayaniyor; olculmemis olan "olculmedi" diye yaziliyor. -->
 <div class="kart sss">
-  <h2>Sık sorulanlar</h2>
+  <h2 data-dil="gizlilik.h2-2">Sık sorulanlar</h2>
 
   <div>
-    <h3>Moleküllerim kimin eline geçer?</h3>
-    <p>Molekül listen <strong>senin tarayıcında</strong> şifrelenir. Sunucu yalnızca şifreli
+    <h3 data-dil="gizlilik.h3-1">Moleküllerim kimin eline geçer?</h3>
+    <p data-dil="gizlilik.p-1">Molekül listen <strong>senin tarayıcında</strong> şifrelenir. Sunucu yalnızca şifreli
     baytları taşır, anahtar ona hiç gitmez. Hesaplama senin Colab hesabında koşar; orada —
     kendi ekranında — içerik açıktır.</p>
   </div>
 
   <div>
-    <h3>Google hesabı şart mı? Para ödüyor muyum?</h3>
-    <p>Hesaplama Google Colab'da koştuğu için bir Google hesabı gerekir. <strong>Ücret
+    <h3 data-dil="gizlilik.h3-2">Google hesabı şart mı? Para ödüyor muyum?</h3>
+    <p data-dil="gizlilik.p-2">Hesaplama Google Colab'da koştuğu için bir Google hesabı gerekir. <strong>Ücret
     ödemiyorsun:</strong> Colab'ın ücretsiz kotası kullanılıyor. Colab ücretsiz oturumları
     uyarısız kapatabilir; bu bizim elimizde değil.</p>
   </div>
 
   <div>
-    <h3>Ne kadar sürer?</h3>
-    <p>Ölçülen tek koşum: <strong>10 molekül, hızlı kip, GNINA kapalı → 32 dakika</strong>
+    <h3 data-dil="gizlilik.h3-3">Ne kadar sürer?</h3>
+    <p data-dil="gizlilik.p-3">Ölçülen tek koşum: <strong>10 molekül, hızlı kip, GNINA kapalı → 32 dakika</strong>
     (24 Aralık 2026). Yüzlerce moleküllük bir koşum <strong>ölçülmedi</strong>; süresini
     bilmiyoruz ve bir sayı uydurmuyoruz. &ldquo;Tara&rdquo; sekmesindeki &ldquo;Ne
     olacak?&rdquo; kutusu, seçtiğin molekül sayısına göre bir tahmin verir ve o tahminin
@@ -932,43 +948,43 @@ eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybol
   </div>
 
   <div>
-    <h3>En fazla kaç molekül gönderebilirim?</h3>
-    <p>Sayfa <strong>1000</strong> moleküle izin verir. Ama bir koşumda en fazla
+    <h3 data-dil="gizlilik.h3-4">En fazla kaç molekül gönderebilirim?</h3>
+    <p data-dil="gizlilik.p-4">Sayfa <strong>1000</strong> moleküle izin verir. Ama bir koşumda en fazla
     <strong>200</strong> ligand işlenir (donanım sınırı): daha fazlasını gönderirsen bu iş
     <strong>ilk partiyi</strong> kapsar, kalanı kuyruğa yazılır ve özet bunu açıkça söyler.</p>
   </div>
 
   <div>
-    <h3>Sekmeyi kapatırsam iş durur mu?</h3>
-    <p>Hayır. İş senin Colab'ında koşar; bu sayfa yalnızca izler. Eşleştirme dizesini
+    <h3 data-dil="gizlilik.h3-5">Sekmeyi kapatırsam iş durur mu?</h3>
+    <p data-dil="gizlilik.p-5">Hayır. İş senin Colab'ında koşar; bu sayfa yalnızca izler. Eşleştirme dizesini
     adresin sonuna <code>#</code> ile ekleyip sayfayı yeniden açtığında aynı işin başına
     dönersin.</p>
   </div>
 
   <div>
-    <h3>Colab oturumum kapanırsa baştan mı koşar?</h3>
-    <p>Koşmaması için işçi her adımdan sonra sunucuya şifreli bir <em>devam paketi</em>
+    <h3 data-dil="gizlilik.h3-6">Colab oturumum kapanırsa baştan mı koşar?</h3>
+    <p data-dil="gizlilik.p-6">Koşmaması için işçi her adımdan sonra sunucuya şifreli bir <em>devam paketi</em>
     bırakır ve aynı dizeyle açılan yeni bir Colab kaldığı yerden sürer. <strong>Bu
     kurtarma gerçek bir Colab'da hiç denenmedi</strong> — paket bırakılıyor, ama bir kez
     bile kullanılmadı.</p>
   </div>
 
   <div>
-    <h3>Eşleştirme dizesini kaybedersem?</h3>
-    <p>İşi kimse açamaz — ben de, sunucu da. Anahtar yalnızca o dizede durur, sunucuda
+    <h3 data-dil="gizlilik.h3-7">Eşleştirme dizesini kaybedersem?</h3>
+    <p data-dil="gizlilik.p-7">İşi kimse açamaz — ben de, sunucu da. Anahtar yalnızca o dizede durur, sunucuda
     kopyası yoktur. İş 7 gün sonra kendiliğinden silinir.</p>
   </div>
 
   <div>
-    <h3>Çıkan sıralama bir buluş mu?</h3>
-    <p>Hayır. Hepsi bilgisayar tahminidir ve deneyle doğrulanmamıştır. &ldquo;Hızlı&rdquo;
+    <h3 data-dil="gizlilik.h3-8">Çıkan sıralama bir buluş mu?</h3>
+    <p data-dil="gizlilik.p-8">Hayır. Hepsi bilgisayar tahminidir ve deneyle doğrulanmamıştır. &ldquo;Hızlı&rdquo;
     kipte çıkan sıralama <strong>bilimsel bir sıralama bile sayılmaz</strong>; o kip aracın
     çalıştığını görmek içindir.</p>
   </div>
 
   <div>
-    <h3>Kendi bilgisayarımda koşturabilir miyim?</h3>
-    <p>Tasarımda ikinci sırada duruyor ama <strong>bugün açık değil</strong>: denenebilecek
+    <h3 data-dil="gizlilik.h3-9">Kendi bilgisayarımda koşturabilir miyim?</h3>
+    <p data-dil="gizlilik.p-9">Tasarımda ikinci sırada duruyor ama <strong>bugün açık değil</strong>: denenebilecek
     ikinci bir makine olmadığı için hiç ölçülmedi.</p>
   </div>
 </div>

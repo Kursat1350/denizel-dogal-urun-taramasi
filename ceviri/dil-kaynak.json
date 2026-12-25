@@ -1,0 +1,753 @@
+{
+ "genel.h1-1": "Kendi Colab'ında tara",
+ "genel.p-1": "OnkoSilico — hesaplama senin Colab hesabında koşar, içerik sunucuda şifreli durur.",
+ "tara.h2-1": "Bu sayfa YENİ — uçtan uca bir kez çalıştı",
+ "tara.p-1": [
+  {
+   "b": "24 Aralık 2026'da bu yol baştan sona koştu."
+  },
+  " Siteden bırakılan iş, sunucudan geçip Colab işçisine ulaştı, sekiz aşama koştu ve sonuç ",
+  {
+   "b": "32 dakikada"
+  },
+  " bu ekrana döndü. Yani artık \"hiç denenmedi\" demiyoruz. Ama ",
+  {
+   "b": "bir kez"
+  },
+  " denendi, ve denenenin sınırları şunlar:"
+ ],
+ "tara.li-1": [
+  {
+   "b": "Ölçülen koşum: 10 molekül, hızlı kip, GNINA kapalı."
+  },
+  " Hızlı kipte yerleştirme kaba yapılır; çıkan sıralama bilimsel bir sıralama değildir. ",
+  {
+   "b": "Yüzlerce moleküllük bir koşum hiç denenmedi"
+  },
+  " — süre ve bellek bilinmiyor."
+ ],
+ "tara.li-2": [
+  {
+   "b": "Yarıda kesilip devam etme denenmedi."
+  },
+  " İşçi her aşamadan sonra sunucuya bir \"devam paketi\" bırakıyor ve bunun büyüdüğü gerçek koşumda ölçüldü; ama o paket ",
+  {
+   "i": "kullanılmadı"
+  },
+  ". Colab oturumun kapanırsa kaldığı yerden sürmesi beklenir, ",
+  {
+   "b": "beklenir"
+  },
+  " — ölçülmedi."
+ ],
+ "tara.li-3": [
+  {
+   "b": "GNINA açık koşum denenmedi"
+  },
+  " (GPU gerekir)."
+ ],
+ "tara.li-4": [
+  {
+   "b": "Colab'ın böyle bir işçiyi ne kadar ayakta bıraktığı ölçülmedi."
+  }
+ ],
+ "tara.p-2": "Sunucu tarafı artık dağıtıldı ve gerçek Cloudflare'a karşı ölçüldü; bu bir taklit değil. Bir şey ters giderse moleküllerin kaybolmaz — Colab'da da, bu ekranda da durur.",
+ "tara.p-3": [
+  {
+   "b": "İkinci seçenek — kendi bilgisayarında çalıştırma: şimdilik kapalı."
+  },
+  " Tasarımda ikinci sırada yeri var, ama bugün açık değil: denenebilecek ikinci bir makine olmadığı için hiç ölçülmedi. Beklemene gerek yok; bu sayfadaki yol hesaplamayı zaten senin kendi Colab'ında koşturuyor."
+ ],
+ "tara.h2-2": "1. Hedef (reseptör)",
+ "tara.label-1": "Hangi reseptöre karşı taransın?",
+ "tara.summary-1": "Listede olmayan bir reseptör ekle",
+ "tara.p-4": [
+  "Katalogdaki 14 hedefin yerleştirme yöntemi ",
+  {
+   "b": "redocking ile doğrulandı"
+  },
+  ": kristal yapıdaki ligand kendi cebine geri yerleştirildi ve 2&nbsp;Å’den yakın çıktı. Kendi eklediğin hedefte bu doğrulama ",
+  {
+   "b": "yapılmadı"
+  },
+  ". Koşum redocking denetimini geçemezse ",
+  {
+   "b": "durur"
+  },
+  " — doğrulanmamış bir yöntemden sıralama üretilmez. Bu, aracın en önemli kuralı ve senin için de gevşetilmiyor."
+ ],
+ "tara.label-2": "Kısa ad (zorunlu)",
+ "tara.p-5": "Ekranda ve raporlarda görünen ad.",
+ "tara.label-3": "ChEMBL hedef kimliği (zorunlu)",
+ "tara.p-6": [
+  "Etkinlik verisi (IC50/Ki) buradan iniyor; aktif/inaktif eşiği ve ADMET eğitim kümesi bu veriden kuruluyor. ",
+  {
+   "k": "CHEMBL"
+  },
+  " + rakam biçiminde."
+ ],
+ "tara.label-4": "PDB kimliği (zorunlu)",
+ "tara.p-7": [
+  "Reseptörün üç boyutlu yapısı. 4 karakter, rakamla başlar. ",
+  {
+   "b": "Ko-kristal ligandı olan"
+  },
+  " bir yapı seç: cep de, redocking denetimi de ondan çıkarılıyor. Ligandsız bir yapıda cep bulunamaz ve koşum durur."
+ ],
+ "tara.label-5": [
+  {
+   "x": 0
+  },
+  " Bu hedef ",
+  {
+   "b": "beyinle ilgili"
+  }
+ ],
+ "tara.p-8": [
+  "İşaretlersen ",
+  {
+   "b": "kan-beyin bariyeri kapısı"
+  },
+  " çalışır: beyne geçemeyeceği öngörülen moleküller elenir. İşaretlemezsen onun yerine ilaç benzerliği (Lipinski + Veber) kapısı çalışır. Yanlış seçim sessiz bir hata değil, ",
+  {
+   "i": "yanlış moleküllerin elenmesi"
+  },
+  " demektir — hedefin beyin tümöründe mi yoksa beyin dışında mı hedeflendiğine göre seç."
+ ],
+ "tara.label-6": "Glioblastomadaki rolü",
+ "tara.label-7": "Bu rolün kaynağı",
+ "tara.p-9": [
+  "Rol yazarsan kaynağı da ",
+  {
+   "b": "zorunlu"
+  },
+  ". Kaynağı gösterilmeyen bir cümle raporda literatür gibi görünür. İkisini de boş bırakabilirsin; rapor o zaman &ldquo;kullanıcı ekledi, kaynaklı gerekçe girilmedi&rdquo; yazar."
+ ],
+ "tara.summary-2": "Daha fazla (boş bırakılırsa otomatik belirlenir)",
+ "tara.label-8": "Ko-kristal ligandın PDB kodu",
+ "tara.p-10": "Boş bırakırsan ikisi de yapıdan otomatik seçilir.",
+ "tara.label-9": "Referans ilacın adı",
+ "tara.label-10": "Referans ilacın SMILES'i",
+ "tara.label-11": "Referans ilacın ChEMBL kimliği",
+ "tara.p-11": [
+  "Aday moleküller bu ilaca göre kıyaslanır (&ldquo;referanstan iyi&rdquo; sütunu). Boş bırakırsan kıyas ",
+  {
+   "b": "ko-kristal ligandına"
+  },
+  " göre yapılır. Kimlik yazarsan SMILES de zorunlu: yapısı olmayan bir kimlik tek başına kıyas eşiği üretmez."
+ ],
+ "tara.button-1": "Doğrula ve ekle",
+ "tara.button-2": "Eklediğim hedefi kaldır",
+ "tara.h2-3": "2. Moleküller",
+ "tara.label-12": "Dosyadan yükle",
+ "tara.p-12": [
+  "Okunan biçimler: ",
+  {
+   "k": ".smi"
+  },
+  " ve ",
+  {
+   "k": ".txt"
+  },
+  " (her satırda SMILES, istersen yanında ad), ",
+  {
+   "k": ".csv"
+  },
+  " ve ",
+  {
+   "k": ".tsv"
+  },
+  " (bir sütunu SMILES olmalı), ",
+  {
+   "k": ".sdf"
+  },
+  ", ve bunların ",
+  {
+   "k": ".gz"
+  },
+  " / ",
+  {
+   "k": ".zip"
+  },
+  " sıkıştırılmışı. ",
+  {
+   "b": "Dosya bilgisayarından çıkmaz:"
+  },
+  " tarayıcıda okunur, aşağıdaki kutuya yazılır; sen \"İşi oluştur\" demeden hiçbir yere gitmez."
+ ],
+ "tara.p-13": [
+  {
+   "b": "SDF'te bir sınır var, saklamıyoruz:"
+  },
+  " bu sayfa SDF'in ",
+  {
+   "i": "atom bloğunu"
+  },
+  " okuyamaz (onun için RDKit gerekir, o da tarayıcıda yok). Yalnızca SDF'in ",
+  {
+   "i": "veri alanlarındaki"
+  },
+  " hazır SMILES'ı okur. Dosyanda SMILES alanı yoksa sayfa bunu açıkça söyler; o dosyayı CSV'ye çevirmen gerekir."
+ ],
+ "tara.label-13": "Ya da hazır bir deneme kütüphanesi kullan",
+ "tara.option-1": "— seç —",
+ "tara.option-2": "10 molekül — boru hattı çalışıyor mu?",
+ "tara.option-3": "50 molekül — küçük ama gerçek bir koşu",
+ "tara.option-4": "250 molekül — aşama 4'ün süresini ölçmeye yeter",
+ "tara.option-5": "1000 molekül — yarım gerçek tarama",
+ "tara.p-14": [
+  "Bu alt kümeler ",
+  {
+   "b": "iç içedir"
+  },
+  " (10'daki moleküller 50'nin, 50'dekiler 250'nin içindedir) ve rastgele değil, belirlenmiş bir sırayla seçilmiştir: aynı dosyadan her zaman aynı küme çıkar. ",
+  {
+   "b": "Bir sonuç ya da bilimsel bir iddia değildirler;"
+  },
+  " amaçları yalnızca aracın çalıştığını göstermek."
+ ],
+ "tara.p-15": [
+  {
+   "b": "Kaynak ve lisans:"
+  },
+  " moleküller CMNPD veritabanından (Lyu ve ark.), ",
+  {
+   "b": "CC BY-NC-SA 4.0"
+  },
+  " ile — yani ",
+  {
+   "b": "ticari kullanım yasak"
+  },
+  " ve türetilen veri de aynı lisansla verilmeli. Tam künye: KAYNAK.json. OnkoSilico'nun ",
+  {
+   "i": "kodu"
+  },
+  " bu lisansa tabi değildir (Apache 2.0); bu ",
+  {
+   "i": "dosyalar"
+  },
+  " tabidir."
+ ],
+ "tara.label-14": "Her satıra bir molekül: SMILES, istersen yanına bir ad",
+ "tara.p-16": "0 molekül. En fazla 1000. # ile başlayan satırlar atlanır.",
+ "tara.p-17": [
+  "Bu sayfa yalnızca biçime bakar. SMILES'ın gerçekten geçerli bir molekül olup olmadığını işçi (RDKit) denetler; geçersizler ",
+  {
+   "b": "sessizce düşmez"
+  },
+  ", nedeniyle raporlanır."
+ ],
+ "tara.h2-4": "3. Yan hedef taraması (isteğe bağlı)",
+ "tara.p-18": "Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar.",
+ "tara.label-15": [
+  {
+   "x": 0
+  },
+  " Varsayılanı kullan"
+ ],
+ "tara.label-16": [
+  {
+   "x": 0
+  },
+  " İstemiyorum"
+ ],
+ "tara.label-17": [
+  {
+   "x": 0
+  },
+  " Seçtiklerim:"
+ ],
+ "tara.p-19": [
+  {
+   "b": "\"İstemiyorum\" demek \"yan etkisi yok\" demek değildir:"
+  },
+  " o durumda yan etkilere hiç bakılmaz ve sonuç sayfası bunu yazar."
+ ],
+ "tara.button-3": "Daha fazlası: &ldquo;Ek analizler&rdquo; sekmesi",
+ "tara.h2-5": "4. Derinlik: prova mı, tam koşum mu?",
+ "tara.label-18": [
+  {
+   "x": 0
+  },
+  " Hızlı (kısa prova)"
+ ],
+ "tara.label-19": [
+  {
+   "x": 0
+  },
+  " Tam koşum"
+ ],
+ "tara.p-20": [
+  {
+   "b": "Hızlı"
+  },
+  ", gerçek koşumun küçültülmüş bir provasıdır: yerleştirme daha kaba yapılır (Vina \"exhaustiveness\" 16 yerine 4), tahmin modeli 16 tur yerine ",
+  {
+   "b": "5 tur"
+  },
+  " eğitilir ve modelin öğreneceği kütüphane 300 moleküle kırpılır. ",
+  {
+   "b": "Senin molekül sayın değişmez"
+  },
+  " — kapıdan geçenlerin hepsi yine yerleştirilir. Amacı sonuç üretmek değil, boru hattının çalıştığını görmek: çıkan sıralama ",
+  {
+   "b": "bilimsel bir sıralama sayılmaz"
+  },
+  " ve sonuç sayfası bunu yazar."
+ ],
+ "tara.p-21": [
+  {
+   "b": "Tam koşum"
+  },
+  " gerçek ayarlarla koşar ve belirgin biçimde daha uzun sürer. ",
+  {
+   "b": "Ne kadar daha uzun olduğu ölçülmedi:"
+  },
+  " elimizdeki tek ölçüm tam ayarlara ait, prova ayarı hiç ölçülmedi, bu yüzden bir sayı uydurmuyoruz."
+ ],
+ "tara.p-22": [
+  "Not: Gradio arayüzünde \"Hızlı/Tam\" ",
+  {
+   "i": "sunucu kuyruğu"
+  },
+  " ile ilgiliydi (bütçe kadar yerleştir / sıranı bekle). Burada paylaşılan bir sunucu yok — hesap senin Colab'ında koşuyor — bu yüzden aynı iki ad ",
+  {
+   "i": "prova / tam koşum"
+  },
+  " anlamına geliyor."
+ ],
+ "tara.h2-6": "5. Gelişmiş ayarlar",
+ "tara.p-23": [
+  "Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen ayarlarla koşar. Hangi ön elemenin, hangi ADMET ölçümlerinin ve hangi adımların koşacağını kendin seçmek istersen ",
+  {
+   "b": "&ldquo;Gelişmiş&rdquo;"
+  },
+  " sekmesine geç. Orada değiştirdiğin her ayar aşağıdaki &ldquo;Ne olacak?&rdquo; kutusunda tek tek yazıyor."
+ ],
+ "tara.button-4": "&ldquo;Gelişmiş&rdquo; sekmesine geç",
+ "tara.h2-7": "6. Ne olacak? — basmadan önce oku",
+ "tara.h2-8": "7. Şifreli gönder",
+ "tara.p-24": [
+  "Moleküllerin ve ayarların tarayıcında ",
+  {
+   "b": "AES-256-GCM"
+  },
+  " ile şifrelenir; sunucuya yalnızca şifreli baytlar gider. Şifre anahtarı sunucuya hiç gitmez."
+ ],
+ "tara.button-5": "İşi oluştur ve şifreli gönder",
+ "ek-analiz.p-1": [
+  "En sık kullanılan seçenekler ",
+  {
+   "b": "&ldquo;Tara&rdquo; sekmesinde"
+  },
+  " duruyor (yan hedef seçimi orada). Burada her ek analizin ",
+  {
+   "b": "nasıl koşacağı"
+  },
+  " var: aynı koşumda mı, ayrı bir koşumda mı; hangi Colab oturumunu ister; sıralamayı değiştirir mi."
+ ],
+ "gelismis.h2-1": "Gelişmiş ayarlar",
+ "gelismis.p-1": "Burada değiştirdiğin her ayar &ldquo;Tara&rdquo; sekmesindeki &ldquo;Ne olacak?&rdquo; kutusunda tek tek yazıyor; gizli kalan bir ayar sonucu sessizce değiştirmesin diye. Hedef, moleküller, yan hedefler ve derinlik &ldquo;Tara&rdquo; sekmesinde kalıyor.",
+ "gelismis.button-1": "&ldquo;Tara&rdquo; sekmesine dön",
+ "gelismis.summary-1": "Hangi testler, hangi adımlar koşsun?",
+ "gelismis.p-2": "Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen ayarlarla koşar. Bu bölüm, hangi ön elemenin, hangi ADMET ölçümlerinin ve hangi adımların yapılacağını kendi belirlemek isteyen kullanıcılar için.",
+ "gelismis.p-3": "Kapatmak sıralamayı değiştirmez (bu etiketler konsensüs skoruna girmiyor); yalnızca süre kazandırır ve o bilgi tablodan eksilir. İlk koşumda bu modellerin verisi ChEMBL'den iner.",
+ "gelismis.button-2": "Hepsini seç",
+ "gelismis.button-3": "Hiçbirini seçme",
+ "gelismis.label-1": [
+  {
+   "x": 0
+  },
+  " Hesaplansın"
+ ],
+ "gelismis.label-2": "Başlangıç:",
+ "gelismis.label-3": "Bitiş:",
+ "sonuc.h2-1": "Henüz bir iş yok",
+ "sonuc.p-1": "&ldquo;Tara&rdquo; sekmesinden bir iş bıraktığında bu sekme kendiliğinden açılır: eşleştirme dizesi, durum, adım listesi ve biten koşumun tam raporu burada görünür.",
+ "sonuc.p-2": [
+  "Daha önce bıraktığın bir işi yeniden açmak için eşleştirme dizesini adresin sonuna ",
+  {
+   "k": "#"
+  },
+  " ile ekleyip sayfayı aç — Colab'a yapıştırdığın dizenin aynısı. İşler ",
+  {
+   "b": "7 gün"
+  },
+  " sonra sunucudan silinir."
+ ],
+ "sonuc.button-1": "Örnek sonucu aç — iş bırakmadan",
+ "sonuc.h2-2": "Eşleştirme dizesi",
+ "sonuc.p-3": [
+  "İşçi (Colab) bu dizeyle işini bulur ve içeriği açar. ",
+  {
+   "b": "Bu dize anahtarı içerir:"
+  },
+  " görenin içeriği açabilir. Kimseyle paylaşma; kaybedersen içeriği kimse geri getiremez (ben de, sunucu da)."
+ ],
+ "sonuc.button-2": "Colab'ı aç — dizeyi kopyalar",
+ "sonuc.button-3": "Yalnızca kopyala",
+ "sonuc.li-1": [
+  {
+   "b": "Colab'ı aç."
+  },
+  " Yukarıdaki düğme dizeyi panoya kopyalar ",
+  {
+   "i": "ve"
+  },
+  " işçi defterini yeni sekmede açar — defter adını aramana gerek yok. (Düğme çalışmazsa: defteri aç.)"
+ ],
+ "sonuc.li-2": [
+  {
+   "b": "▶ düğmesine bas."
+  },
+  " Açılan sayfadaki tek hücre odur."
+ ],
+ "sonuc.li-3": [
+  {
+   "b": "Ctrl+V ile yapıştır."
+  },
+  " Hücre dizeyi gizli bir kutuda ister; yapıştırırken bir şey görünmez, normaldir."
+ ],
+ "sonuc.p-4": [
+  "Yapıştırma adımı neden duruyor: defter dizeyi forma ",
+  {
+   "b": "yazmaz"
+  },
+  " (kaydedilen deftere anahtar girmesin diye). Boşluk, satır sonu, tırnak ya da adresin tamamını yapıştırsan da defter dizeyi bulur. Hesaplama senin Colab kotandan gider."
+ ],
+ "sonuc.p-5": "Adres çubuğundaki bağlantı da aynı anahtarı taşır (# işaretinden sonrası sunucuya gitmez ama tarayıcı geçmişine yazılır). Ortak bir bilgisayardaysan işin bitince \"Sil\" ile kapat.",
+ "sonuc.p-6": [
+  "Bu liste boru hattının ",
+  {
+   "b": "gerçek"
+  },
+  " adımlarıdır; numaraları ve teknik adları \"Teknik ayrıntı\" satırlarında duruyor, kaldırılmadı."
+ ],
+ "sonuc.button-4": "Şimdi yenile",
+ "sonuc.button-5": "İptal et",
+ "sonuc.button-6": "Sil ve kapat",
+ "sonuc.h2-3": "Sonuç",
+ "sonuc.button-7": "Sonuç paketini indir (şifresi çözülür)",
+ "sonuc.button-8": "Tam raporu burada aç (künye, grafikler, tablolar)",
+ "sonuc.h3-1": "Bu koşum nasıl yapıldı",
+ "sonuc.label-1": [
+  {
+   "x": 0
+  },
+  " Yalnızca referans ilaçtan iyi bağlananlar"
+ ],
+ "sonuc.label-2": [
+  {
+   "x": 0
+  },
+  " Yan etki uyarısı olanları gizle"
+ ],
+ "sonuc.p-7": [
+  "Hiçbir satır silinmez: elenen molekül de, yolda düşen molekül de tabloda ",
+  {
+   "b": "nedeniyle"
+  },
+  " durur. ⚠ yan etki uyarısı, ★ referans ilaçtan iyi."
+ ],
+ "sonuc.h3-2": "İlk adaylar",
+ "sonuc.h3-3": "3B yerleştirme pozu",
+ "sonuc.p-8": [
+  {
+   "b": "Bu bir TAHMİNDİR."
+  },
+  " Ekranda gördüğün duruş, bilgisayarın hesapladığı bir ",
+  {
+   "i": "yerleştirme tahminidir"
+  },
+  "; deneyle ölçülmüş bir yapı değildir. Doğru molekülün yanlış duruşla iyi puan alması olağandır."
+ ],
+ "sonuc.button-9": "3B görüntüleyiciyi aç",
+ "sonuc.label-3": "Molekül:",
+ "sonuc.label-4": [
+  {
+   "x": 0
+  },
+  " Kristaldeki gerçek ilaç"
+ ],
+ "sonuc.label-5": [
+  {
+   "x": 0
+  },
+  " Etkileşim çizgileri"
+ ],
+ "sonuc.label-6": [
+  {
+   "x": 0
+  },
+  " Rezidü adları"
+ ],
+ "sonuc.label-7": [
+  {
+   "x": 0
+  },
+  " Cep yüzeyi"
+ ],
+ "sonuc.button-10": "Görüntüyü PNG indir",
+ "sonuc.button-11": "Bu pozu SDF indir",
+ "sonuc.button-12": "Reseptörü PDB indir",
+ "sonuc.p-9": "Aşamaların bıraktığı tabloların tamamı. Seç, altında görünsün.",
+ "nasil.p-1": [
+  "Bu sekmedeki tablolar sayfanın kendi betiğiyle çiziliyor ve şu an ",
+  {
+   "b": "çizilmediler"
+  },
+  ". Büyük ihtimalle tarayıcın bu sayfanın eski bir kopyasını gösteriyor: sayfayı yenile (Ctrl+F5). Hiçbir veri kaybolmadı."
+ ],
+ "nasil.h2-1": "Bu araç ne yapıyor?",
+ "nasil.p-2": [
+  "Elindeki molekül listesini seçtiğin reseptöre karşı ",
+  {
+   "b": "bilgisayarda"
+  },
+  " tarar: önce bir ön eleme kapısından geçirir, sonra öğrenilmiş bir modelle hangilerinin bağlanma ihtimali yüksek olduğunu tahmin eder, en umut verici olanları proteinin cebine ",
+  {
+   "b": "yerleştirir"
+  },
+  " ve bütün puanları tek bir sıralamada birleştirir."
+ ],
+ "nasil.p-3": [
+  {
+   "b": "Ne değildir:"
+  },
+  " bu bir laboratuvar sonucu değildir. Yerleştirme skoru da, model tahmini de ",
+  {
+   "i": "tahmindir"
+  },
+  "; bir molekülün gerçekten etki ettiğini yalnızca deney gösterir. Çıkan liste &ldquo;önce bunlara bakılabilir&rdquo; listesidir."
+ ],
+ "nasil.p-4": [
+  "Hedef katalogdaki 14 reseptörün hepsinde yerleştirme yöntemi ",
+  {
+   "b": "redocking"
+  },
+  " ile doğrulanmıştır: kristal yapıdaki ligand kendi cebine geri konur ve 2&nbsp;Å'den yakın çıkması beklenir. Geçmeyen hedefte koşum durur."
+ ],
+ "nasil.h2-2": "Sekiz adım",
+ "nasil.p-5": [
+  "Aşağıdaki liste boru hattının ",
+  {
+   "b": "gerçek"
+  },
+  " adımlarıdır — koşum sırasında &ldquo;Sonuçlar&rdquo; sekmesinde hangisinde olduğunu da aynı liste gösterir."
+ ],
+ "nasil.h2-3": "Hangi molekül elenir, hangisi yalnızca işaretlenir?",
+ "nasil.p-6": [
+  "Elenen molekül de rapordan ",
+  {
+   "b": "silinmez"
+  },
+  ": tabloda nedeniyle durur. Bu aracın kuralı, hiçbir molekülün sessizce kaybolmamasıdır."
+ ],
+ "nasil.h3-1": "Hedefe göre ön eleme kapısı",
+ "nasil.p-7": [
+  "Kapıyı hedefin kendisi belirler: beyinde etki etmesi gereken bir hedefte kan-beyin bariyeri, beyin dışındakilerde ilaç benzerliği. Her hedefin gerekçesi ",
+  {
+   "b": "kaynağıyla"
+  },
+  " yazılıdır; kaynak gösterilemediyse o da yazılıdır."
+ ],
+ "nasil.summary-1": "14 hedefin kapısı ve gerekçesi",
+ "nasil.h2-4": "Filtreler, eşikleri ve kaynakları",
+ "nasil.p-8": [
+  "Bu projenin kuralı: ",
+  {
+   "b": "kaynağı gösterilemeyen bir eşik eşik sayılmaz."
+  },
+  " Aşağıdaki tablo aşama 2, 6 ve 7'nin okuduğu tablonun aynısıdır."
+ ],
+ "nasil.p-9": "&ldquo;Bakmadık&rdquo; ile &ldquo;bakmamaya karar verdik, sebebi şu&rdquo; aynı şey değildir.",
+ "nasil.p-10": [
+  "Bu uç noktaların ",
+  {
+   "b": "hiçbiri eleme yapmaz"
+  },
+  "; her molekülün yanına bir uyarı yazarlar. Ölçülen başarıları (ROC-AUC ve güven aralığı) koşumun kendi künyesinde görünür."
+ ],
+ "gizlilik.h2-1": "Gizlilik — dürüst özet",
+ "gizlilik.li-1": [
+  {
+   "b": "Sunucu ne görür:"
+  },
+  " işin kodu, durumu (bekliyor/çalışıyor/bitti), işçinin son haber verme zamanı, şifreli baytların boyutu. ",
+  {
+   "b": "Ne görmez:"
+  },
+  " hedef adı, moleküller, ayarlar, ilerleme metni, sonuçlar."
+ ],
+ "gizlilik.li-2": [
+  {
+   "b": "Sunucuyu işleten kişi"
+  },
+  " (Arat) içeriği okuyamaz; çünkü anahtar sunucuya gelmez."
+ ],
+ "gizlilik.li-3": [
+  {
+   "b": "Kendi eklediğin hedef:"
+  },
+  " yazdığın ad, ChEMBL ve PDB kimlikleri, rol metni ve referans ilaç da ",
+  {
+   "b": "moleküllerinle aynı pakete girer ve aynı anahtarla şifrelenir"
+  },
+  ". Sunucu bunları da göremez. Ama ",
+  {
+   "i": "senin işçin"
+  },
+  ", ChEMBL ve RCSB'den bu kimliklerle veri indirecek: o iki siteye giden istek senin Colab'ından çıkar ve ",
+  {
+   "b": "hangi hedefe baktığını o sitelere gösterir"
+  },
+  ". Bu, katalogdaki hedefler için de böyledir; kendi hedefinde farklı olan tek şey, hedefin seçimini senin yapmış olman."
+ ],
+ "gizlilik.li-4": [
+  {
+   "b": "Saklama:"
+  },
+  " her iş 7 gün sonra silinir. Hesap, e-posta, IP adresi saklanmaz."
+ ],
+ "gizlilik.li-5": [
+  {
+   "b": "Tema seçimin"
+  },
+  " (renkler) yalnızca bu tarayıcıda, bu cihazda saklanır — sunucuya gönderilmez. Tarayıcı verisini silersen ayar da gider; sayfa o zaman cihazının açık/koyu ayarına döner."
+ ],
+ "gizlilik.li-6": [
+  {
+   "b": "Devam paketi:"
+  },
+  " Colab oturumun kapanırsa iş baştan koşmasın diye işçi her adımdan sonra sunucuya küçük bir ",
+  {
+   "i": "devam paketi"
+  },
+  " bırakır (ara dosyalar ve yerleştirme çıktıları). Bu paket de ",
+  {
+   "b": "senin anahtarınla şifrelenir"
+  },
+  " ve işin geri kalanıyla birlikte 7 gün sonra silinir; sunucu içini göremez. Ayrı bir \"devam kodu\" yok: aynı eşleştirme dizesiyle açtığın yeni bir Colab ",
+  {
+   "b": "kaldığı yerden"
+  },
+  " sürer."
+ ],
+ "gizlilik.li-7": [
+  {
+   "b": "Sınır:"
+  },
+  " kullanıcının kendi ekranında ve Colab'ında içerik açık durur. Eşleştirme dizesini ele geçiren herkes içeriği açabilir."
+ ],
+ "gizlilik.li-8": [
+  {
+   "b": "Ölçülenler:"
+  },
+  " sunucu gerçek Cloudflare'a dağıtıldı ve canlı sunucuya karşı denendi; bu sayfa gerçek bir tarayıcıda çalıştırıldı; araç 24 Aralık 2026'da uçtan uca ",
+  {
+   "b": "bir kez"
+  },
+  " koştu (10 molekül, hızlı kip, GNINA kapalı, 32 dakika). ",
+  {
+   "b": "Henüz ölçülmeyenler:"
+  },
+  " yüzlerce moleküllük bir koşum, GNINA açık koşum, yarıda kesilip devam etme, ve Colab'ın böyle bir işçiyi ne kadar süre ayakta bırakacağı (A43 deneyi)."
+ ],
+ "gizlilik.li-9": [
+  {
+   "b": "İşçi ne görür:"
+  },
+  " her şeyi — moleküllerin, ayarların ve sonuçların senin Colab'ında ",
+  {
+   "i": "açık"
+  },
+  " durur. Şifreleme sunucuya karşıdır, kendi bilgisayarına karşı değil."
+ ],
+ "gizlilik.h2-2": "Sık sorulanlar",
+ "gizlilik.h3-1": "Moleküllerim kimin eline geçer?",
+ "gizlilik.p-1": [
+  "Molekül listen ",
+  {
+   "b": "senin tarayıcında"
+  },
+  " şifrelenir. Sunucu yalnızca şifreli baytları taşır, anahtar ona hiç gitmez. Hesaplama senin Colab hesabında koşar; orada — kendi ekranında — içerik açıktır."
+ ],
+ "gizlilik.h3-2": "Google hesabı şart mı? Para ödüyor muyum?",
+ "gizlilik.p-2": [
+  "Hesaplama Google Colab'da koştuğu için bir Google hesabı gerekir. ",
+  {
+   "b": "Ücret ödemiyorsun:"
+  },
+  " Colab'ın ücretsiz kotası kullanılıyor. Colab ücretsiz oturumları uyarısız kapatabilir; bu bizim elimizde değil."
+ ],
+ "gizlilik.h3-3": "Ne kadar sürer?",
+ "gizlilik.p-3": [
+  "Ölçülen tek koşum: ",
+  {
+   "b": "10 molekül, hızlı kip, GNINA kapalı → 32 dakika"
+  },
+  " (24 Aralık 2026). Yüzlerce moleküllük bir koşum ",
+  {
+   "b": "ölçülmedi"
+  },
+  "; süresini bilmiyoruz ve bir sayı uydurmuyoruz. &ldquo;Tara&rdquo; sekmesindeki &ldquo;Ne olacak?&rdquo; kutusu, seçtiğin molekül sayısına göre bir tahmin verir ve o tahminin ",
+  {
+   "i": "nerede"
+  },
+  " ölçüldüğünü de yazar."
+ ],
+ "gizlilik.h3-4": "En fazla kaç molekül gönderebilirim?",
+ "gizlilik.p-4": [
+  "Sayfa ",
+  {
+   "b": "1000"
+  },
+  " moleküle izin verir. Ama bir koşumda en fazla ",
+  {
+   "b": "200"
+  },
+  " ligand işlenir (donanım sınırı): daha fazlasını gönderirsen bu iş ",
+  {
+   "b": "ilk partiyi"
+  },
+  " kapsar, kalanı kuyruğa yazılır ve özet bunu açıkça söyler."
+ ],
+ "gizlilik.h3-5": "Sekmeyi kapatırsam iş durur mu?",
+ "gizlilik.p-5": [
+  "Hayır. İş senin Colab'ında koşar; bu sayfa yalnızca izler. Eşleştirme dizesini adresin sonuna ",
+  {
+   "k": "#"
+  },
+  " ile ekleyip sayfayı yeniden açtığında aynı işin başına dönersin."
+ ],
+ "gizlilik.h3-6": "Colab oturumum kapanırsa baştan mı koşar?",
+ "gizlilik.p-6": [
+  "Koşmaması için işçi her adımdan sonra sunucuya şifreli bir ",
+  {
+   "i": "devam paketi"
+  },
+  " bırakır ve aynı dizeyle açılan yeni bir Colab kaldığı yerden sürer. ",
+  {
+   "b": "Bu kurtarma gerçek bir Colab'da hiç denenmedi"
+  },
+  " — paket bırakılıyor, ama bir kez bile kullanılmadı."
+ ],
+ "gizlilik.h3-7": "Eşleştirme dizesini kaybedersem?",
+ "gizlilik.p-7": "İşi kimse açamaz — ben de, sunucu da. Anahtar yalnızca o dizede durur, sunucuda kopyası yoktur. İş 7 gün sonra kendiliğinden silinir.",
+ "gizlilik.h3-8": "Çıkan sıralama bir buluş mu?",
+ "gizlilik.p-8": [
+  "Hayır. Hepsi bilgisayar tahminidir ve deneyle doğrulanmamıştır. &ldquo;Hızlı&rdquo; kipte çıkan sıralama ",
+  {
+   "b": "bilimsel bir sıralama bile sayılmaz"
+  },
+  "; o kip aracın çalıştığını görmek içindir."
+ ],
+ "gizlilik.h3-9": "Kendi bilgisayarımda koşturabilir miyim?",
+ "gizlilik.p-9": [
+  "Tasarımda ikinci sırada duruyor ama ",
+  {
+   "b": "bugün açık değil"
+  },
+  ": denenebilecek ikinci bir makine olmadığı için hiç ölçülmedi."
+ ]
+}

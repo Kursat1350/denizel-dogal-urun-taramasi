@@ -38,12 +38,25 @@ from __future__ import annotations
 
 import json
 import shutil
+import re
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 GECEN, KALAN = 0, 0
+
+
+def panel_etiketi(kimlik: str) -> str:
+    """Panelin ACILIS ETIKETINI dondurur.
+
+    Rozet denetimi eskiden ozniteliklerin YAN YANA yazilmasini sarta
+    bagliyordu; A72'de araya `data-sekme-en` girince denetim kaldi ama
+    sayfada bir sey bozulmamisti. Denetimin niyeti "bu panelde rozet
+    ozniteligi VAR" -- sirasi degil.
+    """
+    m = re.search(r'<[a-z]+ id="' + re.escape(kimlik) + r'"[^>]*>', K_HTML)
+    return m.group(0) if m else ""
 
 
 def ok(ad: str, kosul: bool, ek: str = "") -> None:
@@ -314,9 +327,10 @@ ok("isci uyariyi yaziyor",
 # ===========================================================================
 baslik("9) SAYFA: 'Ek analizler' sekmesi")
 ok("sekme HTML'de", 'data-sekme="Ek analizler"' in K_HTML)
+_pea = panel_etiketi("panel-ek-analiz")
 ok("sekmenin rozeti var",
-   'id="panel-ek-analiz" class="sekme-bolum" data-sekme="Ek analizler" '
-   'data-rozet="1"' in K_HTML)
+   'data-rozet="1"' in _pea and 'class="sekme-bolum"' in _pea
+   and 'data-sekme="Ek analizler"' in _pea)
 ok("sekme 'Tara' ile 'Sonuclar' arasinda",
    K_HTML.index('id="panel-tara"') < K_HTML.index('id="panel-ek-analiz"')
    < K_HTML.index('id="panel-sonuc"'))
@@ -503,9 +517,10 @@ _tara = K_HTML[K_HTML.index('id="panel-tara"'):
 _gel = K_HTML[K_HTML.index('id="panel-gelismis"'):
               K_HTML.index('id="panel-sonuc"')]
 ok("sekme var", 'data-sekme="Gelişmiş"' in K_HTML)
+_pge = panel_etiketi("panel-gelismis")
 ok("sekmenin rozeti var",
-   'id="panel-gelismis" class="sekme-bolum" data-sekme="Gelişmiş" '
-   'data-rozet="1"' in K_HTML)
+   'data-rozet="1"' in _pge and 'class="sekme-bolum"' in _pge
+   and 'data-sekme="Gelişmiş"' in _pge)
 ok("sekme 'Ek analizler' ile 'Sonuclar' arasinda",
    K_HTML.index('id="panel-ek-analiz"') < K_HTML.index('id="panel-gelismis"')
    < K_HTML.index('id="panel-sonuc"'))

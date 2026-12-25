@@ -2251,7 +2251,11 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
 
 # Sitenin ortak dosyalari (A62). Sayfanin `<head>`i bunlari ADIYLA
 # cagiriyor; liste orayla AYNI olmali (tests/test_asama7.py zorluyor).
-ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js")
+# A72: `dil.js` ve `dil-en.js` de ORTAK. Kullanicinin indirdigi sonuc
+# zip'i diskten (`file://`) aciliyor; bu iki dosya kopyalanmazsa orada
+# dil dugmesi hic calismaz ve sayfa sessizce yalniz Turkce kalir.
+ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js",
+                  "dil.js", "dil-en.js")
 # 3B goruntuleyicinin dosyalari. Yayin yerlesiminde (`docs/<hedef>/`)
 # bunlar bir ust klasorde zaten var ve KOPYALANMIYOR; kopyalansalardi
 # 579 kB'lik kutuphane bes kez depoya girerdi.

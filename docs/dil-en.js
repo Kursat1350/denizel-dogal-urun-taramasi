@@ -1,0 +1,779 @@
+/* OnkoSilico — İNGİLİZCE SÖZLÜK (A72). YALNIZCA VERİ, kod yok.
+ *
+ * Mekanizma `dil.js` içinde; bu dosya ondan AYRI çünkü sözlük büyüyecek
+ * ve mekanizma değişmeyecek. Klasik betik: sayfa `file://` ile de
+ * açılıyor (indirilen sonuç zip'i), modül ithali orada engellenir.
+ *
+ * ANAHTARLAR `src/dil_anahtarlari.py` ile üretildi; Türkçe karşılıkları
+ * `docs/dil-kaynak.json` içinde durur. Buradaki bir anahtar oradakiyle
+ * eşleşmezse `tests/test_dil.py` başarısız olur — eksik çeviri sayfada
+ * sessizce Türkçe görünmesin diye.
+ *
+ * ÇEVİRİ KURALLARI (A72 tasarım notu 4):
+ *   - Bilimsel terimler çevrilmez: ADMET, Lipinski, Veber, hERG, RDKit,
+ *     ChEMBL, PDB, SMILES, SDF, Vina, exhaustiveness, GNINA, CMNPD,
+ *     redocking, ROC-AUC, AES-256-GCM, Å.
+ *   - Sayılar, eşikler ve tarihler AYNEN kalır.
+ *   - "ölçülmedi" ile "ölçüldü, temiz" ayrımı korunur: İngilizcede de
+ *     "was not measured" ile "was measured" ayrı durur. Bu, aracın en
+ *     temel dürüstlük kuralı.
+ *   - HTML varlığı (`&nbsp;` gibi) YAZILMAZ, gerçek karakter yazılır:
+ *     metin `textContent` ile giriyor, varlık harfi harfine görünürdü.
+ *
+ * PARÇALI DEĞER: ["düz", {"b": "kalın"}, {"x": 0}, ...]
+ *   b = <strong>, i = <em>, k = <code>, x = sayfadaki form kutusunun
+ *   KENDİSİ (kopyası değil; `dil.js` açıklıyor).
+ */
+window.OnkoDilEN = {
+ "ek-analiz.p-1": [
+  "The most commonly used options are in the ",
+  {
+   "b": "“Screen” tab"
+  },
+  " (side-target selection is there). What is here is ",
+  {
+   "b": "how each extra analysis runs"
+  },
+  ": in the same run or in a separate one; which Colab session it needs; whether it changes the ranking."
+ ],
+ "gelismis.button-1": "Back to the “Screen” tab",
+ "gelismis.button-2": "Select all",
+ "gelismis.button-3": "Select none",
+ "gelismis.h2-1": "Advanced settings",
+ "gelismis.label-1": [
+  {
+   "x": 0
+  },
+  " Compute it"
+ ],
+ "gelismis.label-2": "Start:",
+ "gelismis.label-3": "End:",
+ "gelismis.p-1": "Every setting you change here is listed one by one in the “What will happen?” box on the “Screen” tab, so that no hidden setting changes the result silently. The target, the molecules, the side targets and the depth stay on the “Screen” tab.",
+ "gelismis.p-2": "If you touch nothing, the tool runs as it is today, with the recommended settings. This section is for users who want to decide for themselves which pre-filter, which ADMET measurements and which steps are done.",
+ "gelismis.p-3": "Turning them off does not change the ranking (these labels do not enter the consensus score); it only saves time, and that information is missing from the table. On the first run these models' data is downloaded from ChEMBL.",
+ "gelismis.summary-1": "Which tests and which steps should run?",
+ "genel.h1-1": "Screen in your own Colab",
+ "genel.p-1": "OnkoSilico — the computation runs in your own Colab account; your content stays encrypted on the server.",
+ "gizlilik.h2-1": "Privacy — an honest summary",
+ "gizlilik.h2-2": "Frequently asked",
+ "gizlilik.h3-1": "Who gets hold of my molecules?",
+ "gizlilik.h3-2": "Do I need a Google account? Am I paying anything?",
+ "gizlilik.h3-3": "How long does it take?",
+ "gizlilik.h3-4": "What is the maximum number of molecules I can send?",
+ "gizlilik.h3-5": "If I close the tab, does the job stop?",
+ "gizlilik.h3-6": "If my Colab session closes, does it run from the start?",
+ "gizlilik.h3-7": "What if I lose the pairing string?",
+ "gizlilik.h3-8": "Is the ranking that comes out a discovery?",
+ "gizlilik.h3-9": "Can I run it on my own computer?",
+ "gizlilik.li-1": [
+  {
+   "b": "What the server sees:"
+  },
+  " the job code, its status (waiting/running/finished), the time the worker last reported, the size of the encrypted bytes. ",
+  {
+   "b": "What it does not see:"
+  },
+  " the target name, the molecules, the settings, the progress text, the results."
+ ],
+ "gizlilik.li-2": [
+  {
+   "b": "The person who operates the server"
+  },
+  " (Arat) cannot read the content, because the key never reaches the server."
+ ],
+ "gizlilik.li-3": [
+  {
+   "b": "A target you add yourself:"
+  },
+  " the name you write, the ChEMBL and PDB IDs, the role text and the reference drug also ",
+  {
+   "b": "go into the same package as your molecules and are encrypted with the same key"
+  },
+  ". The server cannot see these either. But ",
+  {
+   "i": "your own worker"
+  },
+  " will download data from ChEMBL and RCSB with those IDs: the request to those two sites leaves from your Colab and ",
+  {
+   "b": "shows those sites which target you are looking at"
+  },
+  ". This is also true for the targets in the catalogue; the only thing different about your own target is that you made the choice."
+ ],
+ "gizlilik.li-4": [
+  {
+   "b": "Retention:"
+  },
+  " every job is deleted after 7 days. No account, e-mail address or IP address is stored."
+ ],
+ "gizlilik.li-5": [
+  {
+   "b": "Your theme choice"
+  },
+  " (colours) is stored only in this browser, on this device — it is not sent to the server. If you clear your browser data the setting goes too; the page then returns to your device's light/dark setting."
+ ],
+ "gizlilik.li-6": [
+  {
+   "b": "The resume package:"
+  },
+  " so that the job does not run from the start if your Colab session closes, the worker leaves a small ",
+  {
+   "i": "resume package"
+  },
+  " on the server after every step (intermediate files and docking outputs). This package is ",
+  {
+   "b": "also encrypted with your key"
+  },
+  " and is deleted together with the rest of the job after 7 days; the server cannot see inside it. There is no separate “resume code”: a new Colab you open with the same pairing string continues ",
+  {
+   "b": "from where it stopped"
+  },
+  "."
+ ],
+ "gizlilik.li-7": [
+  {
+   "b": "The limit:"
+  },
+  " on the user's own screen and in their Colab the content is in the clear. Anyone who obtains the pairing string can open the content."
+ ],
+ "gizlilik.li-8": [
+  {
+   "b": "What has been measured:"
+  },
+  " the server was deployed to the real Cloudflare and tried against the live server; this page was run in a real browser; the tool ran end to end ",
+  {
+   "b": "once"
+  },
+  " on 24 December 2026 (10 molecules, quick mode, GNINA off, 32 minutes). ",
+  {
+   "b": "What has not been measured yet:"
+  },
+  " a run with hundreds of molecules, a run with GNINA on, being interrupted and resuming, and how long Colab will keep such a worker alive (the A43 experiment)."
+ ],
+ "gizlilik.li-9": [
+  {
+   "b": "What the worker sees:"
+  },
+  " everything — your molecules, settings and results are ",
+  {
+   "i": "in the clear"
+  },
+  " in your own Colab. The encryption is against the server, not against your own computer."
+ ],
+ "gizlilik.p-1": [
+  "Your molecule list is encrypted ",
+  {
+   "b": "in your own browser"
+  },
+  ". The server only carries the encrypted bytes; the key never goes to it. The computation runs in your own Colab account; there — on your own screen — the content is in the clear."
+ ],
+ "gizlilik.p-2": [
+  "Because the computation runs on Google Colab, a Google account is needed. ",
+  {
+   "b": "You are not paying:"
+  },
+  " Colab's free quota is used. Colab may close free sessions without warning; that is not in our hands."
+ ],
+ "gizlilik.p-3": [
+  "The only run that was measured: ",
+  {
+   "b": "10 molecules, quick mode, GNINA off → 32 minutes"
+  },
+  " (24 December 2026). A run with hundreds of molecules ",
+  {
+   "b": "was not measured"
+  },
+  "; we do not know its duration and we are not inventing a number. The “What will happen?” box on the “Screen” tab gives an estimate based on the number of molecules you chose, and also says ",
+  {
+   "i": "where"
+  },
+  " that estimate was measured."
+ ],
+ "gizlilik.p-4": [
+  "The page allows ",
+  {
+   "b": "1000"
+  },
+  " molecules. But at most ",
+  {
+   "b": "200"
+  },
+  " ligands are processed in one run (a hardware limit): if you send more, this job covers the ",
+  {
+   "b": "first batch"
+  },
+  ", the rest is written to the queue, and the summary says so plainly."
+ ],
+ "gizlilik.p-5": [
+  "No. The job runs in your own Colab; this page only watches it. When you add the pairing string to the end of the address with ",
+  {
+   "k": "#"
+  },
+  " and reopen the page, you are back at the same job."
+ ],
+ "gizlilik.p-6": [
+  "So that it does not, the worker leaves an encrypted ",
+  {
+   "i": "resume package"
+  },
+  " on the server after every step, and a new Colab opened with the same string continues from where it stopped. ",
+  {
+   "b": "This recovery has never been tried in a real Colab"
+  },
+  " — the package is left, but it has not been used even once."
+ ],
+ "gizlilik.p-7": "Nobody can open the job — not me, not the server. The key exists only in that string; there is no copy of it on the server. The job deletes itself after 7 days.",
+ "gizlilik.p-8": [
+  "No. All of it is computer prediction and none of it is verified by experiment. The ranking produced in “Quick” mode ",
+  {
+   "b": "does not even count as a scientific ranking"
+  },
+  "; that mode exists to show that the tool works."
+ ],
+ "gizlilik.p-9": [
+  "It has second place in the design but it is ",
+  {
+   "b": "not open today"
+  },
+  ": it was never measured because there was no second machine to try it on."
+ ],
+ "nasil.h2-1": "What does this tool do?",
+ "nasil.h2-2": "Eight steps",
+ "nasil.h2-3": "Which molecule is eliminated, and which is only labelled?",
+ "nasil.h2-4": "Filters, their thresholds and their sources",
+ "nasil.h3-1": "The pre-filter gate, chosen by the target",
+ "nasil.p-1": [
+  "The tables in this tab are drawn by the page's own script, and right now they ",
+  {
+   "b": "were not drawn"
+  },
+  ". Most likely your browser is showing an old copy of this page: reload it (Ctrl+F5). No data has been lost."
+ ],
+ "nasil.p-10": [
+  "None of these endpoints ",
+  {
+   "b": "eliminates anything"
+  },
+  "; they write a warning beside each molecule. Their measured performance (ROC-AUC and confidence interval) appears in the run's own credits."
+ ],
+ "nasil.p-2": [
+  "It screens your molecule list against the receptor you chose, ",
+  {
+   "b": "on a computer"
+  },
+  ": first it passes them through a pre-filter gate, then it predicts with a learned model which ones are likely to bind, then it ",
+  {
+   "b": "docks"
+  },
+  " the most promising ones into the protein's pocket and combines all the scores into a single ranking."
+ ],
+ "nasil.p-3": [
+  {
+   "b": "What it is not:"
+  },
+  " this is not a laboratory result. Both the docking score and the model's prediction are ",
+  {
+   "i": "predictions"
+  },
+  "; only an experiment can show that a molecule really has an effect. The list it produces is a “look at these first” list."
+ ],
+ "nasil.p-4": [
+  "For all 14 receptors in the target catalogue the docking method has been verified by ",
+  {
+   "b": "redocking"
+  },
+  ": the ligand from the crystal structure is put back into its own pocket and is expected to come out closer than 2 Å. For a target that does not pass, the run stops."
+ ],
+ "nasil.p-5": [
+  "The list below is the pipeline's ",
+  {
+   "b": "real"
+  },
+  " steps — during a run the same list also shows which one it is on, in the “Results” tab."
+ ],
+ "nasil.p-6": [
+  "An eliminated molecule is ",
+  {
+   "b": "not deleted"
+  },
+  " from the report either: it stays in the table with its reason. This tool's rule is that no molecule ever disappears silently."
+ ],
+ "nasil.p-7": [
+  "The gate is determined by the target itself: the blood-brain barrier for a target that must act in the brain, drug-likeness for those outside the brain. Every target's justification is written ",
+  {
+   "b": "with its source"
+  },
+  "; if no source could be shown, that is written too."
+ ],
+ "nasil.p-8": [
+  "This project's rule: ",
+  {
+   "b": "a threshold whose source cannot be shown does not count as a threshold."
+  },
+  " The table below is the very same table that stages 2, 6 and 7 read."
+ ],
+ "nasil.p-9": "“We did not look” and “we decided not to look, and here is why” are not the same thing.",
+ "nasil.summary-1": "The gate and justification for all 14 targets",
+ "sonuc.button-1": "Open the example result — without leaving a job",
+ "sonuc.button-10": "Download the image as PNG",
+ "sonuc.button-11": "Download this pose as SDF",
+ "sonuc.button-12": "Download the receptor as PDB",
+ "sonuc.button-2": "Open Colab — copies the string",
+ "sonuc.button-3": "Just copy",
+ "sonuc.button-4": "Refresh now",
+ "sonuc.button-5": "Cancel",
+ "sonuc.button-6": "Delete and close",
+ "sonuc.button-7": "Download the result package (it gets decrypted)",
+ "sonuc.button-8": "Open the full report here (credits, figures, tables)",
+ "sonuc.button-9": "Open the 3D viewer",
+ "sonuc.h2-1": "No job yet",
+ "sonuc.h2-2": "Pairing string",
+ "sonuc.h2-3": "Result",
+ "sonuc.h3-1": "How this run was done",
+ "sonuc.h3-2": "First candidates",
+ "sonuc.h3-3": "3D docking pose",
+ "sonuc.label-1": [
+  {
+   "x": 0
+  },
+  " Only those binding better than the reference drug"
+ ],
+ "sonuc.label-2": [
+  {
+   "x": 0
+  },
+  " Hide those with a side-effect warning"
+ ],
+ "sonuc.label-3": "Molecule:",
+ "sonuc.label-4": [
+  {
+   "x": 0
+  },
+  " The real drug in the crystal"
+ ],
+ "sonuc.label-5": [
+  {
+   "x": 0
+  },
+  " Interaction lines"
+ ],
+ "sonuc.label-6": [
+  {
+   "x": 0
+  },
+  " Residue names"
+ ],
+ "sonuc.label-7": [
+  {
+   "x": 0
+  },
+  " Pocket surface"
+ ],
+ "sonuc.li-1": [
+  {
+   "b": "Open Colab."
+  },
+  " The button above copies the string to the clipboard ",
+  {
+   "i": "and"
+  },
+  " opens the worker notebook in a new tab — you do not need to look for the notebook's name. (If the button does not work: open the notebook.)"
+ ],
+ "sonuc.li-2": [
+  {
+   "b": "Press the ▶ button."
+  },
+  " It is the only cell on the page that opens."
+ ],
+ "sonuc.li-3": [
+  {
+   "b": "Paste with Ctrl+V."
+  },
+  " The cell asks for the string in a hidden box; nothing appears while you paste, which is normal."
+ ],
+ "sonuc.p-1": "When you leave a job from the “Screen” tab this tab opens by itself: the pairing string, the status, the step list and the full report of the finished run appear here.",
+ "sonuc.p-2": [
+  "To reopen a job you left earlier, add the pairing string to the end of the address with ",
+  {
+   "k": "#"
+  },
+  " and open the page — the same string you pasted into Colab. Jobs are deleted from the server after ",
+  {
+   "b": "7 days"
+  },
+  "."
+ ],
+ "sonuc.p-3": [
+  "The worker (Colab) finds its job with this string and decrypts the content. ",
+  {
+   "b": "This string contains the key:"
+  },
+  " anyone who sees it can open the content. Do not share it with anyone; if you lose it nobody can get the content back (not me, not the server)."
+ ],
+ "sonuc.p-4": [
+  "Why the paste step is there: the notebook does ",
+  {
+   "b": "not write"
+  },
+  " the string into the form (so that no key ends up in a saved notebook). Even if you paste spaces, a line break, quotes or the whole address, the notebook will find the string. The computation comes out of your own Colab quota."
+ ],
+ "sonuc.p-5": "The link in the address bar carries the same key (what follows the # is not sent to the server but it is written into browser history). If you are on a shared computer, close the job with “Delete” when it finishes.",
+ "sonuc.p-6": [
+  "This list is the pipeline's ",
+  {
+   "b": "real"
+  },
+  " steps; their numbers and technical names are in the “Technical detail” lines, and were not removed."
+ ],
+ "sonuc.p-7": [
+  "No row is ever deleted: an eliminated molecule, and a molecule dropped along the way, both stay in the table ",
+  {
+   "b": "with the reason"
+  },
+  ". ⚠ side-effect warning, ★ better than the reference drug."
+ ],
+ "sonuc.p-8": [
+  {
+   "b": "THIS IS A PREDICTION."
+  },
+  " The pose you see on screen is a ",
+  {
+   "i": "docking prediction"
+  },
+  " computed by the machine; it is not a structure measured by experiment. It is common for the right molecule to score well in the wrong pose."
+ ],
+ "sonuc.p-9": "All of the tables the stages left behind. Pick one and it appears below.",
+ "tara.button-1": "Verify and add",
+ "tara.button-2": "Remove the target I added",
+ "tara.button-3": "More: the “Extra analyses” tab",
+ "tara.button-4": "Go to the “Advanced” tab",
+ "tara.button-5": "Create the job and send it encrypted",
+ "tara.h2-1": "This page is NEW — it has run end to end once",
+ "tara.h2-2": "1. Target (receptor)",
+ "tara.h2-3": "2. Molecules",
+ "tara.h2-4": "3. Side-target screening (optional)",
+ "tara.h2-5": "4. Depth: a rehearsal or a full run?",
+ "tara.h2-6": "5. Advanced settings",
+ "tara.h2-7": "6. What will happen? — read before you press",
+ "tara.h2-8": "7. Send encrypted",
+ "tara.label-1": "Which receptor should be screened against?",
+ "tara.label-10": "SMILES of the reference drug",
+ "tara.label-11": "ChEMBL ID of the reference drug",
+ "tara.label-12": "Load from a file",
+ "tara.label-13": "Or use a ready test library",
+ "tara.label-14": "One molecule per line: SMILES, optionally a name beside it",
+ "tara.label-15": [
+  {
+   "x": 0
+  },
+  " Use the default"
+ ],
+ "tara.label-16": [
+  {
+   "x": 0
+  },
+  " I do not want it"
+ ],
+ "tara.label-17": [
+  {
+   "x": 0
+  },
+  " The ones I pick:"
+ ],
+ "tara.label-18": [
+  {
+   "x": 0
+  },
+  " Quick (a short rehearsal)"
+ ],
+ "tara.label-19": [
+  {
+   "x": 0
+  },
+  " Full run"
+ ],
+ "tara.label-2": "Short name (required)",
+ "tara.label-3": "ChEMBL target ID (required)",
+ "tara.label-4": "PDB ID (required)",
+ "tara.label-5": [
+  {
+   "x": 0
+  },
+  " This target is ",
+  {
+   "b": "brain-related"
+  }
+ ],
+ "tara.label-6": "Its role in glioblastoma",
+ "tara.label-7": "The source for this role",
+ "tara.label-8": "PDB code of the co-crystal ligand",
+ "tara.label-9": "Name of the reference drug",
+ "tara.li-1": [
+  {
+   "b": "The run that was measured: 10 molecules, quick mode, GNINA off."
+  },
+  " In quick mode docking is done coarsely; the ranking it produces is not a scientific ranking. ",
+  {
+   "b": "A run with hundreds of molecules has never been tried"
+  },
+  " — its time and memory are unknown."
+ ],
+ "tara.li-2": [
+  {
+   "b": "Being interrupted and resuming was never tried."
+  },
+  " The worker leaves a “resume package” on the server after every stage, and its growth was measured in a real run; but that package was ",
+  {
+   "i": "never used"
+  },
+  ". If your Colab session closes, it is expected to continue from where it stopped — ",
+  {
+   "b": "expected"
+  },
+  ", not measured."
+ ],
+ "tara.li-3": [
+  {
+   "b": "A run with GNINA on has never been tried"
+  },
+  " (it needs a GPU)."
+ ],
+ "tara.li-4": [
+  {
+   "b": "How long Colab keeps such a worker alive was not measured."
+  }
+ ],
+ "tara.option-1": "— choose —",
+ "tara.option-2": "10 molecules — is the pipeline working?",
+ "tara.option-3": "50 molecules — small but a real run",
+ "tara.option-4": "250 molecules — enough to measure stage 4's duration",
+ "tara.option-5": "1000 molecules — half a real screen",
+ "tara.p-1": [
+  {
+   "b": "On 24 December 2026 this path ran from start to finish."
+  },
+  " A job left from the site passed through the server, reached the Colab worker, ran eight stages, and the result came back to this screen in ",
+  {
+   "b": "32 minutes"
+  },
+  ". So we no longer say “never tried”. But it was tried ",
+  {
+   "b": "once"
+  },
+  ", and here are the limits of what was tried:"
+ ],
+ "tara.p-10": "If you leave them empty, both are chosen from the structure automatically.",
+ "tara.p-11": [
+  "Candidate molecules are compared against this drug (the “better than reference” column). If you leave it empty the comparison is made against the ",
+  {
+   "b": "co-crystal ligand"
+  },
+  ". If you write an ID, SMILES is required too: an ID without a structure does not produce a comparison threshold on its own."
+ ],
+ "tara.p-12": [
+  "Formats that are read: ",
+  {
+   "k": ".smi"
+  },
+  " and ",
+  {
+   "k": ".txt"
+  },
+  " (SMILES per line, optionally a name beside it), ",
+  {
+   "k": ".csv"
+  },
+  " and ",
+  {
+   "k": ".tsv"
+  },
+  " (one column must be SMILES), ",
+  {
+   "k": ".sdf"
+  },
+  ", and their ",
+  {
+   "k": ".gz"
+  },
+  " / ",
+  {
+   "k": ".zip"
+  },
+  " compressed forms. ",
+  {
+   "b": "The file does not leave your computer:"
+  },
+  " it is read in the browser and written into the box below; it goes nowhere until you press “Create job”."
+ ],
+ "tara.p-13": [
+  {
+   "b": "There is a limit in SDF, and we are not hiding it:"
+  },
+  " this page cannot read an SDF's ",
+  {
+   "i": "atom block"
+  },
+  " (that needs RDKit, which is not in the browser). It only reads ready SMILES from the SDF's ",
+  {
+   "i": "data fields"
+  },
+  ". If your file has no SMILES field the page says so plainly; you will need to convert that file to CSV."
+ ],
+ "tara.p-14": [
+  "These subsets are ",
+  {
+   "b": "nested"
+  },
+  " (the molecules in 10 are inside 50, those in 50 are inside 250) and they are not random but chosen in a fixed order: the same file always yields the same set. ",
+  {
+   "b": "They are not a result or a scientific claim;"
+  },
+  " their only purpose is to show that the tool works."
+ ],
+ "tara.p-15": [
+  {
+   "b": "Source and licence:"
+  },
+  " the molecules come from the CMNPD database (Lyu et al.), under ",
+  {
+   "b": "CC BY-NC-SA 4.0"
+  },
+  " — that is, ",
+  {
+   "b": "commercial use is forbidden"
+  },
+  " and derived data must be given under the same licence. Full credit: KAYNAK.json. OnkoSilico's ",
+  {
+   "i": "code"
+  },
+  " is not subject to this licence (Apache 2.0); these ",
+  {
+   "i": "files"
+  },
+  " are."
+ ],
+ "tara.p-16": "0 molecules. At most 1000. Lines starting with # are skipped.",
+ "tara.p-17": [
+  "This page only checks the format. Whether a SMILES is really a valid molecule is checked by the worker (RDKit); invalid ones ",
+  {
+   "b": "are not dropped silently"
+  },
+  ", they are reported with the reason."
+ ],
+ "tara.p-18": "Looks at whether your molecules also bind to a receptor you do not want them to.",
+ "tara.p-19": [
+  {
+   "b": "Saying “I do not want it” does not mean “there are no side effects”:"
+  },
+  " in that case side effects are not looked at at all, and the result page says so."
+ ],
+ "tara.p-2": "The server side is now deployed and was measured against the real Cloudflare; this is not a mock-up. If something goes wrong your molecules are not lost — it stops, both in Colab and on this screen.",
+ "tara.p-20": [
+  {
+   "b": "Quick"
+  },
+  " is a scaled-down rehearsal of a real run: docking is done more coarsely (Vina “exhaustiveness” 4 instead of 16), the prediction model is trained for ",
+  {
+   "b": "5 rounds"
+  },
+  " instead of 16, and the library the model learns from is trimmed to 300 molecules. ",
+  {
+   "b": "Your molecule count does not change"
+  },
+  " — everything that passes the gate is still docked. Its purpose is not to produce results but to see that the pipeline works: the ranking it produces ",
+  {
+   "b": "does not count as a scientific ranking"
+  },
+  " and the result page says so."
+ ],
+ "tara.p-21": [
+  {
+   "b": "A full run"
+  },
+  " runs with the real settings and takes markedly longer. ",
+  {
+   "b": "How much longer was not measured:"
+  },
+  " the only measurement we have is of the full settings; the rehearsal settings were never measured, so we are not inventing a number."
+ ],
+ "tara.p-22": [
+  "Note: in the Gradio interface “Quick/Full” was about the ",
+  {
+   "i": "server queue"
+  },
+  " (dock as much as the budget allows / wait your turn). Here there is no shared server — the computation runs in your own Colab — so the same two names mean ",
+  {
+   "i": "rehearsal / full run"
+  },
+  "."
+ ],
+ "tara.p-23": [
+  "If you touch nothing, the tool runs as it is today, with the recommended settings. If you want to choose which pre-filter, which ADMET measurements and which steps run, go to the ",
+  {
+   "b": "“Advanced”"
+  },
+  " tab. Every setting you change there is listed one by one in the “What will happen?” box below."
+ ],
+ "tara.p-24": [
+  "Your molecules and settings are encrypted in your browser with ",
+  {
+   "b": "AES-256-GCM"
+  },
+  "; only encrypted bytes go to the server. The encryption key never goes to the server."
+ ],
+ "tara.p-3": [
+  {
+   "b": "The second option — running on your own computer — is off for now."
+  },
+  " It has second place in the design, but it is not open today: it was never measured because there was no second machine to try it on. You do not need to wait; the path on this page already runs the computation in your own Colab."
+ ],
+ "tara.p-4": [
+  "The docking method for all 14 targets in the catalogue was ",
+  {
+   "b": "verified by redocking"
+  },
+  ": the ligand from the crystal structure was placed back into its own pocket and came out closer than 2 Å. For a target you add yourself this verification was ",
+  {
+   "b": "not done"
+  },
+  ". If the run cannot pass the redocking check it ",
+  {
+   "b": "stops"
+  },
+  " — no ranking is produced from an unverified method. This is the tool's most important rule, and it is not relaxed for you either."
+ ],
+ "tara.p-5": "The name shown on screen and in reports.",
+ "tara.p-6": [
+  "Activity data (IC50/Ki) is downloaded from here; the active/inactive threshold and the ADMET training set are built from it. In the form ",
+  {
+   "k": "CHEMBL"
+  },
+  " + digits."
+ ],
+ "tara.p-7": [
+  "The receptor's three-dimensional structure. 4 characters, starts with a digit. Pick a structure that ",
+  {
+   "b": "has a co-crystal ligand"
+  },
+  ": both the pocket and the redocking check are derived from it. In a structure without a ligand no pocket can be found and the run stops."
+ ],
+ "tara.p-8": [
+  "If you tick this, the ",
+  {
+   "b": "blood-brain barrier gate"
+  },
+  " runs: molecules predicted not to cross into the brain are eliminated. If you leave it unticked, the drug-likeness gate (Lipinski + Veber) runs instead. A wrong choice is not a silent error, it means ",
+  {
+   "i": "the wrong molecules are eliminated"
+  },
+  " — choose according to whether the target is targeted inside a brain tumour or outside the brain."
+ ],
+ "tara.p-9": [
+  "If you write a role, its source is also ",
+  {
+   "b": "required"
+  },
+  ". A sentence with no source shown looks like literature in the report. You may leave both empty; the report then says “added by the user, no sourced justification entered”."
+ ],
+ "tara.summary-1": "Add a receptor that is not on the list",
+ "tara.summary-2": "More (determined automatically if left empty)"
+};

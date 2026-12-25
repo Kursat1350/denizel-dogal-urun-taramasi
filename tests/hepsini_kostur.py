@@ -106,6 +106,9 @@ def plan(gecici: Path):
          "kapak sayfasi: ana hedef / yan hedef ayrimi, 'ornek kosum' cercevesi"),
         ("test_tema.py", [str(KOK)],
          "temalar ve sekmeler: okunabilirlik olcumu, tek kaynak"),
+        ("test_dil.py", [str(KOK)],
+         "ikinci dil (Ingilizce): iki sozluk esit mi, eksik ceviri "
+         "sessizce Turkce gosteriliyor mu, dil adrese yaziliyor mu"),
         ("test_model_motoru.py", [str(KOK)],
          "asama 3: chemprop gercekten cagriliyor mu, yedege dusme sebebi"),
         ("test_tek_sayfa.py", [str(KOK)],

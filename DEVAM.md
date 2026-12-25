@@ -7219,3 +7219,84 @@ dosya** oluyor.
 uçtan uca kanıt: sunucu kasıtlı olarak ulaşılmaz yapılıyor ve paket
 yine de açılıyor. Yani "dosya sunucuya gitmiyor" iddiası koda
 bakarak değil, **koşturarak** doğrulanıyor.
+
+### 2.77 A72 birinci tur: sitenin ikinci dili — İngilizce (25 Aralık 2026)
+
+**Arat'ın kararları.** Kapsam: önce site ve işçi mesajları; `README.md` ile
+Colab defteri sonraya. İlk açılış dili: tarayıcının diline göre (İngilizceyse
+İngilizce), seçim sonra hatırlanıyor. İngilizce metni ben yazıyorum, Arat
+gözden geçirecek.
+
+**Mekanizma.** `docs/dil.js` klasik betik — modül değil, çünkü yayındaki
+sayfalar çift tıklanarak da açılıyor ve kullanıcının indirdiği sonuç zip'i
+diskten açılıyor; `file://` ile açılan sayfada modül ithali engellenir ve dil
+düğmesi sessizce yok olurdu. Sözlük ayrı bir dosyada (`docs/dil-en.js`,
+yalnızca veri, 163 anahtar).
+
+**Türkçe sözlük YOK, çünkü gerekmiyor.** Sayfanın kendi metni zaten Türkçe;
+İngilizce sözlükten geliyor. İki faydası var: ana sayfa 595 kB, iki dili de
+gömsek iki katına çıkardı; ve betik hiç çalışmasa bile sayfa Türkçe okunur
+kalıyor.
+
+**Anahtarlar elle değil, betikle.** `src/dil_anahtarlari.py` metin taşıyan her
+bloğa `data-dil="anahtar"` ekliyor ve Türkçesini `docs/dil-kaynak.json`a
+çıkarıyor. Elle yazılsaydı 163 blokta biri unutulurdu ve sayfa değişince liste
+bayatlardı. Betik ikinci koşumda hiçbir şeyi değiştirmiyor (ölçüldü); anahtar
+metinden türetilmiyor, çünkü metin düzeltilince anahtar değişir ve çeviri
+sessizce düşerdi.
+
+**Parçalı metin.** Sayfadaki 72 blok cümle ortasında vurgu taşıyor. Her
+parçayı ayrı anahtar yapsaydık İngilizce kopuk parçalar hâlinde çıkardı; tek
+düz metin yapsaydık vurgular kaybolurdu. Bu yüzden blok
+`["düz", {"b": "kalın"}, " devamı"]` olarak duruyor ve `dil.js` parçaları tek
+tek `createElement` ile kuruyor — sayfaya ham HTML yazmadan (bu projede o yol
+yasak).
+
+**Form kutuları korunuyor.** 13 `<label>` bir onay kutusu ya da radyo düğmesi
+sarıyor. Çeviri o kutuyu yeniden kurmuyor; sayfadaki **ögenin kendisini**
+yerine koyuyor. Kopya konsaydı iki şey bozulurdu: kutunun işaretli durumu ve
+`hesapla.js`in `id` ile tuttuğu bağ — kullanıcının tıkladığı kutu artık
+okunmayan bir kopya olurdu. Ölçüldü: çeviriden sonra kutu aynı öge, işareti
+korunmuş.
+
+**Sekme adları: görünen ad çevriliyor, kimlik Türkçe kalıyor.** `data-sekme`
+hem ekranda görünen ad hem sekmenin kimliğiydi; `ac()` onunla buluyor,
+rozetler onunla saklanıyor. Çevirseydik dil değişince açık sekme kaybolur ve
+rozet başka bir ada yazılırdı. Görünen ad ayrı bir özniteliğe alındı
+(`data-sekme-en`); İngilizcesi olmayan sekme Türkçe kalıyor, ki üretilen sonuç
+sayfaları bozulmasın. Ölçüldü: dil değişince açık sekme açık kaldı, rozet
+korundu, `ac()` Türkçe kimlikle çalışmaya devam etti.
+
+**Dil adrese YAZILMIYOR**, yalnızca tarayıcı belleğinde. Adresin "#" kısmı
+eşleştirme dizesini — yani şifre anahtarını — taşıyor; oraya dil yazılsa dize
+bozulurdu. Ölçüldü: dil değişince adres değişmedi.
+
+**Çevrimdışı.** `dil.js` ve `dil-en.js` `ORTAK_DOSYALAR` listesine eklendi.
+Eklenmeseydi kullanıcının indirdiği sonuç zip'i diskten açılınca dil düğmesi
+hiç çalışmaz, sayfa sessizce yalnız Türkçe kalırdı.
+
+**Bu turda yazdığım iki kusur bulunup kapandı.** `uygula()` sayfayı çevirirken
+seçili dili güncellemiyordu: `uygula("en")` sonrası `secili()` hâlâ "tr"
+diyordu, yani betiklerin ürettiği metin öteki dilde kalırdı. Ve tema
+seçicinin etiketi, öge sayfaya eklenmeden `id` ile aranıyordu — etiket boş
+kalıyordu.
+
+**ÇEVİRİ KISMİ VE SAYFA BUNU YAZIYOR.** İngilizce seçilince en üstte bir kutu
+çıkıyor ve hangi parçaların hâlâ Türkçe olduğunu tek tek sayıyor. Ölçüldü:
+İngilizce kipte ekranda 287 Türkçe metin parçası kalıyor ve **hepsi**
+betiklerin ürettiği ya da hedef kataloğundan gelen metin — elle yazılan
+sayfanın 163 bloğunun tamamı çevrildi. Bunu yazmamak "sayfa İngilizce" demek
+olurdu; bu araç ölçülmemişi ölçülmüş gibi göstermiyor.
+
+**Kalan (ikinci tur):** `hesapla.js` (133 dize), `poz-bolum.js` (38),
+`hesapla-hedefler.json` (243), `07_yayinla.py` (575), `kapak.py` (77) ve
+işçinin cümleleri. `docs/index.html` elle yazılmış değil — `kapak.py`
+üretiyor, yani çeviri üreticiye girer.
+
+**Tam paket bir kusur yakaladı.** `test_yan_hedef_olcumu.py`in iki denetimi,
+panelin özniteliklerinin yan yana yazılmasını şart koşuyordu; araya
+`data-sekme-en` girince kaldılar. Sayfada bozulan bir şey yoktu — rozet
+özniteliği yerindeydi. Denetimin niyeti "bu panelde rozet özniteliği var",
+sırası değil; yazılışı niyete uyduruldu, denetim silinmedi.
+
+`tests/test_dil.py` **yeni: 81 denetim.**
