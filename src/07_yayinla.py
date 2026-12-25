@@ -1284,6 +1284,7 @@ SAYFA = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__BASLIK__</title>
+<link rel="icon" href="simge.svg" type="image/svg+xml">
 <!-- A62: renkler ve sekmeler SITENIN ORTAK dosyalarindan geliyor
      (docs/temalar.css, docs/tema.js, docs/sekme.js). Asama 7 bu uc
      dosyayi cikti klasorune KOPYALIYOR: boylece sayfa cift tiklanarak
@@ -1292,7 +1293,9 @@ SAYFA = """<!DOCTYPE html>
      modul ithali engellenir, klasik betik calisir. -->
 <link rel="stylesheet" href="temalar.css">
 <script src="tema.js"></script>
+<script src="simge.js"></script>
 <script src="sekme.js" defer></script>
+<script src="sahneler.js" defer></script>
 <style>
   /* RENK YOK: butun renkler `temalar.css`ten geliyor (A62). Burada
      bir renk yazarsak o renk temalarla birlikte DEGISMEZ ve koyu kipte
@@ -2255,7 +2258,8 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
 # zip'i diskten (`file://`) aciliyor; bu iki dosya kopyalanmazsa orada
 # dil dugmesi hic calismaz ve sayfa sessizce yalniz Turkce kalir.
 ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js",
-                  "dil.js", "dil-en.js")
+                  "dil.js", "dil-en.js", "sahneler.js",
+                  "simge.js", "simge.svg")
 # 3B goruntuleyicinin dosyalari. Yayin yerlesiminde (`docs/<hedef>/`)
 # bunlar bir ust klasorde zaten var ve KOPYALANMIYOR; kopyalansalardi
 # 579 kB'lik kutuphane bes kez depoya girerdi.

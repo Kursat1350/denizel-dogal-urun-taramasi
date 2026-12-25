@@ -28,8 +28,11 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 31 test süiti, **3324 denetim**, hepsi geçiyor
-(24 Aralık akşamı, A59'un kod tarafından sonra tam koşum; atlanan süit yok).
+**koştu**, sonuçlar yayında. 40 test süiti, **4607 denetim**; 25 Aralık
+akşamı (A74 ikinci tur) tam koşumda **4605 geçti, 2 kaldı**. Kalan iki
+denetim A74'ün değil: A73 oturumu sekme simgesi için `img-src`e `'self'`
+ekledi ama `tests/test_is_kuyrugu.py` hâlâ eski yazılışı arıyor; o oturum
+kapanınca düzelecek. Atlanan süit yok.
 Buradaki eski sayı (3261) **eksikti**: aynı gün eklenen D5 (19 denetim) ve
 D6 (9 denetim) bu satıra yazılmamıştı. 3261 + 28 = 3289, A59'un 35
 denetimiyle 3324.
@@ -7300,3 +7303,105 @@ panelin özniteliklerinin yan yana yazılmasını şart koşuyordu; araya
 sırası değil; yazılışı niyete uyduruldu, denetim silinmedi.
 
 `tests/test_dil.py` **yeni: 81 denetim.**
+
+### 2.78 A74: TEMALARA FİGÜR KATMANI, SONRA "HEPSİ SADE" DENİNCE İKİNCİ TUR (25 Aralık 2026)
+
+Temalar bugüne kadar yalnız renkti. Arat figürlü, etkileşimli temalar
+istedi. `docs/sahneler.js` (yeni dosya) dört sahneyi çiziyor: **Deniz**,
+**Yılbaşı** ve yeni iki tema **Moleküller** ile **Gece gökyüzü**. Açık,
+Koyu, "Cihazımın ayarı" ve Yüksek karşıtlık sahnesiz kaldı.
+
+**Katmanın kuralları (hiçbiri değişmedi).** Tuval `position:fixed;
+z-index:-1; pointer-events:none`, `aria-hidden="true"`, yazdırmada yok,
+sekme gizlenince döngü duruyor, hareketi azalt açıkken tek durağan kare
+çiziliyor, dışarıdan hiçbir dosya inmiyor (kütüphane, resim, yazı tipi
+yok), seçim adrese yazılmıyor. Sahne yalnız o tema seçilince çıkıyor.
+
+**Arat dördünü de denedi ve "hepsini sade buldum, daha belirgin istiyorum"
+dedi. İkinci tur bunun üzerine yapıldı.**
+
+**Belirginlik nereden geldi.** Önce sayfanın geometrisi ölçüldü: sayfadaki
+bütün metin `.kutu` içinde, yani ortadaki 48rem'lik sütunda duruyor; kenar
+boşluğunda hiç yazı yok. İlk turda bu bilinmiyordu ve figürün her yerde
+metnin altına girebileceği varsayılmıştı, bu yüzden saydamlık tavanı her
+yerde 0.36'da tutulmuştu. İkinci turda iki bölge ayrıldı:
+
+| | eski | yeni |
+|---|---|---|
+| katmanın opaklığı | 0.55 | **0.9** |
+| maskenin solgun platosu | 0.40, ±23rem'e kadar | **0.20, ±25rem'e kadar** |
+| saydamlık tavanı (`EN_KOYU`) | 0.36 | **0.60** |
+| kenarda figür gücü | 0.20 | **0.54** (≈3 katı) |
+| metnin arkasında figür gücü | 0.22 | **0.18** (daha temiz) |
+| ölçülen en kötü metin karşıtlığı | 4.86 | **6.50** (sınır 4.5) |
+
+Yani figürler belirginleşirken metin daha da rahat okunur oldu. Telefonda
+maske yok (sütun bütün genişliği kaplıyor), orada opaklık 0.32 ve en kötü
+karşıtlık 5.0.
+
+**Sahnelerde ne var.**
+
+- **Yılbaşı** (Arat'ın saydığı figürler): kar kümeleri, çam siluetleri,
+  **ren geyikli kızak** (iki geyik, koşum ipi, sıçrayan bacaklar, kırmızı
+  burun, kızakta hediyeler), kurdeleli **hediye** kutuları, imleç
+  yaklaşınca el sallayan **zencefilli kurabiye**, kar. **Kırmızı** eklendi.
+  Tıklayınca hediyelerden biri zıplıyor.
+- **Deniz** (Arat'ın saydığı figürler): dipte **kum** şeridi, **deniz
+  yıldızları**, **kabuklar**, yürüyen ve imleçten kaçan **yengeçler**,
+  kuma saplanmış **batık tahta gemi** ve güvertesinde parıldayan açık
+  **hazine sandığı**, sürekli sahnede olan **iki tür kaplumbağa**
+  (Caretta caretta iri başlı ve amber, Chelonia mydas yeşil; kabuk levha
+  sayıları da farklı), balıklar, arada geçen **köpekbalığı**, nadiren
+  geçen **eski denizaltı**. Tıklayınca yakındaki kaplumbağalar dönüyor.
+- **Moleküller:** atomlar iki kat iri, bağlar kalın, her yedinci atom
+  ikinci element rengiyle daha büyük; imlecin yakınında **benzen halkası**
+  çift bağlarıyla kendini çiziyor.
+- **Gece gökyüzü:** imlecin çevresindeki yıldızlar takımyıldız gibi
+  bağlanıyor, büyük hilal, kayan yıldızlar ve **tıklanan yere gelip plazma
+  atışı yapan bir gece ejderhası** (dalış izi, iki halkalı patlama).
+
+**Telif kararı.** Arat ejderhanın bir filmdeki belirli karakter olmasını,
+o karakterin eksik kuyruğu ve kırmızı protez kanatçığıyla birlikte istedi
+("yayınlamayız, sonra çıkarırız"). Çizilmedi: depo herkese açık ve
+karakter telifli; yayına girmese de kod GitHub'a gidiyor. Yerine o filmin
+hiçbir ayırt edici özelliğini taşımayan, bu sahne için çizilmiş özgün bir
+ejderha yapıldı; istenen hareket (hızla gelip tıklanan yere ateş etme) ve
+kırmızı ayrıntı (kuyruk ucunda bütün, simetrik kırmızı zar) korundu.
+Test, kodda telifli karakter adı geçmediğini ayrıca denetliyor.
+
+**Nasıl ölçüldü (yazıp "çalışıyor" denmedi).**
+
+- `tests/test_sahne.py` **129 denetim** — sahne adlarının üç dosyada aynı
+  olması; katmanın yeri; pil ve gizlilik (fetch/XHR/Image/http/import
+  yok); üç sayfanın ve beş yayın klasörünün betiği yüklemesi ve
+  kopyaların kaynakla birebir aynı olması; **maskenin platosunun metin
+  sütununu tamamen örtmesi** (iki sayı da dosyalardan okunuyor);
+  dört temanın HER renginde figür üstündeki metnin WCAG karşıtlığı;
+  yanıp sönmenin 3 Hz'in altında kalması; **Arat'ın istediği her figürün
+  hem tanımlı hem çağrılıyor olması** (tanımlanıp çağrılmayan figür
+  ekranda görünmez).
+- `tests/sahne_deneme.mjs` **42 denetim** — betik sahte bir DOM içinde
+  gerçekten koşuyor. Bu harness iki gerçek hatayı yakaladı: yılbaşı
+  sahnesinde yerel bir `sayi` değişkeni dıştaki `sayi()` işlevini
+  gölgeliyordu (sahne çöküyordu) ve sahte gözlemci süzgeçsiz olduğu için
+  sonsuz özyineleme çıkıyordu (betik artık `data-sahne`yi yalnız
+  değiştiyse yazıyor).
+- **Gerçek tarayıcı:** katman opaklığı 0.9 (telefonda 0.32), maske
+  uygulanıyor, `pointer-events:none`, `z-index:-1`; tıklayınca hedefteki
+  dolu piksel 88'den **852**'ye çıkıp sönüyor (ejderha ateş ediyor);
+  yılbaşında üst bant 3738'den **11240** piksele çıkıyor (kızak geçiyor);
+  kare aralığı dört sahnede de ortanca **16.7 ms** — sahnesiz temayla
+  aynı, en kötü 28-33 ms; telefonda yatay taşma yok.
+- Erişilebilirlik denetimi birinci turda iki **gerçek** kusur bulmuştu:
+  gece yıldızları tam saydamsızlıkla çiziliyordu (gövde yazısı 2.98'e
+  düşüyordu) ve yılbaşı karı 3.76 veriyordu. Tavan (`EN_KOYU`) bunun
+  üzerine eklendi.
+
+**Oyun alanı.** `A74_SAHNE_OYUN_ALANI.html` (depo kökü, çift tıklayınca
+açılır): dört sahne, hazır ayarlar, koyuluk ve maske kaydırakları, WCAG
+uyarısı ve kopyalanabilir özet. Arat sahneleri burada deneyip karar verdi.
+
+**A74 KAPANDI.** Bu oturumda ayrıca iki eksik bulundu ve
+`DUZELTILECEKLER.md`ye yazıldı: **A76** (yayındaki beş örnek sayfa
+`dil.js` yüklemiyor, İngilizce düğmesi çıkmıyor) ve **A77** (gövde yazı
+tipi 16 px'e çivili; tarayıcının yazı boyutu ayarı yok sayılıyor).

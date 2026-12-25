@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A74 — tema sahneleri deneme tahtası</title>
+<!-- BU DOSYA SİTENİN PARÇASI DEĞİL. Yalnızca A74'ü denemek için:
+     dört sahneyi yan yana görmek, ayarları oynatmak ve beğenileni bir
+     cümle hâlinde kopyalamak için. `docs/` içinde DEĞİL, depo kökünde
+     duruyor; siteye hiçbir şey eklemiyor.
+
+     GERÇEK KODU YÜKLÜYOR: aşağıdaki iki satır sitenin kendi
+     dosyalarını okuyor. Yani burada gördüğün şey bir taklit değil,
+     sayfanın koşturduğu kodun ta kendisi; ikisi birbirinden ayrılamaz.
+     Çift tıklayarak açabilirsin, sunucu gerekmez. -->
+<link rel="stylesheet" href="docs/temalar.css">
+<script src="docs/sahneler.js" defer></script>
+<style>
+  body { margin:0; font:15px/1.6 system-ui,"Segoe UI",sans-serif;
+         min-height:100vh; }
+  .duzen { display:grid; grid-template-columns:22rem 1fr; gap:0;
+           min-height:100vh; }
+  .ayarlar { background:var(--kart); border-right:1px solid var(--kenar);
+             padding:1.2rem 1.1rem; overflow:auto; max-height:100vh; }
+  .onizleme { padding:2.5rem 2rem; }
+  h1 { font-size:1.15rem; margin:0 0 .2rem; color:var(--mur); }
+  h2 { font-size:.95rem; margin:1.4rem 0 .5rem; color:var(--yazi); }
+  .not { color:var(--soluk); font-size:.85rem; margin:0 0 1rem; }
+  label { display:block; font-size:.88rem; margin:.7rem 0 .2rem;
+          color:var(--yazi); }
+  .deger { color:var(--mur); font-family:ui-monospace,monospace; }
+  input[type=range] { width:100%; }
+  select, button { font:inherit; padding:.35rem .6rem; border-radius:.4rem;
+                   border:1px solid var(--tus-kenar);
+                   background:var(--tus-zemin); color:var(--tus-yazi); }
+  select { width:100%; }
+  .hazir { display:flex; flex-wrap:wrap; gap:.35rem; margin:.4rem 0 0; }
+  .hazir button { font-size:.82rem; }
+  .kart { border:1px solid var(--kenar); border-radius:.6rem;
+          padding:1rem 1.1rem; background:var(--kart); margin:0 0 1rem;
+          max-width:44rem; }
+  .cikti { margin-top:1.4rem; border-top:1px solid var(--kenar);
+           padding-top:1rem; }
+  #cumle { background:var(--kart-2); border:1px solid var(--kenar);
+           border-radius:.4rem; padding:.7rem; font-size:.85rem;
+           white-space:pre-wrap; color:var(--yazi); }
+  #kopyala { margin-top:.5rem; background:var(--secili-zemin);
+             color:var(--secili-yazi); border-color:var(--secili-zemin);
+             font-weight:600; cursor:pointer; }
+  .olcum { font-size:.82rem; color:var(--soluk); margin:.3rem 0 0; }
+  @media (max-width:860px) { .duzen { grid-template-columns:1fr; }
+    .ayarlar { max-height:none; border-right:0;
+               border-bottom:1px solid var(--kenar); } }
+</style>
+</head>
+<body>
+<div class="duzen">
+
+  <div class="ayarlar">
+    <h1>A74 — sahne deneme tahtası</h1>
+    <p class="not">Sitenin gerçek sahne kodunu çalıştırır. Burada
+      yaptığın değişiklik siteyi değiştirmez; beğendiğini en alttaki
+      cümleyle bana söylersin.</p>
+
+    <h2>Tema</h2>
+    <select id="tema">
+      <option value="deniz">Deniz — balık, Caretta, kabarcık</option>
+      <option value="yilbasi">Yılbaşı — kar, çam siluetleri</option>
+      <option value="molekul">Moleküller — atom ağı, imleçte bağ kurulur</option>
+      <option value="gece">Gece gökyüzü — yıldız, hilal, kayan yıldız</option>
+      <option value="koyu">Koyu (sahnesiz)</option>
+      <option value="karsitlik">Yüksek karşıtlık (sahnesiz)</option>
+    </select>
+
+    <div class="hazir">
+      <button data-hazir="simdiki">Şimdiki ayar</button>
+      <button data-hazir="belirgin">Daha belirgin</button>
+      <button data-hazir="silik">Neredeyse görünmez</button>
+      <button data-hazir="telefon">Telefon gibi</button>
+    </div>
+
+    <h2>Katman</h2>
+    <label>Sahnenin genel koyuluğu:
+      <span class="deger" id="d-opak">0.55</span></label>
+    <input type="range" id="opak" min="0" max="1" step="0.05" value="0.55">
+
+    <label>Metnin durduğu orta sütunda ne kadar solsun:
+      <span class="deger" id="d-maske">0.40</span></label>
+    <input type="range" id="maske" min="0" max="1" step="0.05" value="0.4">
+    <p class="olcum">0 = ortada hiç figür görünmez, 1 = her yerde aynı.</p>
+
+    <h2>Hareket</h2>
+    <p>
+      <button id="dondur">Sahneyi dondur</button>
+      <button id="coz">Yeniden başlat</button>
+    </p>
+    <p class="olcum">Donmuş hâli, bilgisayarında "hareketi azalt" ayarı
+      açık olan birinin gördüğü şeydir.</p>
+
+    <h2>Kodda değişen ayarlar</h2>
+    <p class="olcum">Bunlar önizlemede değil KODDA değişir; aşağıdaki
+      cümleye yazılır, ben uygularım.</p>
+    <label>Figür sıklığı: <span class="deger" id="d-sik">normal</span></label>
+    <input type="range" id="sik" min="0" max="4" step="1" value="2">
+    <label>Figürlerin en koyu hâli (bugün 0.36):
+      <span class="deger" id="d-tavan">0.36</span></label>
+    <input type="range" id="tavan" min="0.1" max="0.6" step="0.02" value="0.36">
+    <p class="olcum" id="uyari-tavan"></p>
+
+    <div class="cikti">
+      <h2>Bana söyleyeceğin cümle</h2>
+      <div id="cumle"></div>
+      <button id="kopyala">Kopyala</button>
+    </div>
+  </div>
+
+  <div class="onizleme">
+    <h1 style="font-size:1.7rem">OnkoSilico</h1>
+    <p class="not">Hedefi seçilebilir denizel doğal ürün sanal tarama
+      aracı. İlk hedefi glioblastoma.</p>
+    <div class="kart">
+      <h2 style="margin-top:0">Metin okunuyor mu?</h2>
+      <p>Bu kutunun zemini opak, yani figürler buraya hiç giremez.
+        Asıl denemen gereken yer kutunun DIŞI: yukarıdaki başlık, bu
+        yazının altındaki soluk satır ve sayfanın kenar boşlukları.</p>
+      <p class="not">Bu soluk satır en zor durumdur: sayfadaki en açık
+        renkli metin değil, en sönük olanıdır. Okunmuyorsa sahne fazla
+        koyu demektir.</p>
+    </div>
+    <div class="kart">
+      <h2 style="margin-top:0">Ne denemelisin</h2>
+      <p>Fareyi boş alanda gezdir: Deniz'de balıklar kaçar, Moleküller'de
+        imlecin çevresinde bağ kurulur, Gece'de yıldızlar parlar.
+        Boş bir yere tıkla: her sahnenin küçük bir karşılığı var.</p>
+      <p>Caretta kaplumbağası Deniz sahnesinde arada bir geçer, sürekli
+        değil — bir süre bekle.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var V = { opak: 0.55, maske: 0.4, sik: 2, tavan: 0.36, tema: "deniz",
+            donuk: false };
+  var SIKLIK = ["çok seyrek", "seyrek", "normal", "sık", "çok sık"];
+  var HAZIR = {
+    simdiki:  { opak: 0.55, maske: 0.4,  sik: 2, tavan: 0.36 },
+    belirgin: { opak: 0.75, maske: 0.5,  sik: 3, tavan: 0.44 },
+    silik:    { opak: 0.3,  maske: 0.15, sik: 1, tavan: 0.3 },
+    telefon:  { opak: 0.3,  maske: 1,    sik: 1, tavan: 0.36 },
+  };
+
+  function $(k) { return document.getElementById(k); }
+
+  function maske_dizesi(g) {
+    if (g >= 0.99) return "none";
+    return "linear-gradient(90deg, #000 0, #000 calc(50% - 26rem), "
+      + "rgba(0,0,0," + g + ") calc(50% - 23rem), "
+      + "rgba(0,0,0," + g + ") calc(50% + 23rem), "
+      + "#000 calc(50% + 26rem), #000 100%)";
+  }
+
+  function ciz() {
+    document.documentElement.setAttribute("data-tema", V.tema);
+    var t = document.querySelector(".onko-sahne");
+    if (t) {
+      t.style.opacity = V.opak;
+      t.style.webkitMaskImage = maske_dizesi(V.maske);
+      t.style.maskImage = maske_dizesi(V.maske);
+    }
+    $("d-opak").textContent = V.opak.toFixed(2);
+    $("d-maske").textContent = V.maske.toFixed(2);
+    $("d-sik").textContent = SIKLIK[V.sik];
+    $("d-tavan").textContent = V.tavan.toFixed(2);
+    /* Ölçülmüş sınır: 0.36'nın üstü, kenar boşluğundaki soluk metnin
+       karşıtlığını 4.5'in altına düşürebiliyor (A74 erişilebilirlik
+       denetimi). Uyarı burada, çünkü kaydırağı iten kişi bunu
+       bilmiyor olabilir. */
+    $("uyari-tavan").textContent = V.tavan > 0.38
+      ? "⚠ 0.38'in üstünde metin karşıtlığı WCAG sınırının altına "
+        + "düşüyor; testler bunu reddeder."
+      : "";
+    cumle();
+  }
+
+  function cumle() {
+    var p = [];
+    if (Math.abs(V.opak - 0.55) > 0.001) {
+      p.push("sahnenin genel koyuluğu " + V.opak.toFixed(2)
+             + " olsun (bugün 0.55)");
+    }
+    if (Math.abs(V.maske - 0.4) > 0.001) {
+      p.push("orta sütundaki solma " + V.maske.toFixed(2)
+             + " olsun (bugün 0.40)");
+    }
+    if (V.sik !== 2) {
+      p.push("figürler " + SIKLIK[V.sik] + " olsun (bugün normal)");
+    }
+    if (Math.abs(V.tavan - 0.36) > 0.001) {
+      p.push("figürlerin en koyu hâli " + V.tavan.toFixed(2)
+             + " olsun (bugün 0.36)"
+             + (V.tavan > 0.38 ? " — karşıtlık testinin kalacağını "
+                + "biliyorum, yine de dene" : ""));
+    }
+    var ad = $("tema").options[$("tema").selectedIndex].textContent
+      .split(" — ")[0];
+    $("cumle").textContent = p.length
+      ? "A74 sahneleri: " + ad + " temasına bakarak karar verdim — "
+        + p.join("; ") + "."
+      : "A74 sahneleri: " + ad + " temasını denedim, bugünkü ayarlar "
+        + "olduğu gibi kalsın.";
+  }
+
+  $("tema").addEventListener("change", function () {
+    V.tema = this.value; setTimeout(ciz, 30);
+  });
+  ["opak", "maske", "sik", "tavan"].forEach(function (k) {
+    $(k).addEventListener("input", function () {
+      V[k] = parseFloat(this.value); ciz();
+    });
+  });
+  document.querySelectorAll("[data-hazir]").forEach(function (d) {
+    d.addEventListener("click", function () {
+      var h = HAZIR[this.getAttribute("data-hazir")];
+      Object.keys(h).forEach(function (k) { V[k] = h[k]; $(k).value = h[k]; });
+      ciz();
+    });
+  });
+  $("dondur").addEventListener("click", function () {
+    if (window.OnkoSahne) window.OnkoSahne.dur();
+  });
+  $("coz").addEventListener("click", function () {
+    if (window.OnkoSahne) window.OnkoSahne.basla();
+  });
+  $("kopyala").addEventListener("click", function () {
+    var d = $("cumle").textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(d).then(function () {
+        $("kopyala").textContent = "Kopyalandı";
+        setTimeout(function () { $("kopyala").textContent = "Kopyala"; }, 1500);
+      });
+    }
+  });
+
+  /* Sahne betiği `defer` ile geliyor; tuval ondan sonra var olur. */
+  window.addEventListener("load", function () { setTimeout(ciz, 60); });
+  ciz();
+})();
+</script>
+</body>
+</html>

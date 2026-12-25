@@ -106,6 +106,12 @@ def plan(gecici: Path):
          "kapak sayfasi: ana hedef / yan hedef ayrimi, 'ornek kosum' cercevesi"),
         ("test_tema.py", [str(KOK)],
          "temalar ve sekmeler: okunabilirlik olcumu, tek kaynak"),
+        # A74: sahne betigi SAHTE BIR DOM ICINDE gercekten kosturuluyor
+        # (tests/sahne_deneme.mjs). Node yoksa o bolum atlandigini ACIKCA
+        # yaziyor.
+        ("test_sahne.py", [str(KOK)],
+         "tema sahneleri (A74): figur katmani gercekten cizilyor mu, "
+         "hareket azaltilinca duruyor mu, yayindaki kopyalar taze mi"),
         ("test_dil.py", [str(KOK)],
          "ikinci dil (Ingilizce): iki sozluk esit mi, eksik ceviri "
          "sessizce Turkce gosteriliyor mu, dil adrese yaziliyor mu"),

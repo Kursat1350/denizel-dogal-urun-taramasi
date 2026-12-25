@@ -11,6 +11,12 @@
  *
  * SAKLAMA: yalnızca seçilen temanın adı, tarayıcının kendi belleğinde
  * (`localStorage`). Sunucuya gitmez; gizlilik bölümünde yazıyor.
+ *
+ * SAHNE (A74): dört temanın (Deniz, Yılbaşı, Moleküller, Gece gökyüzü)
+ * figürlü bir katmanı var; onu `docs/sahneler.js` çiziyor. BU DOSYA
+ * SAHNEYİ BİLMİYOR: sahne betiği <html> üstündeki `data-tema`yı kendi
+ * izliyor. Böylece sahne dosyası olmayan eski bir sayfa kopyasında
+ * tema seçici yine de eksiksiz çalışır.
  */
 (function () {
   "use strict";
@@ -21,6 +27,8 @@
     { ad: "koyu", etiket: "Koyu", en: "Dark" },
     { ad: "deniz", etiket: "Deniz", en: "Sea" },
     { ad: "yilbasi", etiket: "Yılbaşı", en: "New Year" },
+    { ad: "molekul", etiket: "Moleküller", en: "Molecules" },
+    { ad: "gece", etiket: "Gece gökyüzü", en: "Night sky" },
     { ad: "karsitlik", etiket: "Yüksek karşıtlık", en: "High contrast" },
   ];
   // A72: tema adları da seçilen dilde. Sözlükte (`dil-en.js`) DEĞİL,

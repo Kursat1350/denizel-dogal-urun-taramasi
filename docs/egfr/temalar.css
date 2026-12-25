@@ -19,6 +19,12 @@
  * içindeki listeye adını ve etiketini yaz, (3) `tests/test_tema.py`
  * karşıtlığı ölçsün diye BÜTÜN değişkenleri ver. Test iki listenin
  * ayrılmasını ve okunamayan renk çiftini engelliyor.
+ *
+ * SAHNE (A74): bir temanın figürlü katmanı olabilir. Figürler
+ * `docs/sahneler.js` içinde çizilir, renklerini buradaki değişkenlerden
+ * alır. Sahnesi olan temalar: Deniz, Yılbaşı, Moleküller, Gece
+ * gökyüzü. Yeni bir sahne eklerken ad üç yerde aynı olmalı (bu dosya,
+ * `tema.js`, `sahneler.js`); `tests/test_sahne.py` bunu ölçüyor.
  */
 
 /* ---------- AÇIK (varsayılan) ------------------------------------- */
@@ -122,6 +128,36 @@
                                     #f0c45a 66% 100%);
 }
 
+/* ---------- MOLEKÜLLER (projenin kendi konusu: atom-bağ ağı) ------ */
+:root[data-tema="molekul"] {
+  color-scheme: dark;
+  --zemin: #0f1117; --kart: #171a22; --kart-2: #1e222c;
+  --yazi: #e9ecf2; --soluk: #a7aec0;
+  --kenar: #2b3040; --kenar-koyu: #3e4556;
+  --mur: #a98cff; --bag: #7fd4ff; --odak: #a98cff;
+  --tus-zemin: #1e222c; --tus-yazi: #e9ecf2; --tus-kenar: #3e4556;
+  --secili-zemin: #a98cff; --secili-yazi: #14121f;
+  --uyari-zemin: #2c1416; --uyari-yazi: #ffc8c6; --uyari-kenar: #b0392f;
+  --dikkat-zemin: #2b2612; --dikkat-yazi: #f5e3a6; --dikkat-kenar: #9c7a16;
+  --iyi-zemin: #112b1d; --iyi-yazi: #b4e8c6; --iyi-kenar: #2f8a56;
+  --bilgi-zemin: #15243c; --bilgi-yazi: #c9dcf6; --bilgi-kenar: #2b4268;
+}
+
+/* ---------- GECE GÖKYÜZÜ (yıldız, ay, kayan yıldız) --------------- */
+:root[data-tema="gece"] {
+  color-scheme: dark;
+  --zemin: #0a1026; --kart: #121a36; --kart-2: #1a2342;
+  --yazi: #eef0fb; --soluk: #aab3d6;
+  --kenar: #2a3560; --kenar-koyu: #3d4a7a;
+  --mur: #ffd98a; --bag: #9fc4ff; --odak: #ffd98a;
+  --tus-zemin: #1a2342; --tus-yazi: #eef0fb; --tus-kenar: #3d4a7a;
+  --secili-zemin: #ffd98a; --secili-yazi: #10152e;
+  --uyari-zemin: #30141a; --uyari-yazi: #ffc7cc; --uyari-kenar: #b03a48;
+  --dikkat-zemin: #2e2712; --dikkat-yazi: #f6e2a4; --dikkat-kenar: #9c7c1c;
+  --iyi-zemin: #122d22; --iyi-yazi: #b6e8cd; --iyi-kenar: #2f8a63;
+  --bilgi-zemin: #152a4a; --bilgi-yazi: #cbdcf8; --bilgi-kenar: #2b4270;
+}
+
 /* ---------- YÜKSEK KARŞITLIK (az gören gözler için) ---------------- */
 :root[data-tema="karsitlik"] {
   color-scheme: dark;
@@ -143,6 +179,63 @@ body::before {
   position: fixed; inset: 0 0 auto 0; z-index: 50; pointer-events: none;
 }
 :root:not([data-tema="yilbasi"]) body::before { display: none; }
+
+/* ---------- SAHNE: figür katmanı (A74; docs/sahneler.js çiziyor) --- */
+/* Sahne yalnızca SAHNESİ OLAN bir tema seçilince çıkar; betik o zaman
+   <html> üstüne `data-sahne` yazar. Varsayılan ekran (cihazın ayarı,
+   Açık, Koyu) ve Yüksek karşıtlık sahnesizdir: bilimsel bir aracı ilk
+   açan herkes aynı sakin ekranı görür (A33), yüksek karşıtlığın amacı
+   da zaten sadeliktir.
+
+   ZEMİN NEDEN BURADA EL DEĞİŞTİRİYOR: sayfanın zeminini `body`
+   boyuyor. Tuval `z-index: -1` ile `body`nin ARKASINA düşer, yani o
+   zemin figürleri tamamen örterdi. Sahne açıkken zemin `<html>`e
+   geçiyor ve `body` saydam kalıyor: figürler zeminin ÜSTÜNDE, bütün
+   metnin ALTINDA. */
+:root[data-sahne] { background: var(--zemin); }
+:root[data-sahne] body { background: transparent; }
+
+.onko-sahne {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: -1;                /* her şeyin arkasında */
+  pointer-events: none;       /* tıklamayı ASLA çalmaz */
+  /* KENARDA CESUR, METNİN ÜSTÜNDE SOLUK. Arat sahneleri "sade" buldu
+     ve daha belirgin istedi (25 Aralık). Belirginlik metnin
+     okunurluğundan çalınmadı; iki bölge BİRBİRİNDEN AYRILDI:
+       • Metin sütunu (ortadaki 48rem): maske burada 0.20'ye iniyor,
+         yani figür zemini en çok 0.9 x 0.20 x 0.60 = 0.108 oranında
+         açıyor. Ölçülen en kötü metin karşıtlığı 6.50 (sınır 4.5).
+       • Kenar boşlukları: metin BURAYA HİÇ GİRMEZ (`.kutu` 48rem ve
+         ortalanmış), o yüzden figürler tam güçte. Eski güç 0.20'ydi,
+         yeni 0.54 — yaklaşık üç katı.
+     Plato sütunun TAMAMINI kapsıyor (±25rem = 24rem sütun + boşluk);
+     eskiden ±23rem'de bitiyordu ve sütunun dış kenarındaki yazı
+     maskenin rampasına denk geliyordu. Maskeyi desteklemeyen eski bir
+     tarayıcıda sahne her yerde eşit parlak olur — bozulmaz. */
+  opacity: .9;
+  -webkit-mask-image: linear-gradient(90deg, #000 0,
+      #000 calc(50% - 28rem), rgba(0, 0, 0, .2) calc(50% - 25rem),
+      rgba(0, 0, 0, .2) calc(50% + 25rem), #000 calc(50% + 28rem),
+      #000 100%);
+  mask-image: linear-gradient(90deg, #000 0,
+      #000 calc(50% - 28rem), rgba(0, 0, 0, .2) calc(50% - 25rem),
+      rgba(0, 0, 0, .2) calc(50% + 25rem), #000 calc(50% + 28rem),
+      #000 100%);
+}
+/* Dar ekranda kenar boşluğu YOK: sütun bütün genişliği kaplıyor, yani
+   metin figürün TAM ÜSTÜNDE duruyor. Belirginlik burada pazarlık
+   konusu değil: ölçülen değer 0.32 x 0.60 = 0.192 ve en kötü metin
+   karşıtlığı 5.0. */
+@media (max-width: 900px) {
+  .onko-sahne { opacity: .32; -webkit-mask-image: none; mask-image: none; }
+}
+/* Hareketi azalt: betik zaten tek kare çizip duruyor. Burada ayrıca
+   solduruluyor, çünkü durağan bir figür gözün önünde daha uzun kalır. */
+@media (prefers-reduced-motion: reduce) {
+  .onko-sahne { opacity: .35; }
+}
+/* Yazdırırken sahne yok: mürekkep ve okunurluk. */
+@media print { .onko-sahne { display: none; } }
 
 /* ---------- tema seçici (docs/tema.js dolduruyor) ------------------ */
 .tema-yeri { display: flex; justify-content: flex-end; gap: .4rem;

@@ -223,6 +223,7 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` (logo yönü), bitince `ui-design-review:review` ve `design:accessibility-review` (tema renkleriyle uyum, karşıtlık). Araç listede yoksa Arat'a söyle.
 - **Logo için ek araç (Arat 19:54):** `SVG Logo & Icon Maker` eklendi (beceri adı `pagespool-svg-export:svg-export`). Yalnız SVG'yi PNG/PDF/EPS'ye çevirirken ve çizim SVG'sinin Inkscape'te siyah/yazısız çıkmasını önlerken kullanılır; logonun kendisi hâlâ `frontend-design` ile ve ORİJİNAL çizilir. Siteye asıl konan dosya SVG kaynağıdır. Dışarıdaki bir servis (uzak MCP) çalıştığı için siteye girmeyecek hiçbir gizli veri gönderilmez; yalnız logo çizimi gider. Günlük ücretsiz koşum sınırı küçüktür (beceri "günde iki" diyor), bu yüzden dışa aktarma sona bırakılır.
+- **MASKOT = BAL PORSUĞU (Arat, 25 Aralık 20:56).** Logo bal porsuğu olarak çizilecek. İlk taslak düz oturumda çizildi ve `A73_LOGO_TASLAK.svg` olarak proje köküne konuldu (altıgen rozet = petek ve benzen halkası; kaşları çatık, tepesi gümüş, yüzü siyah, sağ kaşta altın bir yara izi). Bu yalnız BAŞLANGIÇ taslağıdır; kod oturumu `frontend-design` ile geliştirebilir. Kurallar: (1) Arat'ın gönderdiği görseller Dragon Ball karakterleriydi (korumalı karakterler); onlardan HİÇBİR özellik alınmaz, bal porsuğu özgün çizilir. Arat'ın istediği hava: sert bakışlı, çatık kaşlı, düz renkli çizgi film üslubu. (2) Rozet rengi sabit bal sarısıdır ve her temada aynı kalır; temaya uyması gereken yalnız çevresindeki yazı/çerçevedir (`tests/test_tema.py` buna göre ayarlanır). (3) Sekme simgesi olarak 16 ve 32 px'te okunur olmalı; küçükte kaş ve gözler sadeleşir. (4) Tarayıcıların SVG sekme simgesini desteklemesi ÖLÇÜLMEDİ; PNG yedeği de üretilir (dışa aktarma için `SVG Logo & Icon Maker`).
 
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
 - **ARAT'IN İSTEĞİ:** "Siteye ayrı bir logo yapılmalı, nasıl boş duruyor."
@@ -264,72 +265,6 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Test önerisi:** üç sayfanın üçünde de sekme simgesi görünüyor; altı temada
   başlık logosu okunuyor; sonuç zip'i diskten açılınca logo görünüyor.
 - **Bağlantılı:** A62 (tema ve ortak dosyalar), A72, A74.
-
-### A74. FİGÜRLÜ, ETKİLEŞİMLİ TEMALAR (BUGÜNKÜ TEMALAR YALNIZ RENK) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
-
-- **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `playground` (sahneyi ayar ayar denetip beğenileni metin olarak almak için; önce Arat'a göster, onaydan sonra koda geç), `frontend-design` (figür ve etkileşim tasarımı), bitince `design:accessibility-review` (azaltılmış hareket, karşıtlık) ve `ui-design-review:polish`. Playwright EKLİ DEĞİL; sayfayı tarayıcıda denemek için ayrıca sorulmalı. Araç listede yoksa Arat'a söyle.
-
-- **KARARLAR VE SERBESTLİK (Arat, 25 Aralık 19:28: "kod oturumuna özgürlük tanıyalım"; 19:25 bloğunun yerine geçer):**
-  - **Serbestlik:** Figürleri, temaları, etkileşimi ve görünümü KOD OTURUMU eklentileri ve becerileri (`frontend-design`, `playground`, `design:*`, `ui-design-review:*`) kullanarak KENDİ düşünüp seçer. CLAUDE.md'deki "karar çıkarsa Arat'a bırak" kuralı TASARIM AYRINTILARI için Arat tarafından kaldırıldı; bu ayrıntılar için Arat'a soru sorulmaz. Arat'a yalnızca sonuç gösterilir.
-  - **SABİT (kod oturumu değiştirmez):**
-    1. **Açık ve Koyu temalara, "Cihazımın ayarı"na DOKUNULMAZ.**
-    2. **Yüksek karşıtlık teması KALIR** (az gören gözler için; Arat "sebep yoksa kaldır" demişti, sebep erişilebilirlik; kaldırılacaksa Arat tek cümleyle ister) ve sahnesiz kalır.
-    3. Deniz ve Yılbaşı bugün yalnız renk: ikisine figür katmanı eklenir, renkleri korunur. Ek olarak yeni temalar eklenir (kaç tane ve hangileri kod oturumunun işi).
-    4. **Üstteki "kurallar" aynen geçerli:** azaltılmış harekette durağan/yok, figürler metnin arkasında, sekme gizliyken dur, dış kütüphane/resim yok, iş sayfasını yavaşlatmaz, zip çevrimdışı çalışır, seçim adrese yazılmaz.
-    5. Sahne varsayılan KAPALI; yalnız kullanıcı o temayı seçince çıkar. Sahnesiz hâli de okunur olmalı.
-  - **Yalnızca ÖNERİ (bağlayıcı değil, daha iyisi bulunursa değişir):** Deniz için balık, Caretta kaplumbağası, kabarcık, dalga. Yılbaşı için kar, çam siluetleri, ışık dizisi. Yeni tema fikirleri: "Moleküller" (atom-bağ ağı, fare yaklaşınca bağ kurulur; projenin konusu) ve "Gece Gökyüzü" (yıldız, ay, kayan yıldız). Etkileşim hafif olsun: kendi kendine yavaş hareket, fareye küçük tepki, tıklayınca küçük sürpriz; ağır fizik, ses, tam ekran yok.
-  - **Sonuç Arat'a gösterilir:** Önce `playground` ile taslaklar, sonra bitmiş hâl ekran görüntüsüyle/canlı olarak; beğenmezse oturumda düzeltilir.
-
-- **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
-- **ARAT'IN İSTEĞİ:** "İnteraktif temalar eklenmeli, figürlü falan olacak,
-  şimdiki gibi sadece dümdüz renkli temalar değil."
-- **Bugünkü durum (kodda okundu):** altı seçenek var (`docs/tema.js`): Cihazımın
-  ayarı, Açık, Koyu, Deniz, Yılbaşı, Yüksek karşıtlık. Renklerin tek kaynağı
-  `docs/temalar.css` (A62); bir tema yalnızca renk değişkenlerini değiştirir.
-  Tek istisna Yılbaşı'ndaki 4 piksellik renkli süs şeridi (`--susleme`).
-  **Figür ya da hareket mekanizması yok.** Seçim tarayıcı belleğinde,
-  sunucuya gitmez. Üç sayfa aynı iki dosyayı okuyor.
-- **Tasarım önerisi:** bir tema = bugünkü renkler + isteğe bağlı **"sahne"**
-  (figür katmanı). Sahne kodu ortak bir dosyada (ör. `docs/sahneler.js`)
-  durur, temanın adına göre kurulur, renklerini tema değişkenlerinden alır
-  (yani koyu/açık ayrımı bozulmaz) ve `ORTAK_DOSYALAR`'a girer. Aday örnekler,
-  **seçmek Arat'ın**: "Deniz" (proje denizel doğal ürünler olduğundan doğal
-  ilk aday): yavaş süzülen balık ve denizanası siluetleri, yükselen
-  kabarcıklar, imleç yaklaşınca kaçışan ya da ona dönen figürler;
-  "Yılbaşı": kar taneleri. Figürlerin hepsi bizim çizdiğimiz özgün SVG olur;
-  telifli karakter yok.
-- **Kurallar (projenin mevcut ilkeleriyle uyumlu):**
-  1. **Hareket azaltma ayarı** (`prefers-reduced-motion`) açıksa sahne
-     DURAĞAN olur ya da hiç çıkmaz.
-  2. **Sahne okunurluğu asla bozmaz.** Figürler metnin ve bilimsel
-     içeriğin (tablolar, uyarılar) ARKASINDA kalır, mümkünse kartların
-     dışındaki boşluklarda durur. Not: `tests/test_tema.py` metin ile zemin
-     çiftini ölçüyor; figürün üstüne binen metni ölçmez, kod oturumu bunu
-     ayrıca ele almalı.
-  3. **Pil ve performans:** sekme gizliyken sahne durur; telefonda ve zayıf
-     cihazda sade kip. Hiçbiri ölçülmedi, kod oturumu ölçsün.
-  4. **Dışarıdan kütüphane ya da görsel yüklenmez.** Gizlilik bölümü temanın
-     yalnızca tarayıcıda durduğunu söylüyor; bu sözü bozmamak için tüm
-     figürler kendi dosyalarımızda.
-  5. **"Yüksek karşıtlık" temasında sahne yok** (az gören gözler için temanın
-     amacı bu).
-  6. **İş izleme sırasında yavaşlatmasın:** "Kendi Colab'ında tara" sayfası
-     uzun süre açık kalıp ilerleme yokluyor; sahne bu döngüyü ve sekmeyi
-     yavaşlatmamalı.
-  7. **Sonuç zip'inde çevrimdışı çalışsın** ve paket boyutunu anlamlı şişirmesin
-     (sonuç tavanı 90 MiB, bugünkü boyut küçük; sahne dosyasının boyutu
-     ölçülecek).
-- **Arat'a açık sorular:** (1) **Hangi temalar, hangi figürler?** (önerim:
-  önce "Deniz".) (2) **"İnteraktif" ne kadar?** yalnızca imleçle hafif tepki
-  mi, tıklanınca bir şey mi oluyor, yoksa tema değişince sahnenin
-  değişmesi mi yeter? (3) **Sahne varsayılan mı olsun, yoksa yalnızca
-  kullanıcı o temayı seçerse mi?** Önerim: yalnızca seçerse. Varsayılan
-  ekran sade kalsın; bilimsel bir aracı ilk açan herkes aynı sakin ekranı
-  görsün (A33 ve "herkes aynı deneyimi yaşar" ilkesi).
-- **Test önerisi:** her sahne için hareket azaltma ayarında durağan; altı
-  temada metin okunuyor (karşıtlık testi); sonuç zip'i çevrimdışı açılınca
-  sahne çalışıyor; sekme gizliyken sahne duruyor.
-- **Bağlantılı:** A62 (tema altyapısı), A72, A73, A33.
 
 ### A71. "EK ANALİZLER": yan hedefler + GNINA (ve ileride başkaları), her biri AYNI koşumda ya da AYRI koşumda — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — YÜKSEK
 
@@ -3707,6 +3642,31 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
+### A76. Yayındaki örnek sonuç sayfalarında İngilizce düğmesi YOK — ORTA
+
+A72 siteye ikinci dili ekledi, ama `docs/<hedef>/sonuc.html` sayfaları
+`dil.js` ve `dil-en.js` dosyalarını yüklemiyor; dolayısıyla beş örnek
+sayfada dil düğmesi çıkmıyor. ÖLÇÜLDÜ (25 Aralık, A74 oturumu): o
+klasörlerdeki `tema.js` kopyaları kaynaktan 66 satır gerideydi, yani
+A72'nin değişikliği oraya hiç gitmemiş. Kopyalar A74'te tazelendi ama
+`sonuc.html`lere dil betikleri EKLENMEDİ (A74'ün işi değildi).
+
+Yapılacak: `src/07_yayinla.py` sonuç sayfasını üretirken `dil.js` ve
+`dil-en.js`yi de yüklesin, beş klasördeki sayfalar yenilensin, dil
+testine bu da denetim olarak eklensin.
+
+### A77. Gövde yazı tipi 16 px'e çivili: kullanıcının "büyük yazı" ayarı yok sayılıyor — ORTA
+
+`docs/hesapla.html` gövdeye `font: 16px/1.6 ...` yazıyor. ÖLÇÜLDÜ (25
+Aralık, A74 oturumu): tarayıcının kök yazı boyutu 24 px yapıldığında
+sayfadaki metin 16 px kalıyor. Az gören biri tarayıcısının yazı boyutunu
+büyüttüğünde bu sayfa büyümüyor (WCAG 1.4.4). Her sayfayı etkiler.
+
+Yapılacak: gövdede `px` yerine `rem` (örneğin `font-size: 1rem`) ve
+`line-height` ayrı verilsin; `src/kapak.py` ve `src/07_yayinla.py`
+ürettiği sayfalarda da aynısı. Düzeltmeden sonra 200% yakınlaştırmada
+düzenin bozulmadığı ölçülsün.
+
 ### A75. Sütun ve dosya adları hâlâ "chemprop" diyor — DÜŞÜK, ARAT KARAR VERECEK
 
 - **Durum:** AÇIK (25 Aralık 2026, kod oturumu, A70 yapılırken ölçüldü).
@@ -3732,6 +3692,145 @@ Colab'da koşması.
 - **Bağlantılı:** A70, A5, A48.
 
 ## B. KAPANANLAR
+
+### A74. FİGÜRLÜ, ETKİLEŞİMLİ TEMALAR — KAPANDI (25 Aralık 2026) — ORTA
+
+- **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `playground` (sahneyi ayar ayar denetip beğenileni metin olarak almak için; önce Arat'a göster, onaydan sonra koda geç), `frontend-design` (figür ve etkileşim tasarımı), bitince `design:accessibility-review` (azaltılmış hareket, karşıtlık) ve `ui-design-review:polish`. Playwright EKLİ DEĞİL; sayfayı tarayıcıda denemek için ayrıca sorulmalı. Araç listede yoksa Arat'a söyle.
+
+- **KARARLAR VE SERBESTLİK (Arat, 25 Aralık 19:28: "kod oturumuna özgürlük tanıyalım"; 19:25 bloğunun yerine geçer):**
+  - **Serbestlik:** Figürleri, temaları, etkileşimi ve görünümü KOD OTURUMU eklentileri ve becerileri (`frontend-design`, `playground`, `design:*`, `ui-design-review:*`) kullanarak KENDİ düşünüp seçer. CLAUDE.md'deki "karar çıkarsa Arat'a bırak" kuralı TASARIM AYRINTILARI için Arat tarafından kaldırıldı; bu ayrıntılar için Arat'a soru sorulmaz. Arat'a yalnızca sonuç gösterilir.
+  - **SABİT (kod oturumu değiştirmez):**
+    1. **Açık ve Koyu temalara, "Cihazımın ayarı"na DOKUNULMAZ.**
+    2. **Yüksek karşıtlık teması KALIR** (az gören gözler için; Arat "sebep yoksa kaldır" demişti, sebep erişilebilirlik; kaldırılacaksa Arat tek cümleyle ister) ve sahnesiz kalır.
+    3. Deniz ve Yılbaşı bugün yalnız renk: ikisine figür katmanı eklenir, renkleri korunur. Ek olarak yeni temalar eklenir (kaç tane ve hangileri kod oturumunun işi).
+    4. **Üstteki "kurallar" aynen geçerli:** azaltılmış harekette durağan/yok, figürler metnin arkasında, sekme gizliyken dur, dış kütüphane/resim yok, iş sayfasını yavaşlatmaz, zip çevrimdışı çalışır, seçim adrese yazılmaz.
+    5. Sahne varsayılan KAPALI; yalnız kullanıcı o temayı seçince çıkar. Sahnesiz hâli de okunur olmalı.
+  - **Yalnızca ÖNERİ (bağlayıcı değil, daha iyisi bulunursa değişir):** Deniz için balık, Caretta kaplumbağası, kabarcık, dalga. Yılbaşı için kar, çam siluetleri, ışık dizisi. Yeni tema fikirleri: "Moleküller" (atom-bağ ağı, fare yaklaşınca bağ kurulur; projenin konusu) ve "Gece Gökyüzü" (yıldız, ay, kayan yıldız). Etkileşim hafif olsun: kendi kendine yavaş hareket, fareye küçük tepki, tıklayınca küçük sürpriz; ağır fizik, ses, tam ekran yok.
+  - **Sonuç Arat'a gösterilir:** Önce `playground` ile taslaklar, sonra bitmiş hâl ekran görüntüsüyle/canlı olarak; beğenmezse oturumda düzeltilir.
+
+- **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
+- **ARAT'IN İSTEĞİ:** "İnteraktif temalar eklenmeli, figürlü falan olacak,
+  şimdiki gibi sadece dümdüz renkli temalar değil."
+- **Bugünkü durum (kodda okundu):** altı seçenek var (`docs/tema.js`): Cihazımın
+  ayarı, Açık, Koyu, Deniz, Yılbaşı, Yüksek karşıtlık. Renklerin tek kaynağı
+  `docs/temalar.css` (A62); bir tema yalnızca renk değişkenlerini değiştirir.
+  Tek istisna Yılbaşı'ndaki 4 piksellik renkli süs şeridi (`--susleme`).
+  **Figür ya da hareket mekanizması yok.** Seçim tarayıcı belleğinde,
+  sunucuya gitmez. Üç sayfa aynı iki dosyayı okuyor.
+- **Tasarım önerisi:** bir tema = bugünkü renkler + isteğe bağlı **"sahne"**
+  (figür katmanı). Sahne kodu ortak bir dosyada (ör. `docs/sahneler.js`)
+  durur, temanın adına göre kurulur, renklerini tema değişkenlerinden alır
+  (yani koyu/açık ayrımı bozulmaz) ve `ORTAK_DOSYALAR`'a girer. Aday örnekler,
+  **seçmek Arat'ın**: "Deniz" (proje denizel doğal ürünler olduğundan doğal
+  ilk aday): yavaş süzülen balık ve denizanası siluetleri, yükselen
+  kabarcıklar, imleç yaklaşınca kaçışan ya da ona dönen figürler;
+  "Yılbaşı": kar taneleri. Figürlerin hepsi bizim çizdiğimiz özgün SVG olur;
+  telifli karakter yok.
+- **Kurallar (projenin mevcut ilkeleriyle uyumlu):**
+  1. **Hareket azaltma ayarı** (`prefers-reduced-motion`) açıksa sahne
+     DURAĞAN olur ya da hiç çıkmaz.
+  2. **Sahne okunurluğu asla bozmaz.** Figürler metnin ve bilimsel
+     içeriğin (tablolar, uyarılar) ARKASINDA kalır, mümkünse kartların
+     dışındaki boşluklarda durur. Not: `tests/test_tema.py` metin ile zemin
+     çiftini ölçüyor; figürün üstüne binen metni ölçmez, kod oturumu bunu
+     ayrıca ele almalı.
+  3. **Pil ve performans:** sekme gizliyken sahne durur; telefonda ve zayıf
+     cihazda sade kip. Hiçbiri ölçülmedi, kod oturumu ölçsün.
+  4. **Dışarıdan kütüphane ya da görsel yüklenmez.** Gizlilik bölümü temanın
+     yalnızca tarayıcıda durduğunu söylüyor; bu sözü bozmamak için tüm
+     figürler kendi dosyalarımızda.
+  5. **"Yüksek karşıtlık" temasında sahne yok** (az gören gözler için temanın
+     amacı bu).
+  6. **İş izleme sırasında yavaşlatmasın:** "Kendi Colab'ında tara" sayfası
+     uzun süre açık kalıp ilerleme yokluyor; sahne bu döngüyü ve sekmeyi
+     yavaşlatmamalı.
+  7. **Sonuç zip'inde çevrimdışı çalışsın** ve paket boyutunu anlamlı şişirmesin
+     (sonuç tavanı 90 MiB, bugünkü boyut küçük; sahne dosyasının boyutu
+     ölçülecek).
+- **Arat'a açık sorular:** (1) **Hangi temalar, hangi figürler?** (önerim:
+  önce "Deniz".) (2) **"İnteraktif" ne kadar?** yalnızca imleçle hafif tepki
+  mi, tıklanınca bir şey mi oluyor, yoksa tema değişince sahnenin
+  değişmesi mi yeter? (3) **Sahne varsayılan mı olsun, yoksa yalnızca
+  kullanıcı o temayı seçerse mi?** Önerim: yalnızca seçerse. Varsayılan
+  ekran sade kalsın; bilimsel bir aracı ilk açan herkes aynı sakin ekranı
+  görsün (A33 ve "herkes aynı deneyimi yaşar" ilkesi).
+- **Test önerisi:** her sahne için hareket azaltma ayarında durağan; altı
+  temada metin okunuyor (karşıtlık testi); sonuç zip'i çevrimdışı açılınca
+  sahne çalışıyor; sekme gizliyken sahne duruyor.
+- **Bağlantılı:** A62 (tema altyapısı), A72, A73, A33.
+
+---
+
+**NE YAPILDI (25 Aralık 2026, kod oturumu) — KAPANDI**
+
+**Birinci tur.** `docs/sahneler.js` (yeni, tek dosya, klasik betik) dört
+sahneyi çiziyor: Deniz, Yılbaşı ve yeni iki tema olan Moleküller ile Gece
+gökyüzü. Yüksek karşıtlık, Açık, Koyu ve "Cihazımın ayarı" sahnesiz kaldı.
+Katman `position:fixed; z-index:-1; pointer-events:none`, ekran okuyucudan
+gizli, yazdırmada yok, sekme gizlenince duruyor, hareket azaltmada tek
+durağan kare çiziyor. Dışarıdan hiçbir şey inmiyor (kütüphane, resim, yazı
+tipi yok); seçim yalnız `localStorage`da, adrese yazılmıyor.
+
+**İkinci tur (Arat dördünü de denedi ve "hepsini sade buldum, daha belirgin
+istiyorum" dedi).**
+
+- **Belirginlik metinden çalınmadan artırıldı.** Ölçüldü: sayfadaki bütün
+  metin `.kutu` içinde, yani ortadaki 48rem'lik sütunda; kenar boşluğunda
+  hiç yazı yok. Bu yüzden maskenin solgun platosu sütunun tamamını örtecek
+  biçimde genişletildi (±23rem → ±25rem), katmanın opaklığı 0.55'ten 0.9'a,
+  saydamlık tavanı (`EN_KOYU`) 0.36'dan 0.60'a çıktı. Sonuç: kenarda figür
+  gücü 0.20'den 0.54'e (yaklaşık üç katı), metnin arkasındaki güç 0.22'den
+  0.18'e (yani metin biraz DAHA temiz). Ölçülen en kötü metin karşıtlığı
+  6.50, telefonda 5.0 (sınır 4.5).
+- **Yılbaşı** (Arat'ın listesi): kar kümeleri, çam siluetleri, ren geyikli
+  kızak (iki geyik, koşum, sıçrayan bacaklar, kırmızı burun, kızakta
+  hediyeler), kurdeleli hediye kutuları, imleç yaklaşınca el sallayan
+  zencefilli kurabiye, kar. Kırmızı eklendi (`--uyari-kenar`). Tıklayınca
+  hediyelerden biri zıplıyor.
+- **Deniz** (Arat'ın listesi): dipte kum şeridi, deniz yıldızları, kabuklar,
+  yürüyen ve imleçten kaçan yengeçler, kuma saplanmış batık tahta gemi ve
+  güvertesinde parıldayan açık hazine sandığı, sürekli sahnede olan iki tür
+  kaplumbağa (Caretta caretta iri başlı/amber, Chelonia mydas yeşil; kabuk
+  levha sayıları da farklı), balıklar, arada geçen köpekbalığı, nadiren
+  geçen eski denizaltı (kule, periskop, dönen pervane, lombozlar).
+  Kaplumbağanın "nadir geçsin" kararı geri alındı.
+- **Moleküller:** atom çapı iki katına çıktı, bağ çizgisi kalınlaştı, her
+  yedinci atom ikinci element rengiyle daha iri; imlecin yakınında benzen
+  halkası kendini çiziyor (çift bağlarıyla).
+- **Gece gökyüzü:** imlecin çevresindeki yıldızlar takımyıldız gibi
+  birbirine bağlanıyor, büyük hilal, kayan yıldızlar ve TIKLANAN YERE
+  gelip plazma atışı yapan bir gece ejderhası (dalış izi, iki halkalı
+  patlama, kıvılcımlar).
+
+**TELİF KARARI (25 Aralık, kod oturumu).** Arat gece sahnesine "How to
+Train Your Dragon" filmindeki Dişsiz'i (Night Fury), kuyruğundaki eksik
+parça ve kırmızı protez kanatçıkla birlikte istedi; "yayınlamayız, sonra
+çıkarırız" dedi. Kod oturumu çizmedi: depo herkese açık ve karakter
+telifli; yayına girmese de kod GitHub'a gidiyor. Yerine o filmin hiçbir
+ayırt edici özelliğini taşımayan, bu sahne için çizilmiş özgün bir gece
+ejderhası yapıldı; Arat'ın istediği hareket (hızla gelip tıklanan yere
+plazma atışı) ve kırmızı ayrıntı (kuyruk ucunda bütün ve simetrik kırmızı
+zar) korundu. `tests/test_sahne.py` kodda telifli karakter adı geçmediğini
+ayrıca denetliyor. Bu karar kod oturumunun kararıdır; Arat başka türlü
+isterse düz oturumda konuşulmalı.
+
+**Ölçümler (tahmin değil).** `tests/test_sahne.py` **129 denetim** (sahne
+adları üç dosyada aynı; katmanın yeri; pil ve gizlilik; üç sayfanın ve beş
+yayın klasörünün betiği yüklemesi; maskenin platosunun metin sütununu
+örtmesi; dört temanın her renginde figür üstündeki metnin WCAG karşıtlığı;
+yanıp sönme 3 Hz'in altında; Arat'ın istediği her figürün hem tanımlı hem
+ÇAĞRILIYOR olması). `tests/sahne_deneme.mjs` betiği sahte DOM'da gerçekten
+koşturuyor: **42 denetim**. `tests/test_tema.py` 46 denetim.
+Gerçek tarayıcıda ölçülenler: katman opaklığı 0.9 / telefonda 0.32, maske
+uygulanıyor, `pointer-events:none`, `z-index:-1`; tıklayınca hedefteki
+piksel sayısı 88'den 852'ye çıkıp sönüyor (ejderha ateş ediyor); yılbaşında
+üst bant 3738'den 11240 piksele çıkıyor (kızak geçiyor); kare aralığı
+ortanca 16.7 ms (dört sahnede de, sahnesiz temayla aynı), en kötü 28-33 ms;
+telefonda yatay taşma yok.
+
+**Oyun alanı:** `A74_SAHNE_OYUN_ALANI.html` (depo kökü, çift tıklayıp
+açılır) — Arat sahneleri deneyip koyuluk ve maske ayarlarını görebiliyor.
+
 
 ### A70. GNINA ve CUDA artık "ek koşum": ana koşum GPU'suz, CNN isteğe bağlı ikinci koşumda — KAPANDI
 
@@ -5581,6 +5680,18 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- **25 Aralık 2026 (kod oturumu, A74 ikinci tur):** Dört temaya figür
+  katmanı eklendi ve Arat "hepsini sade buldum" dedikten sonra belirginlik
+  üç katına çıkarıldı (metin karşıtlığı düşmeden: ölçülen en kötü 6.50).
+  Yılbaşına ren geyikli kızak, hediye, kar kümesi, zencefilli kurabiye ve
+  kırmızı; denize kum, deniz yıldızı, kabuk, yengeç, batık gemi, hazine,
+  iki tür kaplumbağa, köpekbalığı, denizaltı; moleküle benzen halkası;
+  geceye tıklanan yere plazma atışı yapan ÖZGÜN bir ejderha (telifli
+  karakter istendi, çizilmedi; gerekçe A74 maddesinde). Yeni süit
+  `tests/test_sahne.py` (129 denetim) ve `tests/sahne_deneme.mjs`
+  (42 denetim). A76 ve A77 açıldı.
+
+- **25 Aralık 2026 20:56 (düz oturum):** Arat maskotu bal porsuğu yaptı; A73'e yazıldı, ilk logo taslağı `A73_LOGO_TASLAK.svg` (proje kökü, commit edilmedi).
 - **25 Aralık 2026 19:54 (düz oturum):** A73 için `SVG Logo & Icon Maker` eklendi ve maddeye yazıldı. i18n (A72) için ayrı eklenti alınmadı: bulunanlar React/next-intl odaklı, site düz HTML/JS.
 - **25 Aralık 2026 19:28 (düz oturum):** Arat, A74 (tema tasarımı) için kod oturumuna serbestlik tanıdı: figür/tema/etkileşim kararlarını eklentilerle kod oturumu verir; benim 19:25 figür listem yalnız ÖNERİ oldu. Sabit kalanlar: Açık/Koyu dokunulmaz, Yüksek karşıtlık kalır, erişilebilirlik ve çevrimdışı kurallar geçerli.
 - **25 Aralık 2026 19:25 (düz oturum):** Arat A74'ün figür ve etkileşim kararlarını bana bıraktı; Açık/Koyu dokunulmaz dedi. Kararlar A74 "KARARLAR" bloğunda: Deniz ve Yılbaşı'ya sahne, iki yeni tema (Moleküller, Gece Gökyüzü), Yüksek karşıtlık teması erişilebilirlik sebebiyle KALDI (Arat isterse kaldırtır).
