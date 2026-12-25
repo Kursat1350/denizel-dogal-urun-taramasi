@@ -813,6 +813,15 @@ REDOCK_EXHAUSTIVENESS = 32       # redocking'de daha yüksek tutuyoruz
 #   3) Tamamlanan pozlar önbelleğe ALINMIYORDU. Colab oturumu düştüğünde
 #      (ya da kullanıcı Ctrl+C yaptığında) saatlerce iş çöpe gidiyordu.
 # Üçü de aşağıdaki ayarlarla sınırlandı; ayrıntı için 04_docking.py/dock_all.
+# OLCULDU VE KARAR VERILDI (25 Aralik 2026, DUZELTILECEKLER A7). 600 s
+# sorgulandi; olcum: bes yayin kosumunun 105 ligandindan 1'i siniri asti,
+# tamamlananlarin ortancasi 56 s / en uzunu 513 s. Asan ligand (CMNPD15870)
+# TEK BASINA 465 s'de bitiyor, yani sinirin altinda -- dusme sebebi dort
+# ligandin dort cekirdegi paylasmasi (sinir duvar saatiyle olculuyor).
+# O ligand -5,675 kcal/mol alirdi: 21 ligandlik siralamada 14. sira, yani
+# "en iyi adaylari kaybettiriyor" DOGRULANMADI. 900 s onerildi, Arat
+# 600'de kalmasina karar verdi. DEGISTIRMEDEN ONCE A7'yi ve olcum
+# betigini (olcumler/a7_zaman_asimi.sh) oku.
 VINA_TIMEOUT_S = 600             # ligand basina sert sinir (asan ligand atlanir)
 VINA_HEARTBEAT_S = 60            # bu kadar sessizlikten sonra "suruyor" satiri
 # Bu kadarin uzerinde donebilen bagi olan ligandlar Vina'da hem cok yavastir hem

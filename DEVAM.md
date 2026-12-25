@@ -389,8 +389,10 @@ A65). Ölçülenler:
   bağ 0,38; 105 ligand).
 - `--embed-timeout` tarafında bu beş koşumda **hiç** zaman aşımı yok.
 
-Ölçüm betiği: `olcumler/a7_zaman_asimi.sh`. Sınırın kendisi DEĞİŞTİRİLMEDİ;
-900 s'ye çıkarma kararı Arat'a bırakıldı (DUZELTILECEKLER A7).
+Ölçüm betiği: `olcumler/a7_zaman_asimi.sh`. **Arat'ın kararı (25 Aralık
+2026): sınır 600 saniyede KALSIN.** Ölçüm 900 s'ye çıkarmayı destekliyordu
+ama karar Arat'ın; ayar değiştirilmedi ve karar `config.py` içinde
+`VINA_TIMEOUT_S` satırının üstünde yazılı. A7 kapandı.
 
 ### 2.3 ARACIN AMACI — BUNU BİLMEDEN TASARIM KARARI VERME (10 Aralık 2026)
 

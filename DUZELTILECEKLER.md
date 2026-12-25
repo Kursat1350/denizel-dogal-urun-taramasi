@@ -905,63 +905,6 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
 - **Ne yapılacak:** İsteğe bağlı: kısa süreli GPU makinesi (ör. Azure kredisi).
   Yapılmazsa sitede "ikinci puanlama yok" sınırı açıkça yazılı kalmalı.
 
-### A7. Yerleştirme zaman aşımı — ÖLÇÜLDÜ (25 Aralık 2026), KARAR BEKLENİYOR — ORTA
-- **İlk sorun (yazıldığı hâliyle):** "ML'in sevdiği büyük/esnek moleküller
-  Vina'da 600 s sınırını aşıyor (20 adayın 4'ü)."
-- **ÖLÇÜM 1 — kayıp ne kadar?** Yayındaki beş koşumun yerleştirme
-  sonuçlarında (`<hedef>/results/docking_results.csv`, 105 ligand) sınırı
-  **1 ligand** aştı: VEGFR2'de CMNPD15870. Yani kayıp **1/105 (%0,95)**,
-  "20 adayın 4'ü" değil. **"20 adayın 4'ü" nereden geliyormuş:** EGFR'nin
-  ligand defteri 4 zaman aşımı yazıyor ama o defter yerleştirme
-  sonuçlarından ESKİ (23 Aralık 04:10 vs 04:12) ve bir ÖNCEKİ denemeyi
-  anlatıyordu. Bu ayrı bir kusurdu, kapatıldı: **A65**.
-- **ÖLÇÜM 2 — süre dağılımı (tamamlanan 104 ligand):** ortanca **56 s**,
-  %90'lık dilim **322 s**, en uzun **513 s** (EGFR/CMNPD18947). 300 s'yi
-  aşan 17, 450 s'yi aşan 4 ligand var. Yani sınır 900 s olsaydı bu 105
-  ligandın **hiçbiri** düşmezdi.
-- **ÖLÇÜM 3 — düşen ligandı uzun sınırla yeniden yerleştirdik.** Aynı
-  ayarlarla (exhaustiveness 16, num_modes 9, seed 42), süre sınırı yok:
-  | koşum | çekirdek | süre | en iyi skor |
-  |---|---|---|---|
-  | aşama 4'ün birebir ayarı | 1 | **465 s** | **-5,675 kcal/mol** |
-  | aynı ligand, dört çekirdek | 4 | 173 s | -5,675 kcal/mol |
-  | arama derinliği yarıya (exh 8) | 1 | 271 s | -5,459 kcal/mol |
-- **ÖLÇÜMÜN SÖYLEDİĞİ:** (a) Molekül aslında **465 saniyede bitiyor**, yani
-  600 s sınırının ALTINDA. Gerçek koşumda düşmesinin sebebi molekülün
-  kendisi değil, **dört ligandın dört çekirdekte aynı anda koşması**: sınır
-  duvar saatiyle ölçülüyor, yük altında aynı iş 600 s'yi geçiyor.
-  (b) Kaybedilen ligand **en iyi adaylardan değildi**: -5,675 kcal/mol ile
-  VEGFR2'de **14/21** sıraya girerdi (en iyi aday -7,80; kontrol Axitinib
-  -9,74). ML sırasında da 18/21'di. Yani "en iyi adayları kaybettiriyor"
-  bu koşumlar için **doğrulanmadı**.
-  (c) Süre en çok molekülün **büyüklüğüyle** artıyor (ağır atom sayısıyla
-  ilişki 0,53), esneklikle daha az (dönebilen bağ 0,38). Defterdeki
-  açıklama yalnızca esneklikten söz ediyordu; düzeltildi.
-  (d) `--embed-timeout` (3B konformer, 120 s) tarafında bu beş koşumda
-  **hiç** zaman aşımı yok (defterlerde `3b_konformer_zaman_asimi` 0 satır;
-  9 molekül konformer üretilemediği için düştü, süre yüzünden değil).
-- **BU OTURUMDA YAPILAN (ayar DEĞİŞTİRİLMEDİ):**
-  1. Aşama 4 artık **kullandığı sınırı** özetine yazıyor
-     (`docking_cost.vina_timeout_s`) — eskiden yalnızca kaç ligandın
-     aştığı yazıyordu, sınırın kendisi yalnızca config'te duruyordu.
-  2. Sonuç sayfasının künyesinde **"Yerleştirme zaman sınırı"** satırı var:
-     sınır + bu koşumda kaç ligandın aştığı + kimlikleri. Aşan yoksa
-     "aşan ligand yok" yazıyor (boş bırakılmıyor).
-  3. Defterdeki açıklama ölçümle uyumlu hâle getirildi.
-- **ARAT'IN KARARI BEKLENİYOR (iki soru):**
-  1. **Sınır 600 s'den 900 s'ye çıkarılsın mı?** Ölçülen maliyet: sınır
-     yalnızca AŞILDIĞINDA iş yapar, erken biten ligandlara hiç
-     dokunmaz. Yani 105 ligandlık bu koşumlarda ek süre maliyeti
-     **yok**; kötü senaryo, patolojik bir ligandın bir işçiyi 600 s
-     yerine 900 s meşgul etmesi (toplam koşum 223 dk). Karşılığında bu
-     ölçümdeki tek kayıp da kurtulurdu.
-  2. **Kaybı telafi için daha fazla aday seçilsin mi?** Ölçüm bunu
-     gerektirmiyor gibi: kaybedilen tek ligand sıralamanın alt yarısına
-     girecekti. Aday sayısını artırmanın maliyeti doğrudan süre (ligand
-     başına ortanca 56 s, dört işçiyle ~15 s).
-- **Ölçüm betiği:** `olcumler/a7_zaman_asimi.sh` (WSL'de koşar), çıktısı
-  `olcumler/a7_cikti/sonuc.txt`.
-
 ### A9. Üç Colab başlatıcısı + iki site klasörü — BAŞLATICI KISMI KAPANDI (19 Aralık 2026) — DÜŞÜK
 - **KAPANAN KISIM (19 Aralık 2026):** Üç başlatıcı `BASLAT.py` içinde
   birleşti; üçü de işi ona devreden kısa dosyalara dönüştü (eski not
@@ -2986,6 +2929,60 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A7. Yerleştirme zaman aşımı — KAPANDI (25 Aralık 2026; ölçüldü, sınır 600 s'de kaldı) — ORTA
+- **İlk sorun (yazıldığı hâliyle):** "ML'in sevdiği büyük/esnek moleküller
+  Vina'da 600 s sınırını aşıyor (20 adayın 4'ü)."
+- **ÖLÇÜM 1 — kayıp ne kadar?** Yayındaki beş koşumun yerleştirme
+  sonuçlarında (`<hedef>/results/docking_results.csv`, 105 ligand) sınırı
+  **1 ligand** aştı: VEGFR2'de CMNPD15870. Yani kayıp **1/105 (%0,95)**,
+  "20 adayın 4'ü" değil. **"20 adayın 4'ü" nereden geliyormuş:** EGFR'nin
+  ligand defteri 4 zaman aşımı yazıyor ama o defter yerleştirme
+  sonuçlarından ESKİ (23 Aralık 04:10 vs 04:12) ve bir ÖNCEKİ denemeyi
+  anlatıyordu. Bu ayrı bir kusurdu, kapatıldı: **A65**.
+- **ÖLÇÜM 2 — süre dağılımı (tamamlanan 104 ligand):** ortanca **56 s**,
+  %90'lık dilim **322 s**, en uzun **513 s** (EGFR/CMNPD18947). 300 s'yi
+  aşan 17, 450 s'yi aşan 4 ligand var. Yani sınır 900 s olsaydı bu 105
+  ligandın **hiçbiri** düşmezdi.
+- **ÖLÇÜM 3 — düşen ligandı uzun sınırla yeniden yerleştirdik.** Aynı
+  ayarlarla (exhaustiveness 16, num_modes 9, seed 42), süre sınırı yok:
+  | koşum | çekirdek | süre | en iyi skor |
+  |---|---|---|---|
+  | aşama 4'ün birebir ayarı | 1 | **465 s** | **-5,675 kcal/mol** |
+  | aynı ligand, dört çekirdek | 4 | 173 s | -5,675 kcal/mol |
+  | arama derinliği yarıya (exh 8) | 1 | 271 s | -5,459 kcal/mol |
+- **ÖLÇÜMÜN SÖYLEDİĞİ:** (a) Molekül aslında **465 saniyede bitiyor**, yani
+  600 s sınırının ALTINDA. Gerçek koşumda düşmesinin sebebi molekülün
+  kendisi değil, **dört ligandın dört çekirdekte aynı anda koşması**: sınır
+  duvar saatiyle ölçülüyor, yük altında aynı iş 600 s'yi geçiyor.
+  (b) Kaybedilen ligand **en iyi adaylardan değildi**: -5,675 kcal/mol ile
+  VEGFR2'de **14/21** sıraya girerdi (en iyi aday -7,80; kontrol Axitinib
+  -9,74). ML sırasında da 18/21'di. Yani "en iyi adayları kaybettiriyor"
+  bu koşumlar için **doğrulanmadı**.
+  (c) Süre en çok molekülün **büyüklüğüyle** artıyor (ağır atom sayısıyla
+  ilişki 0,53), esneklikle daha az (dönebilen bağ 0,38). Defterdeki
+  açıklama yalnızca esneklikten söz ediyordu; düzeltildi.
+  (d) `--embed-timeout` (3B konformer, 120 s) tarafında bu beş koşumda
+  **hiç** zaman aşımı yok (defterlerde `3b_konformer_zaman_asimi` 0 satır;
+  9 molekül konformer üretilemediği için düştü, süre yüzünden değil).
+- **BU OTURUMDA YAPILAN (ayar DEĞİŞTİRİLMEDİ):**
+  1. Aşama 4 artık **kullandığı sınırı** özetine yazıyor
+     (`docking_cost.vina_timeout_s`) — eskiden yalnızca kaç ligandın
+     aştığı yazıyordu, sınırın kendisi yalnızca config'te duruyordu.
+  2. Sonuç sayfasının künyesinde **"Yerleştirme zaman sınırı"** satırı var:
+     sınır + bu koşumda kaç ligandın aştığı + kimlikleri. Aşan yoksa
+     "aşan ligand yok" yazıyor (boş bırakılmıyor).
+  3. Defterdeki açıklama ölçümle uyumlu hâle getirildi.
+- **ARAT'IN KARARI (25 Aralık 2026): sınır 600 saniyede KALSIN.** Soru
+  900 s'ye çıkarmaktı; ölçüm çıkarmayı destekliyordu ama Arat 600'de
+  kalmasına karar verdi. Ayar değiştirilmedi; karar `config.py` içinde
+  `VINA_TIMEOUT_S` satırının üstüne ölçüm sayılarıyla birlikte yazıldı ki
+  sonraki bir oturum aynı tartışmayı baştan açmasın.
+  **İkinci soru (kaybı telafi için daha fazla aday seçmek) için işlem
+  yapılmadı:** ölçüm gerektirmiyor — kaybedilen tek ligand sıralamanın alt
+  yarısına girecekti. İstenirse yeni madde olarak açılır.
+- **Ölçüm betiği:** `olcumler/a7_zaman_asimi.sh` (WSL'de koşar), çıktısı
+  `olcumler/a7_cikti/sonuc.txt`.
+
 ### A65. Bayat ligand defteri: sayfa iki ayrı koşumu tek koşum gibi anlatıyordu — KAPANDI (25 Aralık 2026) — ORTA
 
 - **Nasıl bulundu:** A7 ölçümü sırasında. A7 maddesi "20 adayın 4'ü zaman
@@ -4394,6 +4391,12 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- 25 Aralık 2026 — **A7 KAPANDI: Arat'ın kararı "600'de kalsın".**
+  Yerleştirme zaman sınırı 600 saniyede bırakıldı (ölçüm 900 s'yi
+  destekliyordu, karar Arat'ın). Ayar değiştirilmedi; karar ve ölçüm
+  sayıları `config.py` içinde `VINA_TIMEOUT_S` satırının üstüne yazıldı ki
+  sonraki oturum aynı tartışmayı baştan açmasın. "Daha fazla aday seç"
+  seçeneği için işlem yapılmadı (ölçüm gerektirmiyor).
 - 25 Aralık 2026 — **A7 ÖLÇÜLDÜ (karar bekliyor), A65 açılıp KAPANDI.**
   (a) Yerleştirme zaman aşımı ölçüldü: beş koşumun 105 ligandının **1'i**
   düştü (A7'nin yazdığı "4" değil). Düşen ligand tek başına **465 s**'de
