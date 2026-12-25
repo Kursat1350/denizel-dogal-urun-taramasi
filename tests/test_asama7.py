@@ -423,6 +423,20 @@ ko("durum aciklamasi da tabloda DURDUGUNU soyluyor",
    "sonuç tablosunda yer alıyor, ama ilk-10 kısa"
    in (SRC / "ligand_defteri.py").read_text(encoding="utf-8"))
 
+# --- DAMGASIZ ASAMA OZETI (25 Aralik 2026) ------------------------------
+# write_summary her ozete _stage/_timestamp basar. Damgasiz dosya boru
+# hattinin yazdigi ozet degildir: yayindaki EGFR sayfasi, uc satirlik elle
+# yazilmis bir asama 3 ozetinden "Taranan molekul 1204 / Aday secimi 120"
+# yaziyordu -- o kosum 200 ligandla kosmustu.
+print("\n== damgasiz asama ozeti ==")
+ko("damgasiz ozetler toplaniyor", 'if oz and not oz.get("_stage")' in _y7)
+ko("kunyede 'Damgasız aşama özeti' satiri var",
+   "Damgasız aşama özeti" in _y7)
+ko("metin dosyalarin damgasiz oldugunu ACIKCA soyluyor",
+   "_stage/_timestamp" in _y7 and "bu koşumu anlatmayabilir" in _y7)
+ko("damga varsa satir KONMUYOR (bos deger)",
+   "if damgasiz else None" in _y7)
+
 # --- depo adi cozumleme sirasi
 d, nereden = y7.colab_depo_coz("kullanici/depo")
 ko("--colab-depo once gelir", (d, nereden) == ("kullanici/depo", "--colab-depo"),

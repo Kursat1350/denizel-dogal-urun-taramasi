@@ -1208,7 +1208,18 @@ sonuçlar üzerinde çalıştırıldı. **Koşum sentetik değil.**
 
 Ortam: WSL1/Ubuntu, venv `/home/Ersinzade/venv`, GNINA **yok** (GPU yok),
 chemprop **yok** → üç hedefte de `rf_morgan_fallback`. Üçü aynı koşullarda
-koştuğu için birbirleriyle kıyaslanabilir. EGFR aşama 1-5'i 10 Aralık'taki
+koştuğu için birbirleriyle kıyaslanabilir.
+
+> **25 ARALIK 2026 DÜZELTMESİ — "chemprop yok" DOĞRU DEĞİLDİ.** chemprop
+> 2.3.1 bu makinede kurulu. D-MPNN'in koşmamasının sebebi üç kod kusuruydu:
+> konsol betiği PATH'te aranıyordu (venv etkin olmadan bulunamıyor),
+> yedek çağrı `python -m chemprop.cli.main` chemprop 2.x'te hiçbir şey
+> yapmadan 0 ile çıkıyordu, ve bölme bayrakları tanınmadığı için sessizce
+> eleniyordu. Üçü de düzeltildi (DUZELTILECEKLER A5). İlk gerçek D-MPNN
+> koşumu: VEGFR2, 50 tur, ~25 dk, **test R² 0,5996** — yedek Random
+> Forest **0,6386**, yani D-MPNN daha iyi değil; ama seçtiği 20 adayın
+> yalnızca **2'si** yedek modelinkiyle ortak. Yayın koşumları bu ölçümle
+> DEĞİŞTİRİLMEDİ; yeniden koşulup koşulmayacağı Arat'ın kararı. EGFR aşama 1-5'i 10 Aralık'taki
 koşumdan geldi; yalnızca 6-7 yeni kodla yeniden koşturuldu.
 
 **Çapraz hedef kesişimi (gerçek veri):** en az iki hedefte ortak **4 aday**

@@ -456,6 +456,22 @@ def koken_bilgisi() -> Dict[str, Any]:
     _maliyet = s4.get("docking_cost") or {}
     s5 = C.read_summary("05_rescoring")
     s6 = C.read_summary("06_consensus_ranking")
+    # DAMGASIZ OZET (25 Aralik 2026, A5 olcumu sirasinda bulundu).
+    # `common.write_summary` her ozete `_stage` ve `_timestamp` basiyor.
+    # Bu damgayi tasimayan bir dosya boru hattinin yazdigi ozet DEGILDIR
+    # (elle yazilmis ya da baska bir kosumdan kalmis olabilir). Yayindaki
+    # EGFR sayfasinda tam bu oldu: asama 3 ozeti uc satirlik elle yazilmis
+    # bir dosyaydi ve sayfa oradan "Taranan molekul 1204 / Aday secimi
+    # 120" yaziyordu -- o kosum 200 ligandla kosmustu. Sayilari silmiyoruz
+    # (okuyan kisi hic bir sey gormemekten kotu durumda kalmasin), ama
+    # NEREDEN geldiklerini soyluyoruz.
+    damgasiz = [ad for ad, oz in (("1 (veri hazırlığı)", s1),
+                                  ("2 (ADMET/BBB)", s2),
+                                  ("3 (tarama)", s3),
+                                  ("4 (yerleştirme)", s4),
+                                  ("5 (yeniden skorlama)", s5),
+                                  ("6 (sıralama)", s6))
+                if oz and not oz.get("_stage")]
 
     chembl = s1.get("chembl") or {}
     cmnpd = s1.get("cmnpd") or {}
@@ -580,6 +596,19 @@ def koken_bilgisi() -> Dict[str, Any]:
         "konsensus_aciklamasi": s6.get("consensus_aciklama"),
         "siralama_olcutu": s6.get("siralama_olcutu"),
         "model_motoru": (s3.get("test_metrics") or {}).get("model_backend"),
+        # Yedek modele NEDEN dusuldugu, kosumun kendi kaydindan (A5,
+        # 25 Aralik 2026). Eski metin sebebi UYDURUYORDU: "Chemprop
+        # kurulamadi" diyordu, oysa kurulu olup cagrilamamis da olabilir
+        # -- bes yayin kosumunda tam bu oldu (konsol betigi PATH'te
+        # olmadigi icin calismayan bir komut deneniyordu).
+        "yedek_model_sebebi": s3.get("yedek_model_sebebi"),
+        "damgasiz_ozetler": damgasiz,
+        "damgasiz_ozetler_metni": (
+            ("aşama " + ", ".join(damgasiz)
+             + " — bu dosyalar boru hattının damgasını (_stage/_timestamp) "
+               "taşımıyor; elle yazılmış ya da başka bir koşumdan kalmış "
+               "olabilir, oradan gelen sayılar bu koşumu anlatmayabilir")
+            if damgasiz else None),
         "anahtar_kalintilar": config.kilit_rezidular(),
     }
 
@@ -644,11 +673,16 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
             "!! Protokol doğrulaması (redocking) bu koşumda kayıtlı değil.")
 
     if k.get("model_motoru"):
-        satirlar.append(
-            f"Aktivite tahmini motoru: {k['model_motoru']}."
-            + (" Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random Forest yedek "
-               "modelidir (Chemprop kurulamadı)."
-               if "fallback" in str(k["model_motoru"]) else ""))
+        _yedek = ""
+        if "fallback" in str(k["model_motoru"]):
+            _sebep = k.get("yedek_model_sebebi")
+            _yedek = (" Bu bir D-MPNN DEĞİL, açıkça etiketlenmiş Random "
+                      "Forest yedek modelidir. Sebep: "
+                      + (str(_sebep) if _sebep
+                         else "bu koşumun kaydında yazmıyor (aşama 3 "
+                              "özeti sebebi tutmuyordu)") + ".")
+        satirlar.append(f"Aktivite tahmini motoru: {k['model_motoru']}."
+                        + _yedek)
     ref = k.get("referans") or {}
     if ref.get("var"):
         _kc = ref.get("chembl")
@@ -2334,6 +2368,7 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
         # zorunda degil. Ikisi ayni satirda olsaydi okuyan kisi yayin
         # makinesini kosum makinesi sanardi -- kusurun kendisi buydu.
         ("Sayfayı üreten makine", k.get("yayin_platformu")),
+        ("Damgasız aşama özeti", k.get("damgasiz_ozetler_metni")),
     ]
     return "".join(f"<div><b>{_kacir(ad)}</b>{_kacir(deger)}</div>"
                    for ad, deger in alanlar if deger not in (None, ""))

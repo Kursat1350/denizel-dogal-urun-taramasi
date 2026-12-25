@@ -889,13 +889,59 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   anacak biçimde güncellendi. Ayrıntı B bölümünde.
 - Kataloğa "rol" alanı **bilerek eklenmedi** (A19: rolü kullanıcı seçsin).
 
-### A5. ML modeli planlanan türden değil — ORTA
-- **Sorun:** Üç aşama-3 koşumunun hepsinde `chemprop` kurulu olmadığı için
-  yedek Random Forest modeli çalıştı (D-MPNN hiç koşmadı). Test R² 0.614.
-  "Eğitim atlandı" yolu gerçek bir D-MPNN ile canlı denenmedi.
-- **Ne yapılacak:** chemprop/torch'u WSL venv'ine kur ve bir hedefi yeniden
-  koştur; sonuçları karşılaştır. Ya da yedek modelin kalıcı olduğunu
-  belgelere dürüstçe yaz.
+### A5. ML modeli planlanan türden değil — KUSUR BULUNDU VE DÜZELTİLDİ, D-MPNN ÖLÇÜLDÜ (25 Aralık 2026); KARAR BEKLENİYOR — ORTA
+- **İlk sorun (yazıldığı hâliyle):** aşama-3 koşumlarının hepsinde
+  `chemprop` kurulu olmadığı için yedek Random Forest çalıştı; D-MPNN hiç
+  koşmadı.
+- **GERÇEK SEBEP BU DEĞİLMİŞ.** chemprop bu makinede KURULU (2.3.1, torch
+  2.16.0). D-MPNN'in koşmamasının üç ayrı kod kusuru varmış:
+  1. **Konsol betiği bulunamıyordu.** Kod `shutil.which("chemprop")` ile
+     arıyordu; boru hattı sanal ortamı etkinleştirmeden çağrıldığı için
+     (`~/venv/bin/python3 src/03_dl_screening.py`) `~/venv/bin` PATH'te
+     olmuyor ve betik ORADA DURDUĞU HÂLDE bulunamıyordu.
+  2. **Yedek çağrı hiçbir şey yapmıyordu.** `python -m chemprop.cli.main
+     train` deneniyordu; chemprop 2.x'te o modülde
+     `if __name__ == "__main__"` satırı YOK — komut çıktı vermeden, hata
+     vermeden, 0 ile çıkıyor. Eğitim koşmuş görünüp checkpoint üretmiyor,
+     kod da "checkpoint bulunamadı" deyip sessizce yedek modele düşüyordu.
+     **Beş yayın koşumunun beşi de bu yüzden D-MPNN'siz kaldı.**
+  3. **Bölme chemprop'a hiç ulaşmıyordu.** `--separate-val-path` /
+     `--separate-test-path` chemprop 2.x'te yok; "sürüm farkına
+     dayanıklılık" kodu bu bayrakları eleyip komutu yeniden koşuyordu.
+     Yani chemprop bizim iskelet tabanlı bölmemizi hiç görmeden kendi
+     rastgele bölmesini yapardı.
+- **DÜZELTİLDİ:** (1) konsol betiği önce yorumlayıcının yanında aranıyor;
+  (2) modül yolu gerekirse işlevi doğrudan çağıran bir `-c` kullanılıyor;
+  (3) bölme chemprop 2.x'e `--splits-column` ile tek dosyada veriliyor;
+  (4) **kritik bayraklar artık sessizce atılamıyor** — biri tanınmazsa
+  aşama duruyor (modelin neyle eğitildiğini değiştiren bayrak sessizce
+  düşürülemez); (5) yedek modele düşülürse **sebebi** koşumun özetine
+  yazılıyor ve sayfada o sebep gösteriliyor — eskiden sayfa sebebi
+  **uyduruyordu** ("Chemprop kurulamadı" yazıyordu, oysa kurulu olup
+  çağrılamamış da olabilirdi).
+- **ÖLÇÜM (VEGFR2, 9676 molekül, aynı iskelet bölmesi 7740/967/969, 50
+  tur, CPU):**
+  | model | R² | RMSE | MAE |
+  |---|---|---|---|
+  | chemprop-2.3.1 (D-MPNN) | **0,5996** | 0,7567 | 0,5680 |
+  | rf_morgan_fallback (yedek) | **0,6386** | 0,7189 | 0,5356 |
+  - **D-MPNN bu hedefte yedek modelden daha iyi DEĞİL** (R² 0,60 vs 0,64).
+  - Eğitim süresi ~25 dk (50 tur, 4 çekirdek, GPU yok) — A29'daki
+    "CPU'da saatler sürerdi" tahmini bu veri boyutunda doğru değil.
+  - **Seçilen 20 adayın yalnızca 2'si ortak.** Yani iki model benzer
+    doğrulukta ama neredeyse tamamen FARKLI moleküller seçiyor.
+  - Kontrol (Axitinib) tahmini: D-MPNN 9,545 / yedek 9,009.
+  - Ölçüm çıktısı: `olcumler/a5_cikti/sonuc.txt`. Ölçüm, yayındaki
+    koşumlara dokunulmadan ayrı bir dizinde yapıldı.
+- **ARAT'IN KARARI BEKLENİYOR (iki soru):**
+  1. **Yayın koşumları D-MPNN ile yeniden koşulsun mu?** Ölçüm doğruluk
+     bakımından bir kazanç göstermiyor (R² 0,60 < 0,64) ama aday listesi
+     neredeyse tamamen değişiyor; yeniden koşmak aşama 3-7'yi beş hedef
+     için baştan yapmak demek (hedef başına ~25 dk eğitim + yerleştirme).
+  2. **chemprop GPU'suz makinelerde varsayılan olarak kurulsun mu?**
+     Şu an kurulmuyor (A29: torch 547 MB). Ölçülen eğitim süresi 25 dk.
+- **AÇIK KALAN (ölçülmedi):** "eğitim atlandı" (paylaşılan önbellekten
+  model) yolu gerçek bir D-MPNN checkpoint'iyle denenmedi.
 
 ### A6. GNINA (aşama 5) yerelde koşmadı; Colab T4'te 20 Aralık'ta koştu — KISMEN GÜNCEL DEĞİL (23 Aralık) — ORTA
 - **23 Aralık notu:** aşağıdaki "hiç koşmadı" yalnızca yerel makine içindi. Colab T4'te GNINA
@@ -2929,6 +2975,30 @@ Colab'da koşması.
 
 ## B. KAPANANLAR
 
+### A66. Sayfa, damgasız (elle yazılmış) aşama özetinden sayı gösteriyordu — KAPANDI (25 Aralık 2026) — ORTA
+
+- **Nasıl bulundu:** A5 ölçümü sırasında. EGFR'nin `logs/03_dl_screening_summary.json`
+  dosyası üç satırlık, elle yazılmış bir dosyaymış:
+  `{"n_candidates_scored": 1204, "n_selected_for_docking": 120,
+  "test_metrics": {...}}`. Boru hattının her özete bastığı `_stage` ve
+  `_timestamp` damgası yok. Aynı durum `01_data_prep_summary.json` için de
+  geçerli (`{"chembl": 4217, "cmnpd": 31561}`).
+- **Sonucu:** Yayındaki EGFR sayfası künyesinde **"Taranan molekül 1204"**,
+  **"Aday seçimi 120"** ve **"Kütüphane 31561"** yazıyordu — oysa o koşum
+  **200 molekülle** koşmuş ve **21 ligand** yerleştirilmişti. Sayfa, aynı
+  künyede bir koşumun gerçek sayılarıyla başka bir yerden gelen sayıları
+  yan yana gösteriyordu.
+- **Düzeltme:** Aşama 7 artık okuduğu her aşama özetinde damga arıyor.
+  Damgasız özet varsa künyeye **"Damgasız aşama özeti"** satırı giriyor:
+  hangi aşamaların özeti damgasız ve "bu dosyalar boru hattının damgasını
+  taşımıyor; oradan gelen sayılar bu koşumu anlatmayabilir". Sayılar
+  silinmiyor (okuyan hiçbir şey görmemekten kötü durumda kalmasın), ama
+  nereden geldikleri yazıyor.
+- **Not:** Damgasız dosyalar depoda değil, yalnızca bu makinede duruyor.
+  Kaynağı bilinmiyor; elle yazıldıkları `_versions`/`_seed` alanlarının
+  da olmamasından belli.
+- **Testler:** `test_asama7.py` içinde 4 yeni denetim.
+
 ### A7. Yerleştirme zaman aşımı — KAPANDI (25 Aralık 2026; ölçüldü, sınır 600 s'de kaldı) — ORTA
 - **İlk sorun (yazıldığı hâliyle):** "ML'in sevdiği büyük/esnek moleküller
   Vina'da 600 s sınırını aşıyor (20 adayın 4'ü)."
@@ -4391,6 +4461,25 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- 25 Aralık 2026 — **A5'in gerçek sebebi bulundu ve düzeltildi; D-MPNN
+  ilk kez koştu. A66 açılıp kapandı.**
+  (a) D-MPNN'in hiç koşmamasının sebebi "chemprop kurulu değil" değilmiş:
+  (1) konsol betiği PATH'te olmadığı için bulunamıyordu, (2) yedek çağrı
+  `python -m chemprop.cli.main` chemprop 2.x'te hiçbir şey yapmadan 0 ile
+  çıkıyordu, (3) bölme bayrakları tanınmadığı için sessizce eleniyordu.
+  Üçü de düzeltildi; kritik bayraklar artık sessizce atılamıyor.
+  (b) D-MPNN ilk kez uçtan uca koştu (VEGFR2, 50 tur, ~25 dk, CPU):
+  **R² 0,5996** — yedek Random Forest **0,6386**. D-MPNN daha iyi DEĞİL,
+  ama seçtiği 20 adayın yalnızca 2'si yedek modelinkiyle ortak.
+  (c) Yedek modele düşülürse SEBEBİ artık koşumun özetine yazılıyor ve
+  sayfada o sebep gösteriliyor; sayfa eskiden sebebi uyduruyordu
+  ("Chemprop kurulamadı").
+  (d) **A66:** EGFR'nin aşama 1 ve 3 özetleri elle yazılmış, damgasız
+  dosyalarmış; sayfa onlardan "Taranan molekül 1204 / Aday seçimi 120 /
+  Kütüphane 31561" yazıyordu (o koşum 200 molekülle koşmuştu). Aşama 7
+  artık damgasız özeti künyede bildiriyor.
+  (e) **Arat'ın kararı bekleniyor:** yayın koşumları D-MPNN ile yeniden
+  koşulsun mu, ve chemprop GPU'suz makinelerde varsayılan kurulsun mu?
 - 25 Aralık 2026 — **A7 KAPANDI: Arat'ın kararı "600'de kalsın".**
   Yerleştirme zaman sınırı 600 saniyede bırakıldı (ölçüm 900 s'yi
   destekliyordu, karar Arat'ın). Ayar değiştirilmedi; karar ve ölçüm

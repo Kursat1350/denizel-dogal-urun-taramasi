@@ -40,7 +40,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Sequence, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -120,24 +120,56 @@ MODEL_DIR = config.chemprop_model_dizini()
 # ---------------------------------------------------------------------------
 # Chemprop sürüm/komut tespiti
 # ---------------------------------------------------------------------------
+def _chemprop_konsol_betigi() -> Optional[str]:
+    """Calisan yorumlayicinin YANINDAKI `chemprop` betigi, varsa.
+
+    NEDEN (A5, 25 Aralik 2026): `shutil.which("chemprop")` yalnizca PATH'e
+    bakar. Boru hatti sanal ortami ETKINLESTIRMEDEN cagriliyor
+    (`~/venv/bin/python3 src/03_dl_screening.py`), bu yuzden `~/venv/bin`
+    PATH'te olmuyor ve which None donuyor -- betik orada DURDUGU HALDE.
+    """
+    kok = Path(sys.executable).parent
+    for ad in ("chemprop", "chemprop.exe"):
+        aday = kok / ad
+        if aday.exists():
+            return str(aday)
+    return shutil.which("chemprop")
+
+
 def chemprop_info() -> Dict[str, Any]:
     try:
         import chemprop  # noqa: F401
 
         version = getattr(chemprop, "__version__", "0")
-    except Exception:
-        return {"available": False}
+    except Exception as exc:  # noqa: BLE001
+        # SEBEBI YAZ. Eskiden yalnizca {"available": False} donuyordu;
+        # ozete ve siteye "chemprop yok" diye geciyor ama NEDEN yok
+        # (kurulu degil mi, torch mu bozuk) hic yazmiyordu. Kullanici
+        # duzeltebilecegi bir seyi goremiyordu (kusur 35 ailesi).
+        return {"available": False,
+                "sebep": f"{type(exc).__name__}: {exc}"[:300]}
     major = 0
     m = re.match(r"(\d+)", str(version))
     if m:
         major = int(m.group(1))
     if major >= 2:
-        if shutil.which("chemprop"):
-            train_cmd = ["chemprop", "train"]
-            pred_cmd = ["chemprop", "predict"]
+        betik = _chemprop_konsol_betigi()
+        if betik:
+            train_cmd = [betik, "train"]
+            pred_cmd = [betik, "predict"]
         else:
-            train_cmd = [sys.executable, "-m", "chemprop.cli.main", "train"]
-            pred_cmd = [sys.executable, "-m", "chemprop.cli.main", "predict"]
+            # KUSUR (A5, 25 Aralik 2026): burada
+            # `-m chemprop.cli.main` yaziyordu. chemprop 2.x'te o
+            # modulde `if __name__ == "__main__"` SATIRI YOK: komut
+            # hicbir sey yapmadan 0 ile cikiyor, cikti da vermiyor.
+            # Sonuc: egitim kosmus gibi gorunup checkpoint uretmiyordu,
+            # kod da "checkpoint bulunamadi" deyip sessizce yedek
+            # Random Forest'a dusuyordu. BES YAYIN KOSUMUNUN HEPSI bu
+            # yuzden D-MPNN'siz kaldi. Dogru cagri: islevi dogrudan
+            # cagiran bir -c.
+            cagri = "from chemprop.cli.main import main; main()"
+            train_cmd = [sys.executable, "-c", cagri, "train"]
+            pred_cmd = [sys.executable, "-c", cagri, "predict"]
     else:
         train_cmd = [shutil.which("chemprop_train") or "chemprop_train"]
         pred_cmd = [shutil.which("chemprop_predict") or "chemprop_predict"]
@@ -148,11 +180,30 @@ def chemprop_info() -> Dict[str, Any]:
 _UNRECOGNIZED = re.compile(r"unrecognized arguments:\s*(.+)")
 
 
+# Bu bayraklar atilirsa MODEL BASKA BIR SEY olur: hangi veriyle, hangi
+# bolmeyle, hangi hedef kolonla egitildigi degisir. Surum farkina
+# "dayaniklilik" diye sessizce dusurmek, sonucu sessizce degistirmektir
+# (A5, 25 Aralik 2026: --separate-val-path/--separate-test-path chemprop
+# 2.x'te taninmadigi icin ELENIYORDU; chemprop bizim iskelet tabanli
+# bolmemizi hic gormeden kendi rastgele bolmesini yapiyordu).
+KRITIK_BAYRAKLAR = {
+    "--splits-column", "--separate-val-path", "--separate-test-path",
+    "--separate_val_path", "--separate_test_path",
+    "--target-columns", "--target_columns", "--task-type", "--dataset-type",
+    "--data-path", "--data_path",
+}
+
+# Bu kosumda surum farki yuzunden dusurulen bayraklar; ozete yaziliyor ki
+# sayfaya bakan kisi modelin hangi ayarlarla egitildigini gorebilsin.
+ATILAN_BAYRAKLAR: List[str] = []
+
+
 def run_pruning(cmd: List[str], optional: List[str], max_retries: int = 6,
                 timeout: int = 36000) -> subprocess.CompletedProcess:
     """
     Komutu çalıştır; argparse 'unrecognized arguments' derse o bayrakları
     (ve değerlerini) atıp yeniden dene. Chemprop sürüm farklarına dayanıklılık.
+    KRITIK_BAYRAKLAR bunun DISINDA: biri tanınmazsa aşama durur.
     """
     args = list(optional)
     for attempt in range(max_retries + 1):
@@ -170,6 +221,16 @@ def run_pruning(cmd: List[str], optional: List[str], max_retries: int = 6,
             print(blob[-4000:], file=sys.stderr)
             raise RuntimeError(f"Chemprop komutu basarisiz (rc={proc.returncode}).")
         bad_flags = {tok for tok in m.group(1).split() if tok.startswith("--")}
+        kritik = sorted(bad_flags & KRITIK_BAYRAKLAR)
+        if kritik:
+            print(blob[-2000:], file=sys.stderr)
+            raise RuntimeError(
+                f"Chemprop bu surumde su bayraklari tanimiyor: {kritik}. "
+                "Bunlar modelin NE ILE egitildigini belirler; sessizce "
+                "atilsalardi model baska bir sey olurdu. Asama burada "
+                "duruyor: chemprop surumune uygun bayraklari yaz.")
+        ATILAN_BAYRAKLAR.extend(
+            f for f in sorted(bad_flags) if f not in ATILAN_BAYRAKLAR)
         print(f"    [uyari] bu surumde taninmayan bayraklar atiliyor: {sorted(bad_flags)}")
         pruned, skip = [], False
         for tok in args:
@@ -202,6 +263,16 @@ def make_split(df: pd.DataFrame, target: str) -> Dict[str, pd.DataFrame]:
     for name, part in parts.items():
         part[["smiles", target]].to_csv(DATA_DIR / f"{name}.csv", index=False)
     parts["test"][["smiles"]].to_csv(DATA_DIR / "test_smiles_only.csv", index=False)
+    # AYNI BOLME, TEK DOSYADA (A5, 25 Aralik 2026). chemprop 1.x ucuncu
+    # dosyayi `--separate_val_path/--separate_test_path` ile aliyordu;
+    # 2.x'te o bayraklar YOK, yerine girdinin icinde 'train'/'val'/'test'
+    # yazan bir kolon isteniyor (--splits-column). Bu dosya olmadan 2.x
+    # bizim iskelet tabanli bolmemizi GORMEZ, kendi rastgele bolmesini
+    # yapar ve ozetteki "scaffold_balanced" yazisi gercegi anlatmaz.
+    birlesik = pd.concat(
+        [part[["smiles", target]].assign(split=ad)
+         for ad, part in parts.items()], ignore_index=True)
+    birlesik.to_csv(DATA_DIR / "tum_bolmeli.csv", index=False)
     return bolme_denetle(parts, df, target)
 
 
@@ -288,9 +359,13 @@ def train_chemprop(info: Dict[str, Any], target: str, task: str, epochs: int,
     if info["major"] >= 2:
         task_type = "regression" if task == "regression" else "classification"
         optional = [
-            "--data-path", DATA_DIR / "train.csv",
-            "--separate-val-path", DATA_DIR / "val.csv",
-            "--separate-test-path", DATA_DIR / "test.csv",
+            # BIZIM BOLMEMIZ (iskelet tabanli, %80/10/10) chemprop 2.x'e
+            # boyle gecirilir; eskiden --separate-val-path/-test-path
+            # yaziliyordu, 2.x onlari tanimadigi icin bayraklar ELENIYOR
+            # ve chemprop egitim dosyasini kendi rastgele bolmesiyle
+            # ikiye ayiriyordu (A5, 25 Aralik 2026).
+            "--data-path", DATA_DIR / "tum_bolmeli.csv",
+            "--splits-column", "split",
             "--smiles-columns", "smiles",
             "--target-columns", target,
             "--task-type", task_type,
@@ -582,6 +657,12 @@ def main() -> None:
     C.step("2) Model egitimi")
     info = chemprop_info()
     backend = None
+    # YEDEK MODELE NEDEN DUSULDUGU (A5, 25 Aralik 2026). Eskiden yalnizca
+    # "model_backend: rf_morgan_fallback" yaziliyordu; sayfa da bunu
+    # "Chemprop kurulamadi" diye YORUMLUYORDU -- oysa kurulu olup
+    # cagrilamiyor da olabilir (bes yayin kosumunda tam bu oldu).
+    # Sebep artik kosumun kendi kaydinda duruyor.
+    yedek_sebep: Optional[str] = None
     y_test = parts["test"][target].to_numpy(dtype=float)
     if info.get("available") and not args.force_fallback:
         C.check("chemprop surumu", info["version"])
@@ -598,9 +679,15 @@ def main() -> None:
             if not config.ALLOW_FALLBACK_MODEL:
                 raise
             backend = None
+            yedek_sebep = (f"chemprop {info.get('version')} kurulu ama "
+                           f"calismadi: {type(exc).__name__}: {exc}")[:400]
+    elif args.force_fallback:
+        yedek_sebep = "kullanici --force-fallback dedi (chemprop denenmedi)"
+        print("    [UYARI] chemprop DENENMEDI (--force-fallback)")
     else:
-        print("    [UYARI] chemprop import edilemedi "
-              f"({'--force-fallback' if args.force_fallback else 'kurulu degil'})")
+        yedek_sebep = ("chemprop import edilemedi: "
+                       + str(info.get("sebep") or "sebep kaydedilmemis"))[:400]
+        print(f"    [UYARI] {yedek_sebep}")
 
     if backend is None:
         if not config.ALLOW_FALLBACK_MODEL:
@@ -861,6 +948,11 @@ def main() -> None:
         "target_chembl_id": config.TARGET_CHEMBL_ID,
         "model_backend": backend,
         "chemprop_info": {k: v for k, v in info.items() if k != "train_cmd"},
+        # Yedege dusulduyse SEBEBI; dusulmediyse None (bos degil: yok).
+        "yedek_model_sebebi": yedek_sebep,
+        # Surum farki yuzunden dusurulen bayraklar (kritik olanlar zaten
+        # asamayi durdurur); bos liste "hicbiri dusurulmedi" demek.
+        "atilan_chemprop_bayraklari": list(ATILAN_BAYRAKLAR),
         "epochs": epochs,
         "split": {"type": config.SPLIT_TYPE, "sizes": list(config.SPLIT_SIZES),
                   "n_train": len(parts["train"]), "n_val": len(parts["val"]),

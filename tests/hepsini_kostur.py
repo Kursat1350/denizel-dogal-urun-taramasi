@@ -91,6 +91,8 @@ def plan(gecici: Path):
          "kapak sayfasi: ana hedef / yan hedef ayrimi, 'ornek kosum' cercevesi"),
         ("test_tema.py", [str(KOK)],
          "temalar ve sekmeler: okunabilirlik olcumu, tek kaynak"),
+        ("test_model_motoru.py", [str(KOK)],
+         "asama 3: chemprop gercekten cagriliyor mu, yedege dusme sebebi"),
         ("test_tek_sayfa.py", [str(KOK)],
          "tek ana sayfa: hedef secici, gomulu sonuclar, eski adres "
          "yonlendirmeleri"),

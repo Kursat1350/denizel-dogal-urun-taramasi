@@ -1,0 +1,18 @@
+A5 OLCUMU — 25 Aralik 2026
+Soru: D-MPNN (chemprop) neden hic kosmadi, kossaydi ne olurdu?
+
+Makine: WSL2, 4 cekirdek, GPU YOK. chemprop 2.3.1, torch 2.16.0.
+Hedef: VEGFR2 (CHEMBL279), 9676 molekul, iskelet tabanli bolme
+7740 / 967 / 969 (egitim / dogrulama / test), 50 tur.
+
+SONUC (ayni bolme, ayni test seti):
+  model                       R2       RMSE     MAE
+  chemprop-2.3.1 (D-MPNN)     0.5996   0.7567   0.5680
+  rf_morgan_fallback (yedek)  0.6386   0.7189   0.5356
+
+Egitim suresi: ~25 dk (50 tur, CPU, 4 cekirdek).
+Secilen 20 aday: iki modelin ORTAK adayi yalnizca 2.
+Kontrol (Axitinib) tahmini: D-MPNN 9.545 / yedek 9.009.
+
+Yani D-MPNN bu hedefte yedek modelden DAHA IYI DEGIL, ama
+secilen molekul listesi neredeyse tamamen degisiyor.
