@@ -2086,10 +2086,51 @@ ok("sayilara dokunulmuyor",
 ok("ikili dosyalar (png) temizlikten muaf",
    ".png" in str(_OP.IKILI_UZANTILAR))
 
+# KUSUR (olculdu 25 Aralik 2026): desen `[A-Za-z]:[\\/]` yalniz Windows
+# surucu harfini degil, HER ADRESIN sema ayracini da yakaliyordu --
+# "http://..." icinde `p://...` eslesip "htt<yol-gizlendi>" kaliyordu.
+# Sonucu: ornek paketteki 10 yapi ciziminin HEPSI bozuldu (SVG ad alani
+# gidince tarayici resmi cizemez) ve site/index.html, site/veri.json
+# icindeki baglantilar kirildi. Asagidaki denetimler bunu sabitliyor.
+ok("http adresi GIZLENMIYOR (surucu harfi sanilmiyor)",
+   _OP.yollari_gizle(b"xmlns='http://www.w3.org/2000/svg'")[0]
+   == b"xmlns='http://www.w3.org/2000/svg'")
+ok("https adresi GIZLENMIYOR",
+   _OP.yollari_gizle(b"<a href='https://onkosilico.me/a'>")[0]
+   == b"<a href='https://onkosilico.me/a'>")
+ok("ama GERCEK surucu harfi hala gizleniyor",
+   _OP.yollari_gizle(b"bak C:/is/veri.csv dedi")[0]
+   == b"bak <yol-gizlendi> dedi")
+ok("SVG icerigine hic dokunulmuyor (cizimde makine yolu yok)",
+   ".svg" in _OP.IKILI_UZANTILAR)
+
 if _zip.is_file():
+    _zz = _zf.ZipFile(_zip)
     ok("ornek paket gercek bir kosum (veri.json ve cizimler iceriyor)",
-       any(n.endswith("site/veri.json") for n in _zf.ZipFile(_zip).namelist())
-       and any("site/cizimler/" in n for n in _zf.ZipFile(_zip).namelist()))
+       any(n.endswith("site/veri.json") for n in _zz.namelist())
+       and any("site/cizimler/" in n for n in _zz.namelist()))
+    _svgler = [n for n in _zz.namelist() if n.lower().endswith(".svg")]
+    ok("pakette yapi cizimi var", len(_svgler) >= 1, f"{len(_svgler)} adet")
+    ok("HER cizimin SVG ad alani SAGLAM (yoksa tarayici cizemez)",
+       all(b"xmlns='http://www.w3.org/2000/svg'" in _zz.read(n)
+           or b'xmlns="http://www.w3.org/2000/svg"' in _zz.read(n)
+           for n in _svgler),
+       f"{len(_svgler)} cizim")
+    _kirik = [n for n in _zz.namelist()
+              if b"htt<yol-gizlendi>" in _zz.read(n)
+              or b"http<yol-gizlendi>" in _zz.read(n)]
+    ok("pakette KIRIK adres yok", not _kirik, ", ".join(_kirik[:3]))
+    # Gizlemenin ASIL AMACI hala tutuyor mu: makine yolu sizmasin.
+    _sizan = []
+    for _n in _zz.namelist():
+        _t = _zz.read(_n).decode("utf-8", "replace")
+        for _m in re.finditer(
+                r"(?:[A-Za-z]:[\\/]|/mnt/[a-z]/|/home/|/Users/)[^\s\"',;]{3,}",
+                _t):
+            if "://" not in _m.group(0)[:8]:
+                _sizan.append(f"{_n}: {_m.group(0)[:40]}")
+    ok("pakette MUTLAK makine yolu sizmiyor", not _sizan,
+       "; ".join(_sizan[:3]))
 
 # ==========================================================================
 # D11) A61/3a: YERLESTIRME POZLARI SONUC PAKETINDE

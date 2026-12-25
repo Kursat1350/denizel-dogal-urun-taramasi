@@ -49,11 +49,30 @@ CIKTI = Path("docs") / "ornek" / "sonuc-paketi.zip"
 # Mutlak yol deseni: Windows surucusu, WSL baglamasi, Linux/macOS ev
 # klasoru. Yalnizca MUTLAK yollar eslesiyor; "results/x.csv" gibi goreli
 # yollar oldugu gibi kaliyor (onlar paketin kendi ici duzeni).
+# KUSUR (olculdu, 25 Aralik 2026): once desen `[A-Za-z]:[\\/]` yaziyordu
+# ve bu, Windows surucu harfinin yani sira HER ADRESIN sema ayracini da
+# yakaliyordu: "http://www.w3.org/2000/svg" icinde `p://...` esleserek
+# "htt<yol-gizlendi>" kaliyordu. Sonucu: ornek paketteki 10 yapi ciziminin
+# HEPSI bozuldu (SVG ad alani yok olunca tarayici resmi cizemez) ve
+# site/index.html ile site/veri.json icindeki baglantilar kirildi --
+# toplam 191 yerde 33'u adres kirilmasiydi.
+#
+# IKI KOSUL EKLENDI:
+#   (?<![A-Za-z0-9])  surucu harfi tek harftir; "http" icindeki "p" gibi
+#                     bir harfin ardindan gelen harf surucu olamaz.
+#   (?!/)             Windows yolunda ":" den sonra tek bolu gelir;
+#                     "://" her zaman bir adrestir.
+# Tek basina her biri bu kusuru kapatiyor; ikisi birden duruyor cunku
+# ikisi AYRI seyi soyluyor ve biri ileride gevsetilirse oteki tutar.
 YOL_DESENI = re.compile(
-    r"(?:[A-Za-z]:[\\/]|/mnt/[a-z]/|/home/|/Users/)[^\s\"',;]*")
+    r"(?:(?<![A-Za-z0-9])[A-Za-z]:[\\/](?!/)"
+    r"|/mnt/[a-z]/|/home/|/Users/)[^\s\"',;]*")
 GIZLI = "<yol-gizlendi>"
-# Icerigi temizlenmeyen (ikili) dosyalar: resimlerde yol yok.
-IKILI_UZANTILAR = (".png", ".jpg", ".jpeg", ".gif", ".pdf", ".zip")
+# Icerigi temizlenmeyen dosyalar: resimlerde yol yok. SVG de buraya
+# ALINDI -- metin olmasina ragmen: cizimleri RDKit molekulden uretiyor,
+# icinde makine yolu YOK, ama ad alani adresleri VAR. Deseni gezdirmek
+# kazanc getirmeyip kirilma riski tasiyordu; nitekim kirdi da.
+IKILI_UZANTILAR = (".png", ".jpg", ".jpeg", ".gif", ".pdf", ".zip", ".svg")
 
 
 def yollari_gizle(bayt: bytes) -> Tuple[bytes, int]:
