@@ -69,6 +69,10 @@ async function hedefleri_yukle() {
   // sanip varsayilanla kosamaz.
   testler_kaydi = d.testler || null;
   testleri_kur(testler_kaydi);
+  // A71: yan hedef taramasinin bu yolda ne YAPMADIGI. Kayit yoksa kutu
+  // GORUNMUYOR: yarim bir uyari gostermektense hic gostermemek dogru,
+  // ustelik eski betikle acilan sayfada yanlis cumle de yok artik.
+  yan_gercegi_kur(Array.isArray(d.yan_hedef_notlari) ? d.yan_hedef_notlari : []);
   const sec = $("hedef");
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
@@ -613,17 +617,53 @@ function ne_olacak_yenile() {
     "**yarıda kalır** ve defteri yeniden çalıştırmak işi **baştan** koşturur — " +
     "kaldığı yerden devam yoktur. Sekmeyi kapatma, bilgisayarını uyutma.");
 
-  // 6) Yan hedef taramasinin suresi.
+  // 6) Yan hedef taramasi: BUGUN BU YOLDA NE OLUYOR.
+  // A71 (25 Aralik 2026): burada "her ek hedef yaklasik yarim saat uzatir"
+  // yaziyordu. Olculdu, yanlisti: bu yolda yerlestirme hic yapilmiyor, yani
+  // ne sonuc cikiyor ne de sure ekleniyor. Cumleler kayittan geliyor.
   const yan = yan_hedefler_degeri();
   if (Array.isArray(yan) && yan.length) {
-    parca.push(`**Yan hedef taraması:** ${yan.length} ek hedef seçtin. Her ek hedef taramayı ` +
-      "yaklaşık yarım saat uzatır (yerelde ölçülen değer; Colab'da ölçülmedi).");
+    // Kutuda TEK cumle duruyor: basmadan once okunmasi gereken sey.
+    // Dort cumlenin tamami "3. Yan hedef taramasi" kartinda; buraya da
+    // koymak kutuyu kalabaliklastiriyordu.
+    const kisa = (son_katalog && son_katalog.yan_hedef_kisa) || "";
+    parca.push(`**Yan hedef taraması:** ${yan.length} ek hedef seçtin — ama `
+      + (kisa || "bu yolda yerleştirme yapılmadığı için sonuçta her molekül "
+                 + "“yan hedefte hiç ölçülmedi” yazacak.")
+      + " Ayrıntısı yukarıdaki “3. Yan hedef taraması” kutusunda.");
   } else if (Array.isArray(yan)) {
     parca.push("**Yan hedef taraması KAPALI.** Bu **“yan etkisi yok” demek değildir**: " +
       "yan etkilere hiç bakılmayacak ve sonuç sayfası bunu yazacak.");
   }
 
   for (const t of parca) kutu.appendChild(kalinli_paragraf(t));
+}
+
+/** A71: "3. Yan hedef taramasi" kartindaki DURUST kutu.
+ *
+ * Metin SAYFADA DEGIL kayitta (capraz_hedef.yan_hedef_durust_notlar):
+ * ayni soz hem buraya hem "Ne olacak?" kutusuna hem iscinin uyari
+ * listesine elle yazilsaydi, biri eskiyince sayfa yine olculmemis bir
+ * soz verirdi. Kayit yoksa kutu gizli kalir.
+ */
+function yan_gercegi_kur(notlar) {
+  const kutu = $("yan-gercek");
+  if (!kutu) return;
+  kutu.textContent = "";
+  if (!notlar.length) { kutu.classList.add("gizli"); return; }
+  kutu.classList.remove("gizli");
+  const basl = document.createElement("p");
+  const kalin = document.createElement("strong");
+  kalin.textContent = "\u26A0 Bu tarama bugün Colab yolunda ÖLÇÜM YAPMIYOR";
+  basl.appendChild(kalin);
+  kutu.appendChild(basl);
+  const liste = document.createElement("ul");
+  for (const n of notlar) {
+    const li = document.createElement("li");
+    li.textContent = String(n);
+    liste.appendChild(li);
+  }
+  kutu.appendChild(liste);
 }
 
 function yan_hedefler_degeri() {

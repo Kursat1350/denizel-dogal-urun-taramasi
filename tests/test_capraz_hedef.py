@@ -466,6 +466,68 @@ ok("hicbir satirin silinmedigi yaziliyor",
    "silinmedi" in K_A7 and ("SİLİNMEZ" in K_CH or "SILINMEZ" in K_CH))
 
 # ===========================================================================
+baslik("9) A71: SAYFA, YAPILMAYAN OLCUMU YAPILMIS GIBI GOSTERMIYOR")
+# OLCULDU (25 Aralik 2026): tek hedefli bir agacta (Colab iscisinin kurdugu
+# agacin aynisi) yan hedef secili asama 6 kostu. ache ve maob "kosum yok"
+# diye atlandi, 21 adayin 21'i "hic olculmedi" cikti. Sayfa ise "her ek
+# hedef taramayi yaklasik yarim saat uzatir" diyordu: kullanici sure
+# odeyecegini ve sonuc alacagini saniyordu. Kusur 31/35 ailesi.
+import json as _json  # noqa: E402
+
+_HTML = (PROJE / "docs" / "hesapla.html").read_text(encoding="utf-8")
+_JS = (PROJE / "docs" / "hesapla.js").read_text(encoding="utf-8")
+_KAT = _json.loads((PROJE / "docs" / "hesapla-hedefler.json")
+                   .read_text(encoding="utf-8"))
+
+ok("durust notlar capraz_hedef'te (tek kaynak)",
+   len(CH.yan_hedef_durust_notlar()) == 4)
+ok("notlar 'yerlestirme YAPMAZ' diyor",
+   "yerleştirme YAPMAZ" in CH.YAN_HEDEF_NE_YAPAR)
+ok("notlar 'hicbir sey OLCMEZ' diyor",
+   "hiçbir şey ÖLÇMEZ" in CH.YAN_HEDEF_COLAB_SINIRI)
+ok("notlar olcumun TARIHINI ve SAYISINI veriyor",
+   "25 Aralık 2026" in CH.YAN_HEDEF_COLAB_SINIRI
+   and "21" in CH.YAN_HEDEF_COLAB_SINIRI)
+ok("notlar gercek olcumun nasil yapilacagini soyluyor",
+   "doğrudan yerleştir" in CH.YAN_HEDEF_GERCEK_OLCUM
+   and "A21" in CH.YAN_HEDEF_GERCEK_OLCUM)
+ok("kisa not, uzun notlarin BIRI (ikinci kopya degil)",
+   CH.yan_hedef_kisa_not() in CH.yan_hedef_durust_notlar())
+
+# Sayfanin KENDI metninde artik o sayi YOK. (Kayittan gelen cumle o sayiyi
+# "eskiden boyle yaziyordu" diye anlatiyor; o AYRI ve dogru bir cumle.)
+ok("sayfanin HTML'inde 'yarim saat' sozu YOK",
+   "yarım saat" not in _HTML,
+   "metin artik kayittan geliyor")
+ok("sayfanin betiginde de elle yazilmis 'yarim saat' YOK",
+   "yarım saat" not in _JS)
+ok("eski sayi yalnizca kayitta, 'eskiden boyle yaziyordu' diye",
+   "yarım saat" in CH.YAN_HEDEF_SURE_SINIRI
+   and "yazıyordu" in CH.YAN_HEDEF_SURE_SINIRI)
+
+ok("notlar sayfa kaydina (JSON) giriyor",
+   _KAT.get("yan_hedef_notlari") == CH.yan_hedef_durust_notlar())
+ok("kisa not da JSON'da", _KAT.get("yan_hedef_kisa") == CH.yan_hedef_kisa_not())
+ok("sayfada kutu var ve UYARI sinifli",
+   'class="kart uyari" id="yan-gercek"' in _HTML)
+ok("kutuyu betik dolduruyor (kayit yoksa GIZLI)",
+   "function yan_gercegi_kur" in _JS
+   and 'kutu.classList.add("gizli")' in _JS)
+ok("kutu HTML olarak basilmiyor (metin dugumu)",
+   "li.textContent = String(n)" in _JS)
+ok("'Ne olacak?' kutusu kisa notu kullaniyor",
+   "son_katalog.yan_hedef_kisa" in _JS)
+
+# Isci: ACIKCA yan hedef secen kullanici da uyariyi gormeli. Bu dalda
+# eskiden HICBIR uyari yoktu.
+_KISCI = (SRC / "is_isci.py").read_text(encoding="utf-8")
+ok("isci, secim yapan kullaniciya da uyariyi yaziyor",
+   "SECTIGIN YAN HEDEFLER" in _KISCI
+   and "_CH.yan_hedef_durust_notlar()" in _KISCI)
+ok("isci uyariyi yazamazsa SESSIZ kalmiyor",
+   "Yan hedef taramasinin sinirlari yazilamadi" in _KISCI)
+
+# ===========================================================================
 print("\n" + "=" * 70)
 print(f"  GECEN: {GECEN}   KALAN: {KALAN}")
 print("  SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))

@@ -500,6 +500,21 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
                     f"Yan hedef {h!r} alinmadi: katalogda yok ya da ana hedefin "
                     "kendisi (molekulun kendi hedefine baglanmasi 'yan etki' "
                     "degildir).")
+        if yan:
+            # A71 (25 Aralik 2026, OLCULDU): secimini yapan kullanici bu
+            # dalda HICBIR uyari duymuyordu. Oysa isci yalnizca ana hedefi
+            # kosturuyor; yan hedeflerin tablosu bu agacta olmadigi icin
+            # tarama hicbir sey OLCMUYOR. Cumleler capraz_hedef'ten geliyor
+            # (tek kaynak), sayfadakiyle ayni sozler.
+            try:
+                import capraz_hedef as _CH  # noqa: PLC0415
+                uyarilar.append("SECTIGIN YAN HEDEFLER (" + ", ".join(yan)
+                                + ") icin: " + " ".join(_CH.yan_hedef_durust_notlar()))
+            except Exception as _exc:  # noqa: BLE001
+                # Uyariyi yazamadiysak SESSIZ KALMIYORUZ: eksikligi soyluyoruz.
+                uyarilar.append(
+                    "Yan hedef taramasinin sinirlari yazilamadi "
+                    f"({type(_exc).__name__}); DUZELTILECEKLER.md A71'e bak.")
         if not yan and not ham_yan:
             uyarilar.append(
                 "YAN HEDEF TARAMASI KAPALI (kullanici istemedi). Bu 'yan etkisi "

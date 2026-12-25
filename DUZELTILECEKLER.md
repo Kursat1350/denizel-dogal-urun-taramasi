@@ -282,7 +282,42 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 ### A71. "EK ANALİZLER": yan hedefler + GNINA (ve ileride başkaları), her biri AYNI koşumda ya da AYRI koşumda — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — YÜKSEK
 
-- **Durum:** AÇIK (25 Aralık 2026, 14:43, düz oturum). **Bu kayıt kod içermez.**
+- **Durum:** AÇIK. Tasarım ve kararlar 25 Aralık 2026'da (düz oturum)
+  yazıldı; **ilk iş ölçüldü ve bir kusur kapandı** (aşağıda, "ÖLÇÜLDÜ" ve
+  "YAPILDI"). Asıl iş (A21/a: adayları yan hedeflere doğrudan yerleştirmek,
+  ek analiz kaydı, "Ek analizler" sekmesi, zincirleme ek koşum) **açık.**
+- **ÖLÇÜLDÜ (25 Aralık 2026, kod oturumu) — maddenin "önce bunu ölç" işi:**
+  Tek hedefli bir çalışma ağacında (Colab işçisinin kurduğu ağacın aynısı)
+  EGFR'nin bitmiş sonuçlarıyla aşama 6, yan hedefler açıkken koşturuldu.
+  Sonuç: `ache` ve `maob` **"koşum yok (FileNotFoundError)" diye ATLANDI**,
+  21 adayın **21'i** "yan hedefte hiç ölçülmedi" çıktı, işaretlenen aday 0.
+  Yani maddenin başındaki bulgu **doğrulandı**: kullanıcı yan hedef seçse
+  bile Colab yolunda bugün hiçbir şey ölçülmüyor. Boru hattının kendisi
+  bunu dürüstçe yazıyor (ekranda ve özette); **yanlış olan SAYFAYDI.**
+- **YAPILDI (25 Aralık 2026, kod oturumu) — sayfa artık yalan söylemiyor:**
+  1. `docs/hesapla.html`'deki *"Her ek hedef taramayı yaklaşık yarım saat
+     uzatır"* cümlesi **kaldırıldı**. O sayı doğrudan yerleştirme için
+     yerelde ölçülmüştü (A20); bu yolda o yerleştirme **hiç yapılmıyor**,
+     yani ne sonuç çıkıyor ne süre ekleniyor. Kusur 31/35 ailesi:
+     yapılmayan iş yapılmış gibi görünüyordu.
+  2. Yerine, "3. Yan hedef taraması" kartında **kırmızı bir kutu** var:
+     taramanın yerleştirme yapmadığı, Colab'da hiçbir şey ölçmediği (ölçüm
+     tarihi ve 21/21 sayısıyla), süre de eklemediği ve gerçek ölçümün ne
+     gerektirdiği (A21/a) yazılı. Metin **tek kaynakta**:
+     `capraz_hedef.yan_hedef_durust_notlar()` → `docs/hesapla-hedefler.json`
+     → sayfa. Kayıt yoksa kutu **hiç görünmüyor** (eski betikle açılan
+     sayfada yanlış cümle de yok).
+  3. **"Ne olacak?" kutusu** artık yan hedef seçildiğinde o tek cümleyi
+     ("bu yolda hiçbir şey ölçülmez") gösteriyor, eski süre sözünü değil.
+  4. **İşçi**, yan hedefi AÇIKÇA seçen kullanıcıya da aynı uyarıyı
+     yazıyor. Eskiden bu dalda **hiçbir uyarı yoktu**: uyarı yalnızca
+     "seçim yapılmadı" dalında vardı, yani tam da seçimini yapan kullanıcı
+     hiçbir şey duymuyordu.
+  5. `tests/test_capraz_hedef.py` **107 → 124 denetim**: sayfanın kendi
+     metninde "yarım saat" sözünün bir daha belirmemesi, notların tek
+     kaynaktan gelmesi ve işçinin uyarıyı yazması sabitlendi.
+  **Bu, A71'i KAPATMAZ:** ölçümün kendisi hâlâ yok, yalnızca sayfa artık
+  olmayan ölçümü vadetmiyor.
 - **ARAT'IN İSTEĞİ / KARARLARI:**
   1. GNINA skorlaması ("CNN") **yan hedeflerle birlikte dursun**; oraya bir
      **"Ek skorlamalar"** bölümü açılsın. GNINA gibi başka şeyler de ileride
@@ -6209,3 +6244,4 @@ girmez (kural 7).
 - 24 Aralık 2026 — **A61'in (4)'ü TAMAMLANDI: canlı adım şeması ve "örnek sonucu aç" düğmesi.** **Şema:** ilerleme çubuğunun üstünde sekiz aşama tek sırada (biten yeşil, süren mavi, sıradaki soluk) ve tek cümlelik özet; uzun adım listesi yerinde duruyor. Yeşil işaretin ne demek OLMADIĞI yazılı: işçi o aşamayı GEÇTİ, sonucun doğru olduğu değil. Aşama bildirilmediyse şema boş bırakılmıyor. Tek kaynak: kısa adlar `sade_adimlar.KISA_ADLAR`, aşama sayısı listenin uzunluğundan — sayfaya "8" yazılmadı. **Örnek düğmesi:** iş bırakmadan, bitmiş gerçek bir koşumun paketi kullanıcının kendi paketiyle AYNI kodla açılıyor; paketi `src/ornek_paket.py` işçinin kendi paketleme koduyla hazırlıyor; şerit hedefi ve tarihi paketin künyesinden okuyor, "bu senin koşumun değil" diyor, paketin şifresiz/herkese açık olduğunu ve kendi paketinin şifrelendiğini yazıyor; iş bırakılınca örnek kapanıyor ve kartın içi boşaltılıyor. **GERÇEK BİR GİZLİLİK KUSURU YAKALANDI:** gerçek paketin CSV'leri ve günlükleri koşumu yapan makinenin tam yollarını (kullanıcı adı dahil) taşıyor — 10 dosyada 191 yer, yayına çıkacaktı; üretici artık yalnızca mutlak yolları `<yol-gizlendi>` ile değiştiriyor, sayılara dokunmuyor ve sayfa bunu yazıyor. Kullanıcının kendi paketinde temizlik yok, gerekmiyor da. ÖLÇÜLDÜ: örnek 62 dosya/10 grafik/10 çizim/11 ham tablo açtı ve 10 kart çizdi; yerel Worker'da 4. aşama bildirilince şema 0–3 yeşil, 4 mavi, çubuk %55; 375 px'te taşma yok, konsolda hata yok. `test_is_kuyrugu.py` 416 → **450**. **A61'de yalnızca (3) 3B poz görüntüleyici açık kaldı ve Arat'ın kararını bekliyor.** Ayrıntı: `DEVAM.md` §2.64.
 - 24 Aralık 2026 — **A61/3 KARARI (Arat):** 3B görüntüleyicinin ÖZELLİKLERİNİN HEPSİ ilk sürüme girer (3 poz + en iyisi belirtilmiş, referans bindirmesi, etkileşim çizgileri, kilit rezidü etiketi + cep yüzeyi, tablodan seçme, PNG/PDB/SDF dışa aktarma, dürüstlük kutusu). Tek kod oturumuna sığmazsa oturum ikiye bölünür (3a veri/paket, 3b görüntüleyici). Poz koordinatları değişmeden taşınır; paket büyümesi ölçülüp yazılacak, 3Dmol.js lisansı A35'te doğrulanacak. Bu kayıt kod içermez; uygulama kod oturumunda.
 - 25 Aralık 2026 — **A69 KAPANDI: hangi testlerin koşacağını artık kullanıcı seçiyor (kapı, dokuz ADMET uç noktası, ilaç benzerliği etiketleri).** Yeni tek kaynak `src/testler.py`: bütün seçenekler, metinler, izin listesi ve bayraklar orada; uç noktalar `admet_modelleri.HEDEFLER`'den, etiketler `filtreler.kaynak_tablosu()`'ndan, kapı adları `config.kapi_adi_modla()`'dan geliyor — sayfaya tek bir ad elle yazılmadı. **Arat'ın üç kuralı uygulandı:** kapı da kapanabiliyor; kırmızı uyarı seçimin ÜSTÜNDE (dört maddesi kayıttan); bölüm `<details>` ile **varsayılan kapalı** ve başlığında "N ayar değiştirildi" rozeti var. **Varsayılan bugünkü davranış:** seçim yapmayan kullanıcı için tek bir bayrak bile üretilmiyor; alanı bilmeyen eski bir işçi onu yok sayar ve BÜTÜN testleri koşar (eksik değil, fazla ölçüm), bu yüzden iş biçiminin sürümü artmadı. **Dürüstlük:** kapatılan uç nokta `KAPATILDI (kullanıcı bu testi istemedi)` yazıyor, "uyarı yok" DEĞİL; "kullanıcı kapattı" ile "model tahmin edemedi" (`bakilmadi`) ayrı; sonuç sayfasının en üstünde (sekmelerin dışında) zorunlu şerit ve künyede "Bu koşumda kapalı olanlar" satırı var — **kayıt yoksa satır hiç çıkmıyor**, çünkü eski bir koşum için "hiçbiri" yazmak bilmediğimiz şeye güvence vermek olurdu. **ÖLÇÜLDÜ (EGFR, 40 molekül, aşama 2 dört kez koştu):** varsayılan kapı 26 molekül bırakıyor (%65), `--kapi yok` ile 40'ı da geçiyor (%100), `--kapi ilac_benzeri` ile 30 (%75) ve "beyne geçebilir iddiası taşımaz" uyarısı basılıyor, `--admet-uc dili` ile yalnızca DILI koştu (ROC-AUC 0,914) ve öteki sekiz uç nokta `KAPATILDI` yazdı, `--ilac-benzerligi-yok` ile ucuz etiketler boş kaldı ama **eleyen kolonlar yine hesaplandı** ve kapı yine 26 bıraktı. Sayfa gerçek tarayıcıda denendi (yerel sunucu): bölüm kapalı açılıyor, rozet 1/2/3 sayıyor, dört kapı seçeneği de kutuya bir kez yazılıyor. **YOL ÜSTÜNDE ÜÇ KUSUR, hepsi ölçümle bulundu:** (a) kapı kapalıyken huninin "kapı açık olsaydı N kalırdı" satırı **yanlış kapıdan** hesaplanıyordu (gerçek kapı 26, yazdığı 30); (b) "Ne olacak?" kutusunda aynı cümle iki kez çıkıyordu (metin hem kayıtta hem sayfada elle yazılıydı); (c) etiketler kapalıyken kutu hâlâ "hesaplanır" diyerek bir üstteki paragrafı yalanlıyordu. **BİLEREK YAPILMADI:** ucuz etiketler tek tek değil **grup** olarak kapanıyor (hiçbiri eleme yapmıyor, hepsi saniyeler içinde hesaplanıyor; tek tek kapatmanın kazancı yalnızca daha sade bir tablo olurdu) — Arat isterse açılır. Yeni süit `tests/test_testler.py` **124 denetim**; ilgili süitler yeniden koştu. Ayrıntı: A69 ve `DEVAM.md` §2.70.
+- 25 Aralık 2026 — **A71'in ilk işi yapıldı: sayfa, YAPILMAYAN yan hedef ölçümünü yapılmış gibi göstermeyi bıraktı (madde AÇIK kaldı).** Önce ölçüldü: tek hedefli bir ağaçta (Colab işçisinin kurduğu ağacın aynısı) yan hedefler açıkken aşama 6 koşturuldu — `ache` ve `maob` "koşum yok" diye **atlandı**, 21 adayın **21'i** "yan hedefte hiç ölçülmedi" çıktı, işaretlenen aday 0. Sebep kusur değil tasarım: `capraz_hedef.py` yerleştirme yapmaz, iki ayrı koşumun bitmiş tablolarını birleştirir; işçi ise yalnızca ana hedefi koşturur. **Yanlış olan sayfaydı:** "Her ek hedef taramayı yaklaşık yarım saat uzatır" diyordu, yani kullanıcı süre ödeyeceğini ve sonuç alacağını sanıyordu (kusur 31/35 ailesi). O cümle kaldırıldı; yerine kırmızı bir kutu geldi: taramanın yerleştirme yapmadığı, bu yolda hiçbir şey ölçmediği (ölçüm tarihi ve 21/21 sayısıyla), süre de eklemediği ve gerçek ölçümün ne gerektirdiği (A21/a) yazılı. Metin tek kaynakta: `capraz_hedef.yan_hedef_durust_notlar()` → `docs/hesapla-hedefler.json` → sayfa; kayıt yoksa kutu hiç görünmüyor. "Ne olacak?" kutusu da artık o tek cümleyi gösteriyor. **İşçi**, yan hedefi AÇIKÇA seçen kullanıcıya da uyarıyı yazıyor — eskiden bu dalda hiçbir uyarı yoktu, yani tam da seçimini yapan kullanıcı hiçbir şey duymuyordu. Gerçek tarayıcıda doğrulandı: kutu dört maddesiyle çıkıyor, sayfanın kendi metninde o sayı kalmadı. `tests/test_capraz_hedef.py` 107 → **124**; `test_is_kuyrugu.py` 532, `test_asama7.py` 378, `test_tek_sayfa.py` 172, `test_konsensus.py` ve `test_testler.py` geçti. **A71 AÇIK:** asıl iş (A21/a doğrudan yerleştirme, ek analiz kaydı, "Ek analizler" sekmesi, zincirleme ek koşum) yapılmadı.

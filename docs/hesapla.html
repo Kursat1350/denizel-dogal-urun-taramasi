@@ -390,8 +390,16 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 
   <div class="kart">
     <h2>3. Yan hedef taraması (isteğe bağlı)</h2>
-    <p class="ipucu">Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar. Her ek hedef
-    taramayı yaklaşık yarım saat uzatır (yerelde ölçülen değer; Colab'da ölçülmedi).</p>
+    <p class="ipucu">Moleküllerin istenmeyen bir reseptöre de bağlanıp bağlanmadığına bakar.</p>
+    <!-- A71 (25 Aralik 2026): burada "her ek hedef taramayi yaklasik yarim
+         saat uzatir" yaziyordu. OLCULDU ve YANLIS cikti: tek hedefli bir
+         agacta (Colab'in kurdugu agacin aynisi) yan hedef secili kosumda
+         ache ve maob "kosum yok" diye atlandi, 21 adayin 21'i "hic
+         olculmedi" cikti. Metin artik kayittan geliyor
+         (capraz_hedef.yan_hedef_durust_notlar), bu yuzden burada bos
+         duruyor; betik eskiyse kutu HIC gorunmez, yanlis cumle de
+         gorunmez. -->
+    <div class="kart uyari" id="yan-gercek"></div>
     <fieldset>
       <legend>Yan hedef taraması</legend>
       <label><input type="radio" name="yan" value="varsayilan" checked> Varsayılanı kullan</label>

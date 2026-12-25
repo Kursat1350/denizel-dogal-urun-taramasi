@@ -602,5 +602,12 @@
       "ilac_benzerligi": true
     },
     "kapatildi_sozu": "KAPATILDI (kullanıcı bu testi istemedi)"
-  }
+  },
+  "yan_hedef_notlari": [
+    "Yan hedef taraması yerleştirme YAPMAZ: iki ayrı koşumun bitmiş sonuç tablolarını molekül kimliğinden birleştirir.",
+    "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı.",
+    "Bu yüzden yan hedef seçmek Colab'da koşuma süre de EKLEMEZ. (Daha önce burada 'her ek hedef yaklaşık yarım saat uzatır' yazıyordu; o sayı doğrudan yerleştirme için yerelde ölçülmüştü, bu yolda o yerleştirme hiç yapılmıyor.)",
+    "Gerçek ölçüm için adayların yan hedeflere doğrudan yerleştirilmesi gerekiyor; bu iş açık (DUZELTILECEKLER.md A21/a, A71) ve yapılmadı."
+  ],
+  "yan_hedef_kisa": "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı."
 }

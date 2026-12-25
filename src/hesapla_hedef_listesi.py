@@ -21,7 +21,8 @@ import hedefler as H  # noqa: E402
 import is_isci  # noqa: E402
 import filtreler as FL  # noqa: E402
 import admet_modelleri as AM  # noqa: E402
-import testler as TS  # noqa: E402
+import testler as TS
+import capraz_hedef as CH  # noqa: E402
 from sade_adimlar import KISA_ADLAR, SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
@@ -116,7 +117,14 @@ def uret():
             # ve o da `admet_modelleri.HEDEFLER` ile
             # `filtreler.kaynak_tablosu()`'ndan uretiyor. Kayda yeni bir
             # test eklendiginde sayfada kendiliginden secenek olur.
-            "testler": TS.kayit()}
+            "testler": TS.kayit(),
+            # A71 (25 Aralik 2026): yan hedef taramasinin BUGUN bu yolda ne
+            # YAPMADIGI. Olculdu; cumleler capraz_hedef.py'de tek yerde
+            # duruyor ve sayfa onlari buradan okuyor. Sayfaya elle
+            # yazilsaydi "yarim saat uzatir" gibi olculmemis bir soz yine
+            # orada kalirdi (A48'in dersi).
+            "yan_hedef_notlari": CH.yan_hedef_durust_notlar(),
+            "yan_hedef_kisa": CH.yan_hedef_kisa_not()}
 
 
 def adimlar():

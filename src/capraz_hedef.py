@@ -78,6 +78,60 @@ YAN_ESIK_VARSAYILAN = 0.0
 # Kesişimde "üst sıra" sayılan varsayılan dilim.
 KESISIM_TOP_VARSAYILAN = 50
 
+# ---------------------------------------------------------------------------
+# BU MODÜLÜN NE YAPMADIĞI — tek kaynak (A71, 25 Aralık 2026)
+# ---------------------------------------------------------------------------
+# ÖLÇÜLDÜ (25 Aralık 2026): tek hedefli bir çalışma ağacında (Colab işçisinin
+# kurduğu ağacın aynısı) yan hedef seçili olarak aşama 6 koşturuldu. Sonuç:
+# `ache` ve `maob` "koşum yok (FileNotFoundError)" diye ATLANDI, 21 adayın
+# 21'i de "yan hedefte hiç ölçülmedi" çıktı. Yani kullanıcı yan hedef seçse
+# bile Colab yolunda BUGÜN hiçbir şey ölçülmüyor.
+#
+# Sebep kusur değil, tasarım: bu modül yerleştirme YAPMAZ, iki ayrı koşumun
+# bitmiş sonuç tablolarını ligand kimliğinden BİRLEŞTİRİR. İşçi yalnızca ana
+# hedefi koşturduğu için yan hedeflerin tablosu o ağaçta yoktur.
+#
+# Bu cümleler SAYFAYA da gidiyor (docs/hesapla-hedefler.json → hesapla.js):
+# tek yerde duruyorlar ki sayfa "yarım saat uzatır" gibi ölçülmemiş bir söz
+# veremesin. Gerçek ölçüm için adayların yan hedeflere DOĞRUDAN
+# yerleştirilmesi gerekiyor (DUZELTILECEKLER.md A21/a, A71).
+YAN_HEDEF_NE_YAPAR = (
+    "Yan hedef taraması yerleştirme YAPMAZ: iki ayrı koşumun bitmiş sonuç "
+    "tablolarını molekül kimliğinden birleştirir.")
+YAN_HEDEF_COLAB_SINIRI = (
+    "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta "
+    "bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda "
+    "hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' "
+    "yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı.")
+YAN_HEDEF_SURE_SINIRI = (
+    "Bu yüzden yan hedef seçmek Colab'da koşuma süre de EKLEMEZ. (Daha önce "
+    "burada 'her ek hedef yaklaşık yarım saat uzatır' yazıyordu; o sayı "
+    "doğrudan yerleştirme için yerelde ölçülmüştü, bu yolda o yerleştirme "
+    "hiç yapılmıyor.)")
+YAN_HEDEF_GERCEK_OLCUM = (
+    "Gerçek ölçüm için adayların yan hedeflere doğrudan yerleştirilmesi "
+    "gerekiyor; bu iş açık (DUZELTILECEKLER.md A21/a, A71) ve yapılmadı.")
+
+
+def yan_hedef_durust_notlar() -> List[str]:
+    """Sayfanın ve işçinin kullandığı dört cümle, bu sırayla.
+
+    Tek yerde: aynı sözü sayfaya, "Ne olacak?" kutusuna ve işçinin uyarı
+    listesine elle yazmak, birinin eskimesi demekti (A48'in dersi).
+    """
+    return [YAN_HEDEF_NE_YAPAR, YAN_HEDEF_COLAB_SINIRI,
+            YAN_HEDEF_SURE_SINIRI, YAN_HEDEF_GERCEK_OLCUM]
+
+
+def yan_hedef_kisa_not() -> str:
+    """Tek cümle: "Şifreli gönder"e basmadan önce okunması gereken şey.
+
+    "Ne olacak?" kutusuna dört cümlenin tamamını koymak, kutuyu kalabalık
+    yapıyordu; üstelik "daha önce burada şu yazıyordu" cümlesi oraya değil,
+    seçimin yanındaki kutuya ait. Kart dördünü de gösteriyor.
+    """
+    return YAN_HEDEF_COLAB_SINIRI
+
 
 # ---------------------------------------------------------------------------
 # Koşumları bulma

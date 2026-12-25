@@ -6756,3 +6756,76 @@ seçim yapmayan kullanıcı için **tek bir bayrak bile** üretilmiyor. İlgili
 süitler yeniden koştu: `test_is_kuyrugu.py` 532, `test_asama7.py` 378,
 `test_tek_sayfa.py` 172, `test_tema.py` 42, `test_admet_etiket.py` 198,
 `test_filtreler.py` 78, `test_entegre.py` geçti.
+### 2.71 A71'İN İLK İŞİ: SAYFA, YAPILMAYAN ÖLÇÜMÜ VADETMEYİ BIRAKTI (25 Aralık 2026)
+
+**Madde ne istiyordu.** A71 "ek analizler" (yan hedefler + GNINA) için bir
+kayıt yolu, iki çalışma biçimi ("aynı koşumda / ayrı koşumda") ve yeni bir
+sekme istiyor. Ama kendi metni şunu da söylüyor: **ilk iş, yan hedef
+taramasının bugün işçi yolunda gerçekten bir şey ölçüp ölçmediğini
+ÖLÇMEK.**
+
+**Ölçüldü.** Tek hedefli bir çalışma ağacı kuruldu (Colab işçisinin
+kurduğu ağacın aynısı: yalnızca ana hedefin sonuçları var), EGFR'nin bitmiş
+tablolarıyla aşama 6 yan hedefler açıkken koşturuldu:
+
+```
+> bakilan yan hedef        : HICBIRI
+>   ache                   : atlandi -- kosum yok (FileNotFoundError)
+>   maob                   : atlandi -- kosum yok (FileNotFoundError)
+> yan hedefte HIC olculmeyen aday : 21 / 21 (bunlar icin 'temiz' DENMEZ)
+> yan hedefte de siki baglanan aday : 0 / 21
+```
+
+Yani kullanıcı yan hedef seçse bile **bu yolda hiçbir şey ölçülmüyor.**
+
+**Sebep kusur değil, tasarım.** `src/capraz_hedef.py` yerleştirme YAPMAZ:
+iki ayrı koşumun **bitmiş** `consensus_ranking.csv` tablolarını molekül
+kimliğinden birleştirir. İşçi yalnızca ana hedefi koşturduğu için yan
+hedeflerin tablosu o ağaçta yoktur. Boru hattı bunu zaten dürüstçe yazıyor
+(ekranda, özette, sonuç sayfasında "ölçülmedi" ≠ "temiz").
+
+**Yanlış olan SAYFAYDI.** `docs/hesapla.html`, "3. Yan hedef taraması"
+kartında şöyle diyordu: *"Her ek hedef taramayı yaklaşık yarım saat
+uzatır."* O sayı doğrudan yerleştirme için **yerelde** ölçülmüştü (A20); bu
+yolda o yerleştirme hiç yapılmıyor. Kullanıcı süre ödeyeceğini ve sonuç
+alacağını sanıyordu — kusur 31/35 ailesi: **yapılmayan iş yapılmış gibi
+görünüyor.**
+
+**Yapılan.**
+
+1. Yanlış cümle kaldırıldı. Yerine kartta **kırmızı bir kutu** var, dört
+   maddeli: (a) tarama yerleştirme yapmaz, iki koşumu birleştirir;
+   (b) Colab'da yalnızca ana hedef koştuğu için hiçbir şey ölçülmez —
+   ölçüm tarihi ve 21/21 sayısıyla; (c) bu yüzden süre de eklemez (eskiden
+   burada ne yazdığı ve neden yanlış olduğu dahil); (d) gerçek ölçüm
+   adayların yan hedeflere doğrudan yerleştirilmesini ister (A21/a) ve bu
+   iş açık.
+2. **Tek kaynak:** cümleler `capraz_hedef.yan_hedef_durust_notlar()`
+   içinde; oradan `docs/hesapla-hedefler.json`'a, oradan sayfaya gidiyor.
+   Sayfaya elle yazılsaydı, bugün düzelttiğimiz cümlenin bir kopyası yine
+   orada kalırdı (A48'in dersi). Kayıt yoksa kutu **hiç görünmüyor**:
+   eski betikle açılan sayfada yanlış cümle de yok.
+3. **"Ne olacak?" kutusu** (gönder düğmesinin hemen üstü) yan hedef
+   seçildiğinde tek cümleyi gösteriyor: bu yolda hiçbir şey ölçülmez,
+   ayrıntısı yukarıdaki kutuda. Dört cümlenin tamamı oraya konmadı;
+   "eskiden şöyle yazıyordu" cümlesi kutunun değil kartın işi.
+4. **İşçi** de aynı uyarıyı, yan hedefi AÇIKÇA seçen kullanıcıya yazıyor.
+   Eskiden bu dalda **hiçbir uyarı yoktu**: uyarı yalnızca "seçim
+   yapılmadı" dalında vardı, yani tam da seçimini yapan kullanıcı hiçbir
+   şey duymuyordu.
+
+**Gerçek tarayıcıda doğrulandı** (yerel sunucu): kutu dört maddesiyle
+çıkıyor, "Ne olacak?" kutusunda tek cümle görünüyor, sayfanın kendi
+metninde "yarım saat" sözü kalmadı (kalan iki yer, kayıttan gelen ve o
+sayının neden yanlış olduğunu anlatan cümlelerin içinde).
+
+**Testler.** `tests/test_capraz_hedef.py` 107 → **124 denetim**. Yeni
+bölüm, sayfanın kendi metninde o sayının bir daha belirmesini,
+cümlelerin ikinci bir kopyasının yazılmasını ve işçinin sessiz kalmasını
+engelliyor. Ayrıca koştu: `test_is_kuyrugu.py` 532, `test_asama7.py` 378,
+`test_tek_sayfa.py` 172, `test_konsensus.py`, `test_testler.py` 124.
+
+**A71 KAPANMADI.** Ölçümün kendisi hâlâ yok; yalnızca sayfa artık olmayan
+ölçümü vadetmiyor. Açık kalan: **A21/a** (adayları yan hedeflere doğrudan
+yerleştirmek — asıl iş), ek analiz kaydı, "Ek analizler" sekmesi ve
+zincirleme ek koşum (A70).
