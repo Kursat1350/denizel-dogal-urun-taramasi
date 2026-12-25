@@ -173,6 +173,29 @@ def eksik_girdiler(basla: int, kok: Path, hedef: str) -> List[Dict[str, Any]]:
     return eksik
 
 
+def sonucu_degistiren_eksikler(basla: int, kok: Path,
+                               hedef: str) -> List[Dict[str, Any]]:
+    """`basla` aşamasının KOŞUMU DURDURMAYAN ama sonucu değiştiren eksikleri.
+
+    A71 (25 Aralık 2026) — ölçüldü: yalnızca `results/docking_results.csv`
+    varken aşama 6 **koştu** ama konsensüsü üç bileşen yerine iki bileşenle
+    kurdu (BBB bileşeni düştü). `eksik_girdiler` bunu göremez, çünkü o
+    "bu aşama koşar mı" sorusunu yanıtlıyor; bu işlev "aynı sonucu mu
+    verir" sorusunu yanıtlıyor.
+
+    Koşumu DURDURMUYOR, yalnızca uyarı üretiyor: bilerek küçük bir paketle
+    devam etmek isteyen kişiyi engellemek doğru olmazdı.
+    """
+    import devam_paketi as _D  # noqa: PLC0415
+    tablo = getattr(_D, "ASAMA_SONUCU_DEGISTIREN_GIRDILER", {})
+    cikti = []
+    for dosya, etki in (tablo.get(int(basla)) or {}).items():
+        if not (Path(kok) / hedef / dosya).is_file():
+            cikti.append({"dosya": dosya, "etki": etki,
+                          "ureten": ureten_asama(dosya)})
+    return cikti
+
+
 def baslangici_coz(secim: Optional[Dict[str, Any]],
                    surulebilir: List[int]) -> Tuple[int, str]:
     """Koşum hangi aşamadan başlayacak ve NEDEN.

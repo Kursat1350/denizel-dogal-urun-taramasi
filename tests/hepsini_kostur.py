@@ -92,6 +92,10 @@ def plan(gecici: Path):
          "kullanicinin adim araligi (A68): varsayilan bugunku davranis, "
          "imkansiz secim kosum baslamadan reddediliyor, kosmayan adim "
          "sessiz kalmiyor"),
+        ("test_yan_hedef_olcumu.py", [str(KOK), str(gecici / "a71")],
+         "yan hedefe DOGRUDAN yerlestirme (A21/a, A71): olcum gercek, iki "
+         "yol birbirine karismiyor, uydurma esik yok, 'ayni/ayri' secimi "
+         "isliyor, 'Ek analizler' sekmesi kayittan kuruluyor"),
         ("test_ek_kosum.py", [str(KOK)],
          "ek kosum ve aktivite modeli (A70): D-MPNN iddiasi kalkti, eksik "
          "alanli ek kosum reddediliyor, yerlestirme tekrarlanmiyor, ana "

@@ -140,6 +140,29 @@ ASAMA_GIRDILERI: Dict[int, Tuple[str, ...]] = {
     7: ("results/consensus_ranking.csv",),
 }
 
+# ZORUNLU OLMAYAN ama SONUCU DEGISTIREN girdiler (A71, 25 Aralik 2026).
+#
+# Yukaridaki tablo "bu asama KOSAR MI" sorusunu yanitliyor. Ama bir asama
+# kosuyor diye ayni sonucu uretmiyor. OLCULDU: yalnizca
+# `results/docking_results.csv` varken asama 6 KOSTU (cikis 0) ama
+# konsensusu UC bilesen yerine IKI bilesenle kurdu -- BBB bileseni dustu,
+# cunku `results/cmnpd_admet_full.csv` yoktu. (`chemprop_pred` dusmedi:
+# o kolon zaten docking_results.csv'nin icinde.)
+#
+# Bu tablo olmasaydi A68'in kapisi "asama 6'dan baslatabilirsin" der,
+# kullanici da baslatir ve ELINDEKINDEN FARKLI, daha zayif bir siralama
+# alirdi. Asama 6 bunu ekrana yaziyor, ama kapi yazmiyordu: kullanici
+# secimini kapida yapiyor.
+#
+# Bu girdilerin eksikligi kosumu DURDURMAZ -- yalnizca UYARI uretir.
+# Durdursaydi, bilerek kucuk bir paketle devam etmek isteyen kisiyi de
+# engellerdik.
+ASAMA_SONUCU_DEGISTIREN_GIRDILER: Dict[int, Dict[str, str]] = {
+    6: {"results/cmnpd_admet_full.csv":
+        "BBB bileseni konsensusten DUSER (uc bilesen yerine iki); "
+        "siralama elinizdekinden farkli cikar. Bu dosyayi asama 2 uretir"},
+}
+
 
 def _temiz_ad(ad: str) -> str:
     return ad.replace("\\", "/").strip()

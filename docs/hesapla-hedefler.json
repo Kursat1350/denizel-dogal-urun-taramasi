@@ -604,12 +604,12 @@
     "kapatildi_sozu": "KAPATILDI (kullanıcı bu testi istemedi)"
   },
   "yan_hedef_notlari": [
-    "Yan hedef taraması yerleştirme YAPMAZ: iki ayrı koşumun bitmiş sonuç tablolarını molekül kimliğinden birleştirir.",
-    "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı.",
-    "Bu yüzden yan hedef seçmek Colab'da koşuma süre de EKLEMEZ. (Daha önce burada 'her ek hedef yaklaşık yarım saat uzatır' yazıyordu; o sayı doğrudan yerleştirme için yerelde ölçülmüştü, bu yolda o yerleştirme hiç yapılmıyor.)",
-    "Gerçek ölçüm için adayların yan hedeflere doğrudan yerleştirilmesi gerekiyor; bu iş açık (DUZELTILECEKLER.md A21/a, A71) ve yapılmadı."
+    "Yan hedef taraması adayları yan hedeflere DOĞRUDAN yerleştirir (AutoDock Vina, işlemci — GPU gerekmez) ve her adayı o hedefin kendi kontrol ilacıyla kıyaslar.",
+    "Doğrudan yerleştirme koşuma SÜRE EKLER: aday sayısı × yan hedef sayısı kadar Vina koşumu. Colab'da ölçülmedi; yerelde ölçülen tek sayı ~87,5 s/ligand (başka bir makinede, 4 paralel iş).",
+    "Her yan hedef kendi kontrol ilacıyla ölçülür ve kontrol AYNI koşumda yerleştirilir; kontrol yerleşmezse o hedef için uyarı ÜRETİLMEZ ve sebebi yazılır (uydurma eşikle 'temiz' demek, bakmamaktan kötüdür).",
+    "Doğrudan yerleştirme yapılmamışsa eski yola düşülür: başka hedeflerin BİTMİŞ koşumlarının tabloları molekül kimliğinden birleştirilir. O yol ölçüm değildir — bir adayın orada bulunması, o hedefin kendi elemesinden ve kendi sıralamasından geçmiş olmasına, yani tesadüfe bağlıdır."
   ],
-  "yan_hedef_kisa": "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı.",
+  "yan_hedef_kisa": "Yan hedef taraması adayları yan hedeflere DOĞRUDAN yerleştirir (AutoDock Vina, işlemci — GPU gerekmez) ve her adayı o hedefin kendi kontrol ilacıyla kıyaslar.",
   "adim_araligi": {
     "ilk": 1,
     "son": 7,
@@ -666,7 +666,36 @@
         "neyi_degistirir": "Sıralamayı DEĞİŞTİRİR, sütun eklemekle kalmaz: CNN'siz konsensüste toplam ağırlık 2,5 iken CNN'li koşumda 4,5 oluyor ve CNN'in payı yaklaşık %44. Ana koşumun sıralaması silinmiyor, \"Gelişmiş\" altında kapalı duruyor.",
         "gerekli": "GPU (NVIDIA ekran kartı olan bir Colab oturumu)",
         "bedel": "GNINA ikilisi 1,9 GB iniyor. Bu yüzden ek koşum GPU'suz bir oturumda İNDİRMEYE BAŞLAMADAN durur ve sebebini yazar.",
-        "olculmedi": "Ek koşumun gerçek bir GPU'lu Colab'da ne kadar sürdüğü HENÜZ ÖLÇÜLMEDİ; bu yüzden süre sayısı vermiyoruz."
+        "olculmedi": "Ek koşumun gerçek bir GPU'lu Colab'da ne kadar sürdüğü HENÜZ ÖLÇÜLMEDİ; bu yüzden süre sayısı vermiyoruz.",
+        "ortam": "gpu",
+        "ortam_adi": "GPU'lu Colab oturumu",
+        "siralamayi_degistirir": true,
+        "bicimler": [
+          "ayri"
+        ],
+        "ayri_sebebi": "Ana koşum GPU istemiyor; CNN için ayrı bir GPU'lu oturum açılıyor. Aynı koşumda yapılsaydı GPU'suz koşanlar da 1,9 GB indirmek zorunda kalırdı.",
+        "betik": "05_rescoring.py --yalniz-gnina",
+        "ilk_asama": 5
+      },
+      "yan_hedef": {
+        "ad": "Yan hedeflere doğrudan yerleştirme",
+        "ne_yapar": "Ana koşumun adaylarını seçtiğin yan hedeflere AutoDock Vina ile tek tek yerleştirir ve her adayı o hedefin KENDİ kontrol ilacıyla kıyaslar.",
+        "neyi_degistirir": "Sıralamayı DEĞİŞTİRMEZ: yalnızca etiket ve ⚠ işareti ekler. Hiçbir aday silinmez.",
+        "gerekli": "İşlemci (GPU GEREKMEZ — sıradan bir Colab oturumu yeter)",
+        "bedel": "Aday sayısı × yan hedef sayısı kadar Vina koşumu. İndirilecek bir şey yok; reseptörler küçük.",
+        "olculmedi": "Colab'da ÖLÇÜLMEDİ. Yerelde ölçülen tek sayı ~87,5 s/ligand (başka bir makinede, 4 paralel iş), yani sayfa buradan bir süre VADETMİYOR.",
+        "ortam": "islemci",
+        "ortam_adi": "Sıradan (işlemci) Colab oturumu",
+        "siralamayi_degistirir": false,
+        "bicimler": [
+          "ayni",
+          "ayri"
+        ],
+        "ayni_sebebi": "Ana koşumla aynı oturumda koşabilir: ikisi de işlemci işi. Varsayılan budur — ikinci bir oturum açmak gerekmez.",
+        "ayri_sebebi": "Ana koşum bitmişken sonradan yan hedef eklemek istersen ayrı bir işlemci oturumunda koşar.",
+        "betik": "yan_hedef_kosumu.py",
+        "ilk_asama": 6,
+        "asama_oncesi": 6
       }
     },
     "aralik": {
@@ -675,6 +704,67 @@
     },
     "gpu_yok_sebebi": "Bu ek koşum GPU istiyor ama bu Colab oturumunda ekran kartı YOK. GNINA ikilisi 1,9 GB; GPU'suz indirilmesi boş yere kotadan yerdi ve CNN yine koşamazdı. Colab'da Çalışma Zamanı → Çalışma zamanı türünü değiştir → T4 GPU seçip işi yeniden bırak.",
     "nasil": "Ek koşum ayrı bir iştir: ana koşum BİTTİKTEN sonra, GPU'lu bir Colab oturumunda bırakılır. Ana koşumun sonuçları yeniden hesaplanmaz; sunucudaki devam paketinden okunur."
+  },
+  "ek_analizler": {
+    "ekler": {
+      "cnn": {
+        "ad": "CNN yeniden skorlama (GNINA)",
+        "ne_yapar": "Ana koşumun yerleştirme pozlarını GNINA'nın evrişimli sinir ağıyla yeniden puanlar. Yerleştirmeyi TEKRARLAMAZ: pozlar ana koşumdan geliyor.",
+        "neyi_degistirir": "Sıralamayı DEĞİŞTİRİR, sütun eklemekle kalmaz: CNN'siz konsensüste toplam ağırlık 2,5 iken CNN'li koşumda 4,5 oluyor ve CNN'in payı yaklaşık %44. Ana koşumun sıralaması silinmiyor, \"Gelişmiş\" altında kapalı duruyor.",
+        "gerekli": "GPU (NVIDIA ekran kartı olan bir Colab oturumu)",
+        "bedel": "GNINA ikilisi 1,9 GB iniyor. Bu yüzden ek koşum GPU'suz bir oturumda İNDİRMEYE BAŞLAMADAN durur ve sebebini yazar.",
+        "olculmedi": "Ek koşumun gerçek bir GPU'lu Colab'da ne kadar sürdüğü HENÜZ ÖLÇÜLMEDİ; bu yüzden süre sayısı vermiyoruz.",
+        "ortam": "gpu",
+        "ortam_adi": "GPU'lu Colab oturumu",
+        "siralamayi_degistirir": true,
+        "bicimler": [
+          "ayri"
+        ],
+        "ayri_sebebi": "Ana koşum GPU istemiyor; CNN için ayrı bir GPU'lu oturum açılıyor. Aynı koşumda yapılsaydı GPU'suz koşanlar da 1,9 GB indirmek zorunda kalırdı.",
+        "betik": "05_rescoring.py --yalniz-gnina",
+        "ilk_asama": 5
+      },
+      "yan_hedef": {
+        "ad": "Yan hedeflere doğrudan yerleştirme",
+        "ne_yapar": "Ana koşumun adaylarını seçtiğin yan hedeflere AutoDock Vina ile tek tek yerleştirir ve her adayı o hedefin KENDİ kontrol ilacıyla kıyaslar.",
+        "neyi_degistirir": "Sıralamayı DEĞİŞTİRMEZ: yalnızca etiket ve ⚠ işareti ekler. Hiçbir aday silinmez.",
+        "gerekli": "İşlemci (GPU GEREKMEZ — sıradan bir Colab oturumu yeter)",
+        "bedel": "Aday sayısı × yan hedef sayısı kadar Vina koşumu. İndirilecek bir şey yok; reseptörler küçük.",
+        "olculmedi": "Colab'da ÖLÇÜLMEDİ. Yerelde ölçülen tek sayı ~87,5 s/ligand (başka bir makinede, 4 paralel iş), yani sayfa buradan bir süre VADETMİYOR.",
+        "ortam": "islemci",
+        "ortam_adi": "Sıradan (işlemci) Colab oturumu",
+        "siralamayi_degistirir": false,
+        "bicimler": [
+          "ayni",
+          "ayri"
+        ],
+        "ayni_sebebi": "Ana koşumla aynı oturumda koşabilir: ikisi de işlemci işi. Varsayılan budur — ikinci bir oturum açmak gerekmez.",
+        "ayri_sebebi": "Ana koşum bitmişken sonradan yan hedef eklemek istersen ayrı bir işlemci oturumunda koşar.",
+        "betik": "yan_hedef_kosumu.py",
+        "ilk_asama": 6,
+        "asama_oncesi": 6
+      }
+    },
+    "bicimler": {
+      "ayni": {
+        "ad": "Aynı koşumda",
+        "aciklama": "Ana koşumun içinde koşar; tek Colab oturumu, tek sonuç dosyası."
+      },
+      "ayri": {
+        "ad": "Ayrı koşumda",
+        "aciklama": "Ana koşum bittikten sonra ikinci bir iş olarak bırakılır; sonucu ana koşumun devam paketinden sürer, dosya yüklemen gerekmez."
+      }
+    },
+    "ortamlar": {
+      "islemci": {
+        "ad": "İşlemci (GPU gerekmez)",
+        "defter": "BASLA.ipynb"
+      },
+      "gpu": {
+        "ad": "GPU'lu oturum",
+        "defter": "BASLA_GPU.ipynb"
+      }
+    }
   },
   "model_motoru": {
     "anahtar": "rf_morgan_fallback",

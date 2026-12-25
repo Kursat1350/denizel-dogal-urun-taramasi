@@ -826,6 +826,20 @@ def main() -> None:
             C.check("bakilan yan hedef",
                     ", ".join(yan_ozet["bakilan"]) or "HICBIRI",
                     ok=bool(yan_ozet["bakilan"]))
+            # A71 / A21(a): "dogrudan yerlestirildi" ile "baska bir kosumun
+            # tablosuyla birlestirildi" AYNI GUVENDE DEGIL. Ikisi tek bir
+            # "bakildi" sozcugunde kaybolmasin.
+            _dog = yan_ozet.get("dogrudan") or []
+            _bir = [y for y in yan_ozet["bakilan"] if y not in _dog]
+            if _dog:
+                C.check("  DOGRUDAN yerlestirilerek olculen",
+                        ", ".join(_dog) + " (gercek olcum: her aday "
+                        "yerlestirildi)")
+            if _bir:
+                C.check("  baska bir kosumun tablosuyla BIRLESTIRILEN",
+                        ", ".join(_bir) + " (olcum degil: aday ancak o "
+                        "hedefin kendi elemesinden gectiyse gorunur)",
+                        ok=None)
             for _h, _sebep in (yan_ozet.get("atlanan") or {}).items():
                 C.check(f"  {_h}", f"atlandi -- {_sebep}", ok=False)
             # KAPSAM once yazilir: "0 isaret" cumlesi tek basina yaniltici.

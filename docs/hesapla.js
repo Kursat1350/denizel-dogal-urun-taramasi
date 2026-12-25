@@ -37,6 +37,10 @@ let tahmin = null;            // olculen sure/eleme sabitleri (A57)
 let testler_kaydi = null;     // "Gelismis" bolumunun secenek kaydi (A69)
 let adim_kaydi = null;        // adim araligi secenekleri (A68)
 let ek_kosum_kaydi = null;    // ek kosum (CNN yeniden skorlama, A70)
+let ek_analiz_kaydi = null;   // ek analizler sekmesinin kaydi (A71)
+// Kullanicinin "Ek analizler" sekmesinde yaptigi secimler. Anahtar =
+// ek analizin adi, deger = calisma bicimi ("ayni" / "ayri").
+const ek_analiz_secim = {};
 let son_katalog = null;
 let ornek_acik = false;          // A61/4: ekranda ORNEK bir kosum mu duruyor       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
@@ -91,6 +95,10 @@ async function hedefleri_yukle() {
   // A70: ek skorlamalar. Kayit yoksa bolme de dugme de HIC gorunmez.
   ek_kosum_kaydi = d.ek_kosum || null;
   ek_skorlamalari_kur(ek_kosum_kaydi);
+  // A71: "Ek analizler" sekmesi. Kayit yoksa sekme BOS bir aciklamayla
+  // kaliyor -- uydurma secenek gostermektense bos durmasi dogru.
+  ek_analiz_kaydi = d.ek_analizler || null;
+  ek_analizleri_kur(ek_analiz_kaydi);
   const sec = $("hedef");
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
@@ -380,6 +388,137 @@ function ek_skorlamalari_kur(kayit) {
     }
     liste.appendChild(kutu);
   }
+}
+
+/** A71: "Ek analizler" sekmesini KAYITTAN kur.
+ *
+ * Elle liste yazilmiyor (A69'un yolu): yeni bir ek analiz
+ * `src/ek_kosum.py`'deki kayda girince burada kendiliginden secenek olur.
+ *
+ * Yan hedef SECIMI burada YOK (kural i): o "Tara" sekmesinde yasiyor ve
+ * iki kopya birbirinden ayrisirdi. Burada olan sey, her ek analizin
+ * CALISMA BICIMI.
+ */
+function ek_analizleri_kur(kayit) {
+  const kutu = $("ek-analiz-liste");
+  if (!kutu) return;
+  kutu.textContent = "";
+  const ekler = kayit && kayit.ekler ? Object.entries(kayit.ekler) : [];
+  if (!ekler.length) {
+    const p = document.createElement("p");
+    p.className = "ipucu";
+    p.textContent = "Bu sayfanın kaydı yüklenmedi, ek analiz listesi "
+      + "gösterilemiyor. (Uydurma bir liste göstermektense boş duruyor.)";
+    kutu.appendChild(p);
+    return;
+  }
+  for (const [anahtar, ek] of ekler) {
+    const kart = document.createElement("div");
+    kart.className = "kart";
+    const bas = document.createElement("h3");
+    bas.textContent = String(ek.ad || anahtar);
+    kart.appendChild(bas);
+
+    // Ortam ve siralama etkisi: iki satir, ikisi de karar icin gerekli.
+    const ort = (kayit.ortamlar || {})[ek.ortam] || {};
+    const bilgi = document.createElement("p");
+    bilgi.textContent = "Oturum: " + String(ek.ortam_adi || ort.ad || "?")
+      + (ort.defter ? " (" + ort.defter + ")" : "")
+      + " \u2014 " + (ek.siralamayi_degistirir
+                       ? "SIRALAMAYI DEĞİŞTİRİR"
+                       : "sıralamayı değiştirmez, yalnızca etiket ekler");
+    kart.appendChild(bilgi);
+
+    for (const alan of ["ne_yapar", "neyi_degistirir", "bedel", "olculmedi"]) {
+      if (!ek[alan]) continue;
+      const pr = document.createElement("p");
+      pr.className = alan === "olculmedi" ? "sinir" : "";
+      pr.textContent = String(ek[alan]);
+      kart.appendChild(pr);
+    }
+
+    // CALISMA BICIMI. Tek bicim varsa secenek YOK: tek secenekli bir
+    // radyo kullaniciya secim yaptigini sandirirdi.
+    const bicimler = Array.isArray(ek.bicimler) ? ek.bicimler : [];
+    if (bicimler.length > 1) {
+      const fs = document.createElement("fieldset");
+      const lg = document.createElement("legend");
+      lg.textContent = "Nasıl koşsun?";
+      fs.appendChild(lg);
+      bicimler.forEach((b, i) => {
+        const bk = (kayit.bicimler || {})[b] || {};
+        const lab = document.createElement("label");
+        const inp = document.createElement("input");
+        inp.type = "radio";
+        inp.name = "ek-bicim-" + anahtar;
+        inp.value = b;
+        if (i === 0) { inp.checked = true; ek_analiz_secim[anahtar] = b; }
+        inp.addEventListener("change", () => {
+          ek_analiz_secim[anahtar] = b;
+          ek_analiz_rozetini_yenile();
+          ne_olacak_yenile();
+        });
+        lab.appendChild(inp);
+        lab.appendChild(document.createTextNode(" " + String(bk.ad || b)));
+        fs.appendChild(lab);
+        const ac = document.createElement("p");
+        ac.className = "ipucu";
+        ac.textContent = String(bk.aciklama || "")
+          + (ek[b === "ayni" ? "ayni_sebebi" : "ayri_sebebi"]
+             ? " " + ek[b === "ayni" ? "ayni_sebebi" : "ayri_sebebi"] : "");
+        fs.appendChild(ac);
+      });
+      kart.appendChild(fs);
+    } else if (bicimler.length === 1) {
+      const bk = (kayit.bicimler || {})[bicimler[0]] || {};
+      const tek = document.createElement("p");
+      tek.textContent = "Nasıl koşar: " + String(bk.ad || bicimler[0])
+        + " \u2014 başka seçenek yok. "
+        + String(ek.ayri_sebebi || ek.ayni_sebebi || "");
+      kart.appendChild(tek);
+      ek_analiz_secim[anahtar] = bicimler[0];
+    }
+    kutu.appendChild(kart);
+  }
+  const not = $("ek-analiz-not");
+  if (not) {
+    not.textContent = "Ayrı koşumda, aynı oturumu isteyen ek analizler tek "
+      + "koşumda birleşir. İşlemci işi GPU'lu oturumda koşmaz: ücretsiz GPU "
+      + "kotası boşa gitmesin diye.";
+  }
+  ek_analiz_rozetini_yenile();
+}
+
+/** Sekme başlığındaki "N ayar değişti" işareti (A71 kural ii).
+ *
+ * Gizli kalan bir ayar sonucu SESSIZCE degistiremez (A33). Bu yuzden
+ * sekmede varsayilandan farkli bir sey varsa hem sekme BASLIGINDA hem de
+ * "5. Ne olacak?" kutusunda goruniyor -- "Sifreli gonder"e basilan yerde.
+ */
+function ek_analiz_degisenler() {
+  const ekler = ek_analiz_kaydi && ek_analiz_kaydi.ekler
+    ? ek_analiz_kaydi.ekler : {};
+  const liste = [];
+  for (const [anahtar, ek] of Object.entries(ekler)) {
+    const bicimler = Array.isArray(ek.bicimler) ? ek.bicimler : [];
+    if (bicimler.length < 2) continue;          // secenek yoksa degisemez
+    const secili = ek_analiz_secim[anahtar];
+    if (secili && secili !== bicimler[0]) {
+      const bk = (ek_analiz_kaydi.bicimler || {})[secili] || {};
+      liste.push(String(ek.ad || anahtar) + ": " + String(bk.ad || secili));
+    }
+  }
+  return liste;
+}
+
+function ek_analiz_rozetini_yenile() {
+  const n = ek_analiz_degisenler().length;
+  try {
+    if (window.OnkoSekme && window.OnkoSekme.rozet) {
+      window.OnkoSekme.rozet("ana", n ? n + " ayar değişti" : "",
+                             "Ek analizler");
+    }
+  } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
 
 function gelismis_rozeti_yenile() {
@@ -860,14 +999,24 @@ function ne_olacak_yenile() {
     // Kutuda TEK cumle duruyor: basmadan once okunmasi gereken sey.
     // Dort cumlenin tamami "3. Yan hedef taramasi" kartinda; buraya da
     // koymak kutuyu kalabaliklastiriyordu.
+    // A71 / A21(a): artik yerlestirme GERCEKTEN yapiliyor, yani "ama"
+    // ile baslayan eski cumle yanlis olurdu. Kisa not kayittan geliyor.
     const kisa = (son_katalog && son_katalog.yan_hedef_kisa) || "";
-    parca.push(`**Yan hedef taraması:** ${yan.length} ek hedef seçtin — ama `
-      + (kisa || "bu yolda yerleştirme yapılmadığı için sonuçta her molekül "
-                 + "“yan hedefte hiç ölçülmedi” yazacak.")
+    parca.push(`**Yan hedef taraması:** ${yan.length} ek hedef seçtin. `
+      + (kisa || "Adaylar bu hedeflere doğrudan yerleştirilecek.")
       + " Ayrıntısı yukarıdaki “3. Yan hedef taraması” kutusunda.");
   } else if (Array.isArray(yan)) {
     parca.push("**Yan hedef taraması KAPALI.** Bu **“yan etkisi yok” demek değildir**: " +
       "yan etkilere hiç bakılmayacak ve sonuç sayfası bunu yazacak.");
+  }
+
+  // A71 kural (ii): GIZLI KALAN AYAR SONUCU SESSIZCE DEGISTIREMEZ (A33).
+  // "Ek analizler" sekmesinde varsayilandan farkli bir sey varsa, burada
+  // -- yani "Sifreli gonder"e basilan yerde -- TEK TEK yaziyor.
+  const _degisen = ek_analiz_degisenler();
+  if (_degisen.length) {
+    parca.push(`**“Ek analizler” sekmesinde varsayılandan farklı `
+      + `${_degisen.length} ayar var:** ${_degisen.join("; ")}.`);
   }
 
   for (const t of parca) kutu.appendChild(kalinli_paragraf(t));
@@ -954,6 +1103,13 @@ async function olustur() {
       // kosturur -- yani kullanicinin istediginden daha az degil, daha
       // cok is yapar. Eski sayfa (kayit yuklenmemis) alani HIC gondermez.
       ...(adim_secimi ? { adim_araligi: adim_secimi } : {}),
+      // A71: her ek analizin CALISMA BICIMI ("ayni" / "ayri"). Alan
+      // ISTEGE BAGLI oldugu icin surum artmadi: bu alani bilmeyen eski
+      // bir isci onu gormezden gelir ve bugunku davranisi uygular (yan
+      // hedefler ana kosumun icinde). Yani eski isci kullanicinin
+      // istediginden daha AZ is yapmaz.
+      ...(Object.keys(ek_analiz_secim).length
+          ? { ek_analizler: { ...ek_analiz_secim } } : {}),
       olusturma: new Date().toISOString(),
     });
   } catch (e) {
@@ -1209,21 +1365,56 @@ function ek_kosum_kartini_yenile(ozet) {
     ? Object.entries(ek_kosum_kaydi.ekler) : [];
   const zaten = !!(ozet && ozet.kosum && ozet.kosum.ek_kosum);
   if (!ekler.length || zaten || !aktif) { kart.classList.add("gizli"); return; }
-  const [anahtar, ek] = ekler[0];
+  // A71: ek analiz artik BIRDEN COK. Kullanicinin "Ayri kosumda" dedigi
+  // ya da bu kosumda hic kosmamis olanlar teklif ediliyor; "Ayni kosumda"
+  // kosmus olani yeniden teklif etmek, yapilmis isi yapilmamis gibi
+  // gostermek olurdu.
+  const ayrilabilir = ekler.filter(([k, ek]) => {
+    const b = Array.isArray(ek.bicimler) ? ek.bicimler : ["ayri"];
+    if (!b.includes("ayri")) return false;
+    // Ana kosumda ayni oturumda kostuysa tekrar teklif etme.
+    if (ek_analiz_secim[k] === "ayni") return false;
+    return true;
+  });
+  if (!ayrilabilir.length) { kart.classList.add("gizli"); return; }
   kart.classList.remove("gizli");
-  $("ek-kosum-baslik").textContent = "\u26A0 " + String(ek.ad || "");
+  $("ek-kosum-baslik").textContent = "\u26A0 Ek koşum bırakabilirsin";
   const metin = $("ek-kosum-metin");
   metin.textContent = "";
-  for (const alan of ["ne_yapar", "neyi_degistirir", "gerekli", "bedel",
-                      "olculmedi"]) {
-    if (!ek[alan]) continue;
-    const pr = document.createElement("p");
-    pr.textContent = (alan === "gerekli" ? "Gerekiyor: " : "") + String(ek[alan]);
-    metin.appendChild(pr);
+  for (const [anahtar, ek] of ayrilabilir) {
+    const alt = document.createElement("div");
+    alt.className = "kart";
+    const h = document.createElement("p");
+    const b = document.createElement("b");
+    b.textContent = String(ek.ad || anahtar);
+    h.appendChild(b);
+    alt.appendChild(h);
+    const ort = document.createElement("p");
+    ort.textContent = "Oturum: " + String(ek.ortam_adi || "?") + " \u2014 "
+      + (ek.siralamayi_degistirir ? "sıralamayı DEĞİŞTİRİR"
+                                  : "sıralamayı değiştirmez, etiket ekler");
+    alt.appendChild(ort);
+    for (const alan of ["ne_yapar", "neyi_degistirir", "gerekli", "bedel",
+                        "olculmedi"]) {
+      if (!ek[alan]) continue;
+      const pr = document.createElement("p");
+      pr.textContent = (alan === "gerekli" ? "Gerekiyor: " : "")
+        + String(ek[alan]);
+      alt.appendChild(pr);
+    }
+    const dg = document.createElement("button");
+    dg.type = "button";
+    dg.className = "ikincil";
+    dg.textContent = "Bu ek koşumu bırak";
+    dg.addEventListener("click", () => { ek_kosumu_birak(anahtar); });
+    alt.appendChild(dg);
+    metin.appendChild(alt);
   }
-  const dg = $("ek-kosum-baslat");
-  dg.textContent = "Ek koşum bırak: " + String(ek.ad || anahtar);
-  dg.dataset.skorlama = anahtar;
+  // Tek dugme yerine her ek analizin kendi dugmesi var; eski tek dugme
+  // gizleniyor (ikinci bir yol birakmak, hangisinin hangisi oldugunu
+  // belirsiz yapardi).
+  const eski_dg = $("ek-kosum-baslat");
+  if (eski_dg) eski_dg.classList.add("gizli");
 }
 
 /** Ek kosumu YENI BIR IS olarak birak (A70).
@@ -1235,11 +1426,10 @@ function ek_kosum_kartini_yenile(ozet) {
  * okunabiliyor). Paketin kendisi hicbir zaman yeni isin girdisinden
  * gecmiyor -- girdi tavani 8 MB, paket tavani 20 MB.
  */
-async function ek_kosumu_birak() {
+async function ek_kosumu_birak(skorlama) {
   const dg = $("ek-kosum-baslat");
   const durum = $("ek-kosum-durum");
-  if (!aktif || !ek_kosum_kaydi) return;
-  const skorlama = dg.dataset.skorlama;
+  if (!aktif || !ek_kosum_kaydi || !skorlama) return;
   const ana = { kod: aktif.kod, anahtar: aktif.anahtar };
   dg.disabled = true;
   durum.textContent = "Ek koşum bırakılıyor...";
@@ -1254,7 +1444,10 @@ async function ek_kosumu_birak() {
       // reddedilir ve sebebi ekranda yazar.
       surum: 1, hedef: $("hedef").value,
       ligandlar: molekulleri_ayikla($("molekuller").value).ligandlar,
-      yan_hedefler: [],
+      // A71: yan hedef ek kosumunda hedefler GITMEK ZORUNDA, yoksa isci
+      // "istendi ama hicbir yan hedef gelmedi" der ve hicbir sey olcmez.
+      yan_hedefler: skorlama === "yan_hedef"
+        ? (yan_hedefler_degeri() || []) : [],
       hizli_mod: kip_hizli_mi(),
       // Ek kosum: hangi ek skorlama ve ANA KOSUMUN kimligi.
       ek_kosum: {
@@ -1275,20 +1468,27 @@ async function ek_kosumu_birak() {
   // gosteriliyor ve hangisinin hangisi oldugu yaziliyor.
   durum.textContent = "";
   const p1 = document.createElement("p");
-  p1.textContent = "Ek koşum bırakıldı. Bu İKİNCİ bir iştir ve GPU'lu "
-    + "defterle koşturulur (BASLA_GPU.ipynb). Ana koşumun dizesini SİLME: "
-    + "ek koşum onun paketinden sürüyor.";
+  p1.textContent = "Ek koşum bırakıldı. Bu İKİNCİ bir iştir ve "
+    + ((ek_kosum_kaydi.ekler || {})[skorlama] || {}).ortam_adi
+    + " ile koşturulur. Ana koşumun dizesini SİLME: ek koşum onun "
+    + "paketinden sürüyor.";
   durum.appendChild(p1);
   const kod = document.createElement("code");
   kod.className = "dize";
   kod.textContent = j.dize;
   durum.appendChild(kod);
   const bag = document.createElement("p");
+  // A71: hangi defter acilacagi ek analizin ORTAMINA bagli. Islemci isi
+  // GPU'lu oturumda kosmaz: ucretsiz GPU kotasi bosa gitmesin.
+  const _ek2 = (ek_kosum_kaydi.ekler || {})[skorlama] || {};
+  const _gpu = _ek2.ortam === "gpu";
   const a = document.createElement("a");
-  a.href = colab_gpu_bag();
+  a.href = _gpu ? colab_gpu_bag()
+                : ($("colab-bag") ? $("colab-bag").href : "");
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.textContent = "GPU'lu defteri aç (BASLA_GPU.ipynb)";
+  a.textContent = _gpu ? "GPU'lu defteri aç (BASLA_GPU.ipynb)"
+                       : "Sıradan defteri aç (BASLA.ipynb — GPU gerekmez)";
   bag.appendChild(a);
   durum.appendChild(bag);
   try { await navigator.clipboard.writeText(j.dize); } catch { /* elle kopyalanir */ }
@@ -2185,6 +2385,14 @@ async function basla() {
         "Colab açıldı ama tarayıcı panoya yazmayı reddetti: dizeyi yukarıdan "
         + "elle seçip kopyala (Ctrl+C), sonra Colab'da Ctrl+V yap.";
     });
+  });
+
+  // A71: "Tara"daki kucuk bolmeden sekmeye gidis (kural i: secenek orada
+  // YINELENMIYOR, oraya YONLENDIRILIYOR).
+  const _eag = $("ek-analize-git");
+  if (_eag) _eag.addEventListener("click", () => {
+    try { window.OnkoSekme.ac("ana", "Ek analizler"); }
+    catch { /* sekme kodu yoksa sayfa yine calisir */ }
   });
 
   // A70: ek kosum dugmesi.

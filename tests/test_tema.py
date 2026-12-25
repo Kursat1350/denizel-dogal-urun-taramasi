@@ -224,8 +224,15 @@ ko("sekme kodu TEK dosyada (sayfalar kendi kopyasini tasimiyor)",
    and "function grubu_kur" not in oku("src/kapak.py"))
 
 _sira = re.findall(r'data-sekme="([^"]+)"', _hes)
+# Denetlenen sey SONUC ALT SEKMELERININ SIRASI. Eskiden sabit indisle
+# (2:5) bakiliyordu; "Ek analizler" sekmesi eklenince indis kaydi ve
+# denetim, sira bozulmadigi halde kaldi. Artik "Özet"in durdugu yerden
+# olculuyor: yeni bir UST sekme bunu bir daha kirmasin.
+_i_ozet = _sira.index("Özet") if "Özet" in _sira else -1
 ko("kendi kosum sayfasinda sekme sirasi: Ozet, Adaylar, Yapilar, Grafikler",
-   _sira[2:5] == ["Özet", "Adaylar", "Yapılar"], str(_sira))
+   _i_ozet >= 0
+   and _sira[_i_ozet:_i_ozet + 3] == ["Özet", "Adaylar", "Yapılar"],
+   str(_sira))
 _y7 = oku("src/07_yayinla.py")
 _sira7 = [a for a in re.findall(r'data-sekme="([^"]+)"', _y7)
           if a not in ("2B çizimler", "3B poz")]   # bunlar IC sekme

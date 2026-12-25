@@ -157,7 +157,9 @@ ok("asama 5 PLIP'in kosmadigini YAZIYOR",
 ok("asama 5 etkilesimi onceki kosumdan tasidigini kaydediyor",
    "etkilesim_onceki_kosumdan" in K_A5)
 ok("isci aralgi GONDERILSE BILE yok sayiyor",
-   "EK.araligi()" in K_ISCI and "yok sayildi" in K_ISCI)
+   "EK.araligi(_ek.get(\"skorlama\"))" in K_ISCI
+   and "yok sayildi" in K_ISCI,
+   "A71: aralik artik EK ANALIZE gore (CNN 5'ten, yan hedef 6'dan)")
 ok("isci CNN'i ZORLUYOR (iki celisen bayrak gitmesin)",
    "isci.gnina = True" in K_ISCI and "CNN acildi" in K_ISCI)
 

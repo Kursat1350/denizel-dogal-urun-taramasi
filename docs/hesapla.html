@@ -417,6 +417,8 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     <div id="ek-skorlama-bolme" class="gizli">
       <h3>Ek skorlamalar</h3>
       <div id="ek-skorlama-liste"></div>
+      <p class="dugmeler"><button type="button" class="ikincil" id="ek-analize-git">Daha
+      fazlası: &ldquo;Ek analizler&rdquo; sekmesi</button></p>
     </div>
   </div>
 
@@ -508,6 +510,33 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
          Düğme kilitleniyor ve sebebi burada yazıyor. -->
     <p class="ipucu gizli" id="olustur-kilit"></p>
   </div>
+</div>
+
+</section>
+
+<!-- A71 (Arat'in karari, 25 Aralik 2026, 14:49): gelismis yan hedefler ve
+     ek skorlamalar AYRI BIR SEKMEDE; "Tara" sekmesinde yalnizca en cok
+     kullanilacak secenekler duruyor.
+
+     KURAL (i): her secenek YALNIZCA BIR YERDE yasiyor. Yan hedef SECIMI
+     ("varsayilan / yok / sectiklerim" ve listesi) "Tara"da duruyor ve
+     burada YINELENMIYOR -- iki kopya birbirinden ayrisir ve kullanici
+     hangisinin gecerli oldugunu bilemezdi. Burada olan sey, "Tara"da
+     OLMAYAN sey: her ek analizin calisma bicimi (ayni kosumda / ayri
+     kosumda), ortami (islemci / GPU), bedeli ve olculmeyeni.
+
+     KURAL (iii): sekme adi ADRESE YAZILMIYOR. Adresin "#" kismi
+     eslestirme dizesini, yani sifre anahtarini tasiyor. -->
+<section id="panel-ek-analiz" class="sekme-bolum" data-sekme="Ek analizler" data-rozet="1" tabindex="-1">
+
+<div class="kart">
+  <h2>Ek analizler</h2>
+  <p class="ipucu">En sık kullanılan seçenekler <strong>&ldquo;Tara&rdquo; sekmesinde</strong>
+  duruyor (yan hedef seçimi orada). Burada her ek analizin <strong>nasıl koşacağı</strong>
+  var: aynı koşumda mı, ayrı bir koşumda mı; hangi Colab oturumunu ister;
+  sıralamayı değiştirir mi.</p>
+  <div id="ek-analiz-liste"></div>
+  <p class="ipucu" id="ek-analiz-not"></p>
 </div>
 
 </section>

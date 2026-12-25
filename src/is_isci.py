@@ -506,15 +506,16 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
                     "kendisi (molekulun kendi hedefine baglanmasi 'yan etki' "
                     "degildir).")
         if yan:
-            # A71 (25 Aralik 2026, OLCULDU): secimini yapan kullanici bu
-            # dalda HICBIR uyari duymuyordu. Oysa isci yalnizca ana hedefi
-            # kosturuyor; yan hedeflerin tablosu bu agacta olmadigi icin
-            # tarama hicbir sey OLCMUYOR. Cumleler capraz_hedef'ten geliyor
-            # (tek kaynak), sayfadakiyle ayni sozler.
+            # A71 (25 Aralik 2026): secimini yapan kullanici bu dalda
+            # HICBIR uyari duymuyordu. Artik isci yan hedeflere DOGRUDAN
+            # yerlestirme kosturuyor (A21/a), yani tarama gercek bir olcum;
+            # cumleler yine capraz_hedef'ten geliyor (tek kaynak) ama artik
+            # "dogrudan yol" kumesinden.
             try:
                 import capraz_hedef as _CH  # noqa: PLC0415
-                uyarilar.append("SECTIGIN YAN HEDEFLER (" + ", ".join(yan)
-                                + ") icin: " + " ".join(_CH.yan_hedef_durust_notlar()))
+                uyarilar.append(
+                    "SECTIGIN YAN HEDEFLER (" + ", ".join(yan) + ") icin: "
+                    + " ".join(_CH.yan_hedef_durust_notlar(dogrudan=True)))
             except Exception as _exc:  # noqa: BLE001
                 # Uyariyi yazamadiysak SESSIZ KALMIYORUZ: eksikligi soyluyoruz.
                 uyarilar.append(
@@ -591,6 +592,9 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
     return {"hedef": hedef, "ozel_hedef": ozel_hedef,
             "ligandlar": ligandlar, "yan_hedefler": yan,
             "adim_araligi": adim_araligi, "ek_kosum": ek,
+            # A71: her ek analizin calisma bicimi ("ayni" / "ayri").
+            "ek_analizler": EK.bicimleri_dogrula(
+                girdi.get("ek_analizler"), uyarilar),
             "hizli_mod": hizli_mod,
             "testler": testler,
             "uyarilar": uyarilar, "dusen": dusen,
@@ -1173,14 +1177,17 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
     # yaziliyor -- sessizce ezmek, "ben 3-4 demistim" diyen birini yanlis
     # birakirdi.
     if _ek:
+        # A71: aralik EK ANALIZE gore degisiyor (CNN 5'ten, yan hedef
+        # 6'dan). Kayit soyluyor, isci elle bir numara tasimiyor.
+        _ek_aralik = EK.araligi(_ek.get("skorlama"))
         if (dogrulanan.get("adim_araligi")
                 and not AA.varsayilan_mi(dogrulanan["adim_araligi"])):
             isci.uyarilar.append(
                 "Bu bir EK KOSUM: adim araligini ek kosumun kendisi "
-                f"belirliyor (asama {EK.araligi()['basla']}-"
-                f"{EK.araligi()['bitir']}), gonderilen aralik yok sayildi.")
+                f"belirliyor (asama {_ek_aralik['basla']}-"
+                f"{_ek_aralik['bitir']}), gonderilen aralik yok sayildi.")
             isci.yaz("  ! " + isci.uyarilar[-1])
-        aralik = dict(EK.araligi())
+        aralik = dict(_ek_aralik)
     else:
         aralik = dogrulanan.get("adim_araligi") or AA.varsayilan()
     baslanacak, baslangic_sebebi = AA.baslangici_coz(aralik, surulebilir)
@@ -1225,6 +1232,17 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
                 + " (TARAMA HIC BASLAMADI: yalnizca kurulum asamasi "
                 "kostu -- o da devam paketini acabilmek icin gerekiyordu. "
                 "Molekullerin de, varsa onceki sonuclarin da kaybolmadi.)")
+
+        # KOSUMU DURDURMAYAN ama SONUCU DEGISTIREN eksikler (A71, olculdu):
+        # asama 6 yalnizca docking_results.csv ile KOSUYOR, ama konsensusu
+        # uc bilesen yerine IKI bilesenle kuruyor. Kapi bunu soylemezse
+        # kullanici "basladi, demek ki her sey yerinde" diye okur.
+        for _d in AA.sonucu_degistiren_eksikler(baslanacak, isci.kok, hedef):
+            isci.uyarilar.append(
+                f"Asama {baslanacak} kosacak ama SONUC FARKLI olacak: "
+                f"{_d['dosya']} yok -- {_d['etki']}. "
+                "Kosum durdurulmadi; bunu bilerek yapiyorsan sorun yok.")
+            isci.yaz("  ! " + isci.uyarilar[-1])
 
     if devam:
         atlanan = [n for n, *_ in ASAMALAR[1:] if n < baslanacak]
@@ -1374,9 +1392,75 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
                     f"Ana kosumun siralamasi saklanamadi ({_exc}); sonuc "
                     "sayfasinda CNN'siz siralama gorunmeyecek.")
                 isci.yaz("  ! " + isci.uyarilar[-1])
+        # A71: EK KOSUMDA, numarali olmayan ek analiz betigi kendi
+        # asamasindan ONCE kosuyor (yan hedef yerlestirmesi asama 6'dan
+        # once olmali: isaretlemeyi asama 6 yapiyor).
+        _onceki = EK.asama_oncesi_betik(_ek, no)
+        if _onceki:
+            _yanlar = yan or list((_ek.get("yan_hedefler") or []))
+            if _yanlar:
+                _rc = isci.asama_kostur(
+                    _onceki, ["--hedef", hedef_istegi, "--yan",
+                              ",".join(_yanlar)],
+                    no, f"Yan hedeflere dogrudan yerlestirme (asama {no} "
+                        "oncesi)", max(10, yuzde - 20), ortam, zorunlu=False)
+                if _rc not in (0, None):
+                    isci.uyarilar.append(
+                        f"Ek kosumun yan hedef yerlestirmesi KOSAMADI "
+                        f"(cikis {_rc}); isaretleme eski yola duser.")
+                    isci.yaz("  ! " + isci.uyarilar[-1])
+            else:
+                # SESSIZ KALMIYOR: yan hedef ek kosumu istenip hicbir hedef
+                # gelmediyse, kosum "yapildi" gorunup hicbir sey olcmezdi.
+                isci.uyarilar.append(
+                    "Yan hedef ek kosumu istendi ama HICBIR yan hedef "
+                    "gelmedi; yerlestirme yapilmadi.")
+                isci.yaz("  ! " + isci.uyarilar[-1])
+        if no == 4 and yan and not _ek and not _yan_ayni:
+            # SESSIZ KALMIYOR: kullanici yan hedef SECTI ama "ayri kosumda"
+            # dedi. Bu kosumda olculmeyecek; sonucta "hic olculmedi"
+            # cikacak ve sebebini bilmeli.
+            isci.uyarilar.append(
+                "Yan hedef yerlestirmesi BU KOSUMDA YAPILMADI: 'Ek "
+                "analizler' sekmesinde 'Ayri kosumda' secildi. Bu kosumun "
+                "sonucunda yan hedefler 'hic olculmedi' cikacak; olcum icin "
+                "bu is bitince ek kosum birak.")
+            isci.yaz("  ! " + isci.uyarilar[-1])
         t0 = time.time()
         isci.asama_kostur(betik, bayraklar, no, f"Asama {no} — {ad}", yuzde, ortam)
         sureler[str(no)] = round(time.time() - t0, 1)
+
+        # A71 / A21(a): YAN HEDEFE DOGRUDAN YERLESTIRME.
+        #
+        # Asama 4'ten HEMEN SONRA, asama 6'dan ONCE kosuyor: adaylar
+        # asama 4'te yerlesmis olmali (yan hedefe gonderilecek molekuller
+        # oradan geliyor) ve etiket tablolari asama 6 isaretlemeyi
+        # yapmadan once hazir olmali.
+        #
+        # ISLEMCI isi, GPU gerekmez (A71 madde 3): GPU'lu bir oturumda
+        # kosmasi gerekmiyor, kisitli ucretsiz GPU kotasini harcamasin.
+        # A71: "ayri kosumda" secildiyse ana kosumun ICINDE kosmuyor;
+        # kullanici sonradan ikinci bir is birakiyor. Alan gonderilmemisse
+        # varsayilan "ayni", yani bugunku davranis degismiyor.
+        _yan_ayni = EK.ayni_kosumda_mi(
+            dogrulanan.get("ek_analizler"), "yan_hedef")
+        if no == 4 and yan and not _ek and _yan_ayni:
+            _ty = time.time()
+            _rc = isci.asama_kostur(
+                "yan_hedef_kosumu.py",
+                ["--hedef", hedef_istegi, "--yan", ",".join(yan)],
+                4, "Yan hedeflere dogrudan yerlestirme (A21/a)", 70, ortam,
+                zorunlu=False)
+            sureler["4y"] = round(time.time() - _ty, 1)
+            # ZORUNLU DEGIL: yan hedef dusunce ana kosum devam etsin.
+            # Ama SESSIZ de kalmiyor -- dusmusse isaretleme eski yola
+            # duser ve "hic olculmedi" cikar; kullanici bunu bilmeli.
+            if _rc not in (0, None):
+                isci.uyarilar.append(
+                    "Yan hedeflere dogrudan yerlestirme KOSAMADI "
+                    f"(cikis {_rc}); yan hedef isaretlemesi eski yola "
+                    "duser ve buyuk olasilikla 'hic olculmedi' cikar.")
+                isci.yaz("  ! " + isci.uyarilar[-1])
         # Her asamadan SONRA devam paketi birakiliyor. Asama icinde degil:
         # en uzun adim (4) saatler surer ama ortasinda tutarli bir ara
         # durum yoktur; `kismi_kayit.py`'nin `yarim/` klasoru zaten pakete

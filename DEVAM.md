@@ -6980,3 +6980,118 @@ doğrulandı, canlı GPU koşumuyla değil.
 `tests/test_asama7.py`'deki "Random Forest yedek" beklentisi güncellendi:
 o sözcük artık yanlış; denetim şimdi modelin adının, ham kayıt adının ve
 "D-MPNN KULLANILMIYOR" cümlesinin sayfada olduğunu arıyor.
+
+### 2.74 A71'İN ASIL İŞİ: YAN HEDEF TARAMASI ARTIK GERÇEK ÖLÇÜM (25 Aralık 2026)
+
+**Kusur neydi.** "Yan hedef taraması" ölçüm değildi.
+`capraz_hedef.yan_hedef_isaretle` başka hedeflerin **tamamlanmış**
+koşumlarının sonuç tablolarını ligand kimliğinden birleştiriyordu. Bir
+adayın o tabloda bulunması için, o yan hedefin kendi elemesinden geçmiş,
+kendi makine öğrenmesi sıralamasında üst dilime girmiş ve o hedefe
+yerleştirilmiş olması gerekiyordu — yani tesadüfe kalıyordu. **Ölçüldü
+(gerçek EGFR verisiyle, tek hedefli bir ağaçta):** 20 adayın 20'si "hiç
+ölçülmedi" çıkıyor, bakılan yan hedef sayısı 0, işaretlenen aday 0.
+
+**Ne yapıldı.** `src/yan_hedef_kosumu.py` adayları yan hedeflere
+**doğrudan yerleştiriyor** (AutoDock Vina, **işlemci** — GPU gerekmez).
+Aynı veriyle yeniden ölçüldü: **0/20 ölçülmemiş, 20/20 tam ölçülmüş** ve
+dört durum ayrımı (`olculmedi` / `kismen_olculdu` / `olculdu_temiz` /
+`olculdu_uyari`) korunuyor — kusur 31'in ayrımı bozulmadı.
+
+**Aşama 4 yeniden YAZILMADI.** Yerleştirmeyi yine `04_docking.py` yapıyor:
+alt süreç olarak, `--hedef <yan>` ile çağrılıyor. Reseptör indirme,
+temizleme, kutu hesabı, **redocking doğrulaması** (A50: kristal ligandını
+RMSD < 2 Å ile geri üretemeyen hedef kullanılmaz), önbellek, maliyet
+raporu ve poz dışa aktarımı orada duruyor. İkinci bir kopya yazsaydık biri
+düzeltilip öteki unutulurdu — bu projede tam bu kusur birkaç kez ölçüldü.
+Alt süreç olmasının sebebi: aşama 4 modül düzeyinde `config`'in dizinlerine
+bağlanıyor, aynı Python sürecinde iki hedefi sırayla koşturmak ikinci
+hedefin pozlarını birincinin klasörüne yazma riski taşırdı.
+
+**Ölçü çubuğu aynı koşumdan.** `ref_delta` = adayın afinitesi − **o yan
+hedefin kendi kontrol ilacının** afinitesi. Kontrolü aşama 4 zaten
+yerleştiriyor (tabloda `<Ad>_control` satırı), yani ölçü çubuğu adaylarla
+aynı kutuda, aynı exhaustiveness ile çıkıyor. Başka bir koşumdan alınmış
+referansla kıyaslamak, reseptörler arası cep kaymasını adayın hanesine
+yazardı. **Kontrol yerleşmezse `ref_delta` kolonu hiç yazılmıyor**;
+işaretleme o hedefi atlayıp sebebini yazıyor — uydurma bir eşikle "temiz"
+demek, hiç bakmamaktan kötüdür.
+
+**İki yol birbirine karışmıyor.** Hem aşama 6'nın ekran çıktısı hem sonuç
+sayfası, hangi yan hedefin DOĞRUDAN ölçüldüğünü ve hangisinin başka bir
+koşumla BİRLEŞTİRİLDİĞİNİ ayrı ayrı yazıyor. İkisi aynı güvende değil ve
+tek bir "bakıldı" sözcüğünde kaybolmamalı.
+
+**Dürüst notlar iki kümeye ayrıldı.** "Yerleştirme YAPMAZ" ve "süre
+EKLEMEZ" cümleleri artık yanlış olurdu: yerleştirme yapılıyor ve süre
+ekliyor. Sayfa artık bir süre **vadetmiyor** — ölçülen tek sayı
+(~87,5 s/ligand, başka bir makinede, 4 paralel iş) koşullarıyla birlikte
+yazılı ve "Colab'da ölçülmedi" deniyor. Ölçüm yapılmayan eski yol da
+anlatılmaya devam ediyor; hangisinin gösterileceğini
+`yan_hedef_durust_notlar(dogrudan=...)` seçiyor, sayfa ve işçi aynı
+kaynaktan okuyor.
+
+**"Ek analizler" sekmesi (Arat'ın kararı, 14:49).** "Tara" ile "Sonuçlar"
+arasında. Maddedeki dört kural da uygulandı:
+* **(i) Her seçenek yalnızca BİR yerde.** Yan hedef SEÇİMİ ("varsayılan /
+  yok / seçtiklerim") "Tara"da kaldı; sekmede yinelenmiyor. Sekmede olan
+  şey, "Tara"da olmayan şey: her ek analizin **çalışma biçimi** (aynı
+  koşumda / ayrı koşumda), **ortamı** (işlemci / GPU ve hangi defter),
+  sıralamayı değiştirip değiştirmediği, bedeli ve ölçülmeyeni. İki yönde
+  yönlendirme satırı/düğmesi var.
+* **(ii) Gizli ayar sessiz kalmıyor** (A33): sekme başlığında "N ayar
+  değişti" rozeti ve "5. Ne olacak?" kutusunda hangi ayarların değiştiği
+  **tek tek** yazılı — "Şifreli gönder"e basılan yerde görünüyor.
+  `docs/sekme.js` bunun için düzeltildi: eskiden grup başına **tek** rozet
+  tutuluyordu, ikinci bir rozet birincisini **sessizce** devre dışı
+  bırakırdı. Artık rozetler sekme başlığına göre tutuluyor ve eski
+  çağrılar bozulmadı.
+* **(iii)** Sekme adı adrese yazılmıyor (adresin "#" kısmı şifre
+  anahtarını taşıyor).
+* **(v)** Küçük bölmede ölçmeyen bir şey ölçüyormuş gibi gösterilmiyor:
+  A21(a) artık yapıldı, yani bölmedeki yan hedef seçimi gerçek bir ölçüme
+  karşılık geliyor.
+
+**Liste elle yazılmıyor.** Ek analizler `src/ek_kosum.py`'deki kayıttan
+geliyor (A69'un yolu): yeni bir ek analiz kayda girince sayfada
+kendiliğinden seçenek oluyor. Kayıt yoksa sekme uydurma liste
+göstermektense boş duruyor ve sebebini yazıyor. Tek biçimi olan bir ek
+analize radyo düğmesi KONMUYOR — tek seçenekli bir radyo, kullanıcıya
+seçim yaptığını sandırırdı.
+
+**"Aynı / ayrı" seçimi işe gidiyor** (`ek_analizler` alanı). Alan
+gönderilmeyen eski bir sayfa **bugünkü davranışı** alıyor (yan hedefler
+ana koşumun içinde). "Ayrı" seçilince işçi, yan hedef yerleştirmesinin bu
+koşumda yapılmadığını ve sonuçta "hiç ölçülmedi" çıkacağını yazıyor.
+`ek_kosum`un tersine burada tanınmayan değer **reddedilmiyor**, uyarıya
+yazılıp atılıyor: eksik bir `ek_kosum` sessizce saatlerce yanlış iş
+koştururdu, burada en kötü olasılık bugünkü davranış.
+
+**Yan yolda bulunan ve düzeltilen bir kusur.** Madde "aşama 6 yalnız
+`results/docking_results.csv` ile yetiniyor mu, kod oturumu önce bunu
+denetlesin" diyordu. Ölçüldü: aşama 6 **koşuyor** (çıkış 0) ama
+konsensüsü **üç bileşen yerine iki** bileşenle kuruyor —
+`results/cmnpd_admet_full.csv` yoksa BBB bileşeni düşüyor. (`chemprop_pred`
+düşmüyor: o kolon zaten `docking_results.csv`'nin içinde.) Maddenin
+korktuğu şey çıkmadı — indirilen sonuç zip'i `results/` klasörünü
+**bütün** taşıyor, yani yükleme yolu o zip'ten çalışır. Ama A68'in kapısı
+bu farkı söylemiyordu: kullanıcı "aşama 6'dan başlat" diyebiliyor ve
+elindekinden **farklı, daha zayıf** bir sıralama alıyordu.
+`devam_paketi.ASAMA_SONUCU_DEGISTIREN_GIRDILER` tablosu eklendi; işçi
+artık "koşacak ama SONUÇ FARKLI olacak" diye uyarıyor. **Koşumu
+durdurmuyor:** bilerek küçük bir paketle devam etmek isteyen kişiyi
+engellemek doğru olmazdı.
+
+**A71 KAPANMADI.** Açık kalanlar: künyedeki "iki koşumda üretildi" satırı
+(madde 8-iii, Arat onayladı), "tek eksiksiz son dosya" denetimi (eski
+zip'teki her şey yeni zip'te var mı), "Sonuçlar" sekmesinin eski işi
+"yerine yenisi geçti" diye işaretlemesi, elle yükleme yolu, iki ek
+analizin kendiliğinden zincirlenmesi, yan hedefleri çoğaltmak (Arat'ın
+bilimsel kararı), "Gelişmiş" sekmesi (A68/A69 seçenekleri hâlâ "Tara"da)
+ve **gerçek Colab'da uçtan uca deneme**.
+
+**Test:** `tests/test_yan_hedef_olcumu.py`, 98 denetim, 12 bölüm.
+Ayrıca `tests/test_capraz_hedef.py`'de dört beklenti güncellendi: "notlar
+'yerleştirme YAPMAZ' diyor" gibi denetimler artık YANLIŞ olanı
+sabitliyordu. Niyetleri korundu — "sayfada 'yarım saat' sözü yok" kuralı
+duruyor ve "uydurma eşik yok" denetimi eklendi.

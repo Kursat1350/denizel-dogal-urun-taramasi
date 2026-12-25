@@ -824,14 +824,34 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         # yan hedefin kendi elemesinden ve ML siralamasindan gecmediyse o
         # hedefe HIC yerlestirilmemistir. Eski metin bu adaylari da
         # "tarama kostu ve temiz cikti" diye anlatiyordu.
+        # A71 / A21(a): iki yol var ve AYNI GUVENDE DEGILLER. Dogrudan
+        # yerlestirmede her aday olculur; eski yolda yalnizca tesadufen o
+        # hedefin havuzuna girmis olanlar. Kunye hangisinin hangisi
+        # oldugunu SOYLEMEK zorunda.
+        _dogrudan = list(yan.get("dogrudan") or [])
+        _birlesik = [y for y in (yan.get("bakilan") or [])
+                     if y not in _dogrudan]
+        if _dogrudan:
+            satirlar.append(
+                "YÖNTEM — Şu yan hedeflere adaylar DOĞRUDAN yerleştirildi "
+                f"(AutoDock Vina, işlemci): {', '.join(_dogrudan)}. Her aday "
+                "ölçüldü ve her hedefin KENDİ kontrol ilacı AYNI koşumda "
+                "yerleştirilerek ölçü çubuğu kuruldu — başka bir koşumdan "
+                "alınmış referansla kıyaslamak, reseptörler arası cep "
+                "kaymasını adayın hanesine yazardı.")
+        if _birlesik:
+            satirlar.append(
+                "SINIR — Şu yan hedeflere doğrudan yerleştirme YAPILMADI; "
+                f"başka koşumların bitmiş tabloları birleştirildi: "
+                f"{', '.join(_birlesik)}. Bu bir ölçüm değildir: bir adayın o "
+                "tabloda bulunması, o hedefin kendi elemesinden ve kendi "
+                "sıralamasından geçmiş olmasına, yani tesadüfe bağlıdır.")
         if _kapsam:
             _dokum = ", ".join(f"{h}: {n} / {_n_aday}"
                                for h, n in _kapsam.items())
             satirlar.append(
-                "KAPSAM — Yan hedef taraması her adayı ölçmez: bir aday, yan "
-                "hedefin KENDİ elemesinden ve kendi sıralamasından geçip o "
-                "hedefe de yerleştirilmişse ölçülebilir. Bu koşumda ölçülen "
-                f"aday sayısı — {_dokum}. "
+                "KAPSAM — Bu koşumda her yan hedefte ölçülen aday sayısı — "
+                f"{_dokum}. "
                 + (f"Adayların {_n_hic} / {_n_aday} tanesi hiçbir yan hedefte "
                    "ölçülmedi; bu adaylar için 'temiz' DENEMEZ, doğru söz "
                    "'bilinmiyor'. " if _n_hic else "")

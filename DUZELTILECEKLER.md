@@ -262,6 +262,87 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
      kaynaktan gelmesi ve işçinin uyarıyı yazması sabitlendi.
   **Bu, A71'i KAPATMAZ:** ölçümün kendisi hâlâ yok, yalnızca sayfa artık
   olmayan ölçümü vadetmiyor.
+- **YAPILDI — İKİNCİ İŞ (25 Aralık 2026, kod oturumu): A21(a) ÖLÇÜM ARTIK
+  GERÇEK, ek analiz kaydı ve "Ek analizler" sekmesi kuruldu.**
+  1. **`src/yan_hedef_kosumu.py` (yeni):** adayları yan hedeflere
+     **doğrudan yerleştiriyor** (AutoDock Vina, **işlemci** — GPU
+     gerekmez). **Aşama 4 yeniden YAZILMADI:** yerleştirmeyi yine
+     `04_docking.py` yapıyor (alt süreç, `--hedef <yan>`), yani reseptör
+     hazırlığı, **redocking doğrulaması** (A50), önbellek ve poz dışa
+     aktarımı tek kaynakta kaldı.
+  2. **Ölçü çubuğu AYNI koşumdan:** `ref_delta` = adayın afinitesi − o yan
+     hedefin **kendi** kontrol ilacının afinitesi; kontrolü aşama 4 zaten
+     yerleştiriyor. Kontrol yerleşmezse `ref_delta` kolonu **hiç
+     yazılmıyor**, işaretleme o hedefi atlıyor ve sebebini yazıyor.
+  3. **`capraz_hedef`:** önce doğrudan tabloyu arıyor, yoksa eski yola
+     düşüyor. Özette `dogrudan` listesi var; aşama 6 ve sonuç sayfası
+     "DOĞRUDAN ölçüldü" ile "başka bir koşumla BİRLEŞTİRİLDİ"yi **ayrı
+     ayrı** yazıyor — ikisi aynı güvende değil.
+  4. **Dürüst notlar İKİ KÜMEYE ayrıldı** (`yan_hedef_durust_notlar(
+     dogrudan=...)`): "yerleştirme YAPMAZ" cümlesi artık yanlış olurdu.
+     Sayfadaki "süre EKLEMEZ" sözü de kalktı — yerleştirme gerçekten süre
+     ekliyor; yerine ölçülen tek sayı (~87,5 s/ligand) **koşullarıyla**
+     yazılı ve "Colab'da ölçülmedi" deniyor.
+  5. **İşçi:** ana koşumda aşama 4'ten sonra / aşama 6'dan önce
+     koşturuyor; ek koşumda da aşama 6'dan önce (o durumda aralık 6-7).
+     Düşerse koşum durmuyor ama **sessiz de kalmıyor**.
+  6. **Ek analiz kaydı (madde 1):** her ek analiz ortamını (işlemci/GPU),
+     **sıralamayı değiştirip değiştirmediğini** ve desteklediği çalışma
+     biçimlerini kayıtta taşıyor. Sayfa listeyi bu kayıttan üretiyor.
+  7. **"Ek analizler" sekmesi (madde 6, Arat'ın kararı):** "Tara" ile
+     "Sonuçlar" arasında. **Kural (i)** uygulandı: yan hedef SEÇİMİ
+     "Tara"da kaldı, sekmede YİNELENMİYOR; sekmede olan şey "Tara"da
+     olmayan şey (çalışma biçimi, ortam, bedel, ölçülmeyen). İki yönde
+     yönlendirme var. **Kural (ii):** sekmedeki değişiklik hem sekme
+     başlığında ("N ayar değişti") hem "5. Ne olacak?" kutusunda tek tek
+     görünüyor. **Kural (iii):** sekme adı adrese yazılmıyor.
+     `docs/sekme.js` artık birden çok rozet taşıyabiliyor (eskiden ikinci
+     rozet birincisini sessizce devre dışı bırakırdı).
+  8. **`ek_analizler` alanı (madde 2):** "aynı koşumda / ayrı koşumda"
+     seçimi işe gidiyor. Alan gönderilmeyen eski bir sayfa **bugünkü
+     davranışı** alıyor; "ayrı" seçilince işçi, bu koşumda ölçüm
+     yapılmadığını yazıyor.
+  9. **`sunucu/IS_BICIMI.md`:** iki yeni bölüm (`ek_analizler` ve doğrudan
+     yerleştirme), sürümün neden artmadığı dahil.
+  10. **`tests/test_yan_hedef_olcumu.py` (yeni, 98 kontrol)** ve
+      `tests/hepsini_kostur.py` kaydı.
+- **ÖLÇÜLENLER (bu iş sırasında):**
+  * **Aşama 6'nın girdileri (maddenin "kod oturumu önce bunu denetlesin"
+    dediği iş):** aşama 6 yalnızca `results/docking_results.csv` ile
+    **koşuyor** (çıkış 0) ama konsensüsü **üç bileşen yerine iki**
+    bileşenle kuruyor — `results/cmnpd_admet_full.csv` yoksa BBB bileşeni
+    düşüyor. (`chemprop_pred` düşmüyor: o kolon zaten
+    `docking_results.csv`'nin içinde.) **Maddenin korktuğu şey çıkmadı:**
+    indirilen sonuç zip'i `results/` klasörünü **bütün** olarak taşıyor
+    (`SONUC_KLASORLERI`), yani yükleme yolu o zip'ten çalışır.
+  * **Yan hedef işaretlemesi, gerçek EGFR verisiyle:** eski yolda 20
+    adayın 20'si "hiç ölçülmedi", bakılan hedef 0, işaretli aday 0.
+    Doğrudan tablo konunca 0/20 ölçülmemiş, 20/20 tam ölçülmüş, dört
+    durum ayrımı korunuyor.
+  * **İşçi yolu (sahte işçiyle):** yan hedef seçiliyken
+    `yan_hedef_kosumu.py` aşama 4 ile 5 arasında koşuyor; seçili değilken
+    koşmuyor. Yan hedef ek koşumu: `00_setup → yan_hedef_kosumu.py → 06 →
+    07`. "Ayrı koşumda" seçilince ana koşumda koşmuyor ve sebebi yazılıyor.
+  * **Sayfa (tarayıcıda):** sekme kuruldu, iki ek analiz kayıttan geldi,
+    yan hedef seçimi sekmede yinelenmedi, rozet "1 ayar değişti" dedi ve
+    "Sonuçlar" rozeti bozulmadı, "Ne olacak?" kutusuna satır düştü.
+- **AÇIK KALAN (A71 bu yüzden kapanmıyor):**
+  1. **Ek koşumun ana koşumun TÜM ağacını geri kurması** (madde 8, "tek,
+     eksiksiz son dosya"): bugün ek koşum devam paketini açıyor ama
+     "eski işin zip'indeki her şey yeni zip'te var mı" **denetlenmedi**.
+  2. **Künyedeki "iki koşumda üretildi" satırı** (madde 8-iii, Arat
+     onayladı): **yazılmadı.**
+  3. **"Sonuçlar" sekmesinin eski işi "yerine yenisi geçti" diye
+     işaretlemesi:** yapılmadı.
+  4. **Elle yükleme yolu** (7 günü geçmiş iş için): yapılmadı.
+  5. **İki ek analiz birlikte seçilirse zincir** (iş 1 → iş 2 işlemci →
+     iş 3 GPU): bugün her ek koşum tek tek bırakılıyor; kendiliğinden
+     zincirlenmiyor.
+  6. **Yan hedefleri çoğaltmak** (madde 5): yeni hedef eklemek Arat'ın
+     **bilimsel kararı**; bu madde aday listesi yazmıyor.
+  7. **Gerçek Colab'da uçtan uca deneme:** yapılmadı (A40/8-c de açık).
+  8. **"Gelişmiş" sekmesi** (A68 adım aralığı + A69 test seçimi oraya
+     taşınacaktı): yapılmadı, o seçenekler hâlâ "Tara" sekmesinde.
 - **ARAT'IN İSTEĞİ / KARARLARI:**
   1. GNINA skorlaması ("CNN") **yan hedeflerle birlikte dursun**; oraya bir
      **"Ek skorlamalar"** bölümü açılsın. GNINA gibi başka şeyler de ileride
@@ -6339,3 +6420,5 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A68 KAPANDI: koşum hangi adımdan başlayıp hangisinde biteceğini kullanıcı seçiyor ("yalnız yerleştirme" dahil); imkânsız seçim koşum BAŞLAMADAN, hangi dosyanın eksik olduğu yazılarak reddediliyor.** (`src/adim_araligi.py` yeni, 117 kontrol.)
 - 25 Aralık 2026 — **A70 KAPANDI: CNN yeniden skorlaması (GNINA) artık EK KOŞUM; ana koşum GPU istemiyor.** Aynı maddede: **D-MPNN (Chemprop) KULLANILMIYOR** — "yedek model" sözcüğü kalktı (denenip başarısız olunduğunu ima ediyordu), yayınlanan beş sayfadaki iki yanlış cümle 20 yerde düzeltildi, `BASLA.ipynb` GPU isteğini bıraktı ve ek koşum için `BASLA_GPU.ipynb` türetildi. Ana koşumun CNN'siz sıralaması silinmiyor, "Gelişmiş" altında KAPALI duruyor. Sunucu DEĞİŞMEDİ. (`src/ek_kosum.py` ve `src/model_motoru.py` yeni, 105 kontrol.) **PLIP maliyeti ve uçtan uca GPU koşumu ölçülmedi.**
 - 25 Aralık 2026 — **A75 AÇILDI (A70 yapılırken ölçüldü):** sıralama sütunu `chemprop_pred` ve grafik `03_chemprop_parity.png` hâlâ o adı taşıyor. Yalan değil (gerçek dosya adları) ve sayfa aynı listede "bu bir D-MPNN DEĞİL" diyor, ama okuyan yanılabilir. **Yeniden adlandırma kararı Arat'ın.**
+- 25 Aralık 2026 — **A71'in ASIL İŞİ YAPILDI (madde AÇIK kalıyor): A21(a) tamam, yan hedef taraması artık GERÇEK bir ölçüm.** Adaylar yan hedeflere doğrudan yerleştiriliyor (`src/yan_hedef_kosumu.py`, işlemci — GPU gerekmez); aşama 4 yeniden yazılmadı, alt süreç olarak çağrılıyor. Ölçüldü: eski yolda 20/20 aday "hiç ölçülmedi" çıkıyordu, şimdi 20/20 tam ölçülüyor ve dört durum ayrımı korunuyor. Ek analiz kaydı (ortam, sıralama etkisi, çalışma biçimi) ve **"Ek analizler" sekmesi** kuruldu; her seçenek yalnızca bir yerde yaşıyor ve sekmedeki değişiklik hem rozette hem "Ne olacak?" kutusunda görünüyor. **Açık kalanlar:** künye satırı, tek eksiksiz son dosya denetimi, elle yükleme yolu, ek koşum zinciri, "Gelişmiş" sekmesi, Colab'da uçtan uca deneme. (`tests/test_yan_hedef_olcumu.py` yeni, 98 kontrol.)
+- 25 Aralık 2026 — **A71 ölçümü: aşama 6'nın girdileri denetlendi (maddenin istediği iş).** Aşama 6 yalnızca `docking_results.csv` ile KOŞUYOR ama konsensüsü üç bileşen yerine İKİ bileşenle kuruyor (`cmnpd_admet_full.csv` yoksa BBB bileşeni düşüyor). Maddenin korktuğu şey çıkmadı: indirilen zip `results/` klasörünü bütün taşıyor, yükleme yolu çalışır. Buna karşılık A68'in kapısı bu farkı söylemiyordu; `ASAMA_SONUCU_DEGISTIREN_GIRDILER` tablosu eklendi ve işçi artık "koşacak ama SONUÇ FARKLI olacak" diye uyarıyor (koşumu durdurmuyor).

@@ -63,7 +63,8 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 ## Düz metin şemaları (şifrelenmeden önce)
 * girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...],
   hizli_mod: true|false|yok, ozel_hedef: {...}|yok, testler: {...}|yok,
-  adim_araligi: {...}|yok, ek_kosum: {...}|yok}`
+  adim_araligi: {...}|yok, ek_kosum: {...}|yok,
+  ek_analizler: {...}|yok}`
   (`yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI)
   (`hizli_mod`: `true` = kısa prova, `false` = tam koşum, **alan yoksa**
   işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
@@ -136,6 +137,76 @@ aynı gerekçe). Bunu bilmeyen eski bir işçi alanı görmezden gelir ve
 değil, daha çok iş yapar. Tersi olsaydı (eski işçi aşamaları sessizce
 atlasaydı) sürüm artmak zorundaydı.
 
+## Ek analizlerin çalışma biçimi (`ek_analizler`, A71, 25 Aralık 2026)
+
+`ek_analizler` **isteğe bağlı** bir nesnedir; her ek analizin **aynı
+koşumda mı, ayrı bir koşumda mı** koşacağını söyler.
+
+```
+ek_analizler: { yan_hedef: "ayni" | "ayri" }
+```
+
+Tanınan anahtarlar `src/ek_kosum.py`'deki `EKLER` kaydından geliyor; her
+ek analiz hangi biçimleri desteklediğini kendi kaydında yazıyor (bugün:
+`yan_hedef` → aynı/ayrı, `cnn` → yalnızca ayrı).
+
+**`ek_kosum`un tersine, tanınmayan değer REDDEDİLMİYOR:** uyarıya yazılıp
+atılıyor ve o ek analiz kendi varsayılan biçiminde koşuyor. Sebep farkı
+şu: eksik bir `ek_kosum` sessizce saatlerce yanlış iş koştururdu; burada
+en kötü olasılık **bugünkü davranış**.
+
+**Alan yoksa:** her ek analiz varsayılan biçiminde koşar (kayıttaki
+`bicimler` listesinin ilki). Yan hedef için bu `ayni`, yani alanı hiç
+göndermeyen eski bir sayfa bugünkü davranışı alır.
+
+**"Ayrı" seçilirse koşum SESSİZ kalmaz:** işçi, yan hedef yerleştirmesinin
+bu koşumda yapılmadığını ve sonuçta "hiç ölçülmedi" çıkacağını yazar.
+
+**Sürüm neden artmadı:** alan isteğe bağlı. Bunu bilmeyen eski bir işçi
+alanı görmezden gelir ve her ek analizi varsayılan biçiminde koşturur —
+yani kullanıcının istediğinden daha AZ iş yapmaz.
+
+## Yan hedefe doğrudan yerleştirme (A21/a, A71, 25 Aralık 2026)
+
+Yan hedef taraması artık **gerçek bir ölçüm.** Eskiden
+`capraz_hedef.yan_hedef_isaretle` başka hedeflerin **tamamlanmış**
+koşumlarının tablolarını ligand kimliğinden birleştiriyordu; bir adayın
+orada bulunması, o hedefin kendi elemesinden ve kendi sıralamasından
+geçmiş olmasına, yani tesadüfe bağlıydı. **Ölçüldü (25 Aralık 2026):**
+tek hedefli bir ağaçta 20 adayın 20'si "hiç ölçülmedi" çıkıyordu.
+
+Şimdi `src/yan_hedef_kosumu.py` adayları yan hedeflere **doğrudan
+yerleştiriyor** (AutoDock Vina, **işlemci** — GPU gerekmez). Ölçüldü:
+20/20 aday tam ölçüldü, dört durum ayrımı (`olculmedi` /
+`kismen_olculdu` / `olculdu_temiz` / `olculdu_uyari`) korunuyor.
+
+**Aşama 4 yeniden yazılmadı.** Yerleştirmeyi yine `04_docking.py`
+yapıyor: reseptör indirme, temizleme, kutu hesabı, **redocking
+doğrulaması** (A50), önbellek ve poz dışa aktarımı orada. İkinci bir kopya
+biri düzeltilip öteki unutulacak demekti (A48'in dersi).
+
+**Ölçü çubuğu aynı koşumdan.** `ref_delta` = adayın afinitesi − **o yan
+hedefin kendi kontrol ilacının** afinitesi; kontrolü aşama 4 zaten
+yerleştiriyor. Kontrol yerleşmezse `ref_delta` kolonu **hiç yazılmıyor**
+ve işaretleme o hedefi atlayıp sebebini yazıyor — uydurma bir eşikle
+"temiz" demek, hiç bakmamaktan kötüdür.
+
+**İki yol birbirine karışmıyor:** hem aşama 6'nın ekran çıktısı hem sonuç
+sayfası, hangi yan hedefin DOĞRUDAN ölçüldüğünü ve hangisinin başka bir
+koşumla BİRLEŞTİRİLDİĞİNİ ayrı ayrı yazıyor.
+
+**Ne zaman koşuyor:** ana koşumda aşama 4'ten hemen sonra, aşama 6'dan
+önce (işaretlemeyi aşama 6 yapıyor). Ek koşumda da aşama 6'dan önce; o
+durumda aralık **6-7**'dir, yani yerleştirme ve yeniden skorlama
+tekrarlanmaz.
+
+**Düşerse koşum durmaz ama sessiz kalmaz:** işaretleme eski yola düşer ve
+işçi bunu uyarıya yazar.
+
+**ÖLÇÜLMEYEN:** Colab'da uçtan uca denenmedi. Süre için sayfa bir sayı
+VADETMİYOR: yerelde ölçülen tek sayı ~87,5 s/ligand (başka bir makinede,
+4 paralel iş) ve sayfa bunu koşullarıyla birlikte yazıyor.
+
 ## Ek koşum (`ek_kosum`, A70, 25 Aralık 2026)
 
 `ek_kosum` **isteğe bağlı** bir nesnedir; yoksa iş normal bir koşumdur.
@@ -155,7 +226,10 @@ tarama** koşturur, saatler harcar ve istenen şeyi yapmazdı. Reddetmek
 burada daha dürüst.
 
 **Ne yapıyor:** ek koşum yerleştirmeyi TEKRARLAMAZ. Aşama aralığı işin
-kendisinden değil, `src/ek_kosum.py`'den geliyor (bugün **5-7**). İş
+kendisinden değil, `src/ek_kosum.py`'den geliyor ve **ek analize göre
+değişir**: CNN için **5-7** (yeniden skorlamayı aşama 5 yapıyor), yan
+hedef için **6-7** (yerleştirme numaralı bir aşama değil, kendi betiği
+var ve aşama 6'dan önce koşuyor). İş
 ayrıca bir `adim_araligi` gönderse bile yok sayılır ve sebebi uyarıya
 yazılır. Aşama 5 `--yalniz-gnina` bayrağıyla koşuyor: GNINA yeniden
 skorlaması yapılıyor, PLIP etkileşim analizi **koşmuyor** (sonucu ana

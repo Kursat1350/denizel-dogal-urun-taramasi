@@ -442,7 +442,10 @@ ok("o dalda 'temiz' DEGIL 'BAKILMADI' yaziyor",
 ok("'bakilmadigi anlamina GELMEZ' cumlesi o dalda YOK",
    "bakılmadığı anlamına GELMEZ" not in _sifir_dal[1][:700],
    "kusur 31: tam bu cumle olculmemis adaylar icin yaziliyordu")
-ok("kapsam cumlesi her kosumda yaziliyor", "KAPSAM — Yan hedef taraması" in K_A7)
+ok("kapsam cumlesi her kosumda yaziliyor",
+   "KAPSAM — Bu koşumda her yan hedefte ölçülen aday sayısı" in K_A7,
+   "A71: cumle yeniden yazildi -- dogrudan yolda her aday OLCULUYOR, "
+   "yani 'her adayi olcmez' demek artik yanlis olurdu")
 ok("kapsam cumlesi yan hedef BASINA sayi veriyor",
    "_kapsam.items()" in K_A7)
 ok("asama 7 molekul basina durum kolonunu gosteriyor",
@@ -479,18 +482,36 @@ _JS = (PROJE / "docs" / "hesapla.js").read_text(encoding="utf-8")
 _KAT = _json.loads((PROJE / "docs" / "hesapla-hedefler.json")
                    .read_text(encoding="utf-8"))
 
+# A71 / A21(a) — 25 Aralik 2026: BURADAKI BEKLENTILER DEGISTI, cunku
+# gercek degisti. Adaylar artik yan hedeflere DOGRUDAN yerlestiriliyor
+# (`src/yan_hedef_kosumu.py`), yani "yerlestirme YAPMAZ" cumlesi artik
+# yanlis olurdu. Denetimlerin NIYETI degismedi: notlar (1) yolun ne
+# yaptigini dogru anlatmali, (2) olcum yapilmayan yolu da anlatmali,
+# (3) olcumun tarihini ve sayisini vermeli, (4) uydurma esik
+# kullanilmadigini soylemeli.
 ok("durust notlar capraz_hedef'te (tek kaynak)",
-   len(CH.yan_hedef_durust_notlar()) == 4)
-ok("notlar 'yerlestirme YAPMAZ' diyor",
-   "yerleştirme YAPMAZ" in CH.YAN_HEDEF_NE_YAPAR)
-ok("notlar 'hicbir sey OLCMEZ' diyor",
-   "hiçbir şey ÖLÇMEZ" in CH.YAN_HEDEF_COLAB_SINIRI)
+   len(CH.yan_hedef_durust_notlar(dogrudan=True)) == 4
+   and len(CH.yan_hedef_durust_notlar(dogrudan=False)) == 3)
+ok("notlar artik 'DOGRUDAN yerlestirir' diyor",
+   "DOĞRUDAN yerleştirir" in CH.YAN_HEDEF_NE_YAPAR)
+ok("notlar ortami soyluyor (islemci, GPU gerekmez)",
+   "işlemci" in CH.YAN_HEDEF_NE_YAPAR
+   and "GPU gerekmez" in CH.YAN_HEDEF_NE_YAPAR)
+ok("ESKI YOL (olcum olmayan) hala anlatiliyor",
+   "ölçüm değildir" in CH.YAN_HEDEF_ESKI_YOL
+   and "tesadüfe" in CH.YAN_HEDEF_ESKI_YOL)
+ok("notlar 'hicbir sey OLCMEZ' diyor (eski yol kumesinde)",
+   "hiçbir şey ÖLÇMEZ" in CH.YAN_HEDEF_COLAB_SINIRI
+   and CH.YAN_HEDEF_COLAB_SINIRI in CH.yan_hedef_durust_notlar(dogrudan=False))
 ok("notlar olcumun TARIHINI ve SAYISINI veriyor",
    "25 Aralık 2026" in CH.YAN_HEDEF_COLAB_SINIRI
    and "21" in CH.YAN_HEDEF_COLAB_SINIRI)
-ok("notlar gercek olcumun nasil yapilacagini soyluyor",
-   "doğrudan yerleştir" in CH.YAN_HEDEF_GERCEK_OLCUM
-   and "A21" in CH.YAN_HEDEF_GERCEK_OLCUM)
+ok("notlar UYDURMA ESIK kullanilmadigini soyluyor",
+   "ÜRETİLMEZ" in CH.YAN_HEDEF_GERCEK_OLCUM
+   and "AYNI koşumda" in CH.YAN_HEDEF_GERCEK_OLCUM)
+ok("notlar sureyi OLCULMEDI diye soyluyor (uydurma sayi yok)",
+   "ölçülmedi" in CH.YAN_HEDEF_SURE and "87,5" in CH.YAN_HEDEF_SURE,
+   "olculen tek sayi, kosullariyla birlikte")
 ok("kisa not, uzun notlarin BIRI (ikinci kopya degil)",
    CH.yan_hedef_kisa_not() in CH.yan_hedef_durust_notlar())
 
@@ -501,9 +522,15 @@ ok("sayfanin HTML'inde 'yarim saat' sozu YOK",
    "metin artik kayittan geliyor")
 ok("sayfanin betiginde de elle yazilmis 'yarim saat' YOK",
    "yarım saat" not in _JS)
-ok("eski sayi yalnizca kayitta, 'eskiden boyle yaziyordu' diye",
-   "yarım saat" in CH.YAN_HEDEF_SURE_SINIRI
-   and "yazıyordu" in CH.YAN_HEDEF_SURE_SINIRI)
+# A71: "eskiden burada yarim saat yaziyordu" cumlesi KALKTI. Artik yan
+# hedef gercekten sure EKLIYOR, yani o tarihsel not kullaniciya bir sey
+# anlatmiyor; yerine OLCULEN sayi ve kosullari duruyor. Yukaridaki
+# "sayfada 'yarim saat' YOK" kurali DURUYOR: o sayi hicbir yerde vaat
+# edilmemeli.
+ok("'yarim saat' sozu kaynak metinlerin HICBIRINDE yok",
+   not any("yarım saat" in n
+           for n in CH.yan_hedef_durust_notlar(dogrudan=True)
+           + CH.yan_hedef_durust_notlar(dogrudan=False)))
 
 ok("notlar sayfa kaydina (JSON) giriyor",
    _KAT.get("yan_hedef_notlari") == CH.yan_hedef_durust_notlar())
@@ -523,7 +550,17 @@ ok("'Ne olacak?' kutusu kisa notu kullaniyor",
 _KISCI = (SRC / "is_isci.py").read_text(encoding="utf-8")
 ok("isci, secim yapan kullaniciya da uyariyi yaziyor",
    "SECTIGIN YAN HEDEFLER" in _KISCI
-   and "_CH.yan_hedef_durust_notlar()" in _KISCI)
+   and "_CH.yan_hedef_durust_notlar(dogrudan=True)" in _KISCI,
+   "A71: artik DOGRUDAN yol kumesini yaziyor")
+# A71 / A21(a): isci yan hedef secilince gercekten yerlestirme kosturuyor.
+ok("isci yan hedefe DOGRUDAN yerlestirme kosturuyor",
+   "yan_hedef_kosumu.py" in _KISCI)
+ok("yerlestirme asama 4'ten SONRA, asama 6'dan ONCE",
+   "if no == 4 and yan and not _ek and _yan_ayni:" in _KISCI,
+   "A71: 'ayni kosumda' secildiyse; 'ayri' secildiyse kosmuyor")
+ok("dusunce kosum durmuyor ama SESSIZ de kalmiyor",
+   "Yan hedeflere dogrudan yerlestirme KOSAMADI" in _KISCI
+   and "zorunlu=False" in _KISCI)
 ok("isci uyariyi yazamazsa SESSIZ kalmiyor",
    "Yan hedef taramasinin sinirlari yazilamadi" in _KISCI)
 

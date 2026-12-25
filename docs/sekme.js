@@ -70,7 +70,14 @@
         var r = document.createElement("span");
         r.className = "sekme-rozet";
         t.appendChild(r);
-        g.rozet = r;
+        // A71: artik BIRDEN COK sekmenin rozeti olabiliyor. Eskiden
+        // `g.rozet` tek bir yere isaret ediyordu, yani ikinci bir rozet
+        // birincisini SESSIZCE devre disi birakirdi. `g.rozet` ILK rozeti
+        // tutmaya devam ediyor (eski cagrilar bozulmasin diye); otekiler
+        // sekme BASLIGINA gore `g.rozetler` icinde duruyor.
+        if (!g.rozet) g.rozet = r;
+        g.rozetler = g.rozetler || {};
+        g.rozetler[baslik] = r;
       }
       if (!b.id) b.id = "sekme-panel-" + ad + "-" + i;
       t.setAttribute("aria-controls", b.id);
@@ -126,10 +133,18 @@
     }
   }
 
-  /** Sekme başlığındaki küçük durum yazısı (örnek: "• çalışıyor"). */
-  function rozet(grup_adi, metin) {
+  /** Sekme başlığındaki küçük durum yazısı (örnek: "• çalışıyor").
+   *
+   * `sekme_adi` verilirse O sekmenin rozeti yazılır (A71: birden çok
+   * rozet var). Verilmezse grubun İLK rozeti yazılır — eski çağrılar
+   * böyle çalışıyordu ve bozulmasın diye bu davranış duruyor.
+   */
+  function rozet(grup_adi, metin, sekme_adi) {
     var g = gruplar[grup_adi];
-    if (g && g.rozet) g.rozet.textContent = metin ? " • " + metin : "";
+    if (!g) return;
+    var r = g.rozet;
+    if (sekme_adi) r = (g.rozetler || {})[sekme_adi];
+    if (r) r.textContent = metin ? " • " + metin : "";
   }
 
   window.OnkoSekme = { kur: kur, ac: ac, rozet: rozet,

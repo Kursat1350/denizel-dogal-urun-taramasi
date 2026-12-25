@@ -58,9 +58,18 @@ def _son_asama() -> int:
     return AA.son_asama()
 
 
-def araligi() -> Dict[str, int]:
-    """Ek koşumun adım aralığı (A68'in alanı ile aynı biçimde)."""
-    return {"basla": ILK_ASAMA, "bitir": _son_asama()}
+def araligi(skorlama: Optional[str] = None) -> Dict[str, int]:
+    """Ek koşumun adım aralığı (A68'in alanı ile aynı biçimde).
+
+    EK ANALİZE GÖRE DEĞİŞİYOR (A71): CNN aşama 5'ten başlıyor, çünkü
+    yeniden skorlamayı aşama 5 yapıyor. Yan hedefe doğrudan yerleştirme
+    ise numaralı bir aşama DEĞİL — kendi betiği var — ve ondan sonra
+    yalnızca sıralama ile sonuç sayfası koşuyor, yani aralık 6'dan
+    başlıyor. Sayı burada tek yerde; işçi de sayfa da buradan okuyor.
+    """
+    ek = EKLER.get(str(skorlama)) if skorlama else None
+    bas = int(ek.get("ilk_asama", ILK_ASAMA)) if ek else ILK_ASAMA
+    return {"basla": bas, "bitir": _son_asama()}
 
 
 # Bugün tek bir ek skorlama var. Sözlük olmasının sebebi A70'in kendi
@@ -84,7 +93,71 @@ EKLER: Dict[str, Dict[str, Any]] = {
         "olculmedi": ("Ek koşumun gerçek bir GPU'lu Colab'da ne kadar "
                       "sürdüğü HENÜZ ÖLÇÜLMEDİ; bu yüzden süre sayısı "
                       "vermiyoruz."),
+        # A71 madde 1: her ek analiz kendi ORTAMINI, SIRALAMAYA ETKISINI ve
+        # hangi calisma bicimlerini destekledigini kayitta tasiyor. Sayfa
+        # listeyi bu kayittan uretiyor: yeni bir ek analiz buraya girince
+        # kendiliginden secenek oluyor, elle liste yazilmiyor (A69'un yolu).
+        "ortam": "gpu",
+        "ortam_adi": "GPU'lu Colab oturumu",
+        "siralamayi_degistirir": True,
+        "bicimler": ("ayri",),
+        "ayri_sebebi": ("Ana koşum GPU istemiyor; CNN için ayrı bir GPU'lu "
+                        "oturum açılıyor. Aynı koşumda yapılsaydı GPU'suz "
+                        "koşanlar da 1,9 GB indirmek zorunda kalırdı."),
+        "betik": "05_rescoring.py --yalniz-gnina",
+        "ilk_asama": 5,
     },
+    # A71 / A21(a): yan hedefe DOGRUDAN yerlestirme. "cnn"den iki yerde
+    # ayriliyor: ISLEMCI isi (GPU kotasi harcamiyor) ve siralamayi
+    # DEGISTIRMIYOR -- yalnizca etiket ve uyari isareti ekliyor.
+    "yan_hedef": {
+        "ad": "Yan hedeflere doğrudan yerleştirme",
+        "ne_yapar": ("Ana koşumun adaylarını seçtiğin yan hedeflere "
+                     "AutoDock Vina ile tek tek yerleştirir ve her adayı o "
+                     "hedefin KENDİ kontrol ilacıyla kıyaslar."),
+        "neyi_degistirir": ("Sıralamayı DEĞİŞTİRMEZ: yalnızca etiket ve ⚠ "
+                            "işareti ekler. Hiçbir aday silinmez."),
+        "gerekli": "İşlemci (GPU GEREKMEZ — sıradan bir Colab oturumu yeter)",
+        "bedel": ("Aday sayısı × yan hedef sayısı kadar Vina koşumu. "
+                  "İndirilecek bir şey yok; reseptörler küçük."),
+        "olculmedi": ("Colab'da ÖLÇÜLMEDİ. Yerelde ölçülen tek sayı "
+                      "~87,5 s/ligand (başka bir makinede, 4 paralel iş), "
+                      "yani sayfa buradan bir süre VADETMİYOR."),
+        "ortam": "islemci",
+        "ortam_adi": "Sıradan (işlemci) Colab oturumu",
+        "siralamayi_degistirir": False,
+        "bicimler": ("ayni", "ayri"),
+        "ayni_sebebi": ("Ana koşumla aynı oturumda koşabilir: ikisi de "
+                        "işlemci işi. Varsayılan budur — ikinci bir oturum "
+                        "açmak gerekmez."),
+        "ayri_sebebi": ("Ana koşum bitmişken sonradan yan hedef eklemek "
+                        "istersen ayrı bir işlemci oturumunda koşar."),
+        "betik": "yan_hedef_kosumu.py",
+        # Numarali bir asama degil: kendi betigi var ve asama 6'dan ONCE
+        # kosuyor. Bu yuzden aralik 6'dan basliyor.
+        "ilk_asama": 6,
+        "asama_oncesi": 6,
+    },
+}
+
+# Calisma bicimleri (A71 madde 2). Kayittaki `bicimler` bu anahtarlari
+# kullaniyor; sayfadaki sozler TEK YERDE, burada.
+BICIMLER: Dict[str, Dict[str, str]] = {
+    "ayni": {"ad": "Aynı koşumda",
+             "aciklama": ("Ana koşumun içinde koşar; tek Colab oturumu, "
+                          "tek sonuç dosyası.")},
+    "ayri": {"ad": "Ayrı koşumda",
+             "aciklama": ("Ana koşum bittikten sonra ikinci bir iş olarak "
+                          "bırakılır; sonucu ana koşumun devam paketinden "
+                          "sürer, dosya yüklemen gerekmez.")},
+}
+
+# Ortamlar: hangi Colab oturumunun acilacagi. Ayri kosumda ayni ortami
+# isteyen ek analizler TEK kosumda birlesebilir (A71 madde 3); GPU kotasi
+# bosa harcanmasin diye islemci isi GPU'lu oturumda kosmuyor.
+ORTAMLAR: Dict[str, Dict[str, str]] = {
+    "islemci": {"ad": "İşlemci (GPU gerekmez)", "defter": "BASLA.ipynb"},
+    "gpu": {"ad": "GPU'lu oturum", "defter": "BASLA_GPU.ipynb"},
 }
 
 GPU_YOK_SEBEBI = (
@@ -147,6 +220,58 @@ def dogrula(ham: Any, uyarilar: Optional[List[str]] = None
             "ana_anahtar": str(ham["ana_anahtar"])}
 
 
+def bicimleri_dogrula(ham: Any, uyarilar: List[str]) -> Dict[str, str]:
+    """`ek_analizler` alanı: her ek analizin çalışma biçimi (A71 madde 2).
+
+    Biçim: `{"yan_hedef": "ayni"|"ayri", ...}`. Alan YOKSA bugünkü
+    davranış geçerli: her ek analiz kendi varsayılan biçiminde koşar
+    (kayıttaki `bicimler` listesinin ilki).
+
+    `ek_kosum`un tersine burada TANINMAYAN DEĞER REDDEDİLMİYOR, uyarıya
+    yazılıp atılıyor. Sebep farkı: eksik bir `ek_kosum` sessizce saatlerce
+    yanlış iş koştururdu; burada en kötü olasılık, bir ek analizin
+    varsayılan biçiminde koşması — yani bugünkü davranış.
+    """
+    if ham is None:
+        return {}
+    if not isinstance(ham, dict):
+        uyarilar.append(
+            "'ek_analizler' bir nesne degil; yok sayildi (her ek analiz "
+            "kendi varsayilan biciminde kosacak).")
+        return {}
+    cikti: Dict[str, str] = {}
+    for anahtar, deger in ham.items():
+        ek = EKLER.get(str(anahtar))
+        if ek is None:
+            uyarilar.append(
+                f"'ek_analizler' icindeki {anahtar!r} taninmadi ve atildi; "
+                f"taninanlar: {', '.join(sorted(EKLER))}.")
+            continue
+        if str(deger) not in (ek.get("bicimler") or ()):
+            uyarilar.append(
+                f"{anahtar!r} icin calisma bicimi {deger!r} taninmadi ya da "
+                f"bu ek analiz onu desteklemiyor; varsayilan bicim kosacak "
+                f"({', '.join(ek.get('bicimler') or ())}).")
+            continue
+        cikti[str(anahtar)] = str(deger)
+    return cikti
+
+
+def ayni_kosumda_mi(bicimler: Optional[Dict[str, str]], anahtar: str) -> bool:
+    """Bu ek analiz ANA KOŞUMUN İÇİNDE mi koşacak?
+
+    Varsayılan: kayıttaki `bicimler` listesinin ilki. Yan hedef için bu
+    "ayni", yani bugünkü davranış — alan göndermeyen eski bir sayfa da
+    eski davranışı alır.
+    """
+    ek = EKLER.get(str(anahtar)) or {}
+    liste = ek.get("bicimler") or ()
+    if not liste:
+        return False
+    secili = (bicimler or {}).get(str(anahtar)) or liste[0]
+    return str(secili) == "ayni"
+
+
 def bayraklar(secim: Optional[Dict[str, Any]], asama: int) -> List[str]:
     """Ek koşumda aşamalara eklenecek bayraklar."""
     if not secim:
@@ -158,12 +283,28 @@ def bayraklar(secim: Optional[Dict[str, Any]], asama: int) -> List[str]:
     return []
 
 
+def asama_oncesi_betik(secim: Optional[Dict[str, Any]],
+                       asama: int) -> Optional[str]:
+    """Bu aşamadan ÖNCE koşması gereken ek analiz betiği, varsa.
+
+    Yan hedefe doğrudan yerleştirme numaralı bir aşama değil: kendi betiği
+    var ve işaretlemeyi yapan aşama 6'dan önce koşmalı. Kayıttaki
+    `asama_oncesi` bunu söylüyor; işçi elle bir numara taşımıyor.
+    """
+    if not secim:
+        return None
+    ek = EKLER.get(str(secim.get("skorlama"))) or {}
+    if ek.get("asama_oncesi") == int(asama):
+        return str(ek.get("betik") or "") or None
+    return None
+
+
 def ozet(secim: Optional[Dict[str, Any]]) -> List[str]:
     """Ek koşumun İNSAN DİLİNDE özeti; ekrana ve sonuç sayfasına gidiyor."""
     if not secim:
         return []
     ek = EKLER.get(str(secim.get("skorlama")), {})
-    ar = araligi()
+    ar = araligi(secim.get('skorlama'))
     return [
         f"Bu bir EK KOŞUM: {ek.get('ad', secim.get('skorlama'))}.",
         str(ek.get("ne_yapar") or ""),

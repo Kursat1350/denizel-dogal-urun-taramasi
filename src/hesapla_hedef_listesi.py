@@ -138,6 +138,15 @@ def uret():
             # gorunmez (yarim bir secenek, "bu kosumda olacak" sanisi
             # uretirdi).
             "ek_kosum": EKK.kayit(),
+            # A71 madde 1: ek analiz kaydi. Sayfa "Ek analizler" sekmesini
+            # BU kayittan uretiyor; yeni bir ek analiz kayda girince
+            # kendiliginden secenek oluyor, elle liste yazilmiyor.
+            "ek_analizler": {
+                "ekler": {k: dict(v, bicimler=list(v.get("bicimler") or ()))
+                          for k, v in EKK.EKLER.items()},
+                "bicimler": EKK.BICIMLER,
+                "ortamlar": EKK.ORTAMLAR,
+            },
             "model_motoru": MM.kayit()}
 
 

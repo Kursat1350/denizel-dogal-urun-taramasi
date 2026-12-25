@@ -95,42 +95,63 @@ KESISIM_TOP_VARSAYILAN = 50
 # tek yerde duruyorlar ki sayfa "yarım saat uzatır" gibi ölçülmemiş bir söz
 # veremesin. Gerçek ölçüm için adayların yan hedeflere DOĞRUDAN
 # yerleştirilmesi gerekiyor (DUZELTILECEKLER.md A21/a, A71).
+# A71 / A21(a) — 25 Aralık 2026: ARTIK İKİ YOL VAR.
+#
+# Eskiden tek yol vardı ve o yol ölçüm değildi: başka hedeflerin bitmiş
+# koşumlarını ligand kimliğinden birleştirmek. Ölçüldü (25 Aralık 2026):
+# tek hedefli bir Colab ağacında 21 adayın 21'i "hiç ölçülmedi" çıktı.
+# Şimdi `src/yan_hedef_kosumu.py` adayları yan hedeflere DOĞRUDAN
+# yerleştiriyor ve o yolda her aday ölçülüyor (ölçüldü: 20/20).
+#
+# Aşağıdaki cümleler bu yüzden İKİ KÜMEYE ayrıldı. Hangisinin
+# gösterileceğini `yan_hedef_durust_notlar(dogrudan=...)` seçiyor; sayfa
+# ve işçi aynı kaynaktan okuyor, iki yerde ayrı cümle yazılmıyor.
 YAN_HEDEF_NE_YAPAR = (
-    "Yan hedef taraması yerleştirme YAPMAZ: iki ayrı koşumun bitmiş sonuç "
-    "tablolarını molekül kimliğinden birleştirir.")
+    "Yan hedef taraması adayları yan hedeflere DOĞRUDAN yerleştirir "
+    "(AutoDock Vina, işlemci — GPU gerekmez) ve her adayı o hedefin kendi "
+    "kontrol ilacıyla kıyaslar.")
+YAN_HEDEF_ESKI_YOL = (
+    "Doğrudan yerleştirme yapılmamışsa eski yola düşülür: başka hedeflerin "
+    "BİTMİŞ koşumlarının tabloları molekül kimliğinden birleştirilir. O yol "
+    "ölçüm değildir — bir adayın orada bulunması, o hedefin kendi elemesinden "
+    "ve kendi sıralamasından geçmiş olmasına, yani tesadüfe bağlıdır.")
 YAN_HEDEF_COLAB_SINIRI = (
-    "Kendi Colab'ında yalnızca ANA hedef koşuyor. Yan hedeflerin o ağaçta "
-    "bitmiş bir koşumu olmadığı için yan hedef taraması bugün bu yolda "
-    "hiçbir şey ÖLÇMEZ: sonuçta her molekül için 'yan hedefte hiç ölçülmedi' "
-    "yazar. Ölçüldü (25 Aralık 2026): 21 adayın 21'i böyle çıktı.")
-YAN_HEDEF_SURE_SINIRI = (
-    "Bu yüzden yan hedef seçmek Colab'da koşuma süre de EKLEMEZ. (Daha önce "
-    "burada 'her ek hedef yaklaşık yarım saat uzatır' yazıyordu; o sayı "
-    "doğrudan yerleştirme için yerelde ölçülmüştü, bu yolda o yerleştirme "
-    "hiç yapılmıyor.)")
+    "Doğrudan yerleştirme yapılmazsa, kendi Colab'ında yalnızca ANA hedef "
+    "koştuğu için yan hedef taraması hiçbir şey ÖLÇMEZ: her molekül için "
+    "'yan hedefte hiç ölçülmedi' yazar. Ölçüldü (25 Aralık 2026): 21 adayın "
+    "21'i böyle çıkmıştı.")
+YAN_HEDEF_SURE = (
+    "Doğrudan yerleştirme koşuma SÜRE EKLER: aday sayısı × yan hedef sayısı "
+    "kadar Vina koşumu. Colab'da ölçülmedi; yerelde ölçülen tek sayı "
+    "~87,5 s/ligand (başka bir makinede, 4 paralel iş).")
 YAN_HEDEF_GERCEK_OLCUM = (
-    "Gerçek ölçüm için adayların yan hedeflere doğrudan yerleştirilmesi "
-    "gerekiyor; bu iş açık (DUZELTILECEKLER.md A21/a, A71) ve yapılmadı.")
+    "Her yan hedef kendi kontrol ilacıyla ölçülür ve kontrol AYNI koşumda "
+    "yerleştirilir; kontrol yerleşmezse o hedef için uyarı ÜRETİLMEZ ve "
+    "sebebi yazılır (uydurma eşikle 'temiz' demek, bakmamaktan kötüdür).")
 
 
-def yan_hedef_durust_notlar() -> List[str]:
-    """Sayfanın ve işçinin kullandığı dört cümle, bu sırayla.
+def yan_hedef_durust_notlar(dogrudan: bool = True) -> List[str]:
+    """Sayfanın ve işçinin kullandığı cümleler, bu sırayla.
+
+    `dogrudan=True` (varsayılan): adaylar yan hedeflere gerçekten
+    yerleştirilecek. `dogrudan=False`: eski yol, yani ölçüm yok.
 
     Tek yerde: aynı sözü sayfaya, "Ne olacak?" kutusuna ve işçinin uyarı
     listesine elle yazmak, birinin eskimesi demekti (A48'in dersi).
     """
-    return [YAN_HEDEF_NE_YAPAR, YAN_HEDEF_COLAB_SINIRI,
-            YAN_HEDEF_SURE_SINIRI, YAN_HEDEF_GERCEK_OLCUM]
+    if dogrudan:
+        return [YAN_HEDEF_NE_YAPAR, YAN_HEDEF_SURE, YAN_HEDEF_GERCEK_OLCUM,
+                YAN_HEDEF_ESKI_YOL]
+    return [YAN_HEDEF_ESKI_YOL, YAN_HEDEF_COLAB_SINIRI, YAN_HEDEF_GERCEK_OLCUM]
 
 
-def yan_hedef_kisa_not() -> str:
+def yan_hedef_kisa_not(dogrudan: bool = True) -> str:
     """Tek cümle: "Şifreli gönder"e basmadan önce okunması gereken şey.
 
-    "Ne olacak?" kutusuna dört cümlenin tamamını koymak, kutuyu kalabalık
-    yapıyordu; üstelik "daha önce burada şu yazıyordu" cümlesi oraya değil,
-    seçimin yanındaki kutuya ait. Kart dördünü de gösteriyor.
+    "Ne olacak?" kutusuna cümlelerin tamamını koymak kutuyu kalabalık
+    yapıyordu; kart hepsini gösteriyor.
     """
-    return YAN_HEDEF_COLAB_SINIRI
+    return YAN_HEDEF_NE_YAPAR if dogrudan else YAN_HEDEF_COLAB_SINIRI
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +232,39 @@ def hedef_tablosu(hedef: str, kok: Optional[Path] = None) -> pd.DataFrame:
         df = df[df["is_control"].fillna(0).astype(int) == 0]
     df = df.copy()
     df["hedef"] = hedef
+    return df.reset_index(drop=True)
+
+
+def dogrudan_tablo(yan: str, kok: Optional[Path] = None,
+                   ana: Optional[str] = None) -> Optional[pd.DataFrame]:
+    """Yan hedefe DOĞRUDAN yerleştirmeden çıkan tablo (A21/a, A71).
+
+    `src/yan_hedef_kosumu.py` her yan hedef için ana ağaca
+    `results/yan_hedef_docking_<yan>.csv` yazıyor: adaylar o yan hedefe
+    gerçekten yerleştirilmiş, ölçü çubuğu da aynı koşumdaki kontrol
+    ilacı. Böyle bir tablo varsa **o kullanılır**, çünkü bu gerçek bir
+    ölçümdür; yoksa `None` döner ve çağıran eski yola (başka bir hedefin
+    tamamlanmış koşumu) düşer.
+
+    İki yol arasındaki fark, "ölçüldü mü" sorusunun cevabını değiştirir:
+    doğrudan yerleştirmede HER aday ölçülür, eski yolda yalnızca
+    tesadüfen o hedefin havuzuna girmiş olanlar.
+    """
+    import yan_hedef_kosumu as YK  # noqa: PLC0415
+    kk = Path(kok) if kok else hedef_kokleri()
+    anahtar = ana or config.HEDEF.anahtar
+    yol = kk / anahtar / "results" / YK.tablo_adi(yan)
+    if not yol.is_file():
+        return None
+    df = pd.read_csv(yol)
+    if "ligand_id" not in df.columns:
+        return None
+    df = df.copy()
+    df["ligand_id"] = df["ligand_id"].astype(str)
+    df["hedef"] = yan
+    # Nereden geldigi KAYBOLMUYOR: ozet ve sonuc sayfasi "bu yan hedef
+    # gercekten olculdu" diyebilsin diye.
+    df["yan_kaynak"] = "dogrudan_yerlestirme"
     return df.reset_index(drop=True)
 
 
@@ -316,7 +370,8 @@ def kesisim(hedef_listesi: List[str], top: int = KESISIM_TOP_VARSAYILAN,
 # ---------------------------------------------------------------------------
 def yan_hedef_isaretle(ana_df: pd.DataFrame, yan_hedefler: List[str],
                        esik: float = YAN_ESIK_VARSAYILAN,
-                       kok: Optional[Path] = None
+                       kok: Optional[Path] = None,
+                       ana: Optional[str] = None
                        ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """Ana hedefin tablosuna yan hedef uyarısı kolonları ekle.
 
@@ -359,6 +414,11 @@ def yan_hedef_isaretle(ana_df: pd.DataFrame, yan_hedefler: List[str],
       yan_hedef_durum     : olculmedi | kismen_olculdu | olculdu_temiz |
                             olculdu_uyari
 
+    `ana`: ana hedefin anahtarı. Doğrudan yerleştirme tabloları ANA
+    hedefin ağacında duruyor; verilmezse `config.HEDEF.anahtar`
+    kullanılıyor. Açıkça geçirilebilmesi, aşama 6'nın hangi hedefi
+    işlediğini örtük bırakmamak için.
+
     `yan_hedef_bakilan` tek başına YETMEZ: o yalnızca koşumun kaç yan
     hedefe baktığını söyler, BU molekülün o hedeflerde ölçülüp
     ölçülmediğini değil. Kusur tam olarak bu ikisinin karıştırılmasıydı.
@@ -373,12 +433,24 @@ def yan_hedef_isaretle(ana_df: pd.DataFrame, yan_hedefler: List[str],
     # olculmedi" ayni isaretsiz hali veriyor.
     olculdu: Dict[str, List[str]] = {str(l): [] for l in df["ligand_id"]}
 
+    # Hangi yan hedef DOGRUDAN yerlestirmeyle olculdu: ozete yaziliyor,
+    # cunku "gercekten olculdu" ile "baska bir kosumun tablosuyla
+    # birlestirildi" ayni guvende degil.
+    ozet["dogrudan"] = []
     for yan in yan_hedefler:
-        try:
-            ydf = hedef_tablosu(yan, kok)
-        except (FileNotFoundError, ValueError) as exc:
-            ozet["atlanan"][yan] = f"kosum yok ({type(exc).__name__})"
-            continue
+        # A21(a) / A71: once GERCEK olcum aranıyor. Varsa o kullanılıyor;
+        # eski yol (baska bir hedefin tamamlanmis kosumu) yalnizca YEDEK.
+        ydf = dogrudan_tablo(yan, kok, ana)
+        if ydf is not None:
+            ozet["dogrudan"].append(yan)
+        else:
+            try:
+                ydf = hedef_tablosu(yan, kok)
+            except (FileNotFoundError, ValueError) as exc:
+                ozet["atlanan"][yan] = (
+                    f"kosum yok ({type(exc).__name__}) -- bu yan hedefe "
+                    "dogrudan yerlestirme de yapilmamis")
+                continue
         if "ref_delta" not in ydf.columns or not ydf["ref_delta"].notna().any():
             ozet["atlanan"][yan] = (
                 "referans esigi yok -- bu yan hedefte uyari URETILMEDI "
