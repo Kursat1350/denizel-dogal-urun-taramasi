@@ -502,7 +502,7 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
      durumdur: `olculmedi`, `kismen_olculdu`, `olculdu_temiz`,
      `olculdu_uyari`.
 
-### A22. P-gp (dışarı atma pompası) bakılmıyor — YÜKSEK
+### A22. P-gp (dışarı atma pompası) bakılmıyor — KAPANDI (22 Aralık 2026) — YÜKSEK
 - **Sorun:** Bir molekül kan-beyin bariyerini geçse bile, beyin damar
   hücresindeki P-glikoprotein pompası onu kanın içine geri atabilir. Beyin
   tümörü hedefli bir araçta bu, BBB geçişinden sonraki en kritik soru ve
@@ -529,7 +529,7 @@ ve kapılara dokunmuyor; yalnızca `pgp_prob`, `pgp_yakinlik`, `pgp_etiket`
 kolonları ekleniyor. Bunu koruyan denetimler `tests/test_admet_etiket.py`
 A bölümünde.
 
-### A23. hERG (kalp ritmi) toksisitesi bakılmıyor — YÜKSEK
+### A23. hERG (kalp ritmi) toksisitesi bakılmıyor — KAPANDI (22 Aralık 2026); AÇIK KALAN: eğitim kimyası uzak — YÜKSEK
 - **Sorun:** hERG kanalını bloke eden moleküller ölümcül kalp ritim
   bozukluğuna yol açabilir; ilaç geliştirmede en sık eleme sebeplerinden
   biridir. Projede hiçbir toksisite tahmini yok.
@@ -707,6 +707,17 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   ölçülmemiş).
 
 ### A50. Karbonik anhidraz hedefleri redocking doğrulamasından GEÇMİYOR — ÖLÇÜLDÜ; `ca9` KURTULDU, `ca2` KURTULMADI (23 Aralık 2026) — YÜKSEK
+- **25 ARALIK 2026 — KULLANICIYA SÖYLENİYOR (yayın denetimi Y4).** Metal
+  koordinasyonunun modellenmediği artık iki yerde yazıyor: hedef
+  kataloğunda (kullanıcı hedefi SEÇERKEN, `hesapla-hedefler.json` uyarı
+  alanı) ve o hedefle üretilen sonuç sayfasının "Yöntem ve sınırlar"
+  bölümünde. Metin tek kaynakta: `hedefler.metal_uyarisi`; hangi hedefte
+  geçerli olduğunu `hedefler.korunan_metaller` söylüyor. **Tuzak:**
+  `koru_hetero` yalnızca metal taşımıyor — MAO-B'de FAD (kofaktör) var;
+  ilk yazım uyarıyı ona da çıkarıyordu, düzeltildi (`METAL_IYONLARI`
+  listesi). Bu, A50'nin karar maddelerini KAPATMAZ (GNINA yolu, CNNaffinity
+  konsensüsü hâlâ Arat'ın kararını bekliyor); yalnızca sınırın okuyana
+  görünür olmasını sağlar.
 - **ARAT'IN KARARI (23 Aralık 2026): seçenek 1 VE 3.** Şimdi: `ca2` ve `ca9`
   katalogta olduğu gibi kalır, aşama 4 bu iki hedefte durmaya devam eder
   (`--continue-on-redock-fail` olmadan koşmaz); hiçbir kod değişmedi.
@@ -984,8 +995,20 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
 - `app/temizlik.py` yalnızca rapor verir; düzenli çağıran bir cron/zamanlayıcı
   operatörün işi. Bilinçli: kendiliğinden silmek yedeksiz veriyi siler.
 
-### A15. `yerel_kur.sh` yalnızca sözdizimi denetlendi — DÜŞÜK
+### A15. `yerel_kur.sh` yalnızca sözdizimi denetlendi — KISMEN ÖLÇÜLDÜ (25 Aralık 2026) — DÜŞÜK
 - Davranışı (apt, Vina/GNINA kurulumu) Codespaces/WSL2'de sınanmadı.
+- **25 Aralık 2026'da bu makinenin WSL'inde bakıldı (sistemi DEĞİŞTİRMEDEN).**
+  Betiğin kurmak istediği 10 paket adının 7'si bu makinenin apt
+  dizininde var: `python3-venv`, `python3-dev`, `build-essential`,
+  `libgomp1`, `libxrender1` (kurulu), `libxext6` (kurulu), `wget` (kurulu).
+  Üçü **doğrulanamadı**: `python3-pip`, `libboost-all-dev`,
+  `libopenblas-dev`. Sebep paketlerin yokluğu değil, bu makinenin apt
+  dizininin eksik indirilmiş olması (yalnızca 6 `Packages` dosyası var;
+  dağıtım "resolute"). Tamamlamak `sudo apt-get update` gerektirir, yani
+  Arat'ın sistemini değiştirir — **sorulmadan yapılmadı**.
+- **Hâlâ sınanmayan:** `apt-get install`'ın kendisi, Vina/GNINA ikili
+  dosyalarının indirilmesi, `.venv` kurulumu ve `00_setup.py --install-deps`
+  akışı. Bunlar ancak temiz bir makinede/konteynerde sınanabilir.
 
 ### A25. Kapak, yayından yeniden üretilemiyor — KAPANDI (18 Aralık 2026)
 - **Sorun:** `src/kapak.py` her hedefin **koşum kökündeki**
@@ -4460,6 +4483,35 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 **29 süit, 2 808 kontrol, 0 başarısız.**
 
 ## C. KAYIT
+
+- 25 Aralık 2026 — **Yayın denetimi: Y2 ölçüldü (iddia doğrulanmadı), Y4
+  ve Y10 yapıldı.**
+  (a) **Y2 — "boru hattı en umut verici molekülleri kaybediyor" iddiası
+  BEŞ KOŞUMDA DOĞRULANMADI.** 10 Aralık'taki tek koşumun 8,2 kat
+  zenginleşmesi bugünkü beş koşumda yok: konformeri üretilemeyen 9 molekül
+  (VEGFR2) ML sıralamasının ortasında duruyor — sıraları 155 içinde 49-102,
+  ortanca 72 (havuz ortancası 78), ilk 20'de hiçbiri yok, ML skorları
+  6,188'e karşı 6,150. Dört hedefte bu ölçüm yapılamıyor, çünkü o
+  koşumlarda konformer denemesi skorlamadan ÖNCE yapılmış ve başarısız
+  molekül ML havuzuna hiç girmemiş. **Doğrulanan kısım:** kayıp kimyasal
+  olarak sistematik — konformersiz moleküller belirgin biçimde daha büyük
+  ve çok halkalı (ağır atom 37,8 / 19,7; halka 6,2 / 2,0; dönebilen bağ
+  4,3 / 2,9) ve kayıp sessiz. Ölçüm: `olcumler/y2_cikti/sonuc.txt`.
+  `DEVAM.md`'deki "en iyi adaylarda yoğunlaşıyor" cümlesi düzeltildi.
+  (b) **Y4 — metal koordinasyonu uyarısı kullanıcıya söyleniyor** (A50'ye
+  not düşüldü): hedef kataloğunda ve sonuç sayfasının yöntem bölümünde.
+  MAO-B'deki FAD'ı metal sanan ilk yazım düzeltildi.
+  (c) **Y10 — `YAYIN_BOLUM_KAPI_GEREKCESI.md` yazıldı:** kapı gerekçesi
+  şeması, `dogrula()`'nın üç kuralı ve onları koruyan testler, makale
+  bölümü biçiminde.
+  (d) **Yan bulgu, düzeltildi:** hedef seçiciye eşleşmeyen bir değer
+  gelince (`if (!h)` dalı) uyarı kutusu gizleniyor ama **metni içeride
+  kalıyordu** — yani sayfada hâlâ bir önceki hedefin uyarısı duruyordu.
+  Bugün görünmüyor (kutu gizli), ama kutuyu açan herhangi bir yol onu
+  yanlış hedefin uyarısı olarak gösterirdi. `docs/hesapla.js` artık metni
+  de siliyor; `test_is_kuyrugu`'na iki denetim eklendi.
+  (e) Testler: `test_hedefler` 377, `test_asama7` 378, `test_is_kuyrugu`
+  532, `test_arayuz` GEÇTİ.
 
 - 25 Aralık 2026 — **A5'in gerçek sebebi bulundu ve düzeltildi; D-MPNN
   ilk kez koştu. A66 açılıp kapandı.**

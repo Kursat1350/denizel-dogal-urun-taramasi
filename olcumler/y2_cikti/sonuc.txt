@@ -1,0 +1,33 @@
+Y2 OLCUMU — 25 Aralik 2026 (bes yayin kosumu, 23 Aralik)
+Soru: 'Boru hatti en umut verici molekulleri sistematik olarak
+kaybediyor' bulgusu bes kosumda dogrulaniyor mu?
+
+hedef | ML skorlanan | konformersiz | oran | ilk20'de | oran
+egfr  |          105 |            0 |  0.0% |        0 |  0.0%
+vegfr2|          155 |            9 |  5.8% |        0 |  0.0%
+ache  |          105 |            0 |  0.0% |        0 |  0.0%
+maob  |          105 |            0 |  0.0% |        0 |  0.0%
+met   |          105 |            0 |  0.0% |        0 |  0.0%
+
+DIKKAT — SIFIRLARIN ANLAMI: dort hedefte ML havuzunda hic konformersiz
+molekul YOK, cunku o kosumlarda konformer denemesi skorlamadan ONCE
+yapilmis ve basarisiz molekuller havuza hic girmemis (egfr'de 1 molekul
+boyle dustu, ache/maob/met'te hic konformer hatasi yok). Yani o dort
+hedefte bu olcum YAPILAMIYOR -- '0%' degil, 'olculemedi'. Zenginlesme
+sorusu yalnizca VEGFR2'de olculebiliyor; orada 9 konformersiz molekulun
+ML skoru da sirasi da havuzun ortasinda.
+
+VEGFR2 (konformersiz molekulun ML havuzunda GORUNDUGU tek kosum):
+  9 molekulun ML sirasi (155 icinde): 49, 50, 53, 70, 72, 73, 75, 77, 102
+  ortanca sira 72 — havuz ortancasi 78. Yani ustte DEGIL, ortada.
+  ML skoru: konformersiz 6,188 / digerleri 6,150 (fark yok)
+
+AMA KAYIP KIMYASAL OLARAK SISTEMATIK:
+  agir atom : konformersiz 37,8 / digerleri 19,7
+  halka     : konformersiz  6,2 / digerleri  2,0
+  donebilen : konformersiz  4,3 / digerleri  2,9
+
+SONUC: 10 Aralik kosumundaki '8,2 kat zenginlesme' bes kosumda
+DOGRULANMADI. Kayip buyuk ve cok halkali molekullerde yogunlasiyor
+(kimyasal olarak sistematik) ama ML'in UST SIRALARINDA yogunlasmiyor.
+Yerlestirme zaman asimi tarafi da ayni: tek zaman asimi ML'de 18/21.

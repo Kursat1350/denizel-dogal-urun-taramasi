@@ -437,6 +437,15 @@ ko("metin dosyalarin damgasiz oldugunu ACIKCA soyluyor",
 ko("damga varsa satir KONMUYOR (bos deger)",
    "if damgasiz else None" in _y7)
 
+# --- Y4: metal uyarisi SAYFADA (25 Aralik 2026) --------------------------
+print("\n== sayfada metal koordinasyonu uyarisi ==")
+ko("yontem satirlari metal uyarisini basiyor",
+   'if k.get("metal_uyarisi"):' in _y7)
+ko("kunye metal uyarisini hedeften okuyor",
+   "H.metal_uyarisi(H.korunan_metaller(config.HEDEF))" in _y7)
+ko("metin asama 7'de IKINCI kez yazilmamis",
+   "MODELLENMİYOR: Vina" not in _y7)
+
 # --- depo adi cozumleme sirasi
 d, nereden = y7.colab_depo_coz("kullanici/depo")
 ko("--colab-depo once gelir", (d, nereden) == ("kullanici/depo", "--colab-depo"),

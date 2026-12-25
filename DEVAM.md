@@ -351,6 +351,18 @@ Küçük parti istiyorsan `BBB_MIN_KEEP`'i de birlikte küçültmek şart,
 yoksa eleme basamağı bedava ve etkisiz bir süsten ibaret kalır.
 
 #### KUSUR C — kayıp sistematik, en iyi adaylarda yoğunlaşıyor
+#### ⚠ 25 ARALIK 2026: "EN İYİ ADAYLARDA YOĞUNLAŞIYOR" KISMI DOĞRULANMADI
+Aşağıdaki 8,2 kat zenginleşme **tek koşumdan** (10 Aralık, EGFR) geliyordu.
+Beş yayın koşumunda yeniden ölçüldü (YENILIK_DENETIMI.md Y2,
+`olcumler/y2_cikti/sonuc.txt`): konformersiz moleküller ML sıralamasının
+**ortasında** duruyor (VEGFR2'de 9 molekülün ortanca sırası 72/155, ilk
+20'de hiçbiri yok; ML skorları 6,188 / 6,150 — fark yok). Dört hedefte bu
+ölçüm yapılamıyor, çünkü o koşumlarda konformer denemesi skorlamadan ÖNCE
+yapılmış. **Doğrulanan kısım:** kayıp kimyasal olarak sistematik (ağır atom
+37,8 / 19,7; halka 6,2 / 2,0; dönebilen bağ 4,3 / 2,9) ve sessiz. Yayında
+"en umut verici molekülleri kaybediyor" denemez; "hazırlık başarısızlığı
+molekül büyüklüğüyle sistematik olarak ilişkili ve sessiz" denebilir.
+
 
 20 ML adayından **9'unun 3B konformeri yoktu**, 4'ü de Vina'nın 600 s
 sınırını aştı. Kritik nokta oran: tüm kütüphanede 3B konformeri olmayan

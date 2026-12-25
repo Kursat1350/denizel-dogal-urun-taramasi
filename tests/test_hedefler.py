@@ -810,6 +810,35 @@ def main() -> int:
     # tumoru oldugu icin, VEGFR2'de cikan "beyne gecis olculmedi"
     # cumlesi okuyana unutulmus bir ayar gibi gorunuyordu. Asagidaki
     # kurallar gerekcenin sessizce bosalmasini engelliyor.
+    # --- Y4: METAL KOORDINASYONU UYARISI (25 Aralik 2026) --------------
+    # Reseptorde iyonu KORUMAK, Vina'nin o koordinasyonu dogru puanladigi
+    # anlamina gelmez (A50'de olculdu). Uyari metni tek kaynakta.
+    # TUZAK: `koru_hetero` kofaktor de tasiyabilir -- MAO-B'de FAD. FAD
+    # metal DEGILDIR; ilk yazimda uyari ona da cikiyordu ve yayindaki bes
+    # sayfadan birine yanlis cumle koyacakti.
+    print("\n--- 10b-2) Y4: metal koordinasyonu uyarisi ---")
+    bildir("ca9 korunan metali ZN olarak buluyor",
+           H.korunan_metaller(H.KATALOG["ca9"]) == ("ZN",))
+    bildir("ca2 korunan metali ZN olarak buluyor",
+           H.korunan_metaller(H.KATALOG["ca2"]) == ("ZN",))
+    bildir("maob'daki FAD METAL SAYILMIYOR",
+           H.korunan_metaller(H.KATALOG["maob"]) == ())
+    bildir("FAD metal listesinde degil", "FAD" not in H.METAL_IYONLARI)
+    _mu = H.metal_uyarisi(H.korunan_metaller(H.KATALOG["ca9"]))
+    bildir("metal uyarisi modellenmedigini ACIKCA soyluyor",
+           "MODELLENMİYOR" in _mu and "ZN" in _mu)
+    bildir("metal uyarisi mutlak skorun yaniltici oldugunu yaziyor",
+           "yanıltıcıdır" in _mu and "referansla kıyas" in _mu)
+    bildir("metalsiz hedefte uyari BOS (uydurma cumle yok)",
+           H.metal_uyarisi(H.korunan_metaller(H.KATALOG["egfr"])) == "")
+    # Tek kaynak: metni iki ayri yerde yazmak yasak.
+    for _dosya in ("src/07_yayinla.py", "src/hesapla_hedef_listesi.py"):
+        _ic = (KOK / _dosya).read_text(encoding="utf-8")
+        bildir(f"{_dosya}: metal uyarisini hedeften okuyor",
+               "metal_uyarisi" in _ic)
+        bildir(f"{_dosya}: uyari metninin IKINCI kopyasi yok",
+               "MODELLENMİYOR: Vina" not in _ic)
+
     print("\n--- 10c) A3: kapinin gerekcesi yaziyor mu ---")
     for a, h in sorted(H.KATALOG.items()):
         bildir(f"{a}: kapi gerekcesi yazili", bool(h.kapi_gerekce.strip()),

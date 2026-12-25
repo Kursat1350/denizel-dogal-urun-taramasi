@@ -39,6 +39,7 @@ ORNEK_DOSYALAR = ("KAYNAK.json", "deneme_10_molekul.csv",
                   "deneme_1000_molekul.csv")
 
 
+
 def ornekleri_kopyala() -> list:
     """Deneme kutuphanelerini docs/ altina kopyala; ne yapildigini don."""
     yapilan = []
@@ -57,6 +58,8 @@ def ornekleri_kopyala() -> list:
 
 
 def uret():
+    # Reseptorde korunabilen seylerin METAL olanlari. Kofaktorler (FAD,
+    # NAD...) buraya girmez.
     yan = set(config.YAN_HEDEFLER)
     liste = []
     for anahtar, h in H.KATALOG.items():
@@ -66,6 +69,20 @@ def uret():
         if "REDOCKING GEÇMEDİ" in (h.notlar or "") or "REDOCKING GECMEDI" in (h.notlar or ""):
             uyari = ("Bu hedefte protokol doğrulaması (redocking) geçmedi; "
                      "aşama 4 normalde durur. Ayrıntı: DUZELTILECEKLER.md A50.")
+        # METAL KOORDINASYONU (Y4, 25 Aralik 2026). Katalogta metal iyonu
+        # KORUNAN hedefler var (karbonik anhidrazlarda Zn(II)). Reseptorde
+        # iyonu korumak, Vina'nin o koordinasyonu DOGRU PUANLADIGI anlamina
+        # gelmez: olculdu, puanlayamiyor (A50). Bunu yalnizca hedefin uzun
+        # `notlar` metninde yazmak yetmiyor -- katalogdan hedef secen kisi
+        # o metni gormuyor. Benzer araclarin sinirinin de aynisi:
+        # "metal-guvenli hazirlama" diye sunulan ozellik iyonu korumaktir,
+        # kenetleme dogrulugunu artirmak degil.
+        # DIKKAT: `koru_hetero` yalnizca metal degil, kofaktor de olabilir
+        # (MAO-B'de FAD). FAD bir metal iyonu DEGILDIR; ona "metal" demek
+        # yayinlanan bes sayfadan birine yanlis bir cumle koyardi.
+        _metal_metni = H.metal_uyarisi(H.korunan_metaller(h))
+        if _metal_metni:
+            uyari = ((uyari + " ") if uyari else "") + _metal_metni
         liste.append({
             "anahtar": anahtar,
             "ad": h.ad,

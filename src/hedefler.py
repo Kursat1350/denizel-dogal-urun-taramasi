@@ -61,6 +61,35 @@ REZIDU_KALIBI = re.compile(r"^[A-Z]{1,3}-?\d+[A-Z]?$")
 KISA_BICIM = re.compile(r"^(CHEMBL\d+)\s*[/:]\s*([0-9][A-Za-z0-9]{3})$", re.I)
 
 
+# Reseptorde KORUNAN heteroatomlarin metal iyonu olanlari (Y4, 25 Aralik
+# 2026). `koru_hetero` kofaktor de tasiyabilir -- MAO-B'de FAD gibi; FAD
+# metal DEGILDIR ve ona metal demek yayinlanan sayfaya yanlis bir cumle
+# koyardi. Tek kaynak burasi: hem katalog listesi hem asama 7 bunu okur.
+METAL_IYONLARI = frozenset({
+    "ZN", "MG", "MN", "FE", "FE2", "FE3", "CU", "CU1", "CA",
+    "NI", "CO", "CD", "HG", "NA", "K",
+})
+
+
+def korunan_metaller(hedef: "Hedef") -> Tuple[str, ...]:
+    """Hedefin reseptorunde korunan METAL iyonlari (kofaktorler haric)."""
+    return tuple(str(x).strip().upper()
+                 for x in (hedef.koru_hetero or ())
+                 if str(x).strip().upper() in METAL_IYONLARI)
+
+
+# Metal koordinasyonu uyarisinin TEK METNI. Vina'nin puanlama islevi
+# metale baglanmayi hesaba katmaz; bu olculdu (A50: ca2/ca9 redocking).
+def metal_uyarisi(metaller: Tuple[str, ...]) -> str:
+    if not metaller:
+        return ""
+    return (f"Bu hedefte metal iyonu ({', '.join(metaller)}) reseptörde "
+            "korunuyor, ama METAL KOORDİNASYONU MODELLENMİYOR: Vina'nın "
+            "puanlama işlevi metale bağlanmayı hesaba katmaz, bu yüzden "
+            "mutlak kcal/mol bu hedefte yanıltıcıdır; referansla kıyas "
+            "daha güvenilirdir.")
+
+
 class HedefHatasi(ValueError):
     """Hedef tanımı geçersiz."""
 

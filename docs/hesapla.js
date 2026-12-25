@@ -97,6 +97,12 @@ function hedef_bilgisi() {
   // kaliyordu: hedef secici gorunur, ama hicbir dugme calismazdi.
   if (!h) {
     $("hedef-bilgi").textContent = "";
+    // Metni de SIL: yalnizca gizlemek, onceki hedefin uyarisini sayfada
+    // birakiyordu (25 Aralik 2026'da olculdu: ca9 secilip sonra eslesmeyen
+    // bir deger gelince kutuda hala ca9'un metal uyarisi duruyordu).
+    // Gizli metin bugun gorunmuyor, ama kutuyu acan herhangi bir yol onu
+    // YANLIS hedefin uyarisi olarak gosterirdi.
+    $("hedef-uyari").textContent = "";
     $("hedef-uyari").classList.add("gizli");
     return;
   }

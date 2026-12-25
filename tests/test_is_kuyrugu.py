@@ -1582,6 +1582,15 @@ else:
 
 # --- A59/1 ve A59/3: sayfa tarafi -----------------------------------------
 _h5 = oku("docs/hesapla.html")
+# Y4 yan bulgusu (25 Aralik 2026): hedef eslesmeyince uyari kutusu
+# gizleniyordu ama METNI iceride kaliyordu -- onceki hedefin uyarisi.
+_juy = oku("docs/hesapla.js")
+_blok = _juy.split("if (!h) {", 1)[1].split("return;", 1)[0]
+ok("eslesme yoksa uyari METNI de siliniyor",
+   '$("hedef-uyari").textContent = ""' in _blok)
+ok("eslesme yoksa uyari kutusu gizleniyor",
+   'classList.add("gizli")' in _blok)
+
 _j5 = oku("docs/hesapla.js")
 ok("A59/1: sayfada 'Colab'i ac' dugmesi var", 'id="colab-ac"' in _h5)
 ok("A59/1: dugme hem panoya yaziyor hem defteri aciyor",

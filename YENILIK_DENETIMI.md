@@ -1,0 +1,607 @@
+# YENİLİK DENETİMİ — özgünlük ve rakip araç defteri
+
+**Bu dosya ne işe yarar:** OnkoSilico'nun hangi parçası literatürde zaten var,
+hangisi yok; benzer araçlar ne yapıyor; biz nasıl öne çıkabiliriz; onlara
+bakarak kendimize ne katabiliriz. Bu soruların **tek listesi** burası. Arat
+istediği bir oturumda "şu maddeye bak" diyebilir; her oturum bu dosyayı okuyup
+nereden devam edeceğini bilir.
+
+**Bu dosya ne DEĞİL:** hata ve eksik listesi değil — o `DUZELTILECEKLER.md`.
+Sınır şu: "kod yanlış çalışıyor" oraya, "kod doğru çalışıyor ama bu özellik
+rakipte var / bizde yok / yayında iddia edilemez" buraya yazılır. Bir madde
+ikisini birden ilgilendiriyorsa (ör. metal içeren reseptörler) iki dosyada da
+durur ve birbirine referans verir.
+
+## Kurallar (her oturum uyar)
+
+1. Madde numaraları **Y** ile başlar (`Y1`, `Y2`…), `DUZELTILECEKLER.md`'nin
+   `A` kodlarıyla karışmasın diye.
+2. **Yeni bir rakip araç, yeni bir makale ya da "bunu biz de yapmalı mıyız"
+   sorusu** fark edilince, sorulmasa bile buraya yazılır. Hiçbir şey sadece
+   konuşmada kalmaz.
+3. **Kapanan madde silinmez**: "KAPANDI (tarih)" ve ne karar verildiği yazılır,
+   B bölümüne taşınır.
+4. **Her iddianın kaynağı gösterilir.** "Bunu kimse yapmamış" diye yazılmaz;
+   "aradığım yerlerde bulamadım" diye yazılır ve nerede arandığı söylenir.
+   Kaynağı gösterilemeyen bir özgünlük iddiası iddia sayılmaz.
+5. **Okunan makale ile okunmayan makale ayrılır.** Tam metni okunmamış her
+   kaynağın yanına "(tam metin okunmadı)" yazılır; o kaynaktan alınan sayı
+   yeniden kullanılmadan önce makalenin kendisinden doğrulanır.
+6. Her madde sade dille yazılır: soru ne, bulgu ne, neden önemli, ne yapılacak.
+7. Kodu değiştirecek bir karar çıkarsa burada **karar** olarak durur, işin
+   kendisi `DUZELTILECEKLER.md`'ye madde olarak geçer.
+
+Öncelik: **YÜKSEK** = yayın iddiasını doğrudan etkiliyor, **ORTA** = sonucu ya
+da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
+
+---
+
+## A. AÇIK MADDELER
+
+### Y1. Geriye dönük zenginleştirme ölçümü YOK — YÜKSEK
+- **Soru:** Aracın tarama başarısını neyle kanıtlayacağız?
+- **Bulgu:** 3324 denetim **yazılımın doğru çalıştığını** gösteriyor, tarama
+  başarısını değil. Rakiplerin hepsi bunu ölçmüş: DockM8 DUD-E ve DEKOIS
+  alt kümeleri üzerinde, Anyone Can Dock CASF-2016'nın 147 kompleksi üzerinde
+  (ikisinin de tam metni okundu).
+- **Neden önemli:** Hakemin soracağı ilk şey bu. Bu ölçüm olmadan "araç
+  çalışıyor" cümlesinin arkasında hiçbir sayı yok.
+- **Ne yapılacak:** En az bir hedefte (EGFR önerilir, çünkü beş koşumun
+  içinde referansı geçen tek hedef o) aktif + çeldirici kümesiyle **EF1** ve
+  **adjusted logAUC** ölçülsün. Kod oturumu işi.
+- **Durum:** açık, başlanmadı.
+
+### Y2. Sistematik kayıp — BEŞ KOŞUMDA ÖLÇÜLDÜ, İDDİA DOĞRULANMADI (25 Aralık 2026) — YÜKSEK
+- **Soru:** "Boru hattı en umut verici molekülleri sistematik olarak
+  kaybediyor" bulgusu yayınlanabilir mi?
+- **ESKİ BULGU (10 Aralık, tek koşum, EGFR):** tüm kütüphanede 3B konformeri
+  üretilemeyen molekül %5,5 (11/200); ML'in seçtiği ilk 20 adayda %45 (9/20)
+  — **8,2 kat zenginleşme**. Bu, defterdeki en umut verici *yeni* gözlemdi.
+- **YENİ ÖLÇÜM (25 Aralık, beş yayın koşumu, 23 Aralık koşumları):**
+  **8,2 kat zenginleşme DOĞRULANMADI.**
+  | hedef | ML havuzu | konformersiz | ilk 20'de |
+  |---|---|---|---|
+  | egfr | 105 | 0 (havuzda) | 0 |
+  | vegfr2 | 155 | 9 (%5,8) | **0** |
+  | ache | 105 | 0 | 0 |
+  | maob | 105 | 0 | 0 |
+  | met | 105 | 0 | 0 |
+  - **Sıfırların anlamı:** dört hedefte konformer denemesi skorlamadan
+    ÖNCE yapılmış, başarısız molekül ML havuzuna hiç girmemiş — yani o
+    dört hedefte bu ölçüm **yapılamıyor** ("%0" değil, "ölçülemedi").
+    EGFR'de 1 molekül böyle düştü; AChE/MAO-B/c-MET'te hiç konformer
+    hatası yok.
+  - **Zenginleşme yalnızca VEGFR2'de ölçülebiliyor** ve orada **yok**:
+    9 konformersiz molekülün ML sırası 155 içinde 49-102 (ortanca **72**,
+    havuz ortancası 78); ML skorları 6,188 / diğerleri 6,150 — fark yok;
+    **ilk 20'de hiçbiri yok**.
+  - **Yerleştirme zaman aşımı tarafı da aynı** (A7 ölçümü): tek zaman
+    aşımına uğrayan ligand ML sıralamasında 18/21'di, yani alt dilimde.
+- **DOĞRULANAN KISIM — kayıp KİMYASAL olarak sistematik:** konformeri
+  üretilemeyen moleküller belirgin biçimde daha büyük ve çok halkalı:
+  ağır atom 37,8 / 19,7 · halka 6,2 / 2,0 · dönebilen bağ 4,3 / 2,9.
+  Kayıp **hiçbir hata vermeden** oluyor (bunu ligand defteri görünür
+  kılıyor).
+- **YAYINDA NE SÖYLENEBİLİR:** "en umut verici molekülleri kaybediyor"
+  **söylenemez** — ölçüm bunu desteklemiyor. Söylenebilecek olan:
+  *hazırlık adımının başarısızlığı moleküler büyüklük ve halka sayısıyla
+  sistematik olarak ilişkili, sessiz gerçekleşiyor, ve araç bunu ligand
+  defteriyle sayılabilir kılıyor.* Bu daha zayıf ama **ölçülmüş** bir
+  iddia.
+- **Ölçüm:** `olcumler/y2_cikti/sonuc.txt` (beş koşumun kendi dosyaları,
+  yeniden koşum yapılmadı).
+- **Durum:** ÖLÇÜLDÜ. Açık kalan: aynı ölçüm, konformer denemesi
+  skorlamadan SONRA yapılan bir koşumda beş hedefte de tekrarlanmalı
+  (şu an yalnızca VEGFR2 bu sırayla koşmuş).
+
+
+### Y3. GNINA'nın iki ölçüsü ayrışıyor — ORTA
+- **Soru:** CNNaffinity konsensüs bileşeni olarak kalacak mı?
+- **Bulgu (ölçüldü, A50):** `ca9` redocking'i Vina ile geçemedi (5,944 Å),
+  GNINA'nın **CNNscore**'u doğru pozu üste aldı (1,813 Å; GNINA'nın kendi
+  araması 0,989 Å). Ama **CNNaffinity iki hedefte de YANLIŞ pozu** üste koydu
+  — ve aşama 6 onu konsensüs bileşeni kullanıyor.
+- **Neden önemli:** Literatürde GNINA genelde Vina'dan üstün diye geçiyor
+  ([McNutt 2021](https://doi.org/10.1186/s13321-021-00522-2)) (tam metin
+  okunmadı); iki ölçüsünün ayrıştığına dair somut bir uyarı yayınlanabilir.
+- **Ne yapılacak:** Karar Arat'ta (A50'nin sonundaki üç karar). Seçenekler:
+  CNNaffinity'yi konsensüsten çıkarmak, ağırlığını düşürmek, ya da bırakıp
+  sitede ayrışmayı yazmak.
+- **Durum:** karar bekliyor.
+
+### Y4. Metal içeren reseptörlerin hazırlanması — SİTE TARAFI YAPILDI (25 Aralık 2026) — ORTA
+- **Soru:** `ca9`/`ca2` sorununu rakipler nasıl çözüyor?
+- **Bulgu:** Çözmüyorlar. Anyone Can Dock "metal-güvenli reseptör hazırlama"
+  diye bir özellik sunuyor ama makalede **kendi sınırını yazıyor** (tam metin
+  okundu): karbonik anhidraz II'de (PDB 4M2U) dorzolamidi 1,44 Å ile
+  yerleştirmiş, yani iskelet doğru yerde; ama çinkoya bağlanan azotu **yanlış
+  atamış** — sülfonamid azotu yerine etilamino azotu — ve Thr199 hidrojen bağı
+  şemada hiç görünmemiş. Kendi cümleleriyle: düşük RMSD, metal koordinasyonunun
+  doğru temsil edildiğini **göstermez**.
+- **Neden önemli:** Bizim `ca9` sonucumuzla birebir aynı sınır. "GNINA kurtardı"
+  demek yeterli değil; metal kimyası hâlâ temsil edilmiyor ve bu sitede yazmalı.
+  Ayrıca "metal-güvenli hazırlama" diye bir özelliğin ne anlama geldiğini
+  (çinko iyonunu korumak ve Gasteiger yük atamasının çökmesini önlemek, kenetleme
+  doğruluğunu artırmak değil) biliyoruz artık.
+- **YAPILDI (25 Aralık 2026):** "metal koordinasyonu modellenmiyor"
+  uyarısı artık iki yerde birden görünüyor: (1) hedef kataloğunda
+  (`hesapla-hedefler.json` → `ca2` ve `ca9` için uyarı alanında, yani
+  kullanıcı hedefi SEÇERKEN), (2) o hedefle üretilen sonuç sayfasının
+  "Yöntem ve sınırlar" bölümünde. Metin tek kaynakta
+  (`hedefler.metal_uyarisi`); hangi hedefte geçerli olduğunu
+  `hedefler.korunan_metaller` belirliyor.
+  **Tuzak (düzeltildi):** `koru_hetero` alanı yalnızca metal taşımıyor —
+  MAO-B'de **FAD** (bir kofaktör) var. İlk yazımda uyarı ona da
+  çıkıyordu; FAD metal değildir ve yayındaki beş sayfadan birine yanlış
+  bir cümle koyacaktı. Artık yalnızca gerçek metal iyonları
+  (`METAL_IYONLARI`: ZN, MG, MN, FE, CU, CA, NI, CO, CD, HG, NA, K)
+  uyarıyı tetikliyor.
+- **Yan bulgu (düzeltildi):** uyarıyı tarayıcıda denerken çıktı — hedef
+  seçiciye eşleşmeyen bir değer gelince uyarı kutusu gizleniyor ama metni
+  içeride kalıyordu (önceki hedefin uyarısı). `docs/hesapla.js` artık
+  metni de siliyor.
+- **Durum:** site tarafı KAPANDI. Açık kalan: özellik olarak
+  metal-güvenli hazırlama (F1) ve A50'nin karar maddeleri.
+
+### Y5. Deneysel doğrulama yok — YÜKSEK (karar Arat'ta)
+- **Soru:** Yayında hiç deney olmayacak mı?
+- **Bulgu:** CDK4/6 için denizel tarama yapan çalışma (tam metni okundu)
+  taramayı 500 ns moleküler dinamikle ve **MCF-7 hücrelerinde MTT deneyiyle**
+  bitirmiş ([Debnath 2025](https://doi.org/10.1371/journal.pone.0313830)).
+  Bizde hiç deney yok.
+- **Neden önemli:** Yayının iddiası **araç** ise deney şart değil (DockM8,
+  Anyone Can Dock, PlasmoDocking, DOCKweb — hiçbirinde deney yok). Yayının
+  iddiası **aday molekül** ise deney şart. İkisi karışırsa hakem reddeder.
+- **Ne yapılacak:** Önce Y9 (hangi iddia) kararı. Araç yolu seçilirse bu madde
+  kapanır; aday yolu seçilirse bir laboratuvar işbirliği gerekir.
+- **Durum:** karar bekliyor.
+
+### Y6. Moleküler dinamik yok — ORTA
+- **Soru:** Boru hattına MD eklenecek mi?
+- **Bulgu:** Taranan denizel çalışmaların neredeyse hepsi MD ile bitiyor
+  (Debnath 500 ns; Kirubakaran 2011 MD; Ahmad 2022 üç tekrarlı 100 ns) (son
+  ikisinin tam metni okunmadı). Dock2MD boru hattına GROMACS'ı dahil etmiş
+  (ön baskı, tam metin okunmadı).
+- **Neden önemli:** Bizim konumumuzda MD'nin yeri tartışmalı: araç iddiası için
+  gerekmez, aday iddiası için beklenir. Ayrıca MD, Colab'da ücretsiz kaynakla
+  zor.
+- **Ne yapılacak:** Y9 kararına bağlı. Eklenmeyecekse **neden** eklenmediği
+  sitede ve yayında yazılsın (bizim kuralımız: eksik olan şeyin sebebi yazılır).
+- **Durum:** karar bekliyor.
+
+### Y7. Uygulanabilirlik ölçüsü hataya kalibre değil — ORTA
+- **Soru:** "0,30'un altı = eğitim kimyasının dışında" eşiği neye göre?
+- **Bulgu:** Eşik ölçüldü ama **hatayla ilişkilendirilmedi**: modelin 0,30'un
+  altında gerçekten daha çok yanıldığını göstermedik. Alanın kendi eleştirisi
+  de tam bu: bir bağımsız değerlendirme, ADMET-AI'ın uygulanabilirlik alanının
+  "gözlenen hataya göre kalibre edilmediğini", yeni molekülü işaretlemenin işin
+  yarısı olduğunu, asıl gerekenin eşiğin ötesinde hatanın **gerçekten** arttığını
+  uç nokta başına göstermek olduğunu söylüyor (bağımsız depo, makale değil).
+  admetSAR 3.0 ise eğitim verisinin 5-95 yüzdelik aralığına göre
+  "In Domain / Warning / Out Domain" diye üçe ayırıyor (araç sayfasından
+  okundu, makalesi okunmadı).
+- **Neden önemli:** Bu, E2'deki özgünlük iddiamızın zayıf karnı. Hakem
+  "uzaklığı ölçtünüz, peki hata gerçekten arttı mı?" diye sorarsa cevabımız yok.
+- **Ne yapılacak:** Her uç noktanın sınav kümesinde yakınlığa göre dilimlenmiş
+  doğruluk ölçülsün (ör. 0-0,2 / 0,2-0,4 / 0,4+ dilimlerinde ROC-AUC).
+  Veri zaten var, yeni eğitim gerekmez.
+- **Durum:** açık, başlanmadı. Bu madde yapılırsa E2 gerçekten güçlü bir
+  iddiaya dönüşür.
+
+### Y8. Hangi dergi, hangi iddia — YÜKSEK (karar Arat'ta)
+- **Soru:** Yayının tek cümlelik iddiası ne?
+- **Yazılmayacak iki iddia (gerekçesiyle):** (1) "Denizel ürünlerden GBM için
+  yeni adaylar bulduk" — defalarca yapılmış (bkz. D bölümü) ve **bizim
+  sonucumuz negatif**: beş hedefin dördünde referans eşiğini geçen aday yok
+  (VEGFR2 0/19, c-MET 0/20, AChE 0/20, MAO-B 0/20; yalnızca EGFR'de 2/7).
+  (2) "Yeni bir BBB modeli geliştirdik" — alanın standardı, bkz. D4.
+- **Yazılabilecek iddia:** *Tarama boru hatlarının sessizce yanlış cevap
+  verdiği yerleri görünür kılan bir araç.* Dört mekanizma: her hedefin ön eleme
+  ölçütü ve gerekçesi veri olarak taşınır; her tahminin yanında o molekülün
+  eğitim kimyasına uzaklığı yazar; "bakılmadı" ile "temiz" raporda asla aynı
+  görünmez; hiçbir molekül sessizce düşmez. Kanıt: beş hedefli gerçek koşum,
+  Y2'nin sistematik kayıp ölçümü, Y1'in zenginleştirme ölçümü.
+- **Dergi seçenekleri (hepsi ölçüldü — rakipler oraya çıktı):**
+  *Journal of Cheminformatics* (DockM8, Anyone Can Dock, doğal ürün ADMET
+  karşılaştırması), *Journal of Computational Chemistry* (PlasmoDocking),
+  *Journal of Computer-Aided Molecular Design* (DOCKweb), *Nucleic Acids
+  Research* web sunucu sayısı (MolModa, CMNPD). İlk hedef J. Cheminformatics
+  olmalı — oranın hakemleri "açık kaynak + yeniden üretilebilirlik" iddiasına
+  alışkın — ama **Y1 olmadan oraya girmek zor**.
+- **Durum:** karar bekliyor.
+
+### Y9. Kampanya tarafı ayrı yayınlanacak mı — ORTA (karar Arat'ta)
+- **Soru:** Beş hedefli koşumun kendisi ayrı bir makale olsun mu?
+- **Bulgu:** Olursa *Marine Drugs* uygun (Plisson 2019 orada çıktı), ama o
+  zaman **gerçek bir pozitif sonuç** gerekir; elimizdeki sonuç negatif.
+- **Ne yapılacak:** Negatif sonucu "referans eşiğinin ne işe yaradığını tek
+  başına gösteren örnek" olarak araç makalesinin içinde bırakmak en dürüst yol
+  görünüyor; ayrı makale için önce pozitif bir koşum lazım.
+- **Durum:** karar bekliyor.
+
+### Y10. Kapı gerekçesi alanının yayın dilinde belgelenmesi — YAZILDI (25 Aralık 2026) — ORTA
+- **Soru:** E1'deki iddia (kapı bir ayar değil, gerekçesi olan bir veri)
+  makalede nasıl anlatılacak?
+- **YAPILDI:** `YAYIN_BOLUM_KAPI_GEREKCESI.md` — makalenin "Yöntem"
+  kısmına girecek biçimde kurgulanmış taslak bölüm. İçinde: sorunun
+  tarifi (A3'ün kendisi), şema (`cns`, `kapi_gerekce`, `kapi_kaynak`
+  alanları ve ne işe yaradıkları), `dogrula()`'nın **üç kuralı**
+  (gerekçe boş bırakılamaz ve boşsa "yazılmadı" denir; yıl geçen gerekçe
+  kaynaksızsa hedef REDDEDİLİR; `cns=false` hedefte gerekçe
+  "ÖLÇÜLMÜYOR" demek zorundadır), tek kaynak ilkesi ve bu kuralları
+  koruyan testlerin dökümü (`test_hedefler.py` 10c + `test_arayuz.py`).
+  Ayrıca **ne iddia edilmediği** ayrı bir başlık: alan gerekçeyi görünür
+  kılar, doğruluğunu okuyan değerlendirir.
+- **Türkçe yazıldı**, çünkü makale dili ve dergi Y8 kararına bağlı;
+  İngilizce gerekirse buradan çevrilecek.
+- **Durum:** taslak hazır. Açık kalan: makale dili/dergi (Y8).
+
+---
+
+## B. KAPANANLAR
+
+*(Henüz yok. Kapanan madde silinmeyecek, buraya taşınacak.)*
+
+---
+
+## C. KAYIT
+
+
+- **25 Aralık 2026 (kod oturumu).** Y2 beş koşumda ölçüldü ve **iddia
+  doğrulanmadı**: "8,2 kat zenginleşme" yalnızca 10 Aralık koşumundaydı;
+  bugünkü beş koşumda konformersiz moleküller ML sıralamasının ortasında
+  (VEGFR2: ortanca sıra 72/155, ilk 20'de hiçbiri). Doğrulanan kısım:
+  kayıp kimyasal olarak sistematik (ağır atom 37,8/19,7; halka 6,2/2,0).
+  Y4'ün site tarafı yapıldı: metal koordinasyonu uyarısı hem hedef
+  kataloğunda hem sonuç sayfasında; FAD'ı metal sanan ilk yazım düzeltildi.
+  Y10 için `YAYIN_BOLUM_KAPI_GEREKCESI.md` yazıldı.
+- **24 Aralık 2026 — defter kuruldu.** İlk yenilik denetimi yapıldı: 25
+  kaynağın DOI'si doğrulandı, beşinin tam metni okundu (DockM8, Anyone Can
+  Dock, PlasmoDocking, Plisson 2019, Debnath 2025). Sonuç: aracın bilimsel
+  fikri de boru hattı mimarisi de yeni değil; ayırt edici olabilecek şey
+  raporlama disiplini ve hesaplama mimarisi (E bölümü). En yakın mimari ikiz
+  **PlasmoDocking** çıktı (sıtma, 38 hazır hedef, redocking, kontrolle kıyas,
+  pano — 2025'te yayınlanmış). En kritik eksik **Y1** (zenginleştirme ölçümü).
+- **24 Aralık 2026 — ilk denetimde üç sayı hatası bulundu ve düzeltildi.**
+  (1) Huni yanlış birleştirilmişti: 9 Aralık'ın tam kütüphane aşama 2 koşumu
+  (4206 → 2691 → 1983, geçiş %47,15) ile 10 Aralık'ın `--max-cmnpd 200`
+  koşumu tek huni gibi yazılmıştı; gerçek huni **200 → 189 konformer → 20 ML
+  adayı → 12 yerleştirilen → 8 tamamlanan → 7 öncü aday**. (2) Ekstrapolasyon
+  ölçümü A34/A37/A38'e atfedilmişti; doğrusu **A22/A23 ve A2'nin M/T harfleri**
+  (`DEVAM.md` §2.34, §2.37, §2.38 — bölüm numaraları madde kodu sanılmış).
+  (3) Dört hedef "0/20" yazılmıştı; VEGFR2'nin paydası **19**.
+
+---
+
+## D. RAKİP ARAÇ VE LİTERATÜR KÜNYESİ
+
+Yeni bir araç ya da makale görülünce buraya eklenir.
+
+### D1. Mimari ikiz: PlasmoDocking (2025)
+Tam metni okundu. Sıtma paraziti için **38 önceden hazırlanmış ve doğrulanmış
+hedef** (205 proteinden tekrarlar ve düşük çözünürlük elenerek); her hedef için
+**redocking yapılmış**, RMSD ve ΔG makalede tablo halinde; kullanıcı en fazla
+10 molekülü .sdf olarak yüklüyor, araç 38 hedefe kenetliyor ve **her hedef için
+ayrı ayrı kontrolle karşılaştıran bir panoda** gösteriyor; pozitif kontrol
+ko-kristal ligandı; kullanıcı sunucudan kopup geri dönebiliyor; kod açık, poz ve
+kayıtlar indirilebiliyor ([Guariero 2025](https://doi.org/10.1002/jcc.70225)).
+
+**Bizde olmayan:** yok denecek kadar az — mimari aynı.
+**Onlarda olmayan:** ADMET kapısı, bariyer kapısı, ML ön eleme, uygulanabilirlik.
+Hesap sunucunun GPU'sunda, giriş zorunlu, sınır 10 molekül.
+**Sonuç:** "Bir hastalığa odaklı, hedefleri hazır gelen, redocking'i yapılmış,
+kontrolle kıyaslayan, uzman olmayana web arayüzlü açık kaynak tarama aracı"
+cümlesi **2025'te yayınlandı.** Bu cümle bizim özgünlük iddiamız olamaz.
+
+### D2. Boru hattı araçları
+- **DockM8** (2026, tam metin okundu): cep bulma, ligand hazırlama, kenetleme,
+  yeniden skorlama, konsensüs sıralama tek iş akışında; **5 kenetleme motoru,
+  17 poz seçme yöntemi, 17 skorlama fonksiyonu, 5 konsensüs yöntemi**, 55
+  milyondan fazla yapılandırma; GUI, komut satırı ve Jupyter. GNINA'nın
+  CNN-Score ve CNN-Affinity'si de seçenekler arasında. Makalenin 1. tablosu
+  2011'den beri çıkmış 12 konsensüs aracını sayıyor (DockBox, dockECR,
+  DockStream, pyscreener, DockingPie, easydock, Dockey, VoteDock, CompScore,
+  MetaDOCK, ESSENCE-Dock, ChemFlow)
+  ([Lacour 2026](https://doi.org/10.1186/s13321-026-01287-2)).
+- **Anyone Can Dock** (2026, tam metin okundu): Streamlit web uygulaması
+  **artı Google Colab defteri**. Colab'da Vina 1.2.7, VinaXB, GNINA ve
+  **Vina-GPU**; toplu tarama; **yerleşik RMSD doğrulaması**; 2B etkileşim
+  şeması; metal-güvenli reseptör hazırlama; pH-duyarlı protonasyon; bağ
+  derecesi düzeltme; mobil tarayıcı desteği. Makalenin 2. tablosu dokuz
+  erişilebilir platformu (Vina CLI, PyRx, SwissDock, CB-Dock2, MolModa,
+  Docking App, Webina, GNINA web, WeMol) on dokuz özellik üzerinden
+  karşılaştırıyor
+  ([Hengphasatporn 2026](https://doi.org/10.1186/s13321-026-01306-2)).
+- **Dock2MD** (2026 ön baskısı, depo sayfasından okundu, makale okunmadı):
+  ChEMBL'den aktif çekiyor, kütüphaneyi tanımlayıcı + yapısal uyarı + ADMET ile
+  triyaj ediyor, Vina/Smina/GNINA/AutoDock4/rDock ile kenetliyor,
+  `validate-docking` ile protokolü redocking'le sınıyor, stereo ve E/Z kapısı
+  var, PLIP ile etkileşim profili çıkarıyor, ağırlıklı skorla sıralıyor,
+  `run_manifest.json` + `PROVENANCE.md` + `CITATION.txt` yazıyor, GROMACS MD
+  içeriyor, Colab defteri ve tarayıcı tezgâhları sunuyor
+  ([Shakib 2026](https://doi.org/10.21203/rs.3.rs-11917977/v1)).
+  **Aşama 1-6'mıza en yakın tek parça bu.**
+- **MolModa** (2024; 2026 ön baskısı): gizlilik ekseninin sahibi. Hesabı
+  tamamen tarayıcıda, kullanıcının kendi makinesinde; yapılar hiçbir yere
+  yüklenmiyor, **giriş veya kayıt yok**
+  ([Kochnev 2024](https://doi.org/10.1093/nar/gkae406);
+  [Duaka 2026](https://doi.org/10.64898/2026.12.03.771145)) (ikisinin de tam
+  metni okunmadı). **"Moleküller sunucuya gitmesin" tek başına bizim
+  gerekçemiz değil.**
+- Ayrıca: DOCK6 için web arayüzü
+  ([Pak 2026](https://doi.org/10.1007/s10822-026-00855-w)), ultra-büyük
+  taramanın açık altyapısı VirtualFlow
+  ([Gorgulla 2020](https://doi.org/10.1038/s41586-020-2117-z)) ve 2026 tarihli
+  bir alan derlemesi ([Azam 2026](https://doi.org/10.3390/ijms27073302))
+  (üçünün de tam metni okunmadı).
+
+### D3. Kampanya literatürü (denizel ürün × hedef)
+"Denizel doğal ürünleri beyin kanseri hedeflerine taramak" cümlesi tek başına
+yayın değeri taşımıyor:
+- 2011: deniz aktinomisetlerinden 35 bileşik EphA2, EGFR ve EGFRvIII'e
+  kenetlenmiş, MD ile sınanmış, iki bileşik GBM için aday gösterilmiş
+  ([Kirubakaran 2011](https://doi.org/10.6026/97320630006100)) (tam metin
+  okunmadı).
+- 2022: 50 denizel bileşik ADMET süzgecinden geçip 30'u kalmış,
+  Alzheimer/GBM/ALS/Parkinson proteinlerine kenetlenmiş; hedef listesinde
+  Ephrin A2 ve JAK3 var
+  ([Ahmad 2022](https://doi.org/10.1007/s12033-022-00629-3)) (tam metin
+  okunmadı).
+- **2025, katalogumuzdaki hedef:** CDK4/6 için CMNPD ve MNP taranmış (tam metin
+  okundu) — 9 497 isabetten 2 344'ü ilaç-benzerliği ve PAINS'i geçmiş, ADME ile
+  50'ye, toksisiteyle 25'e inilmiş, **yedi** algoritmayla konsensüs kenetleme,
+  altı bileşik 500 ns MD, ikisi MCF-7'de MTT ile doğrulanmış
+  ([Debnath 2025](https://doi.org/10.1371/journal.pone.0313830)). Hedef orada
+  meme kanseri bağlamında (PDB 5L2S), glioblastoma değil; ama bileşik-hedef
+  çifti tarandığı için A28 ile eklenen `cdk4`/`cdk6` için **"ilk defa" denemez.**
+- Hunimizin şekli de yeni değil: androjen reseptörü için CMNPD'nin 31 561
+  molekülü, ML + yapı temelli kenetleme ile 97 kenetlenen moleküle, oradan 2
+  öncü adaya indirilmiş
+  ([Arulsamy 2026](https://doi.org/10.1038/s41598-026-81932-w)) (tam metin
+  okunmadı). Aynı kalıp RSV F proteini için de koşulmuş, ADMET ve MM/GBSA ile
+  ([Liu 2026](https://doi.org/10.3390/ijms27052484)) (tam metin okunmadı).
+- Derlemeler: ([Liu 2024](https://doi.org/10.1080/13880209.2024.2359659);
+  [Devi 2024](https://doi.org/10.1007/s12033-024-01287-3)) (ikisinin de tam
+  metni okunmadı). Kütüphane de ortak mal: CMNPD 31 000'den fazla bileşikle
+  zaten "okyanustan ilaç keşfini kolaylaştırmak" için yayınlanmış
+  ([Lyu 2020](https://doi.org/10.1093/nar/gkaa763)) (tam metin okunmadı).
+
+**Bir ayrıntı bizim lehimize:** Debnath'ın süzgeç paneli Lipinski, Veber,
+**Egan**, Muegge, Ghose, Varma, GSK, Pfizer ve PAINS'ten oluşuyor — yani
+`filtreler.py` ile neredeyse birebir, **Egan dahil**. Biz Egan'ı bilerek
+koymadık: sayısal sınırı (PSA 131,6 / logP 5,88) erişilebilir hiçbir kaynakta
+doğrulanamadı ve özgün yöntem bir kutu değil iki değişkenli elips. Bu fark,
+"kaynağı gösterilemeyen bir eşik, eşik değildir" ilkesinin literatürde fiilen
+uygulanmadığının somut kanıtı.
+
+### D4. Bariyer (BBB) tahmini — kalabalık alan
+- Denizel + bariyer + ML üçlüsü **zaten yayınlanmış** (tam metin okundu):
+  Plisson ve Piggott 35 yıllık denizel biyokeşiften çıkan **471 denizel kinaz
+  inhibitörünü** toplamış, 332 bilinen CNS-geçirgen molekülle rastgele orman,
+  gradyan artırma ve lojistik regresyon eğitmiş, çapraz doğrulamada %80-82, dış
+  sınavda %78-80 doğruluk almış, 13 bileşiği bariyeri geçebilir diye
+  işaretlemiş ([Plisson 2019](https://doi.org/10.3390/md17020081)).
+  **Aynı makalede bizim A22/A44'te ölçtüğümüzün benzeri de var:** ana bileşen
+  analizi, denizel moleküllerin hem CNS ilaçlarından hem kinaz ilaçlarından
+  daha geniş bir özellik uzayına yayıldığını, kaynaşmış halkalı ve daha katı
+  yapılar olduklarını gösteriyor. Yani "denizel moleküller eğitim kimyasının
+  dışında" gözlemi **2019'dan beri kayıtlı**.
+- B3DB standart kaynak
+  ([Meng 2021](https://doi.org/10.1038/s41597-021-01069-5)) ve üzerine sürekli
+  yeni model çıkıyor: DeepBBB 1,5 milyonluk ChemDiv ve 1,7 milyarlık Enamine
+  uzayından CNS odaklı kütüphane kurup PAMPA-BBB ile deneysel sınıyor
+  ([Xu 2026](https://doi.org/10.3390/ph19081319)); BrainRoute tahmini topluluk
+  doğrulamasıyla birleştiriyor
+  ([Shirolkar 2026](https://doi.org/10.64898/2026.11.19.767839)) (üçünün de tam
+  metni okunmadı).
+- **Sonuç: ROC-AUC 0,9191 iyi bir sayı ama alanın standardı.** BBB modeli
+  projenin yenilik iddiası olamaz; değeri aracın içinde olmasında, kendinde
+  değil.
+
+### D5. ADMET ve ekstrapolasyon
+A22/A23 ve A2'nin M/T harfleriyle ölçülen ekstrapolasyon bulgusu (`DEVAM.md`
+§2.34, §2.37, §2.38) — denizel moleküllerin modellerin eğitim kimyasının dışında
+kalması — **zaten belgelenmiş bir olgu**, keşif değil: doğal ürünlerin ADMET
+araçlarını karşılaştıran 2026 çalışması, doğal ürünlerin eğitim kimyasına en
+yakın komşu benzerliğinin ilaç-benzeri bileşiklerinkinden düşük olduğunu
+ölçüyor ([Yang 2026](https://doi.org/10.1186/s13321-026-01331-1)) (tam metin
+okunmadı). Uygulanabilirlik bildirimi de bazı araçlarda hazır (admetSAR 3.0,
+üçlü sınıflama), yaygın kullanılan ADMET-AI'da ise yok
+([Swanson 2024](https://doi.org/10.1093/bioinformatics/btae416)) (tam metin
+okunmadı). Bizim "0,197 medyan yakınlık, %90'ı 0,30 altında" ölçümümüz bilinen
+bir olgunun bu kütüphanede **doğrulanması** — gerçek ve yeniden üretilebilir,
+ama "yeni bulgu" diye yazılamaz.
+
+---
+
+## E. BİZDE OLAN, ONLARDA OLMAYAN (özgünlük iddiaları)
+
+Her maddenin yanında iddianın gücü var. **Zayıf** = kolayca çürütülebilir,
+**orta** = savunulabilir, **güçlü** = elimizde ölçüm var.
+
+### E1. Kapı seçiminin gerekçesinin VERİ olması — güçlü
+PlasmoDocking 38 hedefe aynı işlemi uyguluyor. Biz hedef başına kapı
+değiştiriyoruz (CNS'te bariyer, değilse Lipinski+Veber) ve A3 ile bu seçimin
+gerekçesini ve kaynağını katalogun **kendi alanı** yaptık: `kapi_gerekce` +
+`kapi_kaynak`, boş bırakılamaz, yıl geçiyorsa kaynak zorunlu, CNS olmayan
+hedefte "beyne geçiş ÖLÇÜLMEDİ" demek zorunda, metin tek yerde durup beş yere
+oradan akıyor. Hedef kataloğu olan araçlarda gördüğüm şey hedefin kimliği (PDB,
+grid, RMSD); hedefin **hangi süzgeçten geçeceğinin ve nedeninin** makine
+tarafından okunabilir tutulduğu bir araç bulamadım. **Yayının ana iddiası bu
+olabilir: kapı bir ayar değil, gerekçesi olan bir veri.**
+
+### E2. Dokuz uç noktada molekül başına uygulanabilirlik — orta (Y7 yapılırsa güçlü)
+admetSAR uygulanabilirlik veriyor ama o bir ADMET sunucusu. Bizde dokuz uç
+noktanın uzaklığı **tarama hunisinin içinde** hesaplanıp aday tablosunda her
+molekülün yanına yazılıyor, `*` ve `?` tablonun altında tanımlı, ve A38'le
+dokuzunun hepsinde ROC-AUC'nin yanında %95 güven aralığı görünüyor (DILI'nin
+0,849-0,965'i gibi — sınav kümesi 94 molekül olduğu için o rakamın son iki
+hanesi anlamsız). Tarama hattıyla uygulanabilirlik bildiriminin bu kadar iç içe
+geçtiği bir araç bulamadım. **Zayıf karnı Y7:** uzaklık hataya kalibre değil.
+
+### E3. "Bakılmadı" ile "bakıldı ve temiz" ayrımı — güçlü
+Kusur 24 ve 31'le gelen `yan_hedef_durum` (`olculmedi`, `kismen_olculdu`,
+`olculdu_temiz`, `olculdu_uyari`) ve kapsamın yan hedef başına yazılması. Yan
+hedef taramasının kapsamını molekül başına bildiren bir araç bulamadım; genelde
+boş tablo "temiz" diye okunuyor. Küçük ama doğrudan bilimsel bir katkı.
+
+### E4. Referans ilaç eşiği ve hedefler arası kıyasın yasaklanması — orta
+Pozitif kontrolle kıyas yaygın; PlasmoDocking da ko-kristal ligandını kontrol
+kullanıyor. Bizde farklı olan iki şey: kontrol **onaylı ilaç** (`max_phase=4`,
+ChEMBL'den doğrulanmış, SMILES'i gösterilemeyen kimlik reddediliyor); ve
+hedefler arası kıyas ham kcal/mol ile hiçbir yerde yapılmıyor, `ref_delta`
+üzerinden geçmek zorunda. İkincisi gerçekten dikkatli: Vina skorlarının cep
+hacmine göre kayması bilinen bir sorun ama onu **kodda yapısal olarak**
+yasaklayan bir araç bulamadım.
+
+### E5. Hesabın kullanıcının kendi hesabında koşması — orta
+Dört mimari var: sunucuda koşan (PlasmoDocking, DOCKweb), tarayıcıda koşan
+(MolModa, Webina), kendi makinesinde koşan (DockM8, Dock2MD), ve
+**kullanıcının kendi Colab hesabında koşan, sunucunun yalnızca şifreli baytı
+taşıdığı** (biz, A43). Anyone Can Dock'un Colab defteri var ama orada
+sunucu-işçi ayrımı ve istemci tarafı şifreleme yok. Yayında asıl değeri maliyet
+değil şu cümle: **araç hiçbir hesaplama kapasitesi barındırmadan ölçekleniyor.**
+Zayıf noktası: MolModa gizlilik gerekçesini zaten kapmış ve giriş bile
+istemiyor; bizde Google hesabı gerekiyor (bkz. F12).
+
+### E6. Türkçe arayüz ve açıklamalar — zayıf (tek başına)
+Alan neredeyse tamamen İngilizce. Tek başına yayın yapmaz, erişilebilirlik
+iddiasını güçlendirir.
+
+### E7. Hiçbir molekülün sessizce düşmemesi — orta
+Ligand defteri aritmetiği her koşumda zorunlu kılıyor (189 üretilen + 11
+üretilemeyen = 200), elenen her kayıt nedeniyle yazılıyor, bayat eser kusuru
+kapatıldı ("diskte duran bir eser DAİMA onu yazan koşumu anlatır"), ve A38'de
+aynı moleküle iki farklı etiket verilmişse o grubun tamamı atılıp sayısı
+bildiriliyor. Dock2MD'nin provenance dosyaları en yakın şey ama oradaki soru
+yeniden üretilebilirlik, **kayıp muhasebesi** değil.
+
+---
+
+## F. ONLARDA OLAN, BİZDE OLMAYAN (alınabilecekler)
+
+Öncelik sırasıyla. Her madde kod işi olduğu için, karar verilirse
+`DUZELTILECEKLER.md`'ye madde olarak geçecek.
+
+### F1. Metal-güvenli reseptör hazırlama — YÜKSEK
+**Kimde:** Anyone Can Dock. **Ne:** çinko gibi metal iyonlarını koruyup
+Gasteiger yük atamasının çökmesini önleyen ön işleme. **Neden biz:** `ca9` ve
+`ca2` tam bu sınıfta (karbonik anhidraz, Zn merkezli) ve ikisi de redocking'i
+Vina ile geçemedi. **Dikkat:** bu özellik kenetleme doğruluğunu artırmıyor —
+makale bunu kendi yazıyor (bkz. Y4). Yani alınırsa bile `ca9` sayfasına
+"metal koordinasyonu modellenmiyor" uyarısı gerekiyor.
+
+### F2. Üçüncü bir skorlama fonksiyonu — YÜKSEK
+**Kimde:** DockM8 (17 skorlama, 5 konsensüs yöntemi). **Ne:** Vinardo veya
+LinF9 gibi ucuz, ek kurulum istemeyen bir skor. **Neden biz:** konsensüsümüz
+şu an iki ayak üstünde (Vina + GNINA) ve Y3'te GNINA'nın bir ayağının
+güvenilmez olduğunu ölçtük. Üçüncü skor, konsensüsü iki ayaktan üçe çıkarır.
+**Maliyet:** düşük — Smina/GNINA ikisini de zaten taşıyor.
+
+### F3. Cep bulma (pocket detection) — YÜKSEK
+**Kimde:** DockM8, CB-Dock2. **Ne:** ko-kristal ligandı olmayan bir reseptörde
+bağlanma cebini bulmak. **Neden biz:** A27 ile kullanıcı **kendi reseptörünü**
+ekleyebiliyor; grid'imiz ko-kristal ligandından türüyor. Kullanıcı ligandsız bir
+PDB getirirse bugün ne oluyor? Bu, A27'nin açık ucu ve rakipte hazır çözümü var.
+
+### F4. 2B etkileşim şeması — ORTA
+**Kimde:** Anyone Can Dock (RDKit ile üretiyor). **Ne:** pozun yanında düz bir
+2B şema; hangi rezidüyle hangi bağ, mesafesiyle. **Neden biz:** A61 ile 3B
+görüntüleyici ve PLIP etkileşimleri geldi, ama 2B şema **uzman olmayan için en
+okunaklı** gösterim ve bizde yok. Maliyeti düşük, görünürlüğü yüksek.
+
+### F5. Vina-GPU — ORTA
+**Kimde:** Anyone Can Dock (Colab'da Vina-GPU 2.1). **Ne:** aşama 4'ün GPU'da
+koşması. **Neden biz:** GNINA zaten GPU istiyor ama **aşama 4 CPU'da**: 200 aday
+için ölçülen süre ~4,9 saat (ligand başına ~87,5 s, 4 paralel). Colab'ın T4'ü
+zaten elimizde. Bu, kullanıcı deneyiminde en büyük tek kazanç olabilir.
+
+### F6. Makine tarafından okunabilir künye dosyası — ORTA
+**Kimde:** Dock2MD (`run_manifest.json`, `PROVENANCE.md`, `CITATION.txt`).
+**Ne:** her koşumun yanında, insanın da makinenin de okuyabileceği tek bir
+künye. **Neden biz:** bizde künye **sitede** duruyor (A44 ile BBB künyesi,
+A22 ile ADMET kartları), ama koşumun yanında tek dosya yok. Yeniden
+üretilebilirlik iddiamız varsa bu dosya iddianın kendisi olur.
+
+### F7. Protein esnekliği (ensemble docking) — ORTA
+**Kimde:** DockM8 (tek ve küme kipi). **Ne:** tek statik yapı yerine birden çok
+reseptör konformasyonu. **Neden biz:** bizde tek yapı; `ca2`/`ca9` gibi zor
+hedeflerde esneklik fark yaratabilir. **Maliyet:** yüksek — her konformasyon
+koşum süresini katlıyor. İsteğe bağlı olmalı (A20 mantığı).
+
+### F8. Stereo ve E/Z kapısı — ORTA
+**Kimde:** Dock2MD. **Ne:** poz koordinatlarıyla referans kimyayı
+birleştirirken stereo merkezlerin ve çift bağ geometrisinin korunduğunu
+denetlemek. **Neden biz:** denizel doğal ürünler **stereo merkez bakımından
+zengin** (Plisson'un ölçtüğü şey de buydu: doğal ürünler ilaçlardan daha fazla
+stereo merkez taşıyor). Morgan parmak izi stereoizomerleri ayırt edemiyor —
+A44'teki %97,09 tavanı bulgusu tam bu yüzden çıkmıştı. Kenetleme tarafında aynı
+riski denetlemiyoruz.
+
+### F9. Kalibre edilmiş uygulanabilirlik — ORTA
+**Kimde:** kimsede tam değil; alanın kendi eleştirisi (bkz. Y7). **Ne:**
+konformal tahmin ya da yakınlığa göre dilimlenmiş hata ölçümü. **Neden biz:**
+E2'yi zayıf iddiadan güçlü iddiaya çevirecek tek şey bu, ve **bunu yapan bir
+araç bulamadım** — yani alınacak değil, **önce yapılacak** bir şey olabilir.
+
+### F10. Moleküler dinamik — DÜŞÜK (karar Y6'da)
+**Kimde:** Dock2MD (GROMACS), kampanya literatürünün tamamı. **Neden biz:**
+araç iddiası için gerekmez, aday iddiası için beklenir.
+
+### F11. MM/GBSA yeniden skorlama — DÜŞÜK
+**Kimde:** RSV çalışması ve benzerleri. **Ne:** kenetleme skorundan daha
+pahalı, daha güvenilir bir yeniden skorlama. **Neden biz:** aşama 5'in doğal
+devamı; GNINA'dan sonraki basamak.
+
+### F12. Kayıt/giriş gerektirmemek — DÜŞÜK ama düşünülmeli
+**Kimde:** MolModa (giriş yok, kayıt yok). **Neden biz:** bizim yolumuz Google
+hesabı gerektiriyor (Colab). PlasmoDocking da giriş istiyor, yani yalnız
+değiliz; ama MolModa'nın "hiçbir şey istemiyoruz" konumu erişilebilirlik
+tartışmasında bizi geride bırakıyor. A32 (kendi bilgisayarında çalıştırma) bu
+boşluğun kısmi cevabı.
+
+---
+
+## G. KAYNAKÇA
+
+DOI'lerin hepsi 24 Aralık 2026'da Crossref'e karşı doğrulandı; hiçbiri geri
+çekilmemiş. Tam metni okunanlar **kalın**.
+
+| Kaynak | Konu |
+|---|---|
+| **[Guariero 2025](https://doi.org/10.1002/jcc.70225)** | PlasmoDocking — mimari ikiz |
+| **[Lacour 2026](https://doi.org/10.1186/s13321-026-01287-2)** | DockM8 — konsensüs platformu |
+| **[Hengphasatporn 2026](https://doi.org/10.1186/s13321-026-01306-2)** | Anyone Can Dock — Streamlit + Colab |
+| **[Plisson 2019](https://doi.org/10.3390/md17020081)** | Denizel kinaz inhibitörleri + BBB + ML |
+| **[Debnath 2025](https://doi.org/10.1371/journal.pone.0313830)** | CDK4/6 denizel tarama + MTT |
+| [Shakib 2026](https://doi.org/10.21203/rs.3.rs-11917977/v1) | Dock2MD (ön baskı) |
+| [Kochnev 2024](https://doi.org/10.1093/nar/gkae406) | MolModa |
+| [Duaka 2026](https://doi.org/10.64898/2026.12.03.771145) | MolModa 2026 (ön baskı) |
+| [Pak 2026](https://doi.org/10.1007/s10822-026-00855-w) | DOCKweb |
+| [Gorgulla 2020](https://doi.org/10.1038/s41586-020-2117-z) | VirtualFlow |
+| [Azam 2026](https://doi.org/10.3390/ijms27073302) | Açık kaynak kenetleme derlemesi |
+| [Kirubakaran 2011](https://doi.org/10.6026/97320630006100) | Deniz aktinomisetleri × GBM |
+| [Ahmad 2022](https://doi.org/10.1007/s12033-022-00629-3) | Denizel bileşikler × beyin hastalıkları |
+| [Arulsamy 2026](https://doi.org/10.1038/s41598-026-81932-w) | CMNPD × androjen reseptörü (ML hunisi) |
+| [Liu 2026](https://doi.org/10.3390/ijms27052484) | CMNPD × RSV F proteini |
+| [Liu 2024](https://doi.org/10.1080/13880209.2024.2359659) | Denizel bileşikler × glioma (derleme) |
+| [Devi 2024](https://doi.org/10.1007/s12033-024-01287-3) | Denizel nanoformülasyon × GBM (derleme) |
+| [Lyu 2020](https://doi.org/10.1093/nar/gkaa763) | CMNPD veritabanı |
+| [Meng 2021](https://doi.org/10.1038/s41597-021-01069-5) | B3DB veri seti |
+| [Xu 2026](https://doi.org/10.3390/ph19081319) | DeepBBB |
+| [Shirolkar 2026](https://doi.org/10.64898/2026.11.19.767839) | BrainRoute (ön baskı) |
+| [Yang 2026](https://doi.org/10.1186/s13321-026-01331-1) | Doğal ürünlerde ADMET araç karşılaştırması |
+| [Swanson 2024](https://doi.org/10.1093/bioinformatics/btae416) | ADMET-AI |
+| [McNutt 2021](https://doi.org/10.1186/s13321-021-00522-2) | GNINA 1.0 |
+| [Eberhardt 2021](https://doi.org/10.1021/acs.jcim.1c00203) | AutoDock Vina 1.2.0 |
+| [Adasme 2021](https://doi.org/10.1093/nar/gkab294) | PLIP 2021 |
+| [Yang 2019](https://doi.org/10.1021/acs.jcim.9b00237) | Chemprop / D-MPNN |
+| [Xu 2022](https://doi.org/10.1021/acsomega.2c05826) | Kenetleme başarısızlıklarının incelenmesi |
+
+**Aramanın sınırı (24 Aralık 2026):** atıf grafiğinin ileri adımı (bir makaleye
+atıf verenler) OpenAlex üzerinden ağ tarafından engellendi, Europe PMC'nin atıf
+ucu iki denemede de hız sınırına takıldı. Yani "bunu yapan araç bulamadım"
+cümleleri anahtar kelime taramasına, DockM8 ve Anyone Can Dock'un kendi
+karşılaştırma tablolarına (toplam 21 araç) ve elle yapılan aramalara dayanıyor.
+Mutlak bir yokluk kanıtı değil. Yeni bir oturumda atıf grafiği adımı
+tekrarlanabilirse E bölümündeki iddialar yeniden sınanmalı.

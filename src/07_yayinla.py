@@ -67,6 +67,9 @@ import config
 # A61/4: kart gorunumu ADMET etiketlerini KADEMEYE gore ayiriyor; kademe
 # sozcukleri tek kaynakta (admet_modelleri) duruyor, burada yazilmiyor.
 import admet_modelleri as AM
+# Y4: metal uyarisinin metni ve hangi hedefte gecerli oldugu hedef
+# katalogunda, tek kaynakta duruyor.
+import hedefler as H
 
 STAGE = "07_yayinla"
 
@@ -602,6 +605,7 @@ def koken_bilgisi() -> Dict[str, Any]:
         # -- bes yayin kosumunda tam bu oldu (konsol betigi PATH'te
         # olmadigi icin calismayan bir komut deneniyordu).
         "yedek_model_sebebi": s3.get("yedek_model_sebebi"),
+        "metal_uyarisi": H.metal_uyarisi(H.korunan_metaller(config.HEDEF)),
         "damgasiz_ozetler": damgasiz,
         "damgasiz_ozetler_metni": (
             ("aşama " + ", ".join(damgasiz)
@@ -651,6 +655,13 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         f"{k['vina_surum']} (exhaustiveness {k['vina_exhaustiveness']}) ile "
         "yerleştirme → konsensüs sıralama.",
     ]
+    # METAL KOORDINASYONU (Y4, 25 Aralik 2026). Reseptorde metal iyonu
+    # korunan hedeflerde (karbonik anhidrazlarda Zn), iyonu KORUMAK onu
+    # DOGRU PUANLAMAK demek degil: olculdu, Vina puanlayamiyor (A50).
+    # Benzer araclarin "metal-guvenli hazirlama" ozelligi de bundan
+    # fazlasini yapmiyor. Metin tek kaynaktan (hedefler.py) geliyor.
+    if k.get("metal_uyarisi"):
+        satirlar.append(str(k["metal_uyarisi"]))
     if k.get("redock_rmsd") is not None:
         gecti = k.get("redock_gecti")
         satirlar.append(
