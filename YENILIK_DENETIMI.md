@@ -169,24 +169,59 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
   sitede ve yayında yazılsın (bizim kuralımız: eksik olan şeyin sebebi yazılır).
 - **Durum:** karar bekliyor.
 
-### Y7. Uygulanabilirlik ölçüsü hataya kalibre değil — ORTA
+### Y7. Uygulanabilirlik ölçüsü hataya kalibre değil — ÖLÇÜLDÜ, EŞİK DOĞRULANDI (25 Aralık 2026) — ORTA
 - **Soru:** "0,30'un altı = eğitim kimyasının dışında" eşiği neye göre?
-- **Bulgu:** Eşik ölçüldü ama **hatayla ilişkilendirilmedi**: modelin 0,30'un
-  altında gerçekten daha çok yanıldığını göstermedik. Alanın kendi eleştirisi
-  de tam bu: bir bağımsız değerlendirme, ADMET-AI'ın uygulanabilirlik alanının
-  "gözlenen hataya göre kalibre edilmediğini", yeni molekülü işaretlemenin işin
-  yarısı olduğunu, asıl gerekenin eşiğin ötesinde hatanın **gerçekten** arttığını
-  uç nokta başına göstermek olduğunu söylüyor (bağımsız depo, makale değil).
-  admetSAR 3.0 ise eğitim verisinin 5-95 yüzdelik aralığına göre
-  "In Domain / Warning / Out Domain" diye üçe ayırıyor (araç sayfasından
-  okundu, makalesi okunmadı).
-- **Neden önemli:** Bu, E2'deki özgünlük iddiamızın zayıf karnı. Hakem
-  "uzaklığı ölçtünüz, peki hata gerçekten arttı mı?" diye sorarsa cevabımız yok.
-- **Ne yapılacak:** Her uç noktanın sınav kümesinde yakınlığa göre dilimlenmiş
-  doğruluk ölçülsün (ör. 0-0,2 / 0,2-0,4 / 0,4+ dilimlerinde ROC-AUC).
-  Veri zaten var, yeni eğitim gerekmez.
-- **Durum:** açık, başlanmadı. Bu madde yapılırsa E2 gerçekten güçlü bir
-  iddiaya dönüşür.
+- **Bulgu (eski):** Eşik ölçülmüştü ama **hatayla ilişkilendirilmemişti**:
+  modelin 0,30'un altında gerçekten daha çok yanıldığını göstermemiştik.
+  Alanın kendi eleştirisi de tam buydu: bir bağımsız değerlendirme,
+  ADMET-AI'ın uygulanabilirlik alanının "gözlenen hataya göre kalibre
+  edilmediğini", yeni molekülü işaretlemenin işin yarısı olduğunu, asıl
+  gerekenin eşiğin ötesinde hatanın **gerçekten** arttığını uç nokta başına
+  göstermek olduğunu söylüyor (bağımsız depo, makale değil). admetSAR 3.0
+  ise eğitim verisinin 5-95 yüzdelik aralığına göre üçe ayırıyor (araç
+  sayfasından okundu, makalesi okunmadı).
+- **ÖLÇÜM (25 Aralık 2026, `olcumler/y7_cikti/`):** On uç noktanın
+  hepsinde, her modelin **kendi sınav kümesinde**, her sınav molekülünün
+  eğitim setindeki en yakın komşusunun Tanimoto'su hesaplandı ve sınav
+  kümesi buna göre dilimlendi. **Yeniden eğitim yapılmadı**; 23 Aralık'ta
+  eğitilmiş modeller diskten yüklendi. Doğrulama: ölçülen tam ROC-AUC'lerin
+  **onu da** model kartındaki sayıyla birebir aynı çıktı, yani bölme ve
+  öznitelikler birebir yeniden üretildi.
+
+  | uç nokta | n_test | <0,30 (n) | AUC | ≥0,30 (n) | AUC | fark |
+  |---|---|---|---|---|---|---|
+  | **BBB (kapı)** | 1519 | 206 | **0,761** | 1313 | **0,937** | +0,176 |
+  | P-gp | 295 | 32 | **0,536** | 263 | 0,897 | **+0,360** |
+  | hERG | 2760 | 113 | 0,788 | 2647 | 0,831 | +0,043 |
+  | CYP3A4 | 1927 | 133 | 0,738 | 1794 | 0,841 | +0,103 |
+  | CYP2D6 | 1319 | 99 | 0,793 | 1220 | 0,883 | +0,090 |
+  | CYP2C9 | 1149 | 147 | 0,624 | 1002 | 0,824 | +0,201 |
+  | CYP2C19 | 728 | 111 | 0,627 | 617 | 0,808 | +0,181 |
+  | CYP1A2 | 860 | 111 | 0,832 | 749 | 0,877 | +0,045 |
+  | DILI | 94 | 38 | 0,789 | 56 | 0,957 | +0,168 |
+  | Ames | 1399 | 112 | 0,618 | 1287 | 0,861 | +0,243 |
+
+- **SONUÇ: 10 uç noktanın 10'unda da eşiğin altında ROC-AUC daha düşük.**
+  Ortalama düşüş 0,161. En uç örnek P-gp: 0,897 → **0,536**, yani eşiğin
+  altında model neredeyse **rastgele atış**. Kapının kendisi olan BBB
+  modeli de uzak kimyada belirgin olarak kötüleşiyor (0,937 → 0,761).
+  Yönün onda onunda aynı çıkması tesadüf değil (işaret sınaması: 2⁻¹⁰).
+- **Ölçümün kendi sınırları (yayında da yazılmalı):**
+  1. 0,2'nin **altındaki** dilim çoğu uç noktada 2-16 molekül; eşik daha
+     ince bölünemiyor. Ölçülmüş olan "0,30" sayısının kendisi değil,
+     **eşiğin altında hatanın arttığı yönü**.
+  2. DILI'nin tüm sınav kümesi 94 molekül; dilimleri 25-31 molekül ve
+     0,3-0,4 dilimi (0,986) sıranın dışına çıkıyor.
+  3. BBB'de 0,0-0,2 dilimi 16 molekül (0,949) ve sıranın dışında.
+  4. Ölçüm her modelin **kendi** sınav kümesinde yapıldı; o moleküller
+     eğitimle aynı kaynaktan (ChEMBL / B3DB) geliyor. Deniz doğal
+     ürünleri daha da uzakta, yani gerçek ekstrapolasyon bundan **daha
+     kötü** olmalı — bu, uyarının lehine bir sınırdır.
+- **E2 için ne değişti:** Hakemin "uzaklığı ölçtünüz, peki hata gerçekten
+  arttı mı?" sorusunun artık **ölçülmüş** cevabı var; E2 iddiası
+  savunulabilir hâle geldi. Kalan iş kod tarafında: bu sayılar **sitede
+  yazmıyor** (`DUZELTILECEKLER.md` A67).
+- **Durum:** ÖLÇÜLDÜ. Açık kalan: sayıların kullanıcıya gösterilmesi (A67).
 
 ### Y8. Hangi dergi, hangi iddia — YÜKSEK (karar Arat'ta)
 - **Soru:** Yayının tek cümlelik iddiası ne?
@@ -254,7 +289,11 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
   kayıp kimyasal olarak sistematik (ağır atom 37,8/19,7; halka 6,2/2,0).
   Y4'ün site tarafı yapıldı: metal koordinasyonu uyarısı hem hedef
   kataloğunda hem sonuç sayfasında; FAD'ı metal sanan ilk yazım düzeltildi.
-  Y10 için `YAYIN_BOLUM_KAPI_GEREKCESI.md` yazıldı.
+  Y10 için `YAYIN_BOLUM_KAPI_GEREKCESI.md` yazıldı. **Y7 ölçüldü ve eşik
+  DOĞRULANDI:** on uç noktanın onunda da Tanimoto 0,30'un altında ROC-AUC
+  daha düşük (ortalama düşüş 0,161; P-gp 0,897 → 0,536; BBB 0,937 →
+  0,761). E2 iddiası artık savunulabilir; sayıların sitede yazması için
+  `DUZELTILECEKLER.md` A67 açıldı.
 - **24 Aralık 2026 — defter kuruldu.** İlk yenilik denetimi yapıldı: 25
   kaynağın DOI'si doğrulandı, beşinin tam metni okundu (DockM8, Anyone Can
   Dock, PlasmoDocking, Plisson 2019, Debnath 2025). Sonuç: aracın bilimsel
@@ -430,14 +469,24 @@ grid, RMSD); hedefin **hangi süzgeçten geçeceğinin ve nedeninin** makine
 tarafından okunabilir tutulduğu bir araç bulamadım. **Yayının ana iddiası bu
 olabilir: kapı bir ayar değil, gerekçesi olan bir veri.**
 
-### E2. Dokuz uç noktada molekül başına uygulanabilirlik — orta (Y7 yapılırsa güçlü)
+### E2. Dokuz uç noktada molekül başına uygulanabilirlik — GÜÇLENDİ (Y7 ölçüldü, 25 Aralık 2026)
 admetSAR uygulanabilirlik veriyor ama o bir ADMET sunucusu. Bizde dokuz uç
 noktanın uzaklığı **tarama hunisinin içinde** hesaplanıp aday tablosunda her
 molekülün yanına yazılıyor, `*` ve `?` tablonun altında tanımlı, ve A38'le
 dokuzunun hepsinde ROC-AUC'nin yanında %95 güven aralığı görünüyor (DILI'nin
 0,849-0,965'i gibi — sınav kümesi 94 molekül olduğu için o rakamın son iki
 hanesi anlamsız). Tarama hattıyla uygulanabilirlik bildiriminin bu kadar iç içe
-geçtiği bir araç bulamadım. **Zayıf karnı Y7:** uzaklık hataya kalibre değil.
+geçtiği bir araç bulamadım.
+
+**ZAYIF KARIN KAPANDI (25 Aralık 2026).** Y7 ölçüldü: uzaklık artık hataya
+kalibre. On uç noktanın (BBB + dokuz ADMET) **onunda da** Tanimoto 0,30'un
+altında ROC-AUC daha düşük; ortalama düşüş 0,161; en uç örnek P-gp
+0,897 → 0,536 (rastgele atış); kapının kendisi olan BBB 0,937 → 0,761.
+Yani "bu molekül eğitim kimyasının dışında" uyarısı, ölçülmüş bir hata
+artışına karşılık geliyor — alanın ADMET-AI'a yönelttiği eleştirinin
+(uygulanabilirlik alanı gözlenen hataya kalibre değil) bizde cevabı var.
+Ölçüm: `olcumler/y7_cikti/`. **Kalan iş:** bu sayılar sitede yazmıyor
+(`DUZELTILECEKLER.md` A67); yayında yazılırsa iddia tam olur.
 
 ### E3. "Bakılmadı" ile "bakıldı ve temiz" ayrımı — güçlü
 Kusur 24 ve 31'le gelen `yan_hedef_durum` (`olculmedi`, `kismen_olculdu`,

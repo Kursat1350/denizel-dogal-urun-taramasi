@@ -1,0 +1,61 @@
+Y7 OLCUMU — 25 Aralik 2026
+Soru: 'en yakin komsu Tanimoto < 0,30 => egitim kimyasinin disinda'
+esigi, modelin GERCEKTEN daha cok yanildigi yeri mi gosteriyor?
+
+Yontem: her uc noktanin KENDI sinav kumesi, ayni iskelet bolmesi,
+diskteki ayni egitilmis model (YENIDEN EGITIM YOK). DOGRULAMA:
+olculen tam ROC-AUC'lerin ONUNUN DE model kartindaki sayiyla birebir
+ayni cikmasi, bolmenin ve ozelliklerin birebir yeniden uretildigini
+gosteriyor (bbb 0,9191 · pgp 0,8846 · herg 0,8301 · cyp3a4 0,8374 ·
+cyp2d6 0,8795 · cyp2c9 0,8064 · cyp2c19 0,7890 · cyp1a2 0,8738 ·
+dili 0,9137 · ames 0,8572).
+
+uc nokta   n_test | <0,30  n   AUC  | >=0,30  n   AUC  | fark
+--------------------------------------------------------------------
+BBB (kapı)   1519 |       206 0.761 |      1313 0.937 | +0.176
+P-gp          295 |        32 0.536 |       263 0.897 | +0.360
+hERG         2760 |       113 0.788 |      2647 0.831 | +0.043
+CYP3A4       1927 |       133 0.738 |      1794 0.841 | +0.103
+CYP2D6       1319 |        99 0.793 |      1220 0.883 | +0.090
+CYP2C9       1149 |       147 0.624 |      1002 0.824 | +0.201
+CYP2C19       728 |       111 0.627 |       617 0.808 | +0.181
+CYP1A2        860 |       111 0.832 |       749 0.877 | +0.045
+DILI           94 |        38 0.789 |        56 0.957 | +0.168
+Ames         1399 |       112 0.618 |      1287 0.861 | +0.243
+--------------------------------------------------------------------
+10 uc noktanin 10'unda da esigin ALTINDA ROC-AUC DAHA DUSUK.
+Ortalama dusus: 0.161. En buyuk dusus P-gp'de
+(0,897 -> 0,536, yani rastgele atisa iniyor). En kucuk dusus hERG
+(0,831 -> 0,788) ve CYP1A2'de (0,877 -> 0,832).
+
+BBB (kapinin KENDISI): esigin altinda 0,761 / ustunde 0,937.
+Yani kapiyi kuran modelin kendisi de uzak kimyada belirgin olarak
+daha kotu.
+
+YAKINLIK DILIMLERI (ROC-AUC, parantez icinde molekul sayisi):
+uc nokta   0,0-0,2       0,2-0,3       0,3-0,4       0,4+
+BBB (kapı) 0.949(16)     0.739(190)    0.857(359)    0.956(954)   
+P-gp         -  (n=2)    0.619(30)     0.667(29)     0.912(234)   
+hERG         -  (n=3)    0.790(110)    0.829(217)    0.832(2430)  
+CYP3A4       -  (n=4)    0.730(129)    0.713(186)    0.846(1608)  
+CYP2D6       -  (n=5)    0.789(94)     0.795(186)    0.890(1034)  
+CYP2C9       -  (n=9)    0.598(138)    0.662(170)    0.848(832)   
+CYP2C19      -  (n=4)    0.624(107)    0.557(119)    0.844(498)   
+CYP1A2       -  (n=4)    0.822(107)    0.759(131)    0.894(618)   
+DILI         -  (n=7)    0.859(31)     0.986(25)     0.925(31)    
+Ames         -  (n=5)    0.611(107)    0.821(223)    0.861(1064)  
+
+UYARILAR (olcumun kendi sinirlari):
+1. 0,2'nin ALTINDAKI dilim cogu uc noktada 2-16 molekul; esik daha
+   ince bolunemiyor. Olculmus olan, '0,30' sayisinin kendisi degil,
+   'esigin altinda hata artiyor' YONUDUR.
+2. DILI'nin tum sinav kumesi 94 molekul; dilimleri 25-31 molekul.
+   DILI'de 0,3-0,4 dilimi (0,986) siranin disina cikiyor.
+3. BBB'de 0,0-0,2 dilimi 16 molekul (0,949) ve siranin disinda;
+   guven araligi yazilamayacak kadar kucuk.
+4. Bu olcum her modelin KENDI sinav kumesinde yapildi; o molekuller
+   egitimle AYNI kaynaktan (ChEMBL / B3DB) geliyor. Deniz dogal
+   urunleri daha da uzakta, yani gercek ekstrapolasyon bundan DAHA
+   kotu olmali — bu, uyarinin lehine bir sinirdir, aleyhine degil.
+5. Olcum yeniden egitim YAPMADI; modeller 23 Aralik'ta egitilmis
+   hallerinde kullanildi.

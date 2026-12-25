@@ -55,6 +55,26 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
   sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
+### A67. Uygulanabilirlik eşiğinin ÖLÇÜLMÜŞ karşılığı sitede yazmıyor — ORTA
+
+- **Durum:** AÇIK. (25 Aralık 2026'da yayın denetimi Y7'den çıktı.)
+- **Sorun:** Sayfa "en yakın komşu Tanimoto 0,30'un altında — bu tahmin
+  modelin eğitim kimyasının DIŞINDA" diyor. 25 Aralık'ta bu eşiğin
+  gerçekten hataya karşılık geldiği **ölçüldü** (on uç noktanın onunda da
+  eşiğin altında ROC-AUC daha düşük; ortalama düşüş 0,161; P-gp'de 0,897 →
+  0,536). Ama bu sayılar **hiçbir sayfada yazmıyor**: okuyan kişi uyarının
+  bir ölçüme mi yoksa bir tahmine mi dayandığını göremiyor. Kusur 35
+  ailesinin aynısı — ölçülmüş bir şeyin ölçüldüğü söylenmiyor.
+- **Ne yapılacak (kod işi):** Model kartına uç nokta başına "eşik altı /
+  üstü ROC-AUC" alanları eklensin (ölçüm betiği `olcumler/y7_cikti/`
+  içinde hazır; yeniden eğitim gerekmiyor, modeller diskten yükleniyor),
+  aşama 2 bunu özete yazsın, aşama 7 ve `hesapla` sayfası etiket
+  açıklamasında göstersin. Sayı uydurulmayacak: kartta yoksa "bu koşumun
+  kaydında yazmıyor" denecek (kural 7).
+- **Ölçüm:** `olcumler/y7_cikti/sonuc.txt` ve `sonuc.json`.
+- **Bağlantılı:** A2 (ADMET kapsamı), A22/A23 (P-gp ve hERG etiketleri),
+  yayın denetimi Y7 ve E2.
+
 ### A64. Veber'in "ya da" dalı uygulanmıyor: 109 molekül bu yüzden düşüyor — ARAT'IN KARARI BEKLENİYOR — ORTA
 
 - **Durum:** AÇIK, karar maddesi (kod oturumu kendi karar vermedi).
@@ -4512,6 +4532,14 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
   de siliyor; `test_is_kuyrugu`'na iki denetim eklendi.
   (e) Testler: `test_hedefler` 377, `test_asama7` 378, `test_is_kuyrugu`
   532, `test_arayuz` GEÇTİ.
+  (f) **Y7 ölçüldü (aynı gün, ikinci iş):** uygulanabilirlik eşiği
+  (Tanimoto 0,30) **hataya kalibre edildi**. On uç noktanın (BBB + dokuz
+  ADMET) hepsinde, kendi sınav kümesinde, eşiğin ALTINDA ROC-AUC daha
+  düşük: ortalama düşüş 0,161; en uç örnek P-gp 0,897 → **0,536**
+  (rastgele atış); kapının kendisi olan BBB 0,937 → 0,761. Yeniden eğitim
+  yapılmadı; doğrulama olarak on modelin tam ROC-AUC'si model kartındaki
+  sayıyla birebir aynı çıktı. Ölçüm: `olcumler/y7_cikti/`. Bundan yeni
+  madde **A67** açıldı (sayılar sitede yazmıyor).
 
 - 25 Aralık 2026 — **A5'in gerçek sebebi bulundu ve düzeltildi; D-MPNN
   ilk kez koştu. A66 açılıp kapandı.**

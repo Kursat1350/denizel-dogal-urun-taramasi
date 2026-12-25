@@ -1,0 +1,482 @@
+{
+ "bbb": {
+  "n_test": 1519,
+  "n_train": 6073,
+  "yakinlik_ortanca": 0.458,
+  "yakinlik_min": 0.172,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.9191,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 16,
+    "roc_auc": 0.9487,
+    "dengeli_dogruluk": 0.6282,
+    "dogruluk": 0.8125
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 190,
+    "roc_auc": 0.7386,
+    "dengeli_dogruluk": 0.6841,
+    "dogruluk": 0.6842
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 359,
+    "roc_auc": 0.8569,
+    "dengeli_dogruluk": 0.7744,
+    "dogruluk": 0.8162
+   },
+   {
+    "aralik": "0.4-1.0",
+    "n": 954,
+    "roc_auc": 0.956,
+    "dengeli_dogruluk": 0.877,
+    "dogruluk": 0.8784
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 206,
+   "roc_auc": 0.7609,
+   "dogruluk": 0.6942
+  },
+  "esik_ustu_0_30": {
+   "n": 1313,
+   "roc_auc": 0.9366,
+   "dogruluk": 0.8614
+  }
+ },
+ "pgp": {
+  "n_test": 295,
+  "n_train": 1178,
+  "yakinlik_ortanca": 0.667,
+  "yakinlik_min": 0.175,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.8846,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 2,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 0.0
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 30,
+    "roc_auc": 0.6193,
+    "dengeli_dogruluk": 0.6364,
+    "dogruluk": 0.7
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 29,
+    "roc_auc": 0.6667,
+    "dengeli_dogruluk": 0.5227,
+    "dogruluk": 0.5172
+   },
+   {
+    "aralik": "0.4+",
+    "n": 234,
+    "roc_auc": 0.9124,
+    "dengeli_dogruluk": 0.8043,
+    "dogruluk": 0.8333
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 32,
+   "roc_auc": 0.5364,
+   "dogruluk": 0.6562
+  },
+  "esik_ustu_0_30": {
+   "n": 263,
+   "roc_auc": 0.8968,
+   "dogruluk": 0.7985
+  }
+ },
+ "herg": {
+  "n_test": 2760,
+  "n_train": 11038,
+  "yakinlik_ortanca": 0.7,
+  "yakinlik_min": 0.156,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.8301,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 3,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 1.0
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 110,
+    "roc_auc": 0.7899,
+    "dengeli_dogruluk": 0.5524,
+    "dogruluk": 0.6909
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 217,
+    "roc_auc": 0.8287,
+    "dengeli_dogruluk": 0.7134,
+    "dogruluk": 0.7327
+   },
+   {
+    "aralik": "0.4+",
+    "n": 2430,
+    "roc_auc": 0.8316,
+    "dengeli_dogruluk": 0.7496,
+    "dogruluk": 0.7469
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 113,
+   "roc_auc": 0.7877,
+   "dogruluk": 0.6991
+  },
+  "esik_ustu_0_30": {
+   "n": 2647,
+   "roc_auc": 0.8306,
+   "dogruluk": 0.7457
+  }
+ },
+ "cyp3a4": {
+  "n_test": 1927,
+  "n_train": 7706,
+  "yakinlik_ortanca": 0.667,
+  "yakinlik_min": 0.17,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.8374,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 4,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 1.0
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 129,
+    "roc_auc": 0.7298,
+    "dengeli_dogruluk": 0.696,
+    "dogruluk": 0.814
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 186,
+    "roc_auc": 0.713,
+    "dengeli_dogruluk": 0.6121,
+    "dogruluk": 0.7634
+   },
+   {
+    "aralik": "0.4+",
+    "n": 1608,
+    "roc_auc": 0.8462,
+    "dengeli_dogruluk": 0.7734,
+    "dogruluk": 0.7898
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 133,
+   "roc_auc": 0.7376,
+   "dogruluk": 0.8195
+  },
+  "esik_ustu_0_30": {
+   "n": 1794,
+   "roc_auc": 0.8411,
+   "dogruluk": 0.7871
+  }
+ },
+ "cyp2d6": {
+  "n_test": 1319,
+  "n_train": 5274,
+  "yakinlik_ortanca": 0.633,
+  "yakinlik_min": 0.176,
+  "yakinlik_max": 0.986,
+  "tam_roc_auc": 0.8795,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 5,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 0.8
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 94,
+    "roc_auc": 0.7887,
+    "dengeli_dogruluk": 0.6257,
+    "dogruluk": 0.8404
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 186,
+    "roc_auc": 0.7949,
+    "dengeli_dogruluk": 0.7452,
+    "dogruluk": 0.8333
+   },
+   {
+    "aralik": "0.4+",
+    "n": 1034,
+    "roc_auc": 0.8903,
+    "dengeli_dogruluk": 0.8012,
+    "dogruluk": 0.823
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 99,
+   "roc_auc": 0.7928,
+   "dogruluk": 0.8384
+  },
+  "esik_ustu_0_30": {
+   "n": 1220,
+   "roc_auc": 0.8826,
+   "dogruluk": 0.8246
+  }
+ },
+ "cyp2c9": {
+  "n_test": 1149,
+  "n_train": 4594,
+  "yakinlik_ortanca": 0.585,
+  "yakinlik_min": 0.145,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.8064,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 9,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 0.8889
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 138,
+    "roc_auc": 0.5977,
+    "dengeli_dogruluk": 0.5464,
+    "dogruluk": 0.7246
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 170,
+    "roc_auc": 0.6619,
+    "dengeli_dogruluk": 0.5767,
+    "dogruluk": 0.6824
+   },
+   {
+    "aralik": "0.4+",
+    "n": 832,
+    "roc_auc": 0.8477,
+    "dengeli_dogruluk": 0.7646,
+    "dogruluk": 0.7897
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 147,
+   "roc_auc": 0.6235,
+   "dogruluk": 0.7347
+  },
+  "esik_ustu_0_30": {
+   "n": 1002,
+   "roc_auc": 0.8243,
+   "dogruluk": 0.7715
+  }
+ },
+ "cyp2c19": {
+  "n_test": 728,
+  "n_train": 2910,
+  "yakinlik_ortanca": 0.545,
+  "yakinlik_min": 0.177,
+  "yakinlik_max": 0.986,
+  "tam_roc_auc": 0.789,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 4,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 1.0
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 107,
+    "roc_auc": 0.6239,
+    "dengeli_dogruluk": 0.5351,
+    "dogruluk": 0.6916
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 119,
+    "roc_auc": 0.5573,
+    "dengeli_dogruluk": 0.6059,
+    "dogruluk": 0.6639
+   },
+   {
+    "aralik": "0.4+",
+    "n": 498,
+    "roc_auc": 0.8441,
+    "dengeli_dogruluk": 0.771,
+    "dogruluk": 0.8052
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 111,
+   "roc_auc": 0.6267,
+   "dogruluk": 0.7027
+  },
+  "esik_ustu_0_30": {
+   "n": 617,
+   "roc_auc": 0.8078,
+   "dogruluk": 0.778
+  }
+ },
+ "cyp1a2": {
+  "n_test": 860,
+  "n_train": 3438,
+  "yakinlik_ortanca": 0.583,
+  "yakinlik_min": 0.189,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.8738,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 4,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 1.0
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 107,
+    "roc_auc": 0.8218,
+    "dengeli_dogruluk": 0.7405,
+    "dogruluk": 0.8598
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 131,
+    "roc_auc": 0.7593,
+    "dengeli_dogruluk": 0.7009,
+    "dogruluk": 0.7863
+   },
+   {
+    "aralik": "0.4+",
+    "n": 618,
+    "roc_auc": 0.8937,
+    "dengeli_dogruluk": 0.8026,
+    "dogruluk": 0.8333
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 111,
+   "roc_auc": 0.8323,
+   "dogruluk": 0.8649
+  },
+  "esik_ustu_0_30": {
+   "n": 749,
+   "roc_auc": 0.8775,
+   "dogruluk": 0.8251
+  }
+ },
+ "dili": {
+  "n_test": 94,
+  "n_train": 375,
+  "yakinlik_ortanca": 0.318,
+  "yakinlik_min": 0.168,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.9137,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 7,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 0.7143
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 31,
+    "roc_auc": 0.8586,
+    "dengeli_dogruluk": 0.8207,
+    "dogruluk": 0.8387
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 25,
+    "roc_auc": 0.9861,
+    "dengeli_dogruluk": 0.8576,
+    "dogruluk": 0.88
+   },
+   {
+    "aralik": "0.4+",
+    "n": 31,
+    "roc_auc": 0.925,
+    "dengeli_dogruluk": 0.8729,
+    "dogruluk": 0.871
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 38,
+   "roc_auc": 0.7893,
+   "dogruluk": 0.8158
+  },
+  "esik_ustu_0_30": {
+   "n": 56,
+   "roc_auc": 0.957,
+   "dogruluk": 0.875
+  }
+ },
+ "ames": {
+  "n_test": 1399,
+  "n_train": 5595,
+  "yakinlik_ortanca": 0.515,
+  "yakinlik_min": 0.133,
+  "yakinlik_max": 1.0,
+  "tam_roc_auc": 0.8572,
+  "dilimler": [
+   {
+    "aralik": "0.0-0.2",
+    "n": 5,
+    "roc_auc": null,
+    "sebep": "dilimde 10'dan az molekul",
+    "dogruluk": 1.0
+   },
+   {
+    "aralik": "0.2-0.3",
+    "n": 107,
+    "roc_auc": 0.6109,
+    "dengeli_dogruluk": 0.4634,
+    "dogruluk": 0.6729
+   },
+   {
+    "aralik": "0.3-0.4",
+    "n": 223,
+    "roc_auc": 0.8209,
+    "dengeli_dogruluk": 0.7161,
+    "dogruluk": 0.7444
+   },
+   {
+    "aralik": "0.4+",
+    "n": 1064,
+    "roc_auc": 0.861,
+    "dengeli_dogruluk": 0.797,
+    "dogruluk": 0.8036
+   }
+  ],
+  "esik_alti_0_30": {
+   "n": 112,
+   "roc_auc": 0.6184,
+   "dogruluk": 0.6875
+  },
+  "esik_ustu_0_30": {
+   "n": 1287,
+   "roc_auc": 0.8614,
+   "dogruluk": 0.7933
+  }
+ }
+}
