@@ -26,6 +26,7 @@ let hedefler = [];
 let ozel_hedef = null;
 let adimlar = [];             // sade adim listesi (A33 adim 5 / A57)
 let tahmin = null;            // olculen sure/eleme sabitleri (A57)
+let testler_kaydi = null;     // "Gelismis" bolumunun secenek kaydi (A69)
 let son_katalog = null;
 let ornek_acik = false;          // A61/4: ekranda ORNEK bir kosum mu duruyor       // inen katalog dosyasinin tamami (A61: "Nasil calisiyor")
 let son_sorunlar = [];        // atlanan satirlar, NEDENIYLE
@@ -62,6 +63,12 @@ async function hedefleri_yukle() {
   // gorunmez -- eski bir dosyayla acilsa diye sessizce cokmuyoruz.
   adimlar = Array.isArray(d.adimlar) ? d.adimlar : [];
   tahmin = d.tahmin || null;
+  // A69: "Gelismis" bolumunun secenekleri. Dosya eskiyse (alan yoksa)
+  // bolum HIC cizilmez ve kapali kalir: yarim bir secim ekrani
+  // gostermektense hic gostermemek dogru -- kullanici ayar yaptigini
+  // sanip varsayilanla kosamaz.
+  testler_kaydi = d.testler || null;
+  testleri_kur(testler_kaydi);
   const sec = $("hedef");
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
@@ -84,6 +91,132 @@ async function hedefleri_yukle() {
     l.append(c, " " + h.ad);
     yl.appendChild(l);
   }
+}
+
+// --- A69: GELISMIS AYARLAR (hangi testler kossun) --------------------------
+//
+// SECENEKLER SAYFAYA ELLE YAZILMIYOR. Kapi secenekleri, dokuz ADMET uc
+// noktasi ve ilac benzerligi etiketleri `hesapla-hedefler.json` icindeki
+// `testler` kaydindan geliyor; o kayit da `src/testler.py` uzerinden
+// `admet_modelleri.HEDEFLER` ve `filtreler.kaynak_tablosu()`'ndan
+// ureliyor. Kayda yeni bir test eklenince burada kendiliginden secenek
+// olur -- sayfada ikinci bir liste olsaydi, yeni test sayfada hic
+// gorunmezdi (A48'in dersi).
+function testleri_kur(kayit) {
+  const bolum = $("gelismis-testler");
+  if (!kayit) {
+    // Eski bir JSON: bolumu HIC gosterme. Bos bir secim ekrani,
+    // "ayarladim" sanip varsayilanla kosan bir kullanici uretirdi.
+    bolum.classList.add("gizli");
+    return;
+  }
+  bolum.classList.remove("gizli");
+
+  // Kirmizi uyari: metni projenin kendi kaydindan.
+  const u = kayit.uyari || {};
+  const kutu = $("testler-uyari");
+  kutu.textContent = "";
+  // Metni HTML olarak basMIYORUZ (tests/test_is_kuyrugu.py bu dosyada o
+  // ozelligin ADINI bile yasakliyor): metin projenin kendi kaydindan gelse
+  // de HTML olarak basmak, yarin o metne bir `<` girdiginde sessiz bir
+  // kirilma (ya da daha kotusu) demek olurdu. Dugum kurup textContent
+  // yaziyoruz.
+  const basl = document.createElement("p");
+  const kalin = document.createElement("strong");
+  kalin.textContent = "⚠ " + String(u.baslik || "");
+  basl.appendChild(kalin);
+  kutu.appendChild(basl);
+  const ul = document.createElement("ul");
+  for (const m of (u.maddeler || [])) {
+    const li = document.createElement("li");
+    li.textContent = String(m);
+    ul.appendChild(li);
+  }
+  kutu.appendChild(ul);
+
+  // Kapi secenekleri: radyo. Varsayilan = kayittaki varsayilan.
+  const kl = $("kapi-liste");
+  kl.textContent = "";
+  const vars_kapi = (kayit.varsayilan && kayit.varsayilan.kapi) || "katalog";
+  for (const k of (kayit.kapi_secenekleri || [])) {
+    const sar = document.createElement("div");
+    const l = document.createElement("label");
+    const r = document.createElement("input");
+    r.type = "radio"; r.name = "kapi"; r.value = k.anahtar;
+    r.className = "kapi-radyo";
+    if (k.anahtar === vars_kapi) r.checked = true;
+    l.append(r, " " + String(k.ad || k.anahtar));
+    sar.appendChild(l);
+    const ne = document.createElement("p");
+    ne.className = "ipucu";
+    // Secenegin NE YAPTIGI ve SINIRI yan yana: sinir gizlenirse kullanici
+    // "beyinle ilgili olmayan hedefte BBB kapisi" gibi bilimsel olarak
+    // yanlis bir secimi farkinda olmadan yapar.
+    ne.textContent = String(k.ne_yapar || "")
+      + (k.sinir ? "  SINIR: " + String(k.sinir) : "");
+    sar.appendChild(ne);
+    kl.appendChild(sar);
+  }
+
+  // ADMET uc noktalari: kutu, hepsi SECILI (bugunku davranis).
+  const al = $("admet-liste");
+  al.textContent = "";
+  for (const uc of (kayit.admet_uclari || [])) {
+    const l = document.createElement("label");
+    const c = document.createElement("input");
+    c.type = "checkbox"; c.value = uc.anahtar; c.className = "admet-kutu";
+    c.checked = true;
+    if (uc.soru) l.title = String(uc.soru);
+    l.append(c, " " + String(uc.kisa || uc.anahtar));
+    al.appendChild(l);
+  }
+
+  // Ilac benzerligi: tek kutu, ama HANGI etiketler oldugu yaziyor.
+  const adlar = (kayit.ilac_benzerligi_etiketleri || [])
+    .map((e) => String(e.ad || e.anahtar));
+  $("ib-liste").textContent = adlar.length
+    ? "Kapsadıkları: " + adlar.join(", ") + ". Hiçbiri eleme yapmaz; "
+      + "kapatmanın tek kazancı daha sade bir tablodur."
+    : "";
+  $("ib-kutu").checked = (kayit.varsayilan
+    && kayit.varsayilan.ilac_benzerligi) !== false;
+  gelismis_rozeti_yenile();
+}
+
+// Sayfanin isle gonderecegi secim. Kayit yoksa `null` doner ve `testler`
+// alani ise HIC konmaz -- eski bir sayfanin davranisi.
+function testler_degeri() {
+  if (!testler_kaydi) return null;
+  const r = document.querySelector('input[name="kapi"]:checked');
+  const hepsi = (testler_kaydi.admet_uclari || []).map((u) => u.anahtar);
+  const secili = [...document.querySelectorAll(".admet-kutu:checked")]
+    .map((c) => c.value);
+  return {
+    kapi: r ? r.value : "katalog",
+    // HEPSI secili ise `null` gonderiliyor, liste degil: `null` "varsayilan"
+    // demek ve yarin kayda yeni bir uc nokta eklenirse o is de yeni uc
+    // noktayi kosturur. Liste gonderseydik, bugunku dokuzu sabitleyip
+    // yarinki onuncuyu sessizce disarida birakirdi.
+    admet: secili.length === hepsi.length ? null : secili,
+    ilac_benzerligi: $("ib-kutu").checked,
+  };
+}
+
+// Kapali bolumde unutulan ayar sessiz bir sonuc degisikligi olurdu:
+// baslikta kac ayarin degistigi yaziyor (A69'dan cikan is (b)).
+function gelismis_rozeti_yenile() {
+  const rozet = $("gelismis-rozet");
+  const t = testler_degeri();
+  if (!t) { rozet.classList.add("gizli"); return; }
+  const vars_ = testler_kaydi.varsayilan || {};
+  let n = 0;
+  if (t.kapi !== (vars_.kapi || "katalog")) n += 1;
+  if (t.admet !== null) n += 1;
+  if (t.ilac_benzerligi !== (vars_.ilac_benzerligi !== false)) n += 1;
+  if (!n) { rozet.classList.add("gizli"); rozet.textContent = ""; return; }
+  rozet.classList.remove("gizli");
+  rozet.textContent = n === 1 ? "1 ayar değiştirildi"
+                              : n + " ayar değiştirildi";
 }
 
 function secili_hedef() {
@@ -345,18 +478,77 @@ function ne_olacak_yenile() {
                "kaç molekülle, hangi kapıyla ve yaklaşık ne kadar süreceği yazacak.");
   }
 
+  // A69: kullanici kapiyi DEGISTIRMIS olabilir. Kutu, katalogtaki kapiyi
+  // degil UYGULANACAK kapiyi anlatmali; yoksa kapiyi kapatmis bir
+  // kullanici "BBB kapisi calisacak" yazan bir kutu okur.
+  const t_secim = testler_degeri();
+  const kapi_secimi = (t_secim && t_secim.kapi) || "katalog";
+  const uygulanan_kapi = kapi_secimi !== "katalog" ? kapi_secimi
+    : (h && h.kapi_modu === "bbb" ? "bbb" : "ilac_benzeri");
+
+  // 0) Varsayilandan ayrilan ayarlar EN USTTE: basmadan once okunacak
+  // kutunun ilk cumlesi, degistirilen ayar olmasi.
+  // Kapi secenegin kaydi: metinleri (ne_yapar, sinir) TEK YERDEN, iki ayri
+  // paragrafa ELLE yazmadan aliyoruz. Tarayicida olculdu (25 Aralik 2026):
+  // once iki paragraf da ayni seyi soyluyordu ("Elenmemis olmak 'uygun'
+  // demek degildir" cumlesi kutuda IKI KEZ cikiyordu).
+  const kapi_sec_kaydi = (testler_kaydi && kapi_secimi !== "katalog")
+    ? ((testler_kaydi.kapi_secenekleri || [])
+        .find((k) => k.anahtar === kapi_secimi) || {})
+    : null;
+  if (kapi_sec_kaydi) {
+    // Hedef SECILMISSE sonucu asagidaki "Hangi kapi calisacak" paragrafi
+    // anlatiyor; burada yalnizca NEYIN degistigi yaziyor. Hedef yoksa o
+    // paragraf hic basilmiyor, o yuzden ayrintiyi buraya koyuyoruz.
+    parca.push("**Ön eleme kapısını ELLE DEĞİŞTİRDİN:** "
+      + String(kapi_sec_kaydi.ad || kapi_secimi)
+      + " (hedefin katalogtaki kapısı uygulanmayacak)."
+      + (h ? "" : " " + String(kapi_sec_kaydi.ne_yapar || "")
+             + (kapi_sec_kaydi.sinir
+                ? " **Sınır:** " + String(kapi_sec_kaydi.sinir) : ""))
+      + " Farklı kapıyla yapılmış iki koşumun sıraları "
+      + "**birbiriyle kıyaslanamaz**.");
+  }
+  if (t_secim && t_secim.admet !== null) {
+    const hepsi = (testler_kaydi.admet_uclari || []);
+    const kapali = hepsi.filter((u) => !t_secim.admet.includes(u.anahtar))
+      .map((u) => String(u.kisa));
+    if (kapali.length) {
+      parca.push("**Kapattığın ADMET ölçümleri:** " + kapali.join(", ")
+        + ". Bu uç noktalarda sonuç **“uyarı yok” demez, “bakılmadı” der**; "
+        + "sıralama değişmez, yalnızca bu bilgi tabloda olmaz.");
+    }
+  }
+  if (t_secim && !t_secim.ilac_benzerligi) {
+    parca.push("**İlaç benzerliği etiketleri kapalı:** Ghose, Muegge, PAINS, Brenk, "
+      + "NIH, SA ve NP hesaplanmayacak. Hiçbiri zaten eleme yapmıyordu; tabloda "
+      + "bu etiketler **“KAPATILDI”** diye görünecek.");
+  }
+
   // 1) Kapi: hangisi, NEDEN, ve olculen gecme orani.
-  if (h) {
+  if (h && uygulanan_kapi === "yok") {
+    // Metin KAYITTAN (testler.KAPI_SECENEKLERI): sayfaya elle yazilsaydi
+    // ayni cumlenin ikinci bir kopyasi olurdu.
+    const _k = kapi_sec_kaydi || {};
+    // "Elenmemis olmak 'uygun' demek degildir" cumlesi KAYITTAKI ne_yapar
+    // metninin icinde zaten var; buraya bir daha yazmiyoruz. (Tarayicida
+    // olculdu: yaziliyken kutuda ayni cumle iki kez cikiyordu.)
+    parca.push("**Hangi kapı çalışacak:** HİÇBİRİ — kapıyı kapattın. "
+      + String(_k.ne_yapar
+               || "Ön elemede hiçbir molekül elenmez; elenmemiş olmak "
+                  + "“uygun” demek değildir.")
+      + (_k.sinir ? " **Sınır:** " + String(_k.sinir) : ""));
+  } else if (h) {
     const oran = (tahmin && tahmin.kapi_gecme_orani) || {};
     let kapi;
-    if (h.kapi_modu === "bbb") {
-      kapi = `**Hangi kapı çalışacak:** ${h.kapi_adi}. ` +
+    if (uygulanan_kapi === "bbb") {
+      kapi = "**Hangi kapı çalışacak:** kan-beyin bariyeri kapısı. " +
         `**${h.ad}** beyinle ilgili bir hedef olduğu için moleküllerin kan-beyin ` +
         "bariyerini geçip geçemediğine bakılacak; geçemeyenler elenir. Ölçülen kütüphanede " +
         `bu kapıdan moleküllerin yaklaşık **%${oran.bbb ?? "?"}**'ü geçiyor.`;
     } else {
-      kapi = `**Hangi kapı çalışacak:** ${h.kapi_adi}. ` +
-        `**${h.ad}** beyin dışı bir hedef olduğu için kan-beyin bariyeri elemesi ` +
+      kapi = "**Hangi kapı çalışacak:** ilaç-benzerliği kapısı (Lipinski + Veber). " +
+        `**${h.ad}** için kan-beyin bariyeri elemesi ` +
         "UYGULANMAZ — beyne geçmeyen bir molekül bu hedef için kusurlu değildir. Onun yerine " +
         "ağızdan alınan ilaçlara benzerlik aranıyor; ölçülen kütüphanede Lipinski'den " +
         `**%${oran.lipinski ?? "?"}**, Veber'den **%${oran.veber ?? "?"}** geçiyor.`;
@@ -369,22 +561,46 @@ function ne_olacak_yenile() {
   // 2) Kac molekul elenebilir, kac tanesi yerlestirmeye gider.
   if (n && h) {
     const oran = (tahmin && tahmin.kapi_gecme_orani) || {};
-    const yuzde = h.kapi_modu === "bbb" ? oran.bbb : oran.lipinski;
+    const yuzde = uygulanan_kapi === "yok" ? 100
+      : (uygulanan_kapi === "bbb" ? oran.bbb : oran.lipinski);
     const gecen = yuzde ? Math.max(1, Math.round((n * yuzde) / 100)) : n;
-    parca.push(`**Kaç molekülle başlıyorsun:** ${n}. Ölçülen orana göre kapıdan kabaca ` +
-      `**${gecen}** tanesi geçer, **${n - gecen}** tanesi burada elenir. Bu bir ` +
-      "**tahmin**: senin moleküllerin ölçülen kütüphaneden farklı davranabilir. " +
-      "Kapıdan geçenlerin **hepsi** yerleştirilir — bu yolda üst dilim seçilmez, " +
-      "çünkü burada istenen eleme değil kontroldür.");
+    if (uygulanan_kapi === "yok") {
+      // Kapi kapaliyken "orana gore su kadari gecer" demek YANLIS olurdu:
+      // bir oran uygulanmiyor, hepsi geciyor.
+      parca.push(`**Kaç molekülle başlıyorsun:** ${n}. Kapı kapalı olduğu için ` +
+        `**${n} molekülün tamamı** yerleştirmeye girer; ön elemede hiçbiri düşmez.`);
+    } else {
+      parca.push(`**Kaç molekülle başlıyorsun:** ${n}. Ölçülen orana göre kapıdan kabaca ` +
+        `**${gecen}** tanesi geçer, **${n - gecen}** tanesi burada elenir. Bu bir ` +
+        "**tahmin**: senin moleküllerin ölçülen kütüphaneden farklı davranabilir. " +
+        "Kapıdan geçenlerin **hepsi** yerleştirilir — bu yolda üst dilim seçilmez, " +
+        "çünkü burada istenen eleme değil kontroldür.");
+    }
     parca.push(sure_cumlesi(gecen));
   } else if (h) {
     parca.push(sure_cumlesi(0));
   }
 
   // 3) Hicbir molekulu KAYBETMEYEN olcumler.
-  parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** PAINS, Brenk, QED, " +
-    "sentezlenebilirlik ve doğal ürün benzerliği her molekül için hesaplanır ama " +
-    "**eleme yapmaz**: yalnızca sonuç tablosunda etiket olarak görünür, kararı sen verirsin.");
+  // A69 / tarayicida olculdu: etiketler KAPATILMISKEN bu cumle yine
+  // "hesaplanir" diyordu, yani bir ustteki paragrafi YALANLIYORDU. Artik
+  // secimi yansitiyor ve adlar KAYITTAN geliyor (elle yazilan ikinci bir
+  // kopya degil).
+  if (t_secim && !t_secim.ilac_benzerligi) {
+    parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** bu koşumda "
+      + "**KAPATILDI** — yukarıda saydığın etiketler hesaplanmayacak. "
+      + "Kapalı olmaları hiçbir molekülü elemez, yalnızca sonuç tablosunda "
+      + "o sütunlar **“KAPATILDI”** yazar.");
+  } else {
+    const _etik = (testler_kaydi && testler_kaydi.ilac_benzerligi_etiketleri)
+      ? testler_kaydi.ilac_benzerligi_etiketleri.map((e) => String(e.ad))
+      : [];
+    parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** "
+      + (_etik.length ? _etik.join(", ") + " ve QED"
+                      : "PAINS, Brenk, QED, sentezlenebilirlik ve doğal ürün benzerliği")
+      + " her molekül için hesaplanır ama **eleme yapmaz**: yalnızca sonuç "
+      + "tablosunda etiket olarak görünür, kararı sen verirsin.");
+  }
 
   // 4) Ilk kosumda inecek veri (A29).
   parca.push("**İlk koşumda indirme:** gereken programlar ve veri dosyaları Colab'a ilk kez " +
@@ -428,6 +644,10 @@ async function olustur() {
   if (Array.isArray(yan) && document.querySelector('input[name="yan"]:checked').value === "sec" && !yan.length) {
     return hata_goster("'Seçtiklerim' dedin ama hiçbir yan hedef işaretlemedin.");
   }
+  const testler_secimi = testler_degeri();
+  // "Hicbir ADMET ucu secilmedi" bir HATA DEGIL: Arat kapatmayi serbest
+  // birakti. Ama sessiz de gecilmiyor -- kullanici neyi kapattigini
+  // ekranda gormeli ve sonuc ozetinde de yazili olacak.
   $("olustur").disabled = true;
   let j = null;
   try {
@@ -447,6 +667,12 @@ async function olustur() {
       // (kendi varsayilanini kullanir), yeni isci eski bir iste alani
       // bulamazsa yine defterin kutusuna duser.
       hizli_mod: kip_hizli_mi(),
+      // A69: hangi testlerin kosacagi. Alan ISTEGE BAGLI oldugu icin surum
+      // artmadi (hizli_mod ile ayni gerekce): bu alani bilmeyen eski bir
+      // isci onu gormezden gelir ve BUTUN testleri kosturur -- yani
+      // kullanicinin istediginden daha AZ degil, daha COK olcum yapar.
+      // Eski sayfa (kayit yuklenmemis) ise alani HIC gondermiyor.
+      ...(testler_secimi ? { testler: testler_secimi } : {}),
       olusturma: new Date().toISOString(),
     });
   } catch (e) {
@@ -771,6 +997,16 @@ function kunyeyi_ciz(k) {
     ["Ön eleme kapısı", k.kapi_adi],
     ["Bu kapı neden", k.kapi_gerekce],
     ["Kapının kaynağı", k.kapi_kaynak],
+    // A69: hangi testler kapaliydi. Kayit YOKSA satir hic cikmiyor
+    // (bilmiyoruz); kayit varsa hicbir sey kapatilmadigi da yaziyor --
+    // sessiz bir alan, okuyanin "demek ki hepsi kostu" diye varsaymasina
+    // birakilamaz.
+    ["Bu koşumda kapalı olanlar",
+      Array.isArray(k.test_kapali_ozeti)
+        ? (k.test_kapali_ozeti.length ? k.test_kapali_ozeti.join(" | ")
+           : "hiçbiri — kapı katalogtaki kapıdır, bütün ADMET uç noktaları "
+             + "ve ilaç benzerliği etiketleri hesaplandı")
+        : null],
     ["Aday seçimi", k.secim_kipi
       ? `${k.secim_kipi} kipi — yerleştirilebilir havuz ${k.yerlestirilebilir_havuz ?? "?"}, ` +
         `sınır ${k.hepsini_yerlestir_siniri ?? "?"}`
@@ -912,8 +1148,17 @@ function kart_etiketleri(r) {
   }
   if (!etiketler.length || !k) return { uyarilar: etiketler, notlar: [] };
   const uyarilar = [];
-  let temiz = 0, uzak = 0;
+  // A69: "kullanici kapatti" ayri sayiliyor. Kapatilan uc nokta UYARI
+  // DEGIL (modelin bir bulgusu yok) ama TEMIZ de degil (soru sorulmadi);
+  // ucuncu bir sayi olmasi gerekiyor. Sozu katalogdan geliyor
+  // (`testler.kapatildi_sozu`), sayfaya elle yazilmiyor.
+  const kapatildi_sozu = (testler_kaydi && testler_kaydi.kapatildi_sozu)
+    ? String(testler_kaydi.kapatildi_sozu).split(" (")[0] : "KAPATILDI";
+  let temiz = 0, uzak = 0, kapatilan = 0, bakilmadi = 0;
   for (const e of etiketler) {
+    if (e.startsWith(kapatildi_sozu)) { kapatilan += 1; continue; }
+    if (e.trim().toLowerCase() === "bakilmadi"
+        || e.trim().toLowerCase() === "bakılmadı") { bakilmadi += 1; continue; }
     if (e.includes(k.ekstrapolasyon)) uzak += 1;
     if (e.includes(k.uyari_yok)) temiz += 1;
     else uyarilar.push(e.split(" — ")[0]);
@@ -922,7 +1167,11 @@ function kart_etiketleri(r) {
   // Cumledeki kademe sozcugu de KATALOGDAN: elle yazsaydik, sozcuk
   // degisince kart etiketleri bir sey, ozeti baska sey derdi.
   if (temiz) notlar.push(`${temiz} uç noktada ${k.uyari_yok}`);
-  const eksik = uclar.length - etiketler.length;
+  if (kapatilan) {
+    notlar.push(`${kapatilan} uç nokta KAPATILDI (kullanıcı istemedi) — `
+      + `burada “${k.uyari_yok}” DEĞİL, “hiç bakılmadı” geçerlidir`);
+  }
+  const eksik = uclar.length - etiketler.length + bakilmadi;
   if (eksik > 0) notlar.push(`${eksik} uç nokta ölçülmedi`);
   if (uzak) {
     notlar.push(`${uzak} uç noktada molekül modelin eğitim kimyasının ` +
@@ -1482,6 +1731,23 @@ async function basla() {
     r.addEventListener("change", ne_olacak_yenile);
   }
   $("yan-liste").addEventListener("change", ne_olacak_yenile);
+  // A69: gelismis bolum degisince hem rozet hem "Ne olacak?" kutusu
+  // yenileniyor -- kapiyi degistiren kullanici kac molekulun elenecegini
+  // ve surenin nasil degistigini ANINDA gormeli.
+  for (const alan of ["kapi-liste", "admet-liste", "ib-alani"]) {
+    $(alan).addEventListener("change", () => {
+      gelismis_rozeti_yenile();
+      ne_olacak_yenile();
+    });
+  }
+  $("admet-hepsi").addEventListener("click", () => {
+    for (const c of document.querySelectorAll(".admet-kutu")) c.checked = true;
+    gelismis_rozeti_yenile(); ne_olacak_yenile();
+  });
+  $("admet-hicbiri").addEventListener("click", () => {
+    for (const c of document.querySelectorAll(".admet-kutu")) c.checked = false;
+    gelismis_rozeti_yenile(); ne_olacak_yenile();
+  });
   $("oh-ekle").addEventListener("click", ozel_hedefi_ekle);
   $("oh-sil").addEventListener("click", ozel_hedefi_kaldir);
   $("olustur").addEventListener("click", olustur);

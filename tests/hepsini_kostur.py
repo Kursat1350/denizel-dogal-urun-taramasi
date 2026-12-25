@@ -85,6 +85,9 @@ def plan(gecici: Path):
          "referans ilac esigi, capraz hedef kesisimi, yan hedef isareti"),
         ("test_filtreler.py", [str(KOK)],
          "etiket filtreleri: hicbiri elemiyor, her esigin kaynagi yazili"),
+        ("test_testler.py", [str(KOK)],
+         "kullanicinin test secimi (A69): varsayilan bugunku davranis, "
+         "kapali test 'temiz' degil, eleyen tek sey kapi"),
         ("test_secim_gorunurlugu.py", [str(KOK)],
          "secim kipi ve ADMET kapisi kullaniciya gorunuyor mu"),
         ("test_kapak.py", [str(KOK)],

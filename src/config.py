@@ -533,9 +533,22 @@ def kapi_kolonu() -> str:
     return "bbb_rule_ok" if BBB_GEREKLI else "ilac_benzeri_ok"
 
 
-def kapi_adi() -> str:
-    return ("BBB kural kapisi" if BBB_GEREKLI
+# A69 (25 Aralik 2026): kapiyi artik KULLANICI da secebiliyor, yani kapi
+# adi yalnizca hedefin `cns` alanindan turemiyor. Ad uretimi bu yuzden
+# MODA gore yapiliyor ve iki standart adin METNI yine TEK yerde (burada)
+# duruyor: `src/testler.py` bu fonksiyonu cagiriyor, kendi kopyasini
+# yazmiyor. Ikinci bir kopya birakilsaydi, biri duzeltilip oteki
+# unutulurdu -- A48'in dersi.
+def kapi_adi_modla(mod: str) -> str:
+    """Kapi adi, UYGULANAN moda gore ('bbb' | 'ilac_benzeri' | 'yok')."""
+    if mod == "yok":
+        return "kapi YOK (bu kosumda eleme yapilmadi)"
+    return ("BBB kural kapisi" if mod == "bbb"
             else "ilac-benzerligi kapisi (Lipinski+Veber)")
+
+
+def kapi_adi() -> str:
+    return kapi_adi_modla("bbb" if BBB_GEREKLI else "ilac_benzeri")
 
 
 def kapi_gerekcesi() -> str:

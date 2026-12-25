@@ -70,6 +70,9 @@ import admet_modelleri as AM
 # Y4: metal uyarisinin metni ve hangi hedefte gecerli oldugu hedef
 # katalogunda, tek kaynakta duruyor.
 import hedefler as H
+# A69: "KAPATILDI" sozu de tek kaynakta (src/testler.py); kart ve kunye
+# onu kendi yazmiyor, yoksa yarin metin degisince kart eski sozu arardi.
+import testler as T
 
 STAGE = "07_yayinla"
 
@@ -519,8 +522,27 @@ def koken_bilgisi() -> Dict[str, Any]:
         "chembl_dogrulandi": ch.get("durum") == "dogrulandi",
         "chembl_pref_name": ch.get("pref_name"),
         "kapi_modu": config.KAPI_MODU,
-        "kapi_adi": config.kapi_adi(),
+        # A69: kapiyi kullanici da secebiliyor. ONCE o kosumun ASAMA 2
+        # ozetinden okunuyor, yoksa bugunku katalogtan -- `kapi_gerekce`
+        # ile ayni kalip. Kodun bugunku varsayilanini yazmak, kapisi elle
+        # degistirilmis bir kosumun kunyesine YANLIS kapi adi koyardi.
+        "kapi_adi": (s2.get("kapi_adi") or config.kapi_adi()),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
+        # KULLANICININ TEST SECIMI (A69). Sayfanin en ustundeki serit ve
+        # kunyedeki satir bunlari okuyor. Bos liste = hicbir sey
+        # kapatilmadi; kunye bu durumda da bir sey yaziyor.
+        # KAYIT YOKSA `None`, bos liste DEGIL. Bos liste "hicbiri kapali
+        # degil" demek; eski bir kosumda o kaydi hic yazmamistik, yani
+        # dogru soz "bilmiyoruz". Bos liste yazmak, bilmedigimiz bir sey
+        # icin guvence vermek olurdu.
+        "test_kapali_ozeti": (list(s2["kapali_ozeti"])
+                              if "kapali_ozeti" in s2 else None),
+        "test_secimi": (dict(s2["test_secimi"])
+                        if s2.get("test_secimi") else None),
+        "test_beyin_kapisi_kapali": bool(s2.get("beyin_kapisi_kapali")),
+        "test_admet_kapali_uclar": list(s2.get("admet_kapali_uclar") or []),
+        "test_ilac_benzerligi_acik": s2.get(
+            "ilac_benzerligi_etiketleri_acik"),
         # A3: kapinin gerekcesi. ONCE o kosumun ASAMA 2 ozetinden okunuyor;
         # yoksa (eski kosum) bugunku katalogtan. Boylece eski bir sayfa
         # yeniden uretilince o kosumda gecerli olan cumle cikiyor.
@@ -1316,6 +1338,12 @@ SAYFA = """<!DOCTYPE html>
   <div class="tema-yeri" id="tema-yeri"></div>
   <h1>__BASLIK__</h1>
   <p class="alt">__ALTBASLIK__</p>
+  <!-- A69: AYAR SERIDI. Kullanici varsayilan testlerden ayrildiysa bu
+       serit sayfanin EN USTUNDE, sekmelerin DISINDA duruyor -- sekme
+       icine konsaydi baska bir sekmedeki okuyucu onu hic gormezdi.
+       Hicbir ayar degismediyse serit HIC uretilmiyor (bos bir kutu,
+       "bir sey var ama bos" diye okunurdu). -->
+  __AYAR_SERIDI__
 
   <!-- A62: SEKMELER. Sayfa eskiden tek uzun akisti (kunye, yontem,
        tablo, kartlar, 3B, defter, grafikler alt alta; 150 kB'lik bir
@@ -1957,6 +1985,7 @@ def _kart_etiket_ozeti(satir: Dict[str, Any]) -> Tuple[List[str], List[str]]:
     uyarilar: List[str] = []
     temiz = 0
     olculmeyen: List[str] = []
+    kapatilan: List[str] = []
     ekstrapolasyon = 0
     for anahtar, baslik, _ in _ADMET_ETIKET_KOLONLARI:
         if not anahtar.endswith("_etiket"):
@@ -1966,6 +1995,16 @@ def _kart_etiket_ozeti(satir: Dict[str, Any]) -> Tuple[List[str], List[str]]:
             olculmeyen.append(baslik.replace(" etiketi", ""))
             continue
         metin = str(deger)
+        # A69: UC AYRI SEBEP, UC AYRI SOZ. "Kullanici kapatti", "model
+        # kosamadi" ve "model kostu, uyari cikti" bambaska seyler; ucunu
+        # de uyari sayan eski hal, kullanicinin kendi kararini modelin
+        # bulgusu gibi gosteriyordu.
+        if metin.startswith(T.KAPATILDI.split(" (")[0]):
+            kapatilan.append(baslik.replace(" etiketi", ""))
+            continue
+        if metin.strip().lower() in ("bakilmadi", "bakılmadı"):
+            olculmeyen.append(baslik.replace(" etiketi", ""))
+            continue
         if AM.EKSTRAPOLASYON_ISARETI in metin:
             ekstrapolasyon += 1
         if AM.KADEME_UYARI_YOK in metin:
@@ -1977,6 +2016,12 @@ def _kart_etiket_ozeti(satir: Dict[str, Any]) -> Tuple[List[str], List[str]]:
     notlar: List[str] = []
     if temiz:
         notlar.append(f"{temiz} uç noktada {AM.KADEME_UYARI_YOK}")
+    if kapatilan:
+        # Kademe sozcugu BURADA YAZILMIYOR: tek kaynagi AM.KADEME_UYARI_YOK.
+        notlar.append("KAPATILDI (kullanıcı istemedi): "
+                      + ", ".join(kapatilan)
+                      + f" — bu uç noktalarda \"{AM.KADEME_UYARI_YOK}\" "
+                        "DEĞİL, \"hiç bakılmadı\" geçerlidir")
     if olculmeyen:
         notlar.append("ölçülmedi: " + ", ".join(olculmeyen))
     if ekstrapolasyon:
@@ -2304,6 +2349,34 @@ def ozet_blogu() -> str:
             f'<ul class="yontem">{satirlar}</ul>')
 
 
+def ayar_seridi(k: Dict[str, Any]) -> str:
+    """A69: kullanıcının kapattığı testleri sayfanın EN ÜSTÜNDE söyler.
+
+    İKİ AYRI ŞEY YAZIYOR:
+      * **Zorunlu şerit** — beyinle ilgili bir hedefte kan-beyin bariyeri
+        kapısı uygulanmadıysa, sonuç "beyne geçebilir" iddiası taşımaz
+        (A4, A69 tasarım maddesi 5). Bu cümle bir seçenek değil: proje
+        glioblastoma için yazıldı, ve o kapıyı kapatan bir koşumun
+        sayfası bunu söylemeden yayımlanamaz.
+      * **Kapatılan testler** — hangi sorunun hiç sorulmadığı.
+
+    Metin aşama 2'nin ÖZETİNDEN geliyor (`kapali_ozeti`), kodun bugünkü
+    varsayılanından değil: eski bir koşumun sayfası yeniden üretilirse o
+    koşumda geçerli olan ayarlar çıkar.
+    """
+    satirlar = [str(x) for x in (k.get("test_kapali_ozeti") or []) if x]
+    if not satirlar:
+        return ""
+    bas = ("<p class=\"uyari\"><strong>Bu koşum varsayılan ayarlarla "
+           "yapılmadı.</strong> Aşağıdaki testler kullanıcının seçimiyle "
+           "değiştirildi ya da kapatıldı. <strong>Kapalı bir test "
+           "&quot;temiz&quot; demek değildir</strong>, ve farklı ayarlarla "
+           "yapılmış iki koşumun sıraları birbiriyle "
+           "<strong>kıyaslanamaz</strong>.</p>")
+    liste = "".join(f"<li>{_kacir(x)}</li>" for x in satirlar)
+    return bas + f'<ul class="yontem">{liste}</ul>'
+
+
 def zaman_asimi_metni(k: Dict[str, Any]) -> Optional[str]:
     """Yerlestirme zaman siniri ve bu kosumda kac ligandin astigi.
 
@@ -2333,6 +2406,23 @@ def zaman_asimi_metni(k: Dict[str, Any]) -> Optional[str]:
             + "; defterde sebebiyle duruyor, aşama 5-6'ya girmedi")
 
 
+def _test_secimi_metni(k: Dict[str, Any]) -> Optional[str]:
+    """Künyedeki "Bu koşumda kapalı olanlar" satırı (A69).
+
+    Üç ayrı durum, üç ayrı cümle:
+      * aşama 2 özetinde kayıt YOK  -> satır hiç çıkmaz (bilmiyoruz)
+      * kayıt var, hiçbir şey kapalı değil -> "hiçbiri" yazar
+      * kayıt var, kapalı olan var -> tek tek yazar
+    """
+    if "test_secimi" not in k or not k.get("test_secimi"):
+        return None
+    kapali = [str(x) for x in (k.get("test_kapali_ozeti") or []) if x]
+    if not kapali:
+        return ("hiçbiri — kapı katalogtaki kapıdır, dokuz ADMET uç "
+                "noktası ve ilaç benzerliği etiketlerinin hepsi hesaplandı")
+    return " | ".join(kapali)
+
+
 def kunye_blogu(k: Dict[str, Any]) -> str:
     if k.get("redock_rmsd") is not None:
         redock = (f"{k['redock_rmsd']} Å — "
@@ -2346,6 +2436,13 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
         ("Hedef", k["hedef"]),
         ("Ön eleme kapısı", k.get("kapi_adi")),
         ("Bu kapı neden", k.get("kapi_gerekce")),
+        # A69: BU KOSUMDA KAPALI OLANLAR. Hicbir sey kapatilmadiysa da
+        # yaziyor -- sessiz bir alan, okuyanin "demek ki sorulmamis" diye
+        # yorumlamasina acik olurdu. Alan yoksa (eski kosum) satir hic
+        # cikmiyor: olmayan bir kaydi "hepsi acikti" diye okumak, o
+        # kosumda gercekten ne kostugunu BILMEDIGIMIZ halde guvence
+        # vermek olurdu.
+        ("Bu koşumda kapalı olanlar", _test_secimi_metni(k)),
         ("Pozitif kontrol", k.get("kontrol_adi")),
         ("Ligand kaynağı", k["ligand_kaynagi"]),
         ("Kütüphane", k.get("kutuphane_molekulu")),
@@ -2603,6 +2700,7 @@ def main() -> None:
     sayfa = (SAYFA
              .replace("__GRUP__", _kacir(str(kunye.get("hedef_anahtari")
                                              or "sonuc")))
+             .replace("__AYAR_SERIDI__", ayar_seridi(kunye))
              .replace("__OZET_KART__", ozet_blogu())
              .replace("__CIZIMLER__", kartlar)
              .replace("__FIGURLER__", figurler)

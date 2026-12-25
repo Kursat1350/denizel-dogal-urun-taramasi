@@ -6664,3 +6664,95 @@ filtre kaynakları aşama 2'nin özetinden geliyor ve o özetler günler önce
 yazılmış. Aşama 2 bir sonraki koşumda yeniden koştuğunda kendiliğinden
 girecek. Kendi koşum sayfasının listesi (`docs/hesapla-hedefler.json`) bugün
 güncellendi.
+### 2.70 A69: HANGİ TESTLERİN KOŞACAĞINI KULLANICI SEÇİYOR (25 Aralık 2026)
+
+**İstek neydi.** Arat: ADMET, Lipinski, kalp, beyin, toksisite gibi testler
+**çıkarılıp eklenebilsin**; kullanıcı hangilerinin yapılacağını seçsin. Düz
+oturumda üç kural da Arat'tan geldi: (1) kapı da kapanabilsin ve seçimin
+**üstünde kırmızı uyarı** dursun, (2) bu bir **gelişmiş** özelliktir, normal
+akıştan ayrı bir yerde ve **varsayılan kapalı** olsun, (3) amaç gelişmiş
+kullanıcıya her seçeneği verirken normal kullanıcıyı karıştırmamak.
+
+**Yapılan.** Yeni tek kaynak `src/testler.py`. Seçimin üç alanı var:
+
+| Alan | Ne seçiliyor | Varsayılan |
+|---|---|---|
+| `kapi` | `katalog` (hedefin kendi kapısı), `bbb`, `ilac_benzeri`, `yok` | `katalog` |
+| `admet` | dokuz uç noktadan hangileri koşsun (`null` = hepsi) | `null` |
+| `ilac_benzerligi` | ucuz etiketler hesaplansın mı | `true` |
+
+Seçenek listeleri **kayıttan** geliyor: uç noktalar
+`admet_modelleri.HEDEFLER`'den, etiketler `filtreler.kaynak_tablosu()`'ndan,
+kapı adlarının metni `config.kapi_adi_modla()`'dan. Sayfaya tek bir uç nokta
+adı ya da eşik elle yazılmadı; kayda yarın eklenen bir test kendiliğinden
+seçenek olur. Metinler `docs/hesapla-hedefler.json` ile sayfaya gidiyor.
+
+**Neden sürüm artmadı (iş biçimi).** `testler` alanı isteğe bağlı. Bu alanı
+bilmeyen **eski bir işçi** onu yok sayar ve BÜTÜN testleri koşar — yani
+kullanıcının istediğinden daha az değil, daha **çok** ölçüm yapar. Tersi
+olsaydı (eski işçi testleri sessizce atlasaydı) sürüm artmak zorundaydı.
+Bozuk bir alan **işi düşürmüyor, alanı düşürüyor**: koşum varsayılan
+ayarlarla yapılıyor ve sebebi özete yazılıyor (`hizli_mod` ile aynı kalıp).
+
+**Dürüstlük (bu maddenin asıl işi).**
+
+- Kapatılan uç nokta tabloda `KAPATILDI (kullanıcı bu testi istemedi)` yazıyor.
+  Modelin temiz kademesinin sözcüğü ("uyarı yok") kapalı bir uç nokta için
+  **hiçbir yerde** kullanılmıyor; o sözcük tek kaynaktan
+  (`admet_modelleri.KADEME_UYARI_YOK`) okunuyor, metinlere elle yazılmıyor.
+- **"Kullanıcı kapattı" ile "model tahmin edemedi" ayrı sözler**: ikincisi
+  `bakilmadi`. Kart özeti ikisini ayrı sayıyor.
+- Beyinle ilgili bir hedefte kan-beyin bariyeri kapısı uygulanmadıysa sonuç
+  sayfasının **en üstünde**, sekmelerin dışında zorunlu bir şerit çıkıyor:
+  bu sonuç "beyne geçebilir" iddiası taşımaz (A4).
+- Künyede "Bu koşumda kapalı olanlar" satırı var. **Kayıt yoksa satır hiç
+  çıkmıyor**: eski bir koşum için "hiçbiri" yazmak bilmediğimiz bir şeye
+  güvence vermek olurdu.
+- Kırmızı uyarının dört maddesi (sonucu değiştirir / kapalı test "temiz"
+  değildir / farklı ayarlı koşumlar kıyaslanamaz / beyin kapısı kapalıysa
+  o iddia yok) kayıtta duruyor, sayfaya yazılmadı.
+
+**ÖLÇÜLDÜ — EGFR, 40 moleküllük kütüphane, aşama 2 dört kez koştu:**
+
+| Ayar | Kapıdan geçen | Ne görüldü |
+|---|---|---|
+| varsayılan (katalog = BBB) | 26 / 40 (%65) | — |
+| `--kapi yok` | 40 / 40 (%100) | huni "kapı KAPALI (BBB kural kapısı açık olsaydı 26 molekül kalırdı)" yazdı |
+| `--kapi ilac_benzeri` | 30 / 40 (%75) | "beyne geçebilir iddiası TAŞIMAZ" uyarısı basıldı |
+| `--admet-uc dili` | 26 (değişmedi) | yalnızca DILI koştu (ROC-AUC 0,914), öteki sekiz uç nokta `KAPATILDI` |
+| `--ilac-benzerligi-yok` | 26 (değişmedi) | ucuz etiketler boş, **eleyen kolonlar yine hesaplandı** |
+
+Sayfa gerçek tarayıcıda denendi (yerel sunucu, `docs/`): gelişmiş bölüm
+kapalı açılıyor, kırmızı uyarı dört maddesiyle seçimin üstünde, dokuz uç
+nokta kutusu ve yedi etiket adı kayıttan geliyor, rozet 1/2/3 sayıyor ve
+varsayılana dönünce kayboluyor.
+
+**YOL ÜSTÜNDE ÜÇ KUSUR BULUNDU — üçü de ölçümle, iddiayla değil.**
+
+1. **Kapı kapalıyken huni yanlış kapıyı sayıyordu.** "Kapı açık olsaydı N
+   molekül kalırdı" satırı ilaç-benzerliği kolonundan hesaplanıyordu, çünkü
+   kolon seçimi "BBB değilse ilaç benzerliği" diye yazılmıştı. EGFR'de
+   ölçüldü: gerçek kapı (BBB) 26 bırakıyor, yazdığı sayı 30'du. Karşılaştırma
+   artık **katalogtaki** kapıdan yapılıyor; kapalı koşumda `kapi_kolonu`
+   alanı `null` yazılıyor (eleyen bir kolon yok).
+2. **"Ne olacak?" kutusu kendini tekrarlıyordu.** "Elenmemiş olmak 'uygun'
+   demek değildir" cümlesi kutuda iki kez, "kıyaslanamaz" sözü iki kez
+   çıkıyordu: metin hem kayıtta hem sayfada elle yazılıydı. Tek kaynağa
+   indirildi.
+3. **Etiketler kapalıyken kutu kendini yalanlıyordu.** "PAINS, Brenk, QED...
+   her molekül için hesaplanır" cümlesi etiketler kapatılmışken de
+   basılıyordu, yani bir üstteki "kapalı" paragrafının tersini söylüyordu.
+   Artık seçimi yansıtıyor ve adlar kayıttan geliyor.
+
+**BİLEREK YAPILMADI.** Ucuz etiketler **tek tek** kapanmıyor, grup olarak
+kapanıyor. Yedisi de RDKit'le saniyeler içinde hesaplanıyor ve hiçbiri eleme
+yapmıyor; tek tek kapatmanın tek kazancı daha sade bir tablo olurdu, bedeli
+yedi ayrı kutu ve yedi ayrı yanlış anlama ihtimali. Lipinski ve Veber
+kapatılamaz (kapının kendisi), QED kapatılamaz (birleşik skorun bileşeni).
+
+**Testler.** Yeni süit `tests/test_testler.py` — **124 denetim**, koşucuya
+eklendi. İlk bölümü varsayılanın bugünkü davranış olduğunu sabitliyor:
+seçim yapmayan kullanıcı için **tek bir bayrak bile** üretilmiyor. İlgili
+süitler yeniden koştu: `test_is_kuyrugu.py` 532, `test_asama7.py` 378,
+`test_tek_sayfa.py` 172, `test_tema.py` 42, `test_admet_etiket.py` 198,
+`test_filtreler.py` 78, `test_entegre.py` geçti.

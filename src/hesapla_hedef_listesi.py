@@ -21,6 +21,7 @@ import hedefler as H  # noqa: E402
 import is_isci  # noqa: E402
 import filtreler as FL  # noqa: E402
 import admet_modelleri as AM  # noqa: E402
+import testler as TS  # noqa: E402
 from sade_adimlar import KISA_ADLAR, SADE_ADIMLAR  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
@@ -108,7 +109,14 @@ def uret():
             "hedefler": liste,
             "adimlar": adimlar(),
             "tahmin": tahmin(),
-            "nasil_calisiyor": nasil_calisiyor()}
+            "nasil_calisiyor": nasil_calisiyor(),
+            # A69: "Gelismis" bolumundeki secenekler. Sayfaya ELLE
+            # yazilmiyor: kapi secenekleri, dokuz ADMET uc noktasi ve
+            # ilac benzerligi etiketleri `src/testler.py` kaydindan geliyor
+            # ve o da `admet_modelleri.HEDEFLER` ile
+            # `filtreler.kaynak_tablosu()`'ndan uretiyor. Kayda yeni bir
+            # test eklendiginde sayfada kendiliginden secenek olur.
+            "testler": TS.kayit()}
 
 
 def adimlar():

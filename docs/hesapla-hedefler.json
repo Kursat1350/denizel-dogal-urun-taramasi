@@ -466,5 +466,141 @@
       "uyari_yok": "uyarı yok",
       "ekstrapolasyon": "MODELİN EĞİTİM KİMYASININ DIŞINDA"
     }
+  },
+  "testler": {
+    "uyari": {
+      "baslik": "Bu bölümdeki ayarlar bilimsel sonucu DEĞİŞTİRİR",
+      "maddeler": [
+        "Buradaki her seçim koşumun sonucunu değiştirir; varsayılanları bırakırsan araç bugünkü haliyle, önerilen ayarlarla koşar.",
+        "Kapalı bir test \"temiz\" demek DEĞİLDİR: o soru hiç sorulmamış olur. Sonuç sayfası kapalı her testi \"KAPATILDI\" diye yazar, \"uyarı yok\" diye değil.",
+        "Farklı ayarlarla yapılmış iki koşumun sıraları birbiriyle KIYASLANAMAZ: konsensüs skoru aynı koşumdaki moleküllere göre hesaplanan göreli bir skordur.",
+        "Beyinle ilgili bir hedefte kan-beyin bariyeri kapısını kapatırsan sonuç \"beyne geçebilir\" iddiası TAŞIMAZ; sonuç sayfası bunu en üstte yazar."
+      ]
+    },
+    "kapi_secenekleri": [
+      {
+        "ad": "Hedefin kendi kapısı (önerilen)",
+        "ne_yapar": "Katalogta o hedef için yazılı olan kapı uygulanır: beyinle ilgili hedeflerde kan-beyin bariyeri kapısı, ötekilerde ilaç-benzerliği kapısı (Lipinski + Veber). Hangi kapının neden seçildiği hedefin kendi gerekçesinde yazılı.",
+        "sinir": "",
+        "anahtar": "katalog"
+      },
+      {
+        "ad": "Kan-beyin bariyeri kapısı (elle seçildi)",
+        "ne_yapar": "Hedef beyinle ilgili olmasa bile kan-beyin bariyeri kural kapısı uygulanır.",
+        "sinir": "Beyinle ilgili OLMAYAN bir hedefte bu kapı bilimsel olarak yanlıştır: beyne geçmeyen bir molekül o hedef için kusurlu değildir. Ayrıca öğrenilmiş BBB olasılığı yalnızca beyinle ilgili hedeflerde eğitilir, yani bu seçimde kapı KURAL kapısından ibarettir.",
+        "anahtar": "bbb"
+      },
+      {
+        "ad": "İlaç-benzerliği kapısı: Lipinski + Veber (elle seçildi)",
+        "ne_yapar": "Hedef beyinle ilgili olsa bile kan-beyin bariyeri kapısı yerine Lipinski + Veber uygulanır.",
+        "sinir": "Beyinle ilgili bir hedefte bu seçim kan-beyin bariyerine HİÇ bakılmaması demektir: sonuç 'beyne geçebilir' iddiası taşımaz.",
+        "anahtar": "ilac_benzeri"
+      },
+      {
+        "ad": "Kapı YOK — hiçbir molekül elenmesin",
+        "ne_yapar": "Ön elemede hiçbir molekül düşmez; getirdiğin moleküllerin tamamı yerleştirmeye girer.",
+        "sinir": "Yerleştirme en uzun adımdır, yani koşum belirgin biçimde uzar. Elenmemiş olmak 'uygun' demek değildir: kapının sorduğu soru hiç sorulmamış olur.",
+        "anahtar": "yok"
+      }
+    ],
+    "admet_uclari": [
+      {
+        "anahtar": "ames",
+        "kisa": "Mutasyon riski (Ames)",
+        "soru": "Molekül DNA'da mutasyon yapabilir mi? Ames testi bu sorunun standart ilk elemesidir ve düzenleyici dosyalarda istenir.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp1a2",
+        "kisa": "CYP1A2 inhibisyonu",
+        "soru": "Molekül CYP1A2'yi baskılayabilir mi?",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp2c19",
+        "kisa": "CYP2C19 inhibisyonu",
+        "soru": "Molekül CYP2C19'u baskılayabilir mi?",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp2c9",
+        "kisa": "CYP2C9 inhibisyonu",
+        "soru": "Molekül CYP2C9'u baskılayabilir mi? Bu enzim dar güvenlik aralığı olan ilaçları metabolize eder, yani küçük bir etkileşim bile sonucu değiştirebilir.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp2d6",
+        "kisa": "CYP2D6 inhibisyonu",
+        "soru": "Molekül CYP2D6'yı baskılayabilir mi? Bu enzimin etkinliği kişiden kişiye genetik olarak çok değişir, yani aynı doz farklı hastalarda farklı sonuç verebilir.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "cyp3a4",
+        "kisa": "CYP3A4 inhibisyonu",
+        "soru": "Molekül CYP3A4'ü baskılayarak başka ilaçların yıkımını yavaşlatabilir mi? Bu enzim insan ilaçlarının en büyük bölümünü metabolize eder, yani etkileşim riski en geniş olan izoform budur.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "dili",
+        "kisa": "Karaciğer hasarı (DILI)",
+        "soru": "Molekül karaciğeri hırpalayabilir mi? İlaç geliştirmede projelerin en sık durma sebeplerinden biri budur ve beyne ulaşmak için verilen yüksek dozlarda önem kazanır.",
+        "madde": "A2"
+      },
+      {
+        "anahtar": "herg",
+        "kisa": "hERG",
+        "soru": "Molekül kalp ritmi için risk taşıyor olabilir mi?",
+        "madde": "A23"
+      },
+      {
+        "anahtar": "pgp",
+        "kisa": "P-gp",
+        "soru": "Molekül beyinden geri atılıyor olabilir mi?",
+        "madde": "A22"
+      }
+    ],
+    "ilac_benzerligi_etiketleri": [
+      {
+        "anahtar": "ghose",
+        "ad": "Ghose",
+        "ne_ise_yarar": "Lipinski'nin daha dar hâli: bilinen ilaçların fizikokimyasal aralığı (6304 bileşikle çıkarıldı)"
+      },
+      {
+        "anahtar": "muegge",
+        "ad": "Muegge",
+        "ne_ise_yarar": "ilaç / ilaç-olmayan ayrımı; Lipinski'ye göre molekülün iskelet çeşitliliğine de bakar"
+      },
+      {
+        "anahtar": "pains",
+        "ad": "PAINS",
+        "ne_ise_yarar": "deneylerde sahte 'etkili' görünen yapılar (girişim yapan boyalar, çelat yapıcılar, reaktifler)"
+      },
+      {
+        "anahtar": "brenk",
+        "ad": "Brenk",
+        "ne_ise_yarar": "reaktif, kararsız ya da toksisiteyle ilişkili istenmeyen kimyasal gruplar (105 desen)"
+      },
+      {
+        "anahtar": "nih",
+        "ad": "NIH uyarıları",
+        "ne_ise_yarar": "NIH'in tarama kütüphanelerinde istenmeyen yapı listesi (reaktif ve girişim yapan gruplar)"
+      },
+      {
+        "anahtar": "sa_skoru",
+        "ad": "SA skoru (sentez zorluğu)",
+        "ne_ise_yarar": "sentetik ulaşılabilirlik: molekülü laboratuvarda yapmak ne kadar zor (1 = kolay, 10 = çok zor)"
+      },
+      {
+        "anahtar": "np_skoru",
+        "ad": "NP skoru (doğal ürün benzerliği)",
+        "ne_ise_yarar": "doğal ürün benzerliği: molekül ne kadar 'doğal ürün' görünümlü (kabaca -5 ile +5 arası)"
+      }
+    ],
+    "varsayilan": {
+      "kapi": "katalog",
+      "admet": null,
+      "ilac_benzerligi": true
+    },
+    "kapatildi_sozu": "KAPATILDI (kullanıcı bu testi istemedi)"
   }
 }

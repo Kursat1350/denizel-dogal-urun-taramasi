@@ -62,7 +62,7 @@ aşımı fatura değil **hata** üretir), erişilebilirlik meselesidir.
 
 ## Düz metin şemaları (şifrelenmeden önce)
 * girdi: `{surum:1, hedef, ligandlar:[{ad,smiles}], yan_hedefler: null|[...],
-  hizli_mod: true|false|yok, ozel_hedef: {...}|yok}`
+  hizli_mod: true|false|yok, ozel_hedef: {...}|yok, testler: {...}|yok}`
   (`yan_hedefler`: `null` = varsayılan, `[]` = yan tarama KAPALI)
   (`hizli_mod`: `true` = kısa prova, `false` = tam koşum, **alan yoksa**
   işçi defterdeki kutuya düşer — A57, 23 Aralık 2026)
@@ -91,6 +91,47 @@ defterdeki kutuya düşer. İki yönde de kırılma yok, bu yüzden `surum`
 ya da sayı gelirse sessizce "hızlı" sayılmaz, **reddedilir** ve kullanıcıya
 uyarı olarak yazılır. Sayfa ile defter çelişirse **sayfanın** dediği
 uygulanır (koşumu kuran kişi sayfada kuruyor) ve bu da uyarıya geçer.
+
+## Hangi testler koşacak (`testler`, A69, 25 Aralık 2026)
+
+`testler` **isteğe bağlı** bir nesnedir; yoksa bugünkü davranış geçerlidir
+(kapı katalogtan, dokuz ADMET uç noktası ve ilaç benzerliği etiketleri
+açık). Üç alan var, başkası *sessizce atılmaz*, "tanınmadı" diye uyarıya
+yazılır:
+
+| alan | ne | denetim |
+|---|---|---|
+| `kapi` | ön eleme kapısı | yalnızca `katalog`, `bbb`, `ilac_benzeri`, `yok` |
+| `admet` | hangi ADMET uç noktaları | `null` = hepsi, `[]` = hiçbiri, liste = yalnızca o adlar (izin listesi: `admet_modelleri.HEDEFLER` anahtarları) |
+| `ilac_benzerligi` | Ghose/Muegge/PAINS/Brenk/NIH/SA/NP etiketleri | yalnızca `true`/`false` |
+
+**ELEYEN TEK ŞEY KAPIDIR.** `admet` ve `ilac_benzerligi` hiçbir molekülü
+elemez; kapatmanın tek etkisi o bilginin tabloda ve kartta olmamasıdır
+(ve ilk koşumda inmeyen ADMET verisi). `kapi: "yok"` ise hiçbir molekül
+elenmez ve getirilen moleküllerin tamamı yerleştirmeye girer — en uzun
+adım yerleştirme olduğu için koşum belirgin biçimde uzar.
+
+**Kapalı = "yapılmadı", asla "temiz" değil.** Kapatılan uç noktanın etiket
+kolonuna `KAPATILDI (kullanıcı bu testi istemedi)` yazılıyor; modelin
+koşamadığı durumun sözü ise `bakilmadi`. İkisi AYRI, çünkü biri
+kullanıcının kararı, öteki modelin başarısızlığı. Künyede "Bu koşumda
+kapalı olanlar" satırı var ve hiçbir şey kapatılmadıysa o da yazıyor.
+Beyinle ilgili bir hedefte BBB kapısı uygulanmadıysa sonuç sayfasının en
+üstünde **zorunlu bir şerit** çıkıyor: o sonuç "beyne geçebilir" iddiası
+taşımaz (A4).
+
+Doğrulama işçinin kendi yazdığı bir şey değil: `testler.dogrula()`
+çağrılıyor — aynı fonksiyonu aşama 2 de (komut satırı bayrakları için) ve
+`docs/hesapla-hedefler.json` üreteci de kullanıyor, yani üç yolun kabul
+ettiği şey birebir aynı.
+
+**Sürüm neden artmadı:** alan isteğe bağlı (`hizli_mod` ile aynı gerekçe).
+Bunu bilmeyen eski bir işçi alanı görmezden gelir ve **bütün** testleri
+koşturur: yani kullanıcının istediğinden daha AZ değil, daha ÇOK ölçüm
+yapar ve sonucu kendi özetine doğru yazar. Eksik ölçümü "yapıldı" diye
+gösterecek bir yön yok, bu yüzden `surum` 1 kaldı. Biçimi bozuk bir
+`testler` alanı işi DÜŞÜRMEZ: alan reddedilir, varsayılana düşülür ve
+düşüldüğü `ozet.uyarilar` içine yazılır.
 
 ## Kendi hedefini ekleme (A57/6, A27, 24 Aralık 2026)
 

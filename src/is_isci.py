@@ -81,6 +81,11 @@ import is_sifre as SIFRE  # noqa: E402
 # Iceride yalnizca PROJE ADI var; kullanicinin adi, e-postasi ya da baska
 # kisisel bilgisi bu baslikta YOKTUR ve olmayacak.
 from sunucu_istemci import ISTEMCI_KIMLIGI  # noqa: E402
+# A69: kullanicinin test secimi (kapi, ADMET uc noktalari, ilac benzerligi
+# etiketleri). Dogrulama BURADA YAZILMIYOR: `testler.dogrula` sayfa, isci ve
+# asama 2 icin TEK kaynak. Ikinci bir dogrulama yazilsaydi biri otekinin
+# kabul ettigini reddederdi.
+import testler as T  # noqa: E402
 
 VARSAYILAN_SUNUCU = "https://onkosilico-devam.onkosilico.workers.dev"
 
@@ -526,9 +531,27 @@ def girdiyi_dogrula(girdi: Any, katalog_anahtarlari, yan_varsayilan=(),
             "true/false kabul ediliyor. Yok sayildi: derinlik defterdeki "
             "kutudan okunacak.")
 
+    # --- hangi testler kosacak (A69) --------------------------------------
+    # Alan ISTEGE BAGLI: yoksa bugunku davranis (hepsi acik, kapi
+    # katalogtan). Taninmayan bir ad SESSIZCE ATILMAZ, sebebiyle uyariya
+    # yazilir -- IS_BICIMI.md'nin kurali. Bicimi bozuk bir alan isi
+    # DUSURMUYOR: varsayilana dusuyor ve dustugu yaziliyor; molekulleri
+    # saatlerce bekletip bir yazim hatasi yuzunden isi iptal etmek,
+    # kullaniciya kaybettirirdi.
+    try:
+        testler = T.dogrula(girdi.get("testler"), uyarilar)
+    except ValueError as _te:
+        # `hizli_mod` ile ayni kalip: ALAN reddedilir, IS reddedilmez.
+        testler = T.varsayilan()
+        uyarilar.append(
+            f"'testler' alani okunamadi ({_te}) ve YOK SAYILDI: kosum "
+            "varsayilan ayarlarla yapildi (kapi katalogtan, butun ADMET uc "
+            "noktalari ve ilac benzerligi etiketleri acik).")
+
     return {"hedef": hedef, "ozel_hedef": ozel_hedef,
             "ligandlar": ligandlar, "yan_hedefler": yan,
             "hizli_mod": hizli_mod,
+            "testler": testler,
             "uyarilar": uyarilar, "dusen": dusen,
             "rdkit_ile_dogrulandi": bool(rdkit_ile)}
 
@@ -1057,6 +1080,12 @@ def isi_kostur(isci: Isci, dogrulanan: Dict[str, Any]) -> Dict[str, Any]:
         bayraklar = ["--hedef", hedef_istegi]
         if no == 1:
             bayraklar += ["--input-file", str(smi)] + hizli
+        elif no == 2:
+            # A69: kullanicinin test secimi YALNIZCA asama 2'ye gidiyor --
+            # kapi da, ADMET uc noktalari da, ilac benzerligi etiketleri de
+            # orada hesaplaniyor. Bayraklari `testler.bayraklar()` uretiyor;
+            # isci kendi dize kurmuyor ki kayitla ayrismasin.
+            bayraklar += T.bayraklar(dogrulanan.get("testler")) + hizli
         elif no == 3:
             # --top-n: KULLANICININ molekullerinin HEPSI yerlestirilsin.
             # Varsayilan davranis bir TARAMA'nin ust dilimini secer; burada
@@ -1255,6 +1284,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"hedef    : {d['hedef']}")
     print(f"molekul  : {len(d['ligandlar'])} gecerli, {len(d['dusen'])} reddedildi")
     print(f"yan hedef: {'secilmedi (varsayilan)' if d['yan_hedefler'] is None else (', '.join(d['yan_hedefler']) or 'KAPALI')}")
+    # A69: SESSIZ AYAR OLMAZ. Varsayilandan ayrilan her secim ekrana ve
+    # uyarilara giriyor; Colab'in ciktisina sonradan bakan kisi hangi
+    # testlerin kosmadigini gormeli.
+    _t_degisen = T.degisen_ayarlar(d.get("testler"))
+    if _t_degisen:
+        print("testler : VARSAYILANDAN AYRILDI -- " + "; ".join(_t_degisen))
+        for _satir in T.kapali_ozeti(d.get("testler"), _hedef_cns_mi(d)):
+            isci.uyarilar.append(_satir)
+    else:
+        print("testler : varsayilan (hepsi acik, kapi katalogtan)")
     # A57: derinligi SAYFA soyluyorsa onun dedigi gecerlidir; defterdeki kutu
     # yalnizca sayfanin bir sey demedigi iste (eski sayfa) gecerli kalir.
     # NEDEN sayfa kazaniyor: kosumu kuran kisi sayfada kuruyor, defterde
@@ -1384,6 +1423,34 @@ def main(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
+def _hedef_cns_mi(d: Dict[str, Any]) -> bool:
+    """Hedef beyinle ilgili mi? (kapi seridinin ve ozetin sordugu soru)
+
+    Once kullanicinin KENDI ekledigi hedefin `cns` alanina, yoksa katalogun
+    kendi kaydina bakiyor. Katalog okunamazsa False DONMUYOR -- False
+    donmek "beyinle ilgili degil" demek olurdu ve beyin kapisi seridi
+    sessizce kaybolurdu; bilinmiyorsa True donup serit YAZILIYOR, cunku
+    fazladan bir uyari, eksik bir uyaridan iyidir.
+
+    Bu yalnizca SAYFANIN sonuc ekrani icin: yayinlanan sayfadaki zorunlu
+    serit asama 2'nin kendi kaydindan geliyor (`config.BBB_GEREKLI` ile
+    hesaplanmis `kapali_ozeti`), yani orada tahmin yok. Buradaki dal zaten
+    pratikte calismaz: `hedef` katalog anahtari olmak zorunda, yoksa is
+    daha girdi denetiminde reddedilir.
+    """
+    ozel = d.get("ozel_hedef")
+    if isinstance(ozel, dict) and "cns" in ozel:
+        return bool(ozel.get("cns"))
+    try:
+        import hedefler as _H  # noqa: PLC0415
+        h = _H.KATALOG.get(str(d.get("hedef")))
+        if h is not None:
+            return bool(h.cns)
+    except Exception:  # noqa: BLE001
+        return True
+    return True
+
+
 def _ozeti_yukle(isci: Isci, hedef_kok: Path, d: Dict[str, Any],
                  sonuc: Dict[str, Any], t_basla: float) -> None:
     """Ozeti kur, sifrele, yukle. Yuklenemezse is DUSMEZ, uyari basar."""
@@ -1397,6 +1464,13 @@ def _ozeti_yukle(isci: Isci, hedef_kok: Path, d: Dict[str, Any],
         "hedef": d["hedef"],
         "yan_hedefler": d["yan_hedefler"],
         "hizli_mod": isci.hizli,
+        # A69: SAYFA, KOSUMUN HANGI AYARLARLA YAPILDIGINI BURADAN OKUYOR.
+        # Secimi ozete yazmasaydik, sayfa kendi form durumuna bakardi --
+        # oysa gecerli olan, iscinin GERCEKTEN uyguladigidir (bir alan
+        # reddedilmis olabilir).
+        "testler": d.get("testler") or T.varsayilan(),
+        "testler_kapali_ozeti": T.kapali_ozeti(
+            d.get("testler"), bool(_hedef_cns_mi(d))),
         "cnn_yeniden_skorlama": isci.gnina,
         "dakika": round((time.time() - t_basla) / 60, 1),
         "asama_sureleri_sn": sonuc.get("sureler", {}),

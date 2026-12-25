@@ -457,6 +457,10 @@ def plot_correlation(df: pd.DataFrame, cols: List[str]) -> None:
 
 def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
                    extra: Dict[str, Any]) -> Path:
+    # ASAMA 2'nin ozeti: o kosumda GERCEKTEN uygulanan kapi ve kullanicinin
+    # test secimi orada yazili (A69). Dosya yoksa bos sozluk doner ve
+    # asagisi bugunku katalogtan okur.
+    _s2 = C.read_summary("02_bbb_admet") or {}
     h = config.HEDEF
     cozum = config.hedef_cozum()
     lig = cozum.get("ligand_resname") or config.LIGAND_RESNAME or "?"
@@ -469,7 +473,11 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
         f"- Ko-kristal ligand seçimi: {cozum.get('ligand_secim_yolu', '-')}",
         f"- Kilit cep rezidüleri: {len(config.kilit_rezidular())} "
         f"({config.kilit_rezidu_kaynagi()})",
-        f"- Ön eleme kapısı: {config.kapi_adi()} "
+        # A69: kapiyi kullanici da secebiliyor, bu yuzden ADI kosumun
+        # kendi ASAMA 2 OZETINDEN okunuyor; yoksa (eski kosum) bugunku
+        # katalogtan. Kodun bugunku varsayilanini yazmak, kapisi elle
+        # degistirilmis bir kosumun raporuna YANLIS kapi adi koyardi.
+        f"- Ön eleme kapısı: {_s2.get('kapi_adi') or config.kapi_adi()} "
         + ("(hedef CNS)" if config.BBB_GEREKLI
            else "(hedef CNS DEĞİL — BBB filtresi UYGULANMADI)"),
         # A3: kapinin ADI yetmiyor, NEDEN o kapi oldugu da raporda yazsin.
@@ -491,6 +499,23 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
     ]
     if h.notlar:
         lines.append(f"- Hedefe özgü not: {h.notlar}")
+    # A69: KULLANICININ KAPATTIGI TESTLER RAPORDA YAZAR. Kapali bir test
+    # "temiz" degildir; raporu okuyan kisi hangi sorunun hic sorulmadigini
+    # gormek zorunda. Hicbir sey kapatilmadiysa bu da YAZILIYOR -- sessiz
+    # bir rapor, okuyanin "demek ki hepsi kosmus" diye varsaymasina
+    # birakilamaz.
+    _kapali = list(_s2.get("kapali_ozeti") or [])
+    if _kapali:
+        lines.append("- **BU KOŞUMDA VARSAYILANDAN AYRILAN AYARLAR:**")
+        for _k in _kapali:
+            lines.append(f"  - {_k}")
+        lines.append("  - Farklı ayarlarla yapılmış iki koşumun sıraları "
+                     "**birbiriyle kıyaslanamaz** (konsensüs skoru aynı "
+                     "koşumdaki moleküllere göre hesaplanan göreli bir "
+                     "skordur).")
+    elif _s2:
+        lines.append("- Test seçimi: varsayılan (hiçbir test kapatılmadı, "
+                     "kapı katalogtaki kapıdır)")
     # Göreli skor hesaplanamadıysa bunu tablodan ÖNCE söyle: kullanıcı boş
     # bir kolona bakıp "hesap tutmamış" sanmasın.
     if extra.get("consensus_durumu"):

@@ -55,6 +55,553 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
   sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
+### A68. Adım aralığı ve elle başlangıç noktası ("yalnız docking" dahil) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Durum:** AÇIK (25 Aralık 2026, düz oturum). **Bu kayıt kod içermez;
+  uygulama kod oturumunda yapılacak** (Arat 25 Aralık: "hepsi kod oturumunda
+  yapılacak, sen sadece not et"). Gradio'da "Tek tek adım seç" ve "Seçili
+  adımları koş" vardı; yeni sayfada yok (A57 tablo 3'te "YOK" duruyordu).
+- **ARAT'IN KARARLARI (25 Aralık):**
+  1. Adım seçimi **aralık** olsun (nereden – nereye).
+  2. Başlangıç noktası **kendiliğinden** seçilebilsin (bugünkü davranış:
+     devam paketine bakıp en ileri aşamadan sürmek), **ama ayrıca elle de
+     seçilebilsin.** Örnek: yalnızca docking (yerleştirme) yaptırmak isteyen
+     biri yalnızca docking'i yaptırabilmeli.
+  3. **Gelişmiş bölümde, varsayılan kapalı** (A33'teki ilke; Gradio'da da
+     "Tek tek adım seç" "ileri düzey" altındaydı). Normal ekranda yalnızca
+     tek büyük "Taramayı başlat" durur. *Not: Arat bu ilkeyi açıkça test
+     kapatma ve eski sıralama için söyledi; adım aralığına ben uyguladım,
+     itiraz ederse değişir.*
+- **Kodda okunanlar (ölçülmedi, yalnızca okundu):**
+  * İşçi her koşumda aşama 0'dan 7'ye sırayla gidiyor ve sayfadan işçiye
+    giden girdide aşama seçimine dair alan yok (`sunucu/IS_BICIMI.md`).
+    Girdi sunucuda şifreli durduğu için isteğe bağlı yeni bir alan sunucu
+    değişikliği ve Cloudflare yeniden dağıtımı gerektirmemeli (`hizli_mod`
+    aynı yoldan, sürüm artmadan eklenmişti) — bu çıkarım koddan, ölçülmedi.
+  * **Her aşamanın zorunlu girdisi var** (`src/devam_paketi.py`,
+    `ASAMA_GIRDILERI`): aşama 2 → `interim/cmnpd_standardized.csv` (aşama 1
+    üretir); aşama 3 → `interim/bbb_filtered_cmnpd.csv` (aşama 2 üretir);
+    aşama 4 → `interim/dl_selected_candidates.csv` (aşama 3 üretir); aşama
+    5 ve 6 → `results/docking_results.csv`; aşama 7 → `results/
+    consensus_ranking.csv`. Yani "yalnız docking" için asıl soru şu:
+    **atlanan aşamanın çıktısını kim üretecek?**
+  * İki durum var. (a) Aynı iş daha önce koşmuş: paketten sürülür, bugünkü
+    yol, sorun yok. (b) Sıfırdan, yalnız docking: aşama 1-3'ün çıktıları
+    yok. Arat'ın örneği (b)'yi de kapsıyor, bu yüzden **"geçiş kipi"**
+    gerekiyor: atlanan aşama kendi çıktı dosyasını kimseyi elemeden ve
+    sıralamadan, moleküller geliş sırasıyla yazar. Bu dosyalara dürüst bir
+    işaret girmeli ("kapı uygulanmadı", "ML sıralaması yapılmadı") ve sayfa
+    bunu en üstte söylemeli (kural 7: sessiz kayıp yok). Geçiş kipi
+    yapılmazsa yedek yol: sıfırdan başlayana başlangıç aşaması 4 hiç
+    seçtirilmez ve sebebi yazılır.
+  * **Yerleştirme sınırı:** sayfa 1000 moleküle izin veriyor, bir koşumda
+    en fazla 200 ligand işleniyor (bekleyen karar, aşağıdaki "kalan karar").
+    ML sıralaması olmadan "hangi 200?" sessiz bir kesim olmamalı: ya hepsi
+    yerleştirilir ya da sayfa hangilerinin kesildiğini ve neden kesildiğini
+    açıkça söyler.
+- **Kurallar (uygulanırken):** işçi başlangıç ve bitişi izin listesine karşı
+  doğrular (0-7 arası tam sayı, bitiş ≥ başlangıç). Atlanan aşamanın çıktısı
+  yoksa ve geçiş kipi de yoksa koşum **başlamadan**, sebebiyle reddedilir;
+  eskisi gibi aşama 4'te `FileNotFoundError` ile çökmemeli. İşe KOD değil
+  VERİ gider. "Ne olacak?" kutusundaki süre tahmini seçilen aralığa göre
+  hesaplanır.
+- **Test önerisi:** (1) tam aralık = bugünkü davranış, hiçbir şey değişmez;
+  (2) önceki bir işten "yalnız 4"; (3) sıfırdan "yalnız 4" (geçiş kipiyle);
+  (4) imkânsız seçim (ör. 5'ten başla, devam paketi yok) sebebiyle reddedilir.
+- **Bağlantılı:** A57 (tablo 3), A69 (hangi testler koşsun), A40/8-c (devam
+  paketi: gerçek Colab'da hâlâ denenmedi).
+
+### A72. SİTEYE İKİNCİ DİL: İNGİLİZCE, SİTENİN KENDİ DİL DÜĞMESİNDEN — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
+  Arat bu üç işi (A72 dil, A73 logo, A74 temalar) site tasarımı başlığı
+  altında, bu sırayla söyledi; öncelik sırası belirtmedi.
+- **ARAT'IN İSTEĞİ:** Siteye 2. dil olarak **İngilizce** eklensin; dil,
+  "şu dil sembolünün altından" seçilsin.
+- **Simge hakkında (yorumum, Arat yanlışsa düzeltsin):** Arat'ın gösterdiği
+  simge (iki harfli "文A") tarayıcının, görünüşe göre Chrome'un, adres
+  çubuğundaki KENDİ çeviri simgesi. Site o simgeye seçenek ekleyemez.
+  Yapılacak olan: sitenin **kendi dil düğmesi**, aynı türde bir simgeyle,
+  tema seçicinin durduğu yerde (`tema-yeri`, `docs/index.html:249`,
+  `docs/hesapla.html:198`); tıklayınca "Türkçe / English" listesi açılır.
+- **Bugünkü durum (kodda okundu):** hiçbir dil altyapısı yok. Dört sayfa
+  kaynağında `<html lang="tr">` sabit (`docs/index.html:2`,
+  `docs/hesapla.html:2`, `src/07_yayinla.py:1155`, `src/kapak.py:836,909`);
+  `english`, `i18n`, `hreflang`, `data-dil` aramaları boş.
+- **Çevrilecek Türkçe metin dört yerde** (dosya boyutları KOD DA İÇERİR;
+  Türkçe metnin satır ya da kelime sayısı SAYILMADI, yalnızca ölçeği
+  göstersin diye yazıyorum):
+  1. **Elle yazılan sayfa:** `docs/hesapla.html` ve `docs/hesapla*.js`
+     (yaklaşık 120 KB), `docs/hesapla-hedefler.json` (hedef açıklamaları).
+  2. **Python'un ürettiği sayfalar:** `src/07_yayinla.py` (137 KB; her
+     hedefin sonuç sayfasını ve kullanıcının indirdiği sonuç zip'indeki
+     sayfayı üretir), `src/kapak.py` (52 KB; ana sayfayı üretir).
+  3. **İşçinin sayfaya gösterttiği cümleler:** `src/is_isci.py` (64 KB):
+     ilerleme `mesaj`ı ve `ozet.uyarilar`. Bunlar şu an Türkçe CÜMLE olarak
+     Colab'da üretilip şifreli gönderiliyor, sayfa olduğu gibi gösteriyor.
+  4. **Küçük parçalar:** `docs/tema.js` içindeki tema adları ("Cihazımın
+     ayarı", "Açık", …), `docs/sekme.js` rozetleri. Ayrıca `README.md`
+     (36 KB, GitHub'a bakan kişi için) ve `notebooks/BASLA.ipynb` (Colab'daki
+     form ve hücre metinleri; 15 KB).
+- **Tasarım önerisi (kod oturumu Arat'la teyit etsin):**
+  1. **Tek ortak dil mekanizması.** Yeni `docs/dil.js` + sözlük dosyaları
+     (TR ve EN); sayfalardaki her görünür metin bir anahtara bağlanır.
+     `docs/temalar.css`, `tema.js`, `sekme.js` zaten üç sayfa için ortak
+     (`src/07_yayinla.py:2103`, `ORTAK_DOSYALAR`); `dil.js` ve sözlükler
+     **bu listeye eklenmeli**, yoksa kullanıcının indirdiği sonuç zip'ini
+     çevrimdışı açınca dil düğmesi çalışmaz.
+  2. **Seçim tarayıcı belleğinde** (`localStorage`, tema gibi; sunucuya
+     gitmez) ve **adrese YAZILMAZ**: adresin "#" kısmı eşleştirme dizesini
+     (şifre anahtarını) taşıyor, oraya dil yazılırsa dize bozulur (A71 madde 6
+     iii ile aynı kural). `<html lang>` dil değişince güncellenir
+     (ekran okuyucular ve tarayıcının "çevir" önerisi bunu okur).
+  3. **İşçinin cümleleri kod + parametre olsun.** İngilizce için işçi
+     "kod ve değerler" göndersin (ör. "yan hedef ölçülmedi", hedef adı),
+     sayfa seçilen dilde yazsın. Kod tanınmıyorsa (eski işçi) sayfa metni
+     olduğu gibi gösterir ve yanında "(Türkçe)" yazar; **yanlış dilde
+     sessizce göstermez.** Bu, `sunucu/IS_BICIMI.md`'deki ozet/ilerleme
+     şemasını değiştirir; alanlar isteğe bağlı eklenirse eski işçi/yeni
+     sayfa uyumu bozulmaz (hizli_mod'daki yol, A57).
+  4. **Çeviri DÜRÜST kalmalı.** Uyarıların anlamı değişmez: "ölçülmedi" ile
+     "ölçüldü, temiz" ayrımı, A21'in dört durumu, kırmızı uyarılar. Sayılar,
+     eşikler, kaynak adları aynen kalır; bilimsel terimler (ADMET, Lipinski,
+     hERG, BBB…) çevrilmez. Çeviriyi Arat gözden geçirecek.
+- **Test önerisi:** (a) TR ve EN sözlüklerinin anahtar kümeleri eşit
+  (`tests/test_tema.py`'nin iki listeyi eşitlemesi gibi); eksik çeviri sayfada
+  boşluk ya da anahtar adı olarak görünmesin. (b) İngilizce seçiliyken
+  sayfada çevrilmemiş Türkçe parça kalıp kalmadığını tarayan bir kontrol.
+  (c) Dil değişince eşleştirme dizesi ("#" kısmı) değişmiyor. (d) Sonuç zip'i
+  çevrimdışı açılınca dil düğmesi çalışıyor.
+- **Arat'a açık sorular:** (1) **Kapsam:** önce site (ana sayfa, "Kendi
+  Colab'ında tara", sonuç sayfaları) + işçi mesajları; `README.md` ve
+  `BASLA.ipynb` sonra mı? (önerim: evet, sonra). (2) **İlk açılış dili:**
+  tarayıcı İngilizce ise İngilizce mi açılsın (seçim sonra hatırlanır),
+  yoksa herkese Türkçe mi? (önerim: tarayıcı diline göre; kullanıcı
+  istediğinde değiştirir). (3) İngilizce metni ben mi yazayım (Arat
+  gözden geçirir)? (önerim: evet.)
+- **İş büyüklüğü (tahmin, ölçülmedi):** üç iş içinde en büyüğü bu, çünkü
+  metin dört yere dağılmış ve işçi mesajlarının biçimi değişiyor.
+- **Bağlantılı:** A33 (tek ana sayfa), A62 (ortak dosyalar, tema),
+  A71 madde 6 (sekme adı/dil adrese yazılmaz).
+
+### A73. SİTEYE LOGO VE SEKME SİMGESİ (FAVICON) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
+- **ARAT'IN İSTEĞİ:** "Siteye ayrı bir logo yapılmalı, nasıl boş duruyor."
+  Gönderdiği ekran görüntüsünde tarayıcı sekmesi "OnkoSilico — denizel doğ…"
+  başlığını genel bir dünya simgesiyle gösteriyor.
+- **Neden boş (kodda okundu):** hiçbir sayfada `rel="icon"` yok;
+  `docs/` içinde logo ya da simge dosyası yok; `src/07_yayinla.py` ve
+  `src/kapak.py` içinde ikon/logo/`<svg` araması boş. Başlık yalnızca metin:
+  `<h1>OnkoSilico</h1>` (`docs/index.html:250`), `<h1>Kendi Colab'ında
+  tara</h1>` (`docs/hesapla.html:199`). Yani sekmedeki genel simge, simge
+  hiç tanımlanmadığı içindir.
+- **Üç ayrı parça gerekecek:** (1) **sekme simgesi** (favicon); (2) **sayfa
+  başlığında logo işareti**, "OnkoSilico" yazısının yanında; (3) isteğe bağlı
+  paylaşım önizleme görseli (Arat istemedi, ayrı soru).
+- **Kısıtlar (kodda okunan sebeplerle):**
+  1. **Üç sayfa kaynağı var:** elle yazılan `hesapla.html`, `07_yayinla.py`
+     ve `kapak.py` üretimi. Logo **ortak** olmalı: ya `ORTAK_DOSYALAR`'a
+     eklenen tek dosya (`src/07_yayinla.py:2103`), ya sayfaya gömülü SVG.
+     Kullanıcının indirdiği sonuç zip'i diskten çevrimdışı açılıyor; dış
+     adresten logo çekmek orada kırık görüntü verir.
+  2. **Başlıktaki logo temaya uysun.** Rengi sabit yazılmaz; `temalar.css`
+     değişkenlerinden (`--mur`, `--yazi` gibi) alınır ki altı temada da
+     okunsun (`tests/test_tema.py` metin/zemin karşıtlığını denetliyor).
+  3. **Favicon açık ve koyu tarayıcı sekmesinde okunmalı.** SVG simgenin içine
+     açık/koyu kuralı yazılabilir; **hangi tarayıcıların SVG favicon'u
+     desteklediği bu kayıtta doğrulanmadı**, yedek olarak PNG boyutları
+     (ve iPhone için ana ekran simgesi) gerekebilir. Kod oturumu hangi
+     boyutların gerektiğini ölçsün/doğrulasın.
+  4. **Özgün olmalı:** başka bir kuruluşun ya da ürünün logosuna benzemesin;
+     hazır telifli simge kullanılmaz.
+- **Yön önerisi (Arat seçsin; hiçbiri çizilmedi):** projenin üç öğesinden
+  biri ya da birleşimi: **deniz** (dalga çizgisi, spiral deniz kabuğu),
+  **molekül** (altıgen halka), **hedef** (merkez nokta, tarama). Örnek:
+  (A) içinden dalga çizgisi geçen altıgen halka; (B) spiral kabuğun
+  içinde altıgen; (C) yalnızca sade bir "O" harfi işareti. Hastalık çağrışımı
+  yapan görsel (tümör, beyin kesiti) önermiyorum; bu Arat'ın kararı.
+  Arat isterse düz oturumda üç taslağı SVG çizim olarak gösterebilirim;
+  siteye eklemek ise kod oturumu işi.
+- **Test önerisi:** üç sayfanın üçünde de sekme simgesi görünüyor; altı temada
+  başlık logosu okunuyor; sonuç zip'i diskten açılınca logo görünüyor.
+- **Bağlantılı:** A62 (tema ve ortak dosyalar), A72, A74.
+
+### A74. FİGÜRLÜ, ETKİLEŞİMLİ TEMALAR (BUGÜNKÜ TEMALAR YALNIZ RENK) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
+- **ARAT'IN İSTEĞİ:** "İnteraktif temalar eklenmeli, figürlü falan olacak,
+  şimdiki gibi sadece dümdüz renkli temalar değil."
+- **Bugünkü durum (kodda okundu):** altı seçenek var (`docs/tema.js`): Cihazımın
+  ayarı, Açık, Koyu, Deniz, Yılbaşı, Yüksek karşıtlık. Renklerin tek kaynağı
+  `docs/temalar.css` (A62); bir tema yalnızca renk değişkenlerini değiştirir.
+  Tek istisna Yılbaşı'ndaki 4 piksellik renkli süs şeridi (`--susleme`).
+  **Figür ya da hareket mekanizması yok.** Seçim tarayıcı belleğinde,
+  sunucuya gitmez. Üç sayfa aynı iki dosyayı okuyor.
+- **Tasarım önerisi:** bir tema = bugünkü renkler + isteğe bağlı **"sahne"**
+  (figür katmanı). Sahne kodu ortak bir dosyada (ör. `docs/sahneler.js`)
+  durur, temanın adına göre kurulur, renklerini tema değişkenlerinden alır
+  (yani koyu/açık ayrımı bozulmaz) ve `ORTAK_DOSYALAR`'a girer. Aday örnekler,
+  **seçmek Arat'ın**: "Deniz" (proje denizel doğal ürünler olduğundan doğal
+  ilk aday): yavaş süzülen balık ve denizanası siluetleri, yükselen
+  kabarcıklar, imleç yaklaşınca kaçışan ya da ona dönen figürler;
+  "Yılbaşı": kar taneleri. Figürlerin hepsi bizim çizdiğimiz özgün SVG olur;
+  telifli karakter yok.
+- **Kurallar (projenin mevcut ilkeleriyle uyumlu):**
+  1. **Hareket azaltma ayarı** (`prefers-reduced-motion`) açıksa sahne
+     DURAĞAN olur ya da hiç çıkmaz.
+  2. **Sahne okunurluğu asla bozmaz.** Figürler metnin ve bilimsel
+     içeriğin (tablolar, uyarılar) ARKASINDA kalır, mümkünse kartların
+     dışındaki boşluklarda durur. Not: `tests/test_tema.py` metin ile zemin
+     çiftini ölçüyor; figürün üstüne binen metni ölçmez, kod oturumu bunu
+     ayrıca ele almalı.
+  3. **Pil ve performans:** sekme gizliyken sahne durur; telefonda ve zayıf
+     cihazda sade kip. Hiçbiri ölçülmedi, kod oturumu ölçsün.
+  4. **Dışarıdan kütüphane ya da görsel yüklenmez.** Gizlilik bölümü temanın
+     yalnızca tarayıcıda durduğunu söylüyor; bu sözü bozmamak için tüm
+     figürler kendi dosyalarımızda.
+  5. **"Yüksek karşıtlık" temasında sahne yok** (az gören gözler için temanın
+     amacı bu).
+  6. **İş izleme sırasında yavaşlatmasın:** "Kendi Colab'ında tara" sayfası
+     uzun süre açık kalıp ilerleme yokluyor; sahne bu döngüyü ve sekmeyi
+     yavaşlatmamalı.
+  7. **Sonuç zip'inde çevrimdışı çalışsın** ve paket boyutunu anlamlı şişirmesin
+     (sonuç tavanı 90 MiB, bugünkü boyut küçük; sahne dosyasının boyutu
+     ölçülecek).
+- **Arat'a açık sorular:** (1) **Hangi temalar, hangi figürler?** (önerim:
+  önce "Deniz".) (2) **"İnteraktif" ne kadar?** yalnızca imleçle hafif tepki
+  mi, tıklanınca bir şey mi oluyor, yoksa tema değişince sahnenin
+  değişmesi mi yeter? (3) **Sahne varsayılan mı olsun, yoksa yalnızca
+  kullanıcı o temayı seçerse mi?** Önerim: yalnızca seçerse. Varsayılan
+  ekran sade kalsın; bilimsel bir aracı ilk açan herkes aynı sakin ekranı
+  görsün (A33 ve "herkes aynı deneyimi yaşar" ilkesi).
+- **Test önerisi:** her sahne için hareket azaltma ayarında durağan; altı
+  temada metin okunuyor (karşıtlık testi); sonuç zip'i çevrimdışı açılınca
+  sahne çalışıyor; sekme gizliyken sahne duruyor.
+- **Bağlantılı:** A62 (tema altyapısı), A72, A73, A33.
+
+### A71. "EK ANALİZLER": yan hedefler + GNINA (ve ileride başkaları), her biri AYNI koşumda ya da AYRI koşumda — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — YÜKSEK
+
+- **Durum:** AÇIK (25 Aralık 2026, 14:43, düz oturum). **Bu kayıt kod içermez.**
+- **ARAT'IN İSTEĞİ / KARARLARI:**
+  1. GNINA skorlaması ("CNN") **yan hedeflerle birlikte dursun**; oraya bir
+     **"Ek skorlamalar"** bölümü açılsın. GNINA gibi başka şeyler de ileride
+     eklenebilsin. (Bu, A70'teki "CNN ekle düğmesi nerede?" sorusunun
+     cevabı: yan hedeflerin durduğu yerde.)
+  2. **Yan hedefler çoğaltılsın** (katalogdan daha fazla yan hedef).
+  3. Yan hedefler için **"aynı koşumda"** ve **"ayrı bir koşumda"**
+     seçenekleri olsun.
+  4. *(14:49)* Gelişmiş yan hedefler ve ek skorlamalar için **ayrı bir sekme**
+     eklenebilir; **ama asıl koşum sayfasında da küçük bir bölme** olsun ve
+     **en çok kullanılacak seçenekleri** o bölme taşısın.
+  5. *(14:59)* Yanıtlar ve yeni soru: (a) GNINA için "aynı koşumda"
+     seçeneği, (b) sekmeler, (c) küçük bölmenin içeriği için aşağıdaki
+     "Arat'ın yanıtları" bloğuna bak. Yeni soru: **ek koşum, ana koşumun
+     sonucunu kullanıcı dosya yüklemeden otomatik almalı; bitince son sonuç
+     dosyası tek başına yetmeli** → madde 8.
+- **KODDAN ÇIKAN ÖNEMLİ BULGU — yan hedef taraması bugün işçi yolunda
+  gerçek bir ölçüm DEĞİL (okundu, ölçülmedi):**
+  * `src/capraz_hedef.py` (`yan_hedef_isaretle`) yan hedeflere hiçbir
+    molekül **yerleştirmiyor**. Başka hedeflerin **tamamlanmış**
+    `<hedef>/results/consensus_ranking.csv` tablolarını ligand kimliğiyle
+    birleştiriyor. İşçinin kendi uyarısı da aynısını söylüyor (`src/is_isci.py`
+    `girdiyi_dogrula`): işaret ancak o hedeflerin tamamlanmış bir koşumu
+    varsa çıkar, "bu Colab'da yoksa yan hedef kolonu HİÇ oluşmaz". İşçi yalnızca
+    ana hedefi koşturuyor. Yani kullanıcının kendi molekülleriyle Colab'da, yan
+    hedef seçili olsa bile bugün büyük olasılıkla **hiçbir şey ölçülmüyor.**
+    Colab'da yan hedef seçili bir koşum yapıp kolonun oluşup oluşmadığına
+    **bakılmadı**; kod oturumunun ilk işi bunu ölçmek.
+  * `docs/hesapla.html`, "3. Yan hedef taraması" kutusu: "Her ek hedef
+    taramayı yaklaşık yarım saat uzatır." Bu süre doğrudan yerleştirme için
+    ölçülmüştü (A20); işçide o yol yok. Cümle işçi yolunda büyük olasılıkla
+    **yanlış**: kullanıcı yan hedef seçip süre ödeyeceğini ve sonuç alacağını
+    sanıyor. Kusur 31/35 ailesi (yapılmayan iş yapılmış gibi görünüyor).
+    Sayfa metni ve "Ne olacak?" kutusu gerçeğe göre düzeltilecek.
+  * Gerçek yan hedef ölçümü A21'in "açık kalan kısım (a)"sı: adayları yan
+    hedeflere **doğrudan yerleştirmek**. **Bu madde ona dayanıyor:** doğrudan
+    yerleştirme yokken "aynı koşumda / ayrı koşumda" seçeneğinin koşturacağı
+    bir şey yok. Yani A71'in ilk işi A21(a): aday × yan hedef kadar Vina
+    yerleştirmesi (işlemci, GPU gerekmez).
+- **Tasarım önerisi (Arat'ın onayını bekliyor):**
+  1. **Kayıt yolu.** Her ek analiz tek yerde tanımlı olsun: sade adı, ne
+     yaptığı, ortamı (işlemci / GPU), indirme boyutu, ölçülen süre (yoksa
+     "ölçülmedi"), **sıralamayı değiştirir mi** (GNINA evet; yan hedef hayır,
+     yalnızca etiket ve ⚠), "aynı koşumda / ayrı koşumda" desteği. Sayfa listeyi
+     bu kayıttan üretsin: yeni ek analiz kayda girince kendiliğinden seçenek
+     olur (A69'daki kayıt yolunun aynısı; elle liste yazılmaz).
+  2. **İki çalışma biçimi.** (i) *Aynı koşumda:* ana koşumun içinde seçilen
+     ek analizler koşar. (ii) *Ayrı koşumda:* ana koşum bitince, istenirse,
+     yalnızca o ek analiz için ikinci bir koşum (A70'teki ek koşum
+     mekanizması). Aynı mekanizma hem GNINA'yı hem yan hedefleri taşır.
+  3. **Ortam farkı önemli.** Yan hedef = **işlemci** (Vina); GNINA = **GPU**.
+     Ayrı koşumda aynı ortamı isteyen ek analizler tek koşumda birleştirilsin;
+     yan hedef yerleştirmesi GPU'lu oturumda koşmasın (kısıtlı ücretsiz GPU
+     kotasını boşa harcamamak için). Sayfa her ek koşum için hangi Colab
+     oturumunun (işlemci / GPU) açılacağını söylesin.
+  4. **Sıralamayı değiştirenle etiketleyen ayrı davransın.** GNINA ek koşumu
+     iki sıralama üretir (A70'teki karar: CNN'li olan görünür, CNN'siz eski
+     sıralama gelişmiş bölümde kapalı); yan hedef ek koşumu yalnızca etiket
+     ekler, sıralama değişmez. Kayıttaki "sıralamayı değiştirir mi" işareti
+     sayfaya hangisini yapacağını söyler.
+  5. **Yan hedefleri çoğaltma.** Katalogdaki her hedef zaten yan hedef olarak
+     seçilebiliyor (A49); "çoğaltmak" yeni hedef eklemek demek. Her yeni hedef
+     için gerekenler: doğrulanmış reseptör yapısı, **redocking** (kristal
+     ligandını RMSD < 2 Å ile yeniden üretmek; A50'de karbonik anhidraz
+     hedefleri bu denetimi geçemedi), yan etki olarak neden önemli olduğu ve
+     **kaynağı** (kural 7). Hangi hedeflerin ekleneceği Arat'ın bilimsel kararı;
+     bu madde aday listesi yazmıyor, uydurmuyor.
+  6. **Yerleşim (ARAT KARAR VERDİ, 25 Aralık 2026, 14:49; önceki "ana
+     sayfada kapalı alt bölüm" önerimin yerine geçer).** İki yer olacak:
+     * **Asıl koşum sayfasında ("Tara" sekmesi) küçük bir bölme:** yalnızca en
+       çok kullanılacak seçenekler.
+     * **Ayrı bir sekme:** gelişmiş yan hedefler ve ek skorlamalar (katalogdaki
+       bütün yan hedefler, her ek analiz için "aynı koşumda / ayrı koşumda",
+       işlemci/GPU notları, boyut ve süre bilgisi).
+     **Sayfadan okunanlar (kod, ölçüm değil):** `docs/hesapla.html` zaten
+     sekmeli: "Tara", "Sonuçlar", "Nasıl çalışıyor", "Gizlilik ve SSS" (A61/1,
+     A62; sekme kodu üç sayfada ortak olan `docs/sekme.js`). "Tara" içinde
+     numaralı kartlar var: 1 Hedef, 2 Moleküller, 3 Yan hedef taraması,
+     4 Derinlik, 5 "Ne olacak?", 6 Şifreli gönder. Yeni sekme bu düzene
+     eklenir; yeni bir sayfa ya da yeni bir düzen gerekmiyor. `sekme.js`te
+     sekme başlığına küçük bir işaret (rozet, `data-rozet`) koyma düzeneği
+     var (satırlar 69–73 ve 130–132 okundu; dosyanın tamamı okunmadı).
+     **Kurallar (kod oturumu bunlara uysun):**
+     (i) **Her seçenek yalnızca BİR yerde yaşar.** Aynı kontrol hem "Tara"da
+     hem yeni sekmede olursa iki kopya birbirinden ayrışabilir (biri "yok",
+     biri "seçili" der) ve kullanıcı hangisinin geçerli olduğunu bilemez.
+     Küçük bölmede olanlar sekmede yinelenmez; sekmede "en sık kullanılanlar
+     Tara sekmesinde" diye bir yönlendirme satırı durur, "Tara"daki bölmede de
+     "daha fazlası Gelişmiş sekmesinde" düğmesi durur. Paneller aynı sayfada
+     olduğundan tek bir form durumu paylaşılır; ayrıca bir gönderme adımı
+     gerekmez.
+     (ii) **Sekmede yapılan değişiklik "Tara"da GÖRÜNÜR kalsın** (A33 ve
+     kural 6-7: gizli kalan ayar sonucu sessizce değiştiremez). İki yer:
+     sekme başlığındaki işaret ("N ayar değişti") ve "5. Ne olacak?" kutusunun
+     içindeki satır: "Gelişmiş sekmede varsayılandan farklı N ayar var: …"
+     (hangi ayarlar olduğu tek tek yazılı). "Şifreli gönder" düğmesine basılan
+     yerde bu satır görünür olmalı.
+     (iii) **Sekme adı adrese yazılmaz.** Sayfanın adresinin "#" kısmı
+     eşleştirme dizesini, yani şifre anahtarını taşıyor (`hesapla.html`
+     yorumu); sekme adı oraya yazılırsa dize bozulur. Yeni sekme de aynı
+     kurala uyar.
+     (iv) **Sekme ilk açılışta kapalı sekmedir, içindeki paneller de açılıp
+     kapanır, varsayılan kapalı** (A69'daki karar). Kırmızı uyarılar (kapı
+     kapatma vb.) A69'daki gibi seçimin üstünde durur.
+     (v) **Küçük bölmede, ölçmeyen bir şeyi ölçüyormuş gibi gösterme.** Yan
+     hedef, bu maddenin başındaki bulguya göre bugün işçi yolunda ölçüm
+     yapmıyor; A21(a) yapılmadan "Tara"daki küçük bölme yan hedef seçimini
+     yine sunuyorsa, o bölme dürüst bir uyarı taşımalı ya da seçenek kapalı
+     (devre dışı) gösterilmeli. Hangisi olacağı A21(a)'nın durumuna bağlı.
+  **"En çok kullanılacak" listesi ÖLÇÜLMEDİ.** Site yeni ("bu sayfa uçtan uca
+  bir kez çalıştı"); gerçek kullanım verisi yok. Aşağıdaki liste bir TAHMİN,
+  Arat'ın kararı:
+     * Küçük bölme (öneri): yan hedef seçimi "varsayılan / yok / seçtiklerim"
+       (bugünkü "3. Yan hedef taraması" kartı bunun çekirdeği olur) ve tek bir
+       evet/hayır: "Sonradan GNINA (CNN) ile ek skorlama istiyorum", varsayılan
+       **hayır**, yanında kısa not: GPU'lu ayrı bir Colab oturumu ister.
+     * Ayrı sekme (öneri): katalogdaki bütün yan hedefler, her ek analiz için
+       "aynı koşumda / ayrı koşumda", her ek analizin ortamı/boyutu/süresi
+       (kayıt yolundan), ileride eklenecek ek skorlamalar.
+  7. **Süre tahmini seçime göre** ("Ne olacak?" kutusu). Yan hedef için ölçülen
+     tek sayı ~87,5 s/ligand (başka bir makinede, 4 paralel iş); Colab'da
+     ölçülmedi, yani sayfa ya `hiz_kaydi` yoluyla ölçülmüş sayı verir ya da
+     "ölçülmedi" der.
+  8. **Ek koşumun girdisi ve sonucu (Arat'ın sorusu, 25 Aralık 2026, 14:59).**
+     Arat'ın istediği: (1) ek koşum, ana koşumun sonucunu **kullanıcı dosya
+     yüklemeden, otomatik** almalı; kullanıcı yalnızca **isterse** dosya
+     yüklemeli. (2) Skorlama ve yan hedef işleri bitince **son sonuç dosyası
+     tek başına yetmeli**: sanki her şey tek bir ana koşumda koşmuş gibi;
+     en doğru ve tek gerekli dosya o olmalı.
+     **Bugünkü akış (koddan okundu):** kullanıcı bize dosya GÖNDERMİYOR.
+     İşçi (kullanıcının Colab'ında) sonucu **şifreli** olarak sunucuya
+     bırakıyor; anahtar yalnızca sayfa adresindeki eşleştirme dizesinde
+     duruyor (sunucuya gitmez); sayfa sonucu kullanıcının tarayıcısında
+     çözüyor. Sunucuyu işleten kişi molekülleri ve sonuçları okuyamaz
+     (`sunucu/src/is.js` başlığı, `sunucu/IS_BICIMI.md`). **Ek koşum bu
+     özelliği BOZMAMALI:** sunucuya hiçbir şey düz metin gitmeyecek.
+     **Otomatik girdi (öneri):** işçi her aşamadan sonra sunucuya şifreli
+     bir **devam paketi** (`ara`) bırakıyor; tavan 20 MB, gerçek koşum
+     ağaçlarında ölçülen 3,4–3,8 MB (`sunucu/src/is.js`, 24 Aralık ölçümü).
+     Bunu yalnızca işçi okuyabilir (sayfa okuyamaz). Sunucu okurken yalnızca
+     iki şeye bakıyor: işin süresi dolmamış mı (7 gün) ve işçi belirteci
+     doğru mu. İşin "bitti" durumunda olmasına **bakmıyor**; işçinin bitişte
+     devam paketini sildiğine dair kod da **bulunmadı** (arama yapıldı, dosya
+     tam okunmadı). Önerilen akış: sayfa yeni bir iş açar; yeni işin şifreli
+     girdisine "kaynak iş: <kod>" ve eski işin anahtarını koyar (sayfa o
+     anahtarı zaten biliyor); yeni işi alan işçi eski işin devam paketini
+     kendisi indirip çözer ve kaldığı yerden devam eder (aşama 5'in GNINA
+     kısmı / yan hedef yerleştirmesi, aşama 6, aşama 7). **Kullanıcı hiçbir
+     dosya yüklemez.** Sunucuda değişiklik gerekmeyebilir (belirteç ve süre
+     dışında denetim yok); **ölçülmedi, kod yazılmadı.** Kalan tek kullanıcı
+     adımı ana koşumdakiyle aynı: yeni Colab oturumuna yeni eşleştirme
+     dizesini yapıştırmak. Eski işin anahtarını yeni işin (şifreli) girdisine
+     koymak, ikisinin de aynı kullanıcıya ait olması koşuluyla sorun
+     değil; kod oturumu bunun güvenlik etkisini yazıp Arat'a göstersin.
+     **Sınırlar:** (a) devam paketi işin 7 günlük süresi dolunca silinir;
+     eski bir iş için otomatik yol çalışmaz ve sayfa bunu açıkça söyler
+     ("devam paketi sunucuda yok"). (b) Sayfa eski işin eşleştirme dizesini
+     bilmiyorsa (kullanıcı dizeyi kaybettiyse) otomatik yol yine çalışmaz.
+     **Elle yükleme yolu (yalnızca kullanıcı isterse):** 7 günü geçmiş iş
+     ya da başka bir bilgisayardan indirilmiş sonuç için. Dosya sunucuya
+     DEĞİL, doğrudan Colab defterindeki dosya seçiciye yüklenir: sunucudaki
+     girdi tavanı 8 MB, sonuç paketi 90 MiB'a çıkabiliyor ve dosyanın
+     sunucudan geçmesine gerek yok. Kullanıcının indirdiği sonuç zip'inde
+     `results/`, `figures/`, `site/`, `logs/` ve beş küçük `docking/` dosyası
+     var (`SONUC_DOCKING_DOSYALARI`: en iyi pozlar, ilk üç poz, etkileşimler,
+     kutu, temiz reseptör); `interim/` ve `docking/`un büyük kısmı yok. GNINA'nın
+     ihtiyacı (poz SDF'i, reseptör, kutu) o zip'te var. **Doğrulanmadı:**
+     aşama 6'nın yalnız `results/docking_results.csv` ile yetinip yetinmediği
+     (`ASAMA_GIRDILERI` yalnızca onu yazıyor, ama kodun başka ara tablo
+     okuyup okumadığına bakılmadı). Kod oturumu önce bunu denetlesin; yetmiyorsa
+     yükleme yolu o zip'ten çalışmaz ve sayfa bunu açıkça söylemeli.
+     **Tek, eksiksiz son dosya:** ek koşum eski işin TÜM çalışma ağacını geri
+     kurar (`results`, `figures`, `site`, `logs`, `interim`, `docking`; PLIP
+     çıktıları hariç, aşağıda) ve aşama 7 sonuç paketini bu ağacın tamamından
+     kurar. Yani yeni işin sonucu bir yama değil, **tam** pakettir;
+     kullanıcı yalnızca onu indirir, eski işin dosyası gereksizleşir.
+     "Sonuçlar" sekmesi eski işi "yerine yenisi geçti" diye işaretleyip
+     yeni işe yönlendirsin. Dört dikkat noktası:
+     (i) **Eski (CNN'siz) sıralama kaybolmasın.** Aşama 6
+     `results/consensus_ranking.csv`'yi eziyor. Arat'ın kararı (14:34)
+     iki sıralamanın da dosyada olması; bu yüzden ek koşum, aşama 6'yı
+     koşturmadan ÖNCE eski sıralamayı ayrı bir adla saklamalı.
+     (ii) **Eski dosyadaki hiçbir şey yeni dosyada eksik kalmasın.** PLIP'in
+     19 MB'lık çıktısı ve `complexes/` ne devam paketinde ne sonuç
+     paketinde var (`KOSUM_ATLANAN`), yani bunlar kayıp sayılmaz.
+     `interactions.json` küçük ve ikisinde de var; ek koşumda aşama 5'in
+     GNINA-yalnız kipi ona dokunmamalı ya da yeniden üretmeli (A70: PLIP'in
+     yeniden koşma maliyeti ölçülmedi).
+     (iii) **Künye (ARAT ONAYLADI, 25 Aralık 2026, 15:09: "kalsın").** Dosya her bakımdan tek
+     koşumun ürünü gibi dursun: tek dosya, tek sıralama sayfası, tek tablo
+     takımı. AMA künyede bir satır kalsın: "Bu sonuç iki koşumda üretildi:
+     ana koşum <tarih>; ek koşum <tarih>: GNINA, yan hedefler (GPU / işlemci)."
+     Sebep: sıralamanın bileşenleri değişti (CNN'li / CNN'siz); referans ilacın
+     aynı bileşenlerle skorlanıp skorlanmadığı sonucu okuyan için önemli;
+     ve projenin "ölçülmeyeni sessizce temiz gösterme" ilkesi (kural 6-7)
+     sonucun nasıl üretildiğinin dosyada okunabilmesini istiyor. Satır
+     kapalı bir ayrıntı olabilir; sonucu kalabalıklaştırmaz.
+     (iv) **İki ek analiz birlikte seçilirse.** Yan hedef yerleştirmesi
+     işlemci (Vina), GNINA GPU ister. GPU kotasını boşa harcamamak için
+     (madde 3) ikisi ayrı oturumlarda koşar: iş 1 → iş 2 (yan hedefler,
+     işlemci) → iş 3 (GNINA, GPU). Her biri bir öncekinin devam paketini
+     okur; SON işin sonucu tek dosya olur. (Yan hedefler "aynı koşumda"
+     seçilirse ana işin içinde koşar ve zincir kısalır.)
+     **Test önerisi:** (1) ana koşumdan sonra ek koşum, dosya yüklenmeden
+     başlıyor mu; (2) eski işin zip dosya listesi, yeni işin zip'inde
+     eksiksiz bulunuyor mu (yenide fazlalar olabilir); (3) iki sıralama da
+     yeni dosyada var mı, CNN'li olan açık mı; (4) 7 günü geçmiş iş için
+     otomatik yol açık bir hata veriyor mu ve yükleme yolunu öneriyor mu;
+     (5) künye satırı var mı. **Devam yolu gerçek Colab'da hâlâ denenmedi
+     (A40/8-c);** bu özelliğin ilk gerçek denemesi onu da kapatır.
+- **Arat'ın yanıtları (25 Aralık 2026, 14:59):** (a) GNINA için "aynı
+  koşumda" seçeneği: önerime **evet**. (b) Sekmeler: "Skorlamalar ve yan hedef
+  için ayrı bir sekme olsun, kalanını önerdiğin gibi yap." **Benim
+  yorumum (Arat yanlışsa düzeltsin):** iki sekme olacak: **"Ek analizler"**
+  (ek skorlamalar + yan hedefler) ve **"Gelişmiş"** (A68 adım aralığı ve elle
+  başlangıç + A69 test seçimi ve kapı; içinde açılıp kapanan, varsayılan
+  kapalı paneller). (c) "Tara"daki küçük bölmenin içeriği: önerime **evet**.
+  Sekmelerin sırası ve ayrıntılı adları kod oturumunda belirlenir.
+- **Karar (Arat, 25 Aralık 2026, 15:09):** künyede "iki koşumda üretildi"
+  satırı **KALSIN** (madde 8, iii). Bu maddede açık karar kalmadı.
+- **Test önerisi:** Colab'da yan hedef seçili ve seçilmemiş iki koşum
+  (kolon oluşuyor mu?); doğrudan yerleştirme yapılınca "ölçülmedi" ve
+  "ölçüldü, temiz" ayrımı korunuyor mu (A21 dört durum); ayrı koşum yalnızca
+  istenen ek analizi koşturuyor mu ve ana sonucu bozmuyor mu.
+- **Bağlantılı:** A70 (ek koşum mekanizması ve GNINA), A21 (a), A20, A49, A50,
+  A33 (gelişmiş seçenekler kuralı), A69 (kayıt yolu).
+
+### A70. GNINA ve CUDA artık "ek koşum": ana koşum GPU'suz, CNN isteğe bağlı ikinci koşumda — ARAT KARAR VERDİ, KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Durum:** AÇIK (25 Aralık 2026, düz oturum). **Bu kayıt kod içermez.**
+  Önceki taslağın ("iki parçalı koşum: aşama 4'ten sonra duraklat, GPU'ya
+  geç") **yerine** Arat'ın kararı geçti: varsayılan GNINA'sız olsun (zaten
+  öyle); GNINA ve CUDA kısmı yan hedefler gibi **isteğe bağlı bir ek**
+  olsun; **asıl koşum bittikten sonra** ikinci bir koşumda yalnızca bunun
+  için, GPU'lu Colab'da çalışsın. İki parçalı koşum seçeneği **vazgeçildi.**
+- **GPU'yu kim kullanıyor (kodda okundu):** yalnızca aşama 5'in GNINA CNN
+  yeniden skorlaması. Aşama 2'nin ADMET modelleri scikit-learn Random Forest
+  (işlemci), aşama 4 AutoDock Vina (işlemci, `--cpu`), aşama 5'in PLIP'i
+  işlemci. Tek ince nokta: aşama 3'teki chemprop (D-MPNN) modeli kuruluysa
+  ve GPU varsa kodda cihaz seçen bir ayar olmadığı için kendi
+  varsayılanına bırakılmış; GPU'yu kullanıp kullanmadığı bu projede
+  ölçülmedi. GPU'suz makinede chemprop zaten kurulmuyor. **CUDA** NVIDIA
+  ekran kartlarında hesap yapmayı sağlayan yazılım katmanı; bu projede ayrı
+  bir hesap adımı değil, GNINA'nın çalışması için gereken kütüphaneler
+  (`src/00_setup.py`, `cuda_tamamla`).
+- **EN ÖNEMLİ BULGU — ek koşum sıralamayı DEĞİŞTİRİR, yalnızca sütun
+  eklemez.** Konsensüste ağırlıklar: Chemprop 1,0 + Vina 1,0 + CNNscore 1,0
+  + CNNaffinity 1,0 + BBB bileşik 0,5 (`config.CONSENSUS_COMPONENTS`).
+  CNN'siz toplam ağırlık 2,5 ve CNN payı 0; CNN'li toplam 4,5 ve CNN payı
+  2/4,5 ≈ %44. Yani CNN eklemek aday sırasını ciddi biçimde değiştirebilir.
+  Ek koşum bu yüzden aşama 5'in GNINA kısmı + **aşama 6'nın yeniden koşması**
+  + **aşama 7'nin sayfayı yeniden üretmesi** demek. Referans ilacın da aynı
+  bileşenlerle skorlanması gerekiyor (`CONTROL_REQUIRE_SAME_COMPONENTS`);
+  referans ve kristal ligandın CNN'e sokulup sokulmadığı kod oturumunda
+  denetlenecek, sokulmuyorsa "referanstan iyi (★)" işareti kıyaslanamaz olur.
+- **ARAT'IN KARARI (25 Aralık 2026, 14:34): ek koşumdan sonra İKİ sıralama
+  da görünür, ama eski (CNN'siz) sıralama gelişmiş bir özelliktir ve KAPALI
+  durur.** Yani normal kullanıcı yalnızca güncel (CNN'li) sıralamayı görür;
+  ana koşumun CNN'siz sıralaması "Gelişmiş" altında, açılıp kapanan bir
+  bölümde durur. Eski sıralama silinmez, yalnızca kapalı başlar. Sayfa iki
+  sıralamayı karıştırmamalı: her biri hangi bileşenlerle yapıldığını
+  söylesin (CNN'li/CNN'siz, kaç bileşen).
+- **ARAT'IN CEVABI (25 Aralık 2026, 14:43): "CNN ekle" yan hedeflerle aynı
+  yerde dursun**, "Ek skorlamalar" bölümünde (14:49: bu bölüm ayrı bir sekme +
+  "Tara"da küçük bir bölme olacak, A71 madde 6); ileride GNINA gibi başka ek
+  skorlamalar da gelebilir. Ayrıntı ve **yan hedeflerle ilgili önemli bulgu
+  A71'de.**
+- **Girdi hazır mı:** GNINA'nın girdisi aşama 4'ün Vina pozları
+  (`docking_poses_best.sdf`); bu dosya hem devam paketinde hem sonuç
+  paketinde duruyor (`SONUC_DOCKING_DOSYALARI`). Yani ek koşum yerleştirmeyi
+  tekrarlamaz. **ÖLÇÜLMEDİ:** aşama 5'in PLIP kısmı ana koşumda zaten
+  bitmiş olacak; ek koşumda PLIP yeniden koşar mı, maliyeti ne? (PLIP'in 19
+  MB'lık çıktısı devam paketine bilerek girmiyor.) Seçenekler: aşama 5'e
+  "yalnız GNINA" kipi eklemek ya da PLIP'i yeniden koşmak; kod oturumu ölçüp
+  seçsin.
+- **Ek koşum işi nasıl temsil edilecek:** sunucu kuralı gereği **bitmiş iş
+  yeniden koşturulmuyor** ("Bu iş zaten 'bitti' durumunda"). İki yol: (i)
+  sayfa bitmiş işin paketini kendi tarayıcısında çözüp **yeni bir iş**
+  olarak yeni anahtarla şifreleyip bırakır — sunucu değişmez, yeniden
+  dağıtım gerekmez (Arat dağıtıyor); paket boyutu ölçülmeli; (ii) sunucuya
+  "ek koşum" durumu eklenir (Cloudflare yeniden dağıtımı gerekir). Önerim
+  (i); ikisi de ölçülmedi, kod oturumu karar verecek.
+- **Defter ve GPU:** `notebooks/BASLA.ipynb`'nin meta verisi bugün T4 GPU
+  istiyor; ana koşum GPU'suz olduğundan **bu kalkmalı.** GPU isteyen ayrı bir
+  defter (ör. `BASLA_GPU.ipynb`) olsun; sayfadaki "Colab'ı aç" düğmesi iş
+  türüne göre doğrusunu açsın. Colab'ın defter meta verisindeki GPU ayarını
+  gerçekten uyguladığı **ölçülmedi.** Ek koşum GPU'suz bir oturumda açılırsa
+  işçi 1,9 GB indirmeye başlamadan durmalı ve sebebini yazmalı (A29'un
+  mantığı, `gpu_var_mi_hizli`).
+- **Kazanç / bedel (dürüst):** ana koşum artık hiçbir zaman GPU'ya bağlı
+  değil, boşta GPU tutulmuyor, Colab'ın kısıtlı ücretsiz GPU kotası yalnızca
+  CNN isteyen kişiye ve yalnızca gereken dakikalarda harcanıyor. Bedeli: iki
+  koşum, iki sıralama ve ek koşum için devam yolunun çalışması. **Devam yolu
+  gerçek Colab'da hâlâ denenmedi** (A40/8-c); bu özelliğin ilk gerçek
+  denemesi o testi de kapatır. Önerilen deneme: EGFR, 10 molekül, hızlı kip →
+  ana koşum (GPU'suz) → ek koşum (GPU'lu Colab).
+- **ARAT'IN KARARI (25 Aralık 2026, 14:35): "D-MPNN olmasın."** İsteğe
+  bağlı kutu da eklenmeyecek; ana koşumda aşama 3 **Random Forest** ile koşar
+  (yayındaki beş koşumla aynı; hiçbir yoldan chemprop kurulmaz). Bu A5'in iki
+  sorusunu da kapatıyor: 1. soru (yayın koşumları D-MPNN ile yeniden
+  koşulsun mu) konusuz, 2. soru (chemprop GPU'suz kurulsun mu) cevabı hayır.
+  *Yorumum: "D-MPNN olmasın" = seçenek olarak da sunulmasın. Başka
+  kastettiyse düzeltsin.* **Sonuçları, kod oturumu yapacak:**
+  1. **Kullanıcıya görünen metinler hâlâ "D-MPNN" diyor ve bu yanlış
+     kalır:** `src/is_isci.py` (`ASAMALAR`, aşama 3'ün adı),
+     `docs/hesapla-hedefler.json` (`teknik` alanı), `README.md` (aşama 3
+     bölümü, tablolar, kaynakça) ve `docs/index.html`'de 5 yer. Gerçek modele
+     göre ("Random Forest, Morgan parmak izi üzerinde") düzeltilecek. Sayfa
+     zaten `model_backend`'den okuyor; hangisinin koştuğu uydurulmayacak.
+  2. **"Yedek model" dili:** Random Forest artık yedek değil asıl model;
+     A5'te yazılan "yedek modele düşüldü, sebebi şu" uyarısı yanıltıcı olur
+     (düşme yok, seçim var). Uyarının ve `ALLOW_FALLBACK_MODEL` / "fallback"
+     adlandırmasının buna göre gözden geçirilmesi gerekiyor. **Metni
+     okumadım, ölçülmedi.**
+  3. **chemprop kodunun kendisi** (A5'te düzeltilmişti) silinsin mi, yerinde
+     mi kalsın: Arat'a sorulmadı. Şimdilik yerinde kalır, hiçbir yoldan
+     açılmaz.
+- **Bağlantılı:** A5, A29, A40/8-c, A57, A59, A68.
+
 ### A67. Uygulanabilirlik eşiğinin ÖLÇÜLMÜŞ karşılığı sitede yazmıyor — ORTA
 
 - **Durum:** AÇIK. (25 Aralık 2026'da yayın denetimi Y7'den çıktı.)
@@ -511,7 +1058,7 @@ koşum 18 Aralık 2026'da gerçekten yapıldı). **Açık kalan:** yalnızca
 - **Ne yapılacak:**
   1. ~~Kodu aç ve gerçekte hangi adayların hangi yan hedefe yerleştirildiğini
      doğrula~~ **YAPILDI (18 Aralık 2026)** — yukarıdaki ölçüm.
-  2. İki yol vardı: (a) her nihai adayı seçilen yan hedeflere **doğrudan**
+  2. *(25 Aralık: (a) şimdi A71'in ön koşulu; A71 işçi yolunda yan hedef ölçümünün bugün büyük olasılıkla hiç koşmadığını da kaydediyor.)* İki yol vardı: (a) her nihai adayı seçilen yan hedeflere **doğrudan**
      yerleştirmek (aday sayısı × yan hedef sayısı kadar ek süre; A20'deki
      isteğe bağlı seçenekle birlikte) — **HÂLÂ AÇIK**, (b) mevcut yöntemi
      korumak ama her aday için "ölçüldü / ölçülmedi" ayrımını açıkça
@@ -920,7 +1467,7 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   anacak biçimde güncellendi. Ayrıntı B bölümünde.
 - Kataloğa "rol" alanı **bilerek eklenmedi** (A19: rolü kullanıcı seçsin).
 
-### A5. ML modeli planlanan türden değil — KUSUR BULUNDU VE DÜZELTİLDİ, D-MPNN ÖLÇÜLDÜ (25 Aralık 2026); KARAR BEKLENİYOR — ORTA
+### A5. ML modeli planlanan türden değil — KUSUR BULUNDU VE DÜZELTİLDİ, D-MPNN ÖLÇÜLDÜ (25 Aralık 2026); KARAR VERİLDİ: D-MPNN OLMAYACAK (Arat, 25 Aralık); METİN DÜZELTMESİ AÇIK (A70) — ORTA
 - **İlk sorun (yazıldığı hâliyle):** aşama-3 koşumlarının hepsinde
   `chemprop` kurulu olmadığı için yedek Random Forest çalıştı; D-MPNN hiç
   koşmadı.
@@ -964,7 +1511,7 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   - Kontrol (Axitinib) tahmini: D-MPNN 9,545 / yedek 9,009.
   - Ölçüm çıktısı: `olcumler/a5_cikti/sonuc.txt`. Ölçüm, yayındaki
     koşumlara dokunulmadan ayrı bir dizinde yapıldı.
-- **ARAT'IN KARARI BEKLENİYOR (iki soru):**
+- **ARAT'IN KARARI (25 Aralık 2026, 14:35): D-MPNN olmasın.** Aşama 3 Random Forest kalır; aşağıdaki iki soru bu kararla kapandı. Yanlış kalan metinler ve yedek-model dili A70'te. Sorular kayıt için duruyor:
   1. **Yayın koşumları D-MPNN ile yeniden koşulsun mu?** Ölçüm doğruluk
      bakımından bir kazanç göstermiyor (R² 0,60 < 0,64) ama aday listesi
      neredeyse tamamen değişiyor; yeniden koşmak aşama 3-7'yi beş hedef
@@ -1098,6 +1645,19 @@ sayılmaz. Ayrı madde olarak açıldı: **A44**.
   söylemedi; şimdilik yalnızca kayıt, kod yazılmadı.
 
 ### A33. TEK ANA SAYFA: sade, anlaşılır, ayrıntılı arayüz — YÜKSEK (Arat'ın isteği, 18 Aralık akşam)
+- **İLKE — GELİŞMİŞ SEÇENEKLER KURALI (Arat, 25 Aralık 2026, 14:34):**
+  gelişmiş kullanıcının ihtiyacı olabilecek **her seçenek sunulur**, ama
+  **normal kullanıcının kafası karışmaz**; amaç basit, güzel bir arayüz ve
+  kullanım. Uygulaması: (a) normal ekranda yalnızca temel akış durur
+  (hedef, moleküller, "ne olacak?", başlat); (b) ileri seçenekler (testleri
+  kapatma ve kapıyı değiştirme, adım aralığı, eski sıralama vb.) ayrı bir
+  yerde, **açılıp kapanan "Gelişmiş" bölümlerinde ve varsayılan olarak
+  KAPALI** durur; (c) yeni bir seçenek eklenirken önce "normal kullanıcı bunu
+  görmek zorunda mı?" diye sorulur. **Dürüstlük koşulu (öneri):** bölüm kapalı
+  olduğu için seçenek GİZLİ kalabilir ama **sonucu gizli kalamaz** (kural 7):
+  varsayılandan farklı ayar seçilmişse kapalı bölümün başlığında "N ayar
+  değiştirildi" gibi bir gösterge durur ve sonuç sayfası bunu üstte söyler.
+  Bu ilke A68, A69 ve A70'e uygulandı.
 - **1. PARÇA BİTTİ (18 Aralık 2026, gece):** Ana ekran adım adım akışa
   çevrildi: **1.** hedef seç, **2.** moleküllerini ver, **3.** başlamadan
   önce "ne olacak?" kutusu, **4.** tek başlat düğmesi, **5.** sade adlarla
@@ -2529,8 +3089,8 @@ Sütunlar: **YENİDE VAR MI?** = `hesapla.html`'de bugün var mı.
 | Özellik | Yeni sayfada |
 |---|---|
 | **"Ne olacak?" kutusu** (A33 madde 3): tahmini süre, ilk kurulumda inecek veri (A29), hangi kapı çalışacak ve neden, kaç molekül elenebilir/etiketlenir | **GELDİ** (23 Ara; sayılar config'den tek kaynakla) |
-| Bilimsel ayarlar: eşik, en iyi N, süre sınırı, kural/eğitim/konformer onay kutuları | **YOK** (işçiye gidecek alan da yok) |
-| "Koşu hangi adımlardan geçecek?" ve "Tek tek adım seç" (ileri düzey) | **YOK** |
+| Bilimsel ayarlar: eşik, en iyi N, süre sınırı, kural/eğitim/konformer onay kutuları | **YOK** (işçiye gidecek alan da yok). 25 Aralık: hangi testlerin koşacağı seçimi **A69'da yapıldı** (kapı, dokuz ADMET uç noktası, ilaç benzerliği etiketleri; gelişmiş bölüm, varsayılan kapalı); eşik/en iyi N/süre sınırı hâlâ açık |
+| "Koşu hangi adımlardan geçecek?" ve "Tek tek adım seç" (ileri düzey) | **YOK** (25 Aralık: A68'de açıldı, Arat istedi) |
 | Hızlı / Tam kip | **GELDİ** (23 Ara, Arat "kalsın" dedi). Anlamı değişti: paylaşılan sunucu olmadığı için artık **kısa prova / tam koşum** |
 | Kısa prova ("duman testi") | **GELDİ** (23 Ara; yukarıdaki "Hızlı" tam olarak budur) |
 | "Kaldığı yerden devam et" | **YOK** (A40'ın özü) |
@@ -3017,6 +3577,164 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 Colab'da koşması.
 
 ## B. KAPANANLAR
+
+### A69. Hangi testlerin koşacağını kullanıcı seçsin: kapı, ADMET, ilaç benzerliği, kalp, beyin, toksisite — KAPANDI (25 Aralık 2026) — YÜKSEK
+
+- **Durum:** KAPANDI (25 Aralık 2026, kod oturumu). Aşağıdaki tasarım ve kararlar Arat'ındır (25 Aralık, düz oturum); en altta **YAPILANLAR** bölümü kod oturumunun ölçümlerini ve bilerek yapılmayanları yazıyor.
+  Arat'ın isteği: ADMET, Lipinski, kalp, beyin, toksisite gibi testleri
+  **çıkarma ve ekleme** seçeneği olsun; kullanıcı hangilerinin yapılacağını
+  seçebilsin. Madde A2'nin ve A18'in ("herkes aynı deneyimi yaşar")
+  devamıdır ve projenin çekirdeğine (kapılar, ADMET) dokunduğu için YÜKSEK.
+- **Bugün ne var (kodda okundu; iki katman var, ayrım bilinmeden tasarım
+  yapılmaz):**
+  1. **ELEYEN KAPI** — molekül kaybettiren tek yer, aşama 2. Hangisinin
+     eleyeceği hedefin katalogdaki `kapi_modu`ndan geliyor: beyinle ilgili
+     hedeflerde **BBB kural kapısı** (+ ML BBB modeli; `--no-ml-bbb` ile
+     yalnızca kural), diğerlerinde **Lipinski + Veber**. Ölçülen geçme
+     oranları (4268 moleküllük CMNPD kütüphanesi): BBB %63,3, Lipinski
+     %79,9, Veber %73,9. Kapıyı kapatmak yerleştirmeye giren molekül sayısını
+     artırır; yerleştirme en uzun adım (ligand başına ~87,5 s, bu sayı başka
+     bir makinede ölçüldü).
+  2. **ETİKETLER** — hiçbiri molekül elemez (`src/filtreler.py` başındaki
+     kural). İki aile: (i) ilaç benzerliği/yapı uyarıları: Ghose, Muegge,
+     QED, PAINS, Brenk, NIH, SA, NP (ucuz, RDKit ile hesaplanıyor); CNS
+     hedeflerde Lipinski ve Veber de burada etiket. (ii) **dokuz ADMET etiket
+     modeli** (`admet_modelleri.HEDEFLER`): P-gp, **hERG (kalp)**, beş CYP450
+     (CYP3A4, 2D6, 2C9, 2C19, 1A2), **DILI (karaciğer toksisitesi)**,
+     **Ames (mutasyon riski)**. Bugün bu dokuzu ya hep birlikte açık ya hep
+     birlikte kapalı (`--no-admet-etiket`); tek tek seçilemiyor ve
+     sayfa/işçi o bayrağı hiç göndermiyor.
+- **Seçimin sonuca etkisi (kodda okundu):** konsensüs sıralamaya yalnızca
+  beş bileşen giriyor: Chemprop, Vina, GNINA CNNscore, GNINA CNNaffinity,
+  BBB bileşik skoru (`config.CONSENSUS_COMPONENTS`). ADMET ve ilaç benzerliği
+  etiketleri **sıralamaya girmiyor**. Sonuç: etiket testini kapatmak
+  sıralamayı değiştirmez, yalnızca süre kazandırır (ilk koşumda hERG verisi
+  ~4 dk, P-gp ~1 dk indi, ölçülmüştü) ve karttan/tablodan o bilgiyi eksiltir.
+  **Kapıyı** kapatmak ise yerleştirmeye giren molekül kümesini değiştirir;
+  konsensüs Z göreli bir skor (aynı koşumdaki moleküllere göre
+  hesaplanıyor) olduğu için sıralama da değişir. Yani **farklı kapı
+  seçimiyle yapılmış iki koşumun sıraları birbiriyle kıyaslanamaz** ve sayfa
+  bunu söylemeli.
+- **Tasarım önerisi (Arat'ın onayını bekliyor):**
+  1. Üç grup, hepsinde varsayılan = bugünkü davranış: (a) **Kapı:** "hedefin
+     kapısı (katalogdan, gerekçesiyle)" varsayılan; öteki seçenekler hedefe
+     göre kodda belirlenir. (b) **ADMET etiketleri:** dokuz uç nokta tek tek.
+     (c) **İlaç benzerliği etiketleri:** kutular (ucuz; kapatmanın tek
+     kazancı sade bir tablo).
+  2. **"Ekleme" kayıt yoluyla olsun:** seçenek listesi sayfaya elle
+     yazılmasın, `filtreler` ve `admet_modelleri.HEDEFLER` kayıtlarından
+     üretilsin. O kayıtlar zaten "tek bir girdi yazmak" için tasarlanmıştı;
+     böylece kayda eklenen yeni test sayfada kendiliğinden seçenek olur.
+     **Henüz hiç olmayan testlerin** (emilim: HIA/Caco-2/logS, dağılım,
+     atılım, toksisitenin kalanı) yazılması ayrı iştir (A2'nin "açık kalan
+     kısmı"); bu madde onları yazmıyor, yalnızca yazılınca seçilebilir olmasını
+     sağlıyor.
+  3. **Kapalı = "yapılmadı", asla "temiz" değil** (kural 7; A20/A21'deki
+     yan hedef kuralıyla aynı). Sonuç künyesinde "bu koşumda kapalı olanlar"
+     satırı; aday kartında kapalı test "KAPALIYDI" diye görünsün, "uyarı yok"
+     diye değil. A61/4'ün "ölçülmeyen uç nokta temiz sayılmıyor" davranışı
+     var; ama **"kullanıcı kapattı" ile "model bu molekülü tahmin edemedi"
+     ayrı yazılmalı** — bu ayrım bugün YOK/ölçülmedi.
+  4. **"Ne olacak?" kutusu seçime göre değişsin:** kaç molekül elenecek
+     (ölçülen geçme oranlarından), tahmini süre, ilk koşumda inecek ADMET
+     verisi. Sayılar `config.py`'den gelsin, elle yazılmasın.
+  5. **Beyin kapısı kapatılırsa sayfa ne diyecek (A4):** proje amacı "önce
+     glioblastoma". Beyinle ilgili bir hedefte BBB kapısı kapalı koşan sonuç
+     "beyne geçebilir" iddiası taşımaz; sayfanın en üstünde bunu söyleyen
+     şerit zorunlu olsun. Önerim: kapatma serbest, şerit zorunlu (kural 6:
+     Arat dahil herkes aynı deneyimi yaşar).
+  6. Güvenlik: işe KOD değil veri gider; işçi seçimi kayıtlı uç nokta
+     adlarına karşı doğrular, tanınmayan ad **sessizce atılmaz**, sebebiyle
+     reddedilir (`IS_BICIMI.md`'deki kural).
+- **Test önerisi:** her testin tek tek kapalı olduğu koşumlar ve hepsinin
+  kapalı olduğu koşum; sayfa/kart/künye hiçbirinde çökmemeli ve hiçbirinde
+  "temiz" dememeli; kapı kapalıyken yerleştirmeye giren sayı ölçülen geçme
+  oranıyla tutarlı mı.
+- **ARAT'IN KARARI (25 Aralık 2026, 14:34):**
+  1. **Kapı da kapatılabilsin**, ve seçimin **ÜSTÜNDE kırmızı bir uyarı**
+     olsun. Uyarının metnini kod oturumu yazar; içermesi gerekenler: bu
+     ayarlar bilimsel sonucu değiştirir; kapalı bir test "temiz" demek
+     değildir; farklı ayarla yapılmış koşumlar birbiriyle kıyaslanamaz;
+     beyin kapısı kapalıysa sonuç "beyne geçer" iddiası taşımaz.
+  2. **Testleri kapatma ve kapıyı değiştirme gelişmiş, ileri seviye
+     özelliktir:** normal akıştan **ayrı bir yerde** seçilir; seçim
+     ekranları **açılıp kapanabilir** ve varsayılan olarak kapalıdır.
+  3. Amaç: gelişmiş kullanıcıya gereken tüm seçenekleri sunarken normal
+     kullanıcıyı karıştırmamak, basit ve güzel bir arayüz (genel ilke A33'e
+     yazıldı).
+- **Bu karardan çıkan işler (kod oturumuna öneri):** (a) yukarıdaki
+  tasarım önerisinin 5. maddesindeki sonuç sayfası şeridi (beyin kapısı
+  kapalı koşumda sayfanın en üstünde) durur; Arat'ın cümlesi seçim ekranı
+  içindi, şeridi ben eski önerimden taşıdım ve Arat itiraz etmedi. (b)
+  Bölüm kapalıyken başlığında "N ayar değiştirildi" göstergesi: kapalı
+  bölümde unutulan bir ayar sessiz bir sonuç değişikliği olurdu. (c) Normal
+  ekrandaki "Ne olacak?" kutusu değişen ayarı yansıtsın.
+- **YAPILANLAR (25 Aralık 2026, kod oturumu) — ölçüldü, iddia edilmedi:**
+  1. **Tek kaynak: `src/testler.py`.** Seçimin bütün metinleri, izin listesi,
+     doğrulaması ve bayrakları burada. Uç nokta listesi
+     `admet_modelleri.HEDEFLER`'den, etiket listesi
+     `filtreler.kaynak_tablosu()`'ndan, kapı adları `config.kapi_adi_modla()`'dan
+     geliyor — sayfaya, işçiye ya da aşamalara tek bir ad elle yazılmadı.
+     Kayda yarın eklenen bir test kendiliğinden seçenek olur.
+  2. **Dört kapı seçeneği:** hedefin kendi kapısı (varsayılan), BBB kural
+     kapısı, ilaç-benzerliği kapısı, kapı YOK. **Dokuz ADMET uç noktası**
+     tek tek açılıp kapanıyor. **İlaç benzerliği etiketleri** (Ghose,
+     Muegge, PAINS, Brenk, NIH, SA, NP) tek anahtarla kapanıyor.
+     Lipinski/Veber kapanamaz (kapının kendisi), QED kapanamaz (birleşik
+     skorun bileşeni).
+  3. **Varsayılan bugünkü davranış:** hiçbir şey seçmeyen kullanıcı için tek
+     bir bayrak bile üretilmiyor (`tests/test_testler.py`'nin ilk bölümü
+     bunu sabitliyor). Eski sayfa/eski işçi alanı hiç göndermez ya da yok
+     sayar; o durumda da bütün testler koşar — yani eksik değil, FAZLA ölçüm.
+  4. **Arat'ın üç kuralı uygulandı:** kapı da kapanabiliyor; kırmızı uyarı
+     seçimin ÜSTÜNDE ve dört maddesi (sonucu değiştirir / kapalı test
+     "temiz" değildir / farklı ayarlı koşumlar kıyaslanamaz / beyin kapısı
+     kapalıysa "beyne geçebilir" iddiası yok) kayıttan geliyor; bölüm
+     `<details>` ile **varsayılan kapalı** ve başlığında "N ayar
+     değiştirildi" rozeti var.
+  5. **Dürüstlük:** kapatılan uç nokta tabloda `KAPATILDI (kullanıcı bu
+     testi istemedi)` yazıyor, modelin temiz kademesi sözcüğü ("uyarı yok")
+     DEĞİL; "kullanıcı kapattı" ile "model tahmin edemedi" (`bakilmadi`)
+     ayrı sözler. Kart özeti ikisini ayrı sayıyor. Sonuç sayfasının en
+     üstünde (sekmelerin dışında) zorunlu şerit, künyede "Bu koşumda kapalı
+     olanlar" satırı; **kayıt yoksa satır hiç çıkmıyor** — eski bir koşum
+     için "hiçbiri" yazmak bilmediğimiz şeye güvence vermek olurdu.
+  6. **ÖLÇÜLDÜ (EGFR, 40 moleküllük kütüphane, aşama 2 dört kez koştu):**
+     varsayılan kapı 26 molekül bırakıyor (%65); `--kapi yok` ile 40'ı da
+     geçiyor (%100) ve hiçbir molekül elenmiyor; `--kapi ilac_benzeri` ile
+     30 (%75) ve "beyne geçebilir iddiası taşımaz" uyarısı basılıyor;
+     `--admet-uc dili` ile yalnızca DILI koştu (ROC-AUC 0,914), öteki sekiz
+     uç nokta `KAPATILDI` yazdı; `--ilac-benzerligi-yok` ile ucuz etiketler
+     boş kaldı ama **eleyen kolonlar yine hesaplandı** ve kapı yine 26
+     bırakıyor. Sayfa gerçek tarayıcıda (yerel sunucu) denendi: bölüm
+     kapalı açılıyor, rozet 1/2/3 sayıyor, dört kapı seçeneğinin metni de
+     kutuya bir kez yazılıyor.
+  7. **YOL ÜSTÜNDE ÜÇ KUSUR BULUNDU (hepsi ölçümle, iddiayla değil):**
+     (a) kapı kapalıyken huninin "kapı açık olsaydı N molekül kalırdı"
+     satırı **yanlış kapıdan** hesaplanıyordu (EGFR'de gerçek kapı 26,
+     yazdığı sayı 30); karşılaştırma artık katalogtaki kapıdan yapılıyor ve
+     kapalı koşumda `kapi_kolonu` alanı `null` yazılıyor. (b) "Ne olacak?"
+     kutusunda aynı cümle İKİ KEZ çıkıyordu ("Elenmemiş olmak 'uygun' demek
+     değildir"), çünkü metin hem kayıtta hem sayfada elle yazılıydı.
+     (c) Etiketler kapalıyken kutu hâlâ "PAINS, Brenk, QED... her molekül
+     için hesaplanır" diyordu, yani bir üstteki paragrafı yalanlıyordu.
+  8. **Testler:** yeni süit `tests/test_testler.py` (**124 denetim**),
+     koşucuya eklendi. İlgili süitler yeniden koştu: `test_is_kuyrugu.py`
+     532, `test_asama7.py` 378, `test_tek_sayfa.py` 172, `test_tema.py` 42,
+     `test_admet_etiket.py` 198, `test_filtreler.py` 78.
+  9. **BİLEREK YAPILMADI:** ucuz etiketler **tek tek** kapanmıyor, grup
+     olarak kapanıyor. Hepsi RDKit'le saniyeler içinde hesaplanıyor ve
+     hiçbiri eleme yapmıyor; tek tek kapatmanın kazancı yalnızca daha sade
+     bir tablo olurdu, bedeli yedi ayrı kutu ve yedi ayrı yanlış anlama
+     ihtimali. A69'un kendi metni de bunu söylüyor. Arat isterse açılır.
+  10. **İŞÇİ:** `testler` alanı iş biçimine eklendi (`sunucu/IS_BICIMI.md`),
+     **sürüm artmadı** — bu alanı bilmeyen eski bir işçi onu yok sayar ve
+     BÜTÜN testleri koşar. Bozuk bir alan **işi düşürmüyor**, alanı
+     düşürüyor: koşum varsayılan ayarlarla yapılıyor ve sebebi özete
+     yazılıyor.
+
+- **Bağlantılı:** A2, A3, A4, A20, A22/A23, A44, A64, A68 ("yalnız docking"
+  için kapının ve etiketlerin kapalı çalışabilmesi gerekir).
 
 ### A66. Sayfa, damgasız (elle yazılmış) aşama özetinden sayı gösteriyordu — KAPANDI (25 Aralık 2026) — ORTA
 
@@ -4504,6 +5222,12 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 
 ## C. KAYIT
 
+- 25 Aralık 2026 (15:09) — **Künye kararı: Arat "kalsın" dedi** (A71 madde 8, iii; ek koşum sonucunda "iki koşumda üretildi" satırı kalacak). **Yeni konu: site tasarımı; A72 (İngilizce ikinci dil, sitenin kendi dil düğmesinden), A73 (logo ve sekme simgesi), A74 (figürlü, etkileşimli temalar) AÇILDI (düz oturum, kod yazılmadı).** Koddan: sitede hiç dil altyapısı yok (`<html lang="tr">` sabit); hiçbir sayfada favicon/logo yok (sekmedeki genel simgenin sebebi bu); altı temanın hepsi yalnızca renk (tek istisna Yılbaşı'nın 4 pikselik şeridi). Metin dört yere dağılmış (elle yazılan sayfa, iki Python üreticisi, işçi mesajları); ortak dosya listesine (`ORTAK_DOSYALAR`) yeni dosyalar eklenmeli ki indirilen sonuç zip'i çevrimdışı çalışsın. Arat'ın gösterdiği "文A" simgesi tarayıcının kendi çeviri simgesi; site oraya seçenek ekleyemez, kendi dil düğmesi yapılır (yorumum, teyit bekliyor).
+- 25 Aralık 2026 (14:59) — **A71: sekme kararı kesinleşti ve ek koşumun girdisi/sonucu için tasarım yazıldı (düz oturum, kod yazılmadı).** Arat: skorlamalar ve yan hedef için ayrı sekme; kalanı önerildiği gibi (yorumum: iki sekme, "Ek analizler" ve "Gelişmiş"); GNINA "aynı koşumda" ve küçük bölme önerileri kabul. Arat'ın sorusu: ek koşum, ana koşumun sonucunu kullanıcı yüklemeden otomatik almalı, bitince son dosya tek başına yetmeli. Koddan: kullanıcı bize dosya göndermiyor, işçi şifreli bırakıyor; devam paketi (3,4–3,8 MB ölçüldü) sunucuda iş süresi (7 gün) boyunca işçi tarafından okunabiliyor ve "bitti" durumu okumayı engellemiyor → otomatik yol mümkün görünüyor, ölçülmedi. Yükleme yalnızca isteyene ve Colab'a. Sonuç paketi tam kurulur; eski sıralama saklanmalı; künyede "iki koşum" satırı önerisi Arat'ın kararında.
+- 25 Aralık 2026 (14:49) — **A71'e yerleşim kararı işlendi (düz oturum, kod yazılmadı).** Arat: gelişmiş yan hedefler ve ek skorlamalar için ayrı bir sekme eklenebilir, ama asıl koşum sayfasında da en çok kullanılacak seçenekleri içeren küçük bir bölme olmalı. Koddan: `docs/hesapla.html` zaten sekmeli (Tara, Sonuçlar, Nasıl çalışıyor, Gizlilik ve SSS; ortak `sekme.js`), yeni sekme buna eklenir. Kural: her seçenek tek yerde yaşar; sekmedeki değişiklik "Tara"daki "Ne olacak?" kutusunda ve sekme başlığında görünür kalır; sekme adı adrese yazılmaz (adresin "#" kısmı şifre anahtarını taşıyor). "En çok kullanılacak" listesi ölçülmedi, tahmin; Arat'a üç soru açık (A71): GNINA "aynı koşumda", tek "Gelişmiş" sekmesi (A68+A69+A71) mi, küçük bölmenin içeriği.
+- 25 Aralık 2026 (14:43) — **A71 AÇILDI (düz oturum, kod yazılmadı): "Ek analizler" bölümü.** Arat: GNINA (CNN) yan hedeflerle aynı yerde, "Ek skorlamalar" bölümünde dursun; ileride başka ek skorlamalar da gelebilsin; yan hedefler çoğaltılsın; yan hedefler için "aynı koşumda" ve "ayrı koşumda" seçenekleri olsun. A70'teki "CNN ekle düğmesi nerede" sorusu böylece cevaplandı. **Koddan çıkan bulgu (okundu, ÖLÇÜLMEDİ): işçi yolunda yan hedef taraması gerçek bir ölçüm değil.** Yan hedefe hiçbir molekül yerleştirilmiyor; yalnızca başka hedeflerin tamamlanmış koşum tablolarıyla birleştiriliyor ve işçi yalnızca ana hedefi koşturuyor, yani kullanıcının kendi molekülleriyle büyük olasılıkla hiçbir şey ölçülmüyor. Sayfa ise "her ek hedef taramayı ~yarım saat uzatır" diyor; bu cümle işçi yolunda büyük olasılıkla yanlış. "Aynı/ayrı koşumda" seçeneği için önce gerçek (doğrudan yerleştirme) yan hedef ölçümü gerekiyor = A21(a). Colab'da doğrulanmadı.
+- 25 Aralık 2026 (14:34-14:35) — **A68-A70'e Arat'ın kararları işlendi (düz oturum, kod yazılmadı).** (1) **Genel ilke (A33'e yazıldı):** gelişmiş kullanıcıya her seçenek sunulur ama normal kullanıcı karışmaz; ileri seçenekler açılıp kapanan, varsayılan KAPALI "Gelişmiş" bölümlerinde durur; ben buna dürüstlük koşulu ekledim (kapalı bölümde değişen ayarın sonucu gizli kalamaz). (2) **A69:** kapı da kapatılabilsin, seçimin üstünde kırmızı uyarı olsun; testleri kapama ayrı, açılıp kapanan gelişmiş bölümlerde. (3) **A70:** ek koşumdan sonra iki sıralama da görünür, ama eski (CNN'siz) sıralama gelişmiş ve kapalı başlar; "CNN ekle" düğmesinin yeri Arat'a soruldu (öneri: gelişmiş). (4) **D-MPNN olmayacak** (isteğe bağlı kutu da yok); aşama 3 Random Forest. Bu A5'in iki sorusunu kapatıyor ama "D-MPNN" diyen kullanıcı metinleri (is_isci.py, hesapla-hedefler.json, README, index.html'de 5 yer) ve "yedek model" dili yanlış kalıyor; A70'e yazıldı. ÖLÇÜLMEDİ: hiçbir şey koşturulmadı.
+- 25 Aralık 2026 — **A68, A69, A70 AÇILDI (düz oturum, kod yazılmadı).** Arat üç şey istedi, hepsi kod oturumunda yapılacak. **A68:** adım seçimi aralık olsun + elle başlangıç noktası (yalnız docking dahil); koddan çıkan asıl soru, atlanan aşamanın zorunlu çıktısını kimin üreteceği (geçiş kipi). **A69:** hangi testlerin koşacağı seçilebilsin (kapı, dokuz ADMET etiketi, ilaç benzerliği etiketleri); koddan çıkanlar: etiketler konsensüs sıralamaya girmiyor (kapatmak yalnızca süre kazandırır), kapı ise girdiği için kapıyı değiştiren iki koşumun sıraları kıyaslanamaz; beyin kapısı kapalıyken sayfa "beyne geçer" dememeli. **A70:** önceki "iki parçalı koşum" taslağı vazgeçildi; GNINA ve CUDA isteğe bağlı ek koşum olacak, ana koşum GPU'suz. Koddan çıkan asıl şey: CNN eklemek konsensüste CNN payını %0'dan ≈%44'e çıkarır, yani ek koşum yeniden sıralamadır, yalnızca sütun eklemek değildir. GPU'yu kullanan tek aşama 5'in GNINA kısmı (chemprop istisnası ölçülmedi). ÖLÇÜLMEDİ: hiçbir şey koşturulmadı; PLIP'in ek koşumdaki maliyeti, ek koşumun sunucuda nasıl temsil edileceği ve Colab'ın defter meta verisindeki GPU ayarını uygulaması açık.
 - 25 Aralık 2026 — **Yayın denetimi: Y2 ölçüldü (iddia doğrulanmadı), Y4
   ve Y10 yapıldı.**
   (a) **Y2 — "boru hattı en umut verici molekülleri kaybediyor" iddiası
@@ -5484,3 +6208,4 @@ girmez (kural 7).
 - 24 Aralık 2026 — **A61'in (4)'ünden KART GÖRÜNÜMÜ YAPILDI: ilk 10 aday için çizim + sayılar + etiketler.** Aday tablosunda 40 sütun var ve ilk adayları okumak için sağa kaydırmak gerekiyordu; artık her adayın kartında yapı çizimi, beş sayı (konsensüs, tahmini pAktivite, Vina, referanstan fark, BBB), filtre etiketleri, ADMET uyarıları ve yan hedef durumu var. Hem sonuç ekranında hem yayındaki beş örnek koşumda; A61/2'nin çizim galerisi kartın içine girdi. **Kart tablonun YERİNE geçmiyor** ve bunu kendisi söylüyor ("özetidir"). **Dürüstlük:** olmayan sayı "yok" diye yazılıyor; ADMET'te uyarı taşıyanlar tek tek, temizlerin sayısı; **ölçülmeyen uç nokta temiz sayılmıyor**; ekstrapolasyon söyleniyor; "yan hedef: ölçülmedi"nin ne demek OLMADIĞI bir kez yazıyor. **Tek kaynak:** sayı listesi `KART_SAYILARI` → pakete (`kart_sayilari`) yazılıp sayfaya gidiyor, başlık/ondalık `kolonlar`dan, **ADMET kademe sözcükleri** `admet_modelleri.KADEME_*` sabitlerinden (tarayıcı için katalogda); sayfa kademe sözcüğünü elle içermiyor ve katalog gelmezse sınıflandırmıyor. ÖLÇÜLDÜ: gerçek EGFR paketiyle 10 kart, konsolda hata yok, 375 px'te taşma yok; yayındaki tek sayfada AChE 10 kart, kırık resim yok. `test_asama7.py` 307 → **320**, `test_is_kuyrugu.py` 405 → **416**, `test_tek_sayfa.py` 128 → **131**, tam paket **32 süit, 3519 denetim, 0 kaldı**. 4. maddeden açık kalan: canlı adım şeması ve "örnek sonucu aç" düğmesi. Ayrıntı: `DEVAM.md` §2.63.
 - 24 Aralık 2026 — **A61'in (4)'ü TAMAMLANDI: canlı adım şeması ve "örnek sonucu aç" düğmesi.** **Şema:** ilerleme çubuğunun üstünde sekiz aşama tek sırada (biten yeşil, süren mavi, sıradaki soluk) ve tek cümlelik özet; uzun adım listesi yerinde duruyor. Yeşil işaretin ne demek OLMADIĞI yazılı: işçi o aşamayı GEÇTİ, sonucun doğru olduğu değil. Aşama bildirilmediyse şema boş bırakılmıyor. Tek kaynak: kısa adlar `sade_adimlar.KISA_ADLAR`, aşama sayısı listenin uzunluğundan — sayfaya "8" yazılmadı. **Örnek düğmesi:** iş bırakmadan, bitmiş gerçek bir koşumun paketi kullanıcının kendi paketiyle AYNI kodla açılıyor; paketi `src/ornek_paket.py` işçinin kendi paketleme koduyla hazırlıyor; şerit hedefi ve tarihi paketin künyesinden okuyor, "bu senin koşumun değil" diyor, paketin şifresiz/herkese açık olduğunu ve kendi paketinin şifrelendiğini yazıyor; iş bırakılınca örnek kapanıyor ve kartın içi boşaltılıyor. **GERÇEK BİR GİZLİLİK KUSURU YAKALANDI:** gerçek paketin CSV'leri ve günlükleri koşumu yapan makinenin tam yollarını (kullanıcı adı dahil) taşıyor — 10 dosyada 191 yer, yayına çıkacaktı; üretici artık yalnızca mutlak yolları `<yol-gizlendi>` ile değiştiriyor, sayılara dokunmuyor ve sayfa bunu yazıyor. Kullanıcının kendi paketinde temizlik yok, gerekmiyor da. ÖLÇÜLDÜ: örnek 62 dosya/10 grafik/10 çizim/11 ham tablo açtı ve 10 kart çizdi; yerel Worker'da 4. aşama bildirilince şema 0–3 yeşil, 4 mavi, çubuk %55; 375 px'te taşma yok, konsolda hata yok. `test_is_kuyrugu.py` 416 → **450**. **A61'de yalnızca (3) 3B poz görüntüleyici açık kaldı ve Arat'ın kararını bekliyor.** Ayrıntı: `DEVAM.md` §2.64.
 - 24 Aralık 2026 — **A61/3 KARARI (Arat):** 3B görüntüleyicinin ÖZELLİKLERİNİN HEPSİ ilk sürüme girer (3 poz + en iyisi belirtilmiş, referans bindirmesi, etkileşim çizgileri, kilit rezidü etiketi + cep yüzeyi, tablodan seçme, PNG/PDB/SDF dışa aktarma, dürüstlük kutusu). Tek kod oturumuna sığmazsa oturum ikiye bölünür (3a veri/paket, 3b görüntüleyici). Poz koordinatları değişmeden taşınır; paket büyümesi ölçülüp yazılacak, 3Dmol.js lisansı A35'te doğrulanacak. Bu kayıt kod içermez; uygulama kod oturumunda.
+- 25 Aralık 2026 — **A69 KAPANDI: hangi testlerin koşacağını artık kullanıcı seçiyor (kapı, dokuz ADMET uç noktası, ilaç benzerliği etiketleri).** Yeni tek kaynak `src/testler.py`: bütün seçenekler, metinler, izin listesi ve bayraklar orada; uç noktalar `admet_modelleri.HEDEFLER`'den, etiketler `filtreler.kaynak_tablosu()`'ndan, kapı adları `config.kapi_adi_modla()`'dan geliyor — sayfaya tek bir ad elle yazılmadı. **Arat'ın üç kuralı uygulandı:** kapı da kapanabiliyor; kırmızı uyarı seçimin ÜSTÜNDE (dört maddesi kayıttan); bölüm `<details>` ile **varsayılan kapalı** ve başlığında "N ayar değiştirildi" rozeti var. **Varsayılan bugünkü davranış:** seçim yapmayan kullanıcı için tek bir bayrak bile üretilmiyor; alanı bilmeyen eski bir işçi onu yok sayar ve BÜTÜN testleri koşar (eksik değil, fazla ölçüm), bu yüzden iş biçiminin sürümü artmadı. **Dürüstlük:** kapatılan uç nokta `KAPATILDI (kullanıcı bu testi istemedi)` yazıyor, "uyarı yok" DEĞİL; "kullanıcı kapattı" ile "model tahmin edemedi" (`bakilmadi`) ayrı; sonuç sayfasının en üstünde (sekmelerin dışında) zorunlu şerit ve künyede "Bu koşumda kapalı olanlar" satırı var — **kayıt yoksa satır hiç çıkmıyor**, çünkü eski bir koşum için "hiçbiri" yazmak bilmediğimiz şeye güvence vermek olurdu. **ÖLÇÜLDÜ (EGFR, 40 molekül, aşama 2 dört kez koştu):** varsayılan kapı 26 molekül bırakıyor (%65), `--kapi yok` ile 40'ı da geçiyor (%100), `--kapi ilac_benzeri` ile 30 (%75) ve "beyne geçebilir iddiası taşımaz" uyarısı basılıyor, `--admet-uc dili` ile yalnızca DILI koştu (ROC-AUC 0,914) ve öteki sekiz uç nokta `KAPATILDI` yazdı, `--ilac-benzerligi-yok` ile ucuz etiketler boş kaldı ama **eleyen kolonlar yine hesaplandı** ve kapı yine 26 bıraktı. Sayfa gerçek tarayıcıda denendi (yerel sunucu): bölüm kapalı açılıyor, rozet 1/2/3 sayıyor, dört kapı seçeneği de kutuya bir kez yazılıyor. **YOL ÜSTÜNDE ÜÇ KUSUR, hepsi ölçümle bulundu:** (a) kapı kapalıyken huninin "kapı açık olsaydı N kalırdı" satırı **yanlış kapıdan** hesaplanıyordu (gerçek kapı 26, yazdığı 30); (b) "Ne olacak?" kutusunda aynı cümle iki kez çıkıyordu (metin hem kayıtta hem sayfada elle yazılıydı); (c) etiketler kapalıyken kutu hâlâ "hesaplanır" diyerek bir üstteki paragrafı yalanlıyordu. **BİLEREK YAPILMADI:** ucuz etiketler tek tek değil **grup** olarak kapanıyor (hiçbiri eleme yapmıyor, hepsi saniyeler içinde hesaplanıyor; tek tek kapatmanın kazancı yalnızca daha sade bir tablo olurdu) — Arat isterse açılır. Yeni süit `tests/test_testler.py` **124 denetim**; ilgili süitler yeniden koştu. Ayrıntı: A69 ve `DEVAM.md` §2.70.

@@ -160,6 +160,24 @@ input[type=file] { width:100%; font:inherit; padding:.4rem; border-radius:.4rem;
 details { margin:.5rem 0 0; font-size:.9rem; }
 summary { cursor:pointer; color:var(--bag); }
 details ul { margin:.4rem 0; padding-left:1.2rem; }
+/* A69: GELISMIS AYARLAR. Varsayilan KAPALI bir `details`; normal
+   kullanici yalnizca basligi gorur. Baslikta "N ayar degistirildi"
+   gostergesi var -- kapali bir bolumde unutulan ayar, sessiz bir sonuc
+   degisikligi olurdu. */
+#gelismis-testler > summary { font-weight:600; color:inherit; font-size:1.1rem; }
+#gelismis-testler[open] > summary { margin-bottom:.5rem; }
+#gelismis-rozet { font-weight:600; color:var(--uyari-yazi);
+                  background:var(--uyari-zemin);
+                  border:1px solid var(--uyari-kenar);
+                  border-radius:.4rem; padding:0 .4rem; margin-left:.4rem;
+                  font-size:.85rem; }
+#testler-uyari { margin:.5rem 0 1rem; }
+#testler-uyari ul { margin:.4rem 0 0; padding-left:1.2rem; }
+#testler-uyari li { margin:.25rem 0; }
+.uc-liste { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));
+            gap:.1rem .8rem; }
+.uc-liste label { font-weight:400; margin:.15rem 0; }
+#gelismis-testler fieldset p.ipucu { margin:.2rem 0 .5rem; }
 /* "Ne olacak?" kutusu: basmadan ONCE okunacak yer (A33 adim 3). */
 #ne-olacak p { margin:.5rem 0; }
 #ne-olacak p:first-of-type { margin-top:0; }
@@ -406,12 +424,50 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
     koşuyor — bu yüzden aynı iki ad <em>prova / tam koşum</em> anlamına geliyor.</p>
   </div>
 
+  <!-- A69: GELISMIS AYARLAR. Arat'in karari (25 Aralik 2026): testleri
+       kapatma ve kapiyi degistirme ILERI SEVIYE bir ozelliktir, normal
+       akistan AYRI bir yerde durur, acilip kapanir ve VARSAYILAN OLARAK
+       KAPALIDIR. Normal ekranda yalnizca tek bir "Taramayi baslat" kalir.
+       Bolumun icerigini sayfa KENDI yazmiyor: kapi secenekleri, dokuz
+       ADMET uc noktasi ve ilac benzerligi etiketleri
+       `hesapla-hedefler.json` icindeki kayittan (src/testler.py)
+       uretiliyor. -->
+  <div class="kart">
+    <details id="gelismis-testler">
+      <summary>5. Gelişmiş: hangi testler koşsun?<span id="gelismis-rozet" class="gizli"></span></summary>
+      <p class="ipucu">Hiçbir şeye dokunmazsan araç bugünkü haliyle, önerilen
+      ayarlarla koşar. Bu bölüm, hangi ön elemenin ve hangi ADMET ölçümlerinin
+      yapılacağını kendi belirlemek isteyen kullanıcılar için.</p>
+      <!-- Kirmizi uyari SECIMIN USTUNDE (Arat'in kendi sozu). Metni
+           `src/testler.py` yaziyor; sayfada ikinci bir kopya YOK. -->
+      <div class="kart uyari" id="testler-uyari" role="note"></div>
+      <fieldset id="kapi-alani">
+        <legend>Ön eleme kapısı — molekül kaybettiren tek yer</legend>
+        <div id="kapi-liste" role="radiogroup" aria-label="Ön eleme kapısı"></div>
+      </fieldset>
+      <fieldset id="admet-alani">
+        <legend>ADMET ölçümleri — hiçbiri molekül elemez</legend>
+        <p class="ipucu">Kapatmak sıralamayı değiştirmez (bu etiketler
+        konsensüs skoruna girmiyor); yalnızca süre kazandırır ve o bilgi
+        tablodan eksilir. İlk koşumda bu modellerin verisi ChEMBL'den iner.</p>
+        <div id="admet-liste" class="uc-liste" role="group" aria-label="ADMET uç noktaları"></div>
+        <p class="dugmeler"><button type="button" class="ikincil" id="admet-hepsi">Hepsini seç</button>
+        <button type="button" class="ikincil" id="admet-hicbiri">Hiçbirini seçme</button></p>
+      </fieldset>
+      <fieldset id="ib-alani">
+        <legend>İlaç benzerliği etiketleri — hiçbiri molekül elemez</legend>
+        <label><input type="checkbox" id="ib-kutu" checked> Hesaplansın</label>
+        <p class="ipucu" id="ib-liste"></p>
+      </fieldset>
+    </details>
+  </div>
+
   <div class="kart" id="ne-olacak">
-    <h2>5. Ne olacak? — basmadan önce oku</h2>
+    <h2>6. Ne olacak? — basmadan önce oku</h2>
   </div>
 
   <div class="kart">
-    <h2>6. Şifreli gönder</h2>
+    <h2>7. Şifreli gönder</h2>
     <p>Moleküllerin ve ayarların tarayıcında <strong>AES-256-GCM</strong> ile şifrelenir; sunucuya yalnızca
     şifreli baytlar gider. Şifre anahtarı sunucuya hiç gitmez.</p>
     <button id="olustur">İşi oluştur ve şifreli gönder</button>

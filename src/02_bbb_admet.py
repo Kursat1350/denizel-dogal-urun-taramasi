@@ -58,6 +58,7 @@ import config
 import filtreler as FL
 import ligand_defteri as LD
 import onbellek as OB
+import testler as T
 
 STAGE = "02_bbb_admet"
 BBB_MODEL_PATH = config.MODELS_DIR / "bbb_rf.joblib"
@@ -67,7 +68,18 @@ BBB_CARD_PATH = config.MODELS_DIR / "bbb_model_card.json"
 # ---------------------------------------------------------------------------
 # 1. Tanımlayıcılar
 # ---------------------------------------------------------------------------
-def compute_properties(df: pd.DataFrame) -> pd.DataFrame:
+def compute_properties(df: pd.DataFrame,
+                       ilac_benzerligi: bool = True) -> pd.DataFrame:
+    """Tanımlayıcılar + kurallar + (isteğe bağlı) ilaç benzerliği etiketleri.
+
+    `ilac_benzerligi=False` (A69): Ghose, Muegge, PAINS, Brenk, NIH, SA ve
+    NP HESAPLANMAZ. Kolonlar yine de OLUŞUR ama boş kalır ve
+    `filtre_etiketleri` "KAPATILDI" der — kolonu hiç yazmamak aşağı akışta
+    `KeyError`, boş bırakmak ise "uyarı yok" diye okunurdu; ikisi de yanlış.
+    ELEYEN kapının kolonları (`lipinski_ok`, `veber_ok`, `bbb_rule_ok`,
+    `ilac_benzeri_ok`) HER ZAMAN hesaplanır: onlar bu başlığa değil, kapı
+    başlığına bağlı.
+    """
     rows: List[Dict[str, Any]] = []
     try:
         from tqdm.auto import tqdm
@@ -83,20 +95,29 @@ def compute_properties(df: pd.DataFrame) -> pd.DataFrame:
             continue
         d.update(C.cns_mpo4(d))
         d.update(C.rule_flags(d))
-        d.update(C.structural_alerts(smi))
         # ETIKET FILTRELERI (ELEMEZ, bkz. src/filtreler.py). Ayri modulde
         # cunku her esigin KAYNAGI yaninda duruyor ve rapor/site o tek
         # kaynaktan okuyor; ucu bir arada kalsin diye.
-        d["ghose_ok"] = FL.ghose_ok(d)
-        d["muegge_ok"] = FL.muegge_ok(d)
-        try:
-            from rdkit import Chem as _Chem  # noqa: PLC0415
+        if ilac_benzerligi:
+            d.update(C.structural_alerts(smi))
+            d["ghose_ok"] = FL.ghose_ok(d)
+            d["muegge_ok"] = FL.muegge_ok(d)
+            try:
+                from rdkit import Chem as _Chem  # noqa: PLC0415
 
-            d.update(FL.dogal_urun_skorlari(_Chem.MolFromSmiles(smi)))
-        except Exception:  # noqa: BLE001
-            d["sa_skoru"] = None
-            d["np_skoru"] = None
-        d["filtre_etiketleri"] = FL.etiket_ozeti(d)
+                d.update(FL.dogal_urun_skorlari(_Chem.MolFromSmiles(smi)))
+            except Exception:  # noqa: BLE001
+                d["sa_skoru"] = None
+                d["np_skoru"] = None
+            d["filtre_etiketleri"] = FL.etiket_ozeti(d)
+        else:
+            # A69: kullanici bu etiketleri istemedi. Kolonlar OLUSUYOR ama
+            # bos; etiket satiri "KAPATILDI" diyor ki tabloda bos bir hucre
+            # "temiz" diye okunmasin.
+            for _k in ("pains", "brenk", "nih", "ghose_ok", "muegge_ok",
+                       "sa_skoru", "np_skoru"):
+                d[_k] = None
+            d["filtre_etiketleri"] = T.KAPATILDI
         rows.append(d)
     props = pd.DataFrame(rows, index=df.index)
     if "MW" not in props.columns:
@@ -499,7 +520,8 @@ def plot_properties(df: pd.DataFrame, passed_mask: pd.Series) -> None:
     C.save_fig(fig, "02_bbb_properties.png")
 
 
-def plot_funnel(funnel: List[Tuple[str, int]]) -> None:
+def plot_funnel(funnel: List[Tuple[str, int]],
+                kapi_adi: Optional[str] = None) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -516,7 +538,7 @@ def plot_funnel(funnel: List[Tuple[str, int]]) -> None:
     for i, v in enumerate(values):
         ax.text(v, i, f" {v}", va="center", fontsize=9)
     ax.set_title(f"AŞAMA 2 — ADMET eleme hunisi ({config.HEDEF.ad}, "
-                 f"{config.kapi_adi()})")
+                 f"{kapi_adi or config.kapi_adi()})")
     fig.tight_layout()
     C.save_fig(fig, "02_bbb_funnel.png")
 
@@ -558,6 +580,21 @@ def main() -> None:
     # istemeyebilecegi bir sure bu.
     ap.add_argument("--no-admet-etiket", action="store_true",
                     help="P-gp ve hERG etiketlerini hesaplama")
+    # --- A69: KULLANICININ TEST SECIMI ---------------------------------
+    # Uc bayrak da ISTEGE BAGLI ve varsayilanlari BUGUNKU DAVRANIS. Hicbiri
+    # verilmezse asama 2 eskisi gibi kosar; eski komutlar aynen calisir.
+    ap.add_argument("--kapi", choices=sorted(T.KAPI_SECENEKLERI),
+                    default=T.KAPI_KATALOG,
+                    help="on eleme kapisi: katalog (hedefin kendi kapisi), "
+                         "bbb, ilac_benzeri ya da yok (eleme yapma)")
+    ap.add_argument("--admet-uc", dest="admet_uc", type=str, default=None,
+                    metavar="AD,AD,...",
+                    help="yalnizca bu ADMET uc noktalari hesaplansin; "
+                         "'yok' = hicbiri, verilmezse hepsi")
+    ap.add_argument("--ilac-benzerligi-yok", dest="ilac_benzerligi_yok",
+                    action="store_true",
+                    help="Ghose/Muegge/PAINS/Brenk/NIH/SA/NP etiketlerini "
+                         "hesaplama (hicbiri ELEME yapmiyordu)")
     ap.add_argument("--retrain-admet-etiket", action="store_true",
                     help="P-gp/hERG modellerini yeniden indir ve egit")
     ap.add_argument("--prob-threshold", type=float, default=config.BBB_PROB_THRESHOLD)
@@ -571,7 +608,19 @@ def main() -> None:
     C.get_logger(STAGE)
     C.banner("ASAMA 2 | ADMET ON ELEMESI (DOCKING ONCESI)")
     print(f"  Hedef : {C.hedef_satiri()}")
-    print(f"  Kapi  : {config.kapi_adi()}  |  birlesik skor: "
+
+    # --- A69: BU KOSUMDA HANGI TESTLER YAPILACAK ------------------------
+    # Secim TEK YERDEN (src/testler.py) cozuluyor: sayfa, isci ve bu asama
+    # ayni kaydi okuyor. `--no-admet-etiket` eski bayragi korunuyor ve
+    # "hicbiri" anlamina geliyor; iki bayrak celisirse KAPATAN kazanir.
+    secim = {
+        "kapi": args.kapi,
+        "admet": T.admet_secimi_ayristir(args.admet_uc, args.no_admet_etiket),
+        "ilac_benzerligi": not args.ilac_benzerligi_yok,
+    }
+    kapi_mod = T.uygulanan_kapi(secim, bool(config.BBB_GEREKLI))
+    kapi_adi_uygulanan = config.kapi_adi_modla(kapi_mod)
+    print(f"  Kapi  : {kapi_adi_uygulanan}  |  birlesik skor: "
           f"{config.birlesik_skor_adi()}")
     # A3: kapinin NEDEN o kapi oldugu kosumun en basinda yaziyor. Eskiden
     # yalnizca kapinin ADI yazardi; amac beyin tumoru oldugu icin CNS
@@ -579,6 +628,14 @@ def main() -> None:
     print(f"  Neden : {config.kapi_gerekcesi()}")
     if config.kapi_kaynagi():
         print(f"  Kaynak: {config.kapi_kaynagi()}")
+    # SESSIZ AYAR OLMAZ: kullanici varsayilandan ayrildiysa kosumun en
+    # basinda, gunlukte yaziyor. Yoksa gunluge sonradan bakan kisi
+    # sayilari varsayilan ayarin sayilari sanir.
+    kapali_satirlar = T.kapali_ozeti(secim, bool(config.BBB_GEREKLI))
+    if kapali_satirlar:
+        print("  !! BU KOSUMDA VARSAYILANDAN AYRILAN AYARLAR VAR:")
+        for _s in kapali_satirlar:
+            print(f"     - {_s}")
 
     # BBB_MODEL_PATH / BBB_CARD_PATH modül düzeyinde, config import anındaki
     # MODELS_DIR'e göre hesaplanmıştı; --hedef bayrağı dizinleri değiştirdiği
@@ -643,7 +700,7 @@ def main() -> None:
         C.check("pozitif kontrol eklendi", kontrol_ad)
 
     C.step("1) Fizikokimyasal tanimlayicilar + CNS MPO + kurallar")
-    df = compute_properties(df)
+    df = compute_properties(df, ilac_benzerligi=secim["ilac_benzerligi"])
     df = df[df["MW"].notna()].reset_index(drop=True)
     C.check("tanimlayici hesaplanan molekul", len(df))
     C.check("MW medyan / 90. yuzdelik",
@@ -656,38 +713,47 @@ def main() -> None:
     C.check("BBB kural kapisini gecen", f"{int(df['bbb_rule_ok'].sum())} / {len(df)}")
     C.check("ilac-benzerligi kapisini gecen",
             f"{int(df['ilac_benzeri_ok'].sum())} / {len(df)}")
-    C.check("UYGULANAN kapi", config.kapi_adi())
+    C.check("UYGULANAN kapi", kapi_adi_uygulanan)
 
     # ---- ETIKET FILTRELERI: HICBIRI ELEMEZ -------------------------------
     # Olculdu (4268 molekullük gercek kutuphane, 18 Aralik 2026): Brenk
     # molekullerin %89.4'unu, NIH %44'unu isaretliyor. Bunlar eleme olarak
     # kullanilsa denizel kutuphane biterdi. Karar ve kaynaklar:
     # src/filtreler.py; karar tablosu: DUZELTILECEKLER.md A2-T.
-    print("    --- etiket filtreleri (ELEMEZ, yalnizca isaretler) ---")
-    for _kol, _ad in (("ghose_ok", "Ghose uyumlu"),
-                      ("muegge_ok", "Muegge uyumlu")):
-        if _kol in df.columns:
-            _gecen = int(df[_kol].fillna(False).astype(bool).sum())
-            _bilinmeyen = int(df[_kol].isna().sum())
-            C.check(f"    {_ad}", f"{_gecen} / {len(df)}"
-                    + (f"  ({_bilinmeyen} hesaplanamadi)" if _bilinmeyen else ""))
-    for _kol, _ad in (("pains", "PAINS"), ("brenk", "Brenk"), ("nih", "NIH")):
-        if _kol in df.columns:
-            _s = pd.to_numeric(df[_kol], errors="coerce")
-            # -1 = HESAPLANAMADI; 0 ile karistirilmamali.
-            C.check(f"    {_ad} uyarisi olan", f"{int((_s > 0).sum())} / {len(df)}"
-                    + (f"  ({int((_s < 0).sum())} hesaplanamadi)"
-                       if int((_s < 0).sum()) else ""))
-    for _kol, _ad in (("sa_skoru", "SA skoru (sentez zorlugu) medyan"),
-                      ("np_skoru", "NP skoru (dogal urun benzerligi) medyan")):
-        if _kol in df.columns:
-            _s = pd.to_numeric(df[_kol], errors="coerce")
-            if _s.notna().any():
-                C.check(f"    {_ad}", f"{_s.median():.2f}")
-            else:
-                C.check(f"    {_ad}", "HESAPLANAMADI", ok=False)
-    print("    (bu satirlarin HICBIRI molekul elemedi; eleyen tek kapi "
-          f"yukarida: {config.kapi_adi()})")
+    if not secim["ilac_benzerligi"]:
+        # A69: kullanici bu grubu kapatti. SESSIZ GECILMIYOR -- bos bir
+        # bolum, "hesaplandi, hepsi temiz" diye okunabilirdi.
+        C.check("ilac benzerligi etiketleri",
+                "KAPATILDI (kullanici istemedi); hicbiri zaten ELEME "
+                "yapmiyordu, yalnizca tablodaki etiketler eksildi")
+    print("    --- etiket filtreleri (ELEMEZ, yalnizca isaretler) ---"
+          if secim["ilac_benzerligi"] else
+          "    --- etiket filtreleri KAPALI ---")
+    if secim["ilac_benzerligi"]:
+        for _kol, _ad in (("ghose_ok", "Ghose uyumlu"),
+                          ("muegge_ok", "Muegge uyumlu")):
+            if _kol in df.columns:
+                _gecen = int(df[_kol].fillna(False).astype(bool).sum())
+                _bilinmeyen = int(df[_kol].isna().sum())
+                C.check(f"    {_ad}", f"{_gecen} / {len(df)}"
+                        + (f"  ({_bilinmeyen} hesaplanamadi)" if _bilinmeyen else ""))
+        for _kol, _ad in (("pains", "PAINS"), ("brenk", "Brenk"), ("nih", "NIH")):
+            if _kol in df.columns:
+                _s = pd.to_numeric(df[_kol], errors="coerce")
+                # -1 = HESAPLANAMADI; 0 ile karistirilmamali.
+                C.check(f"    {_ad} uyarisi olan", f"{int((_s > 0).sum())} / {len(df)}"
+                        + (f"  ({int((_s < 0).sum())} hesaplanamadi)"
+                           if int((_s < 0).sum()) else ""))
+        for _kol, _ad in (("sa_skoru", "SA skoru (sentez zorlugu) medyan"),
+                          ("np_skoru", "NP skoru (dogal urun benzerligi) medyan")):
+            if _kol in df.columns:
+                _s = pd.to_numeric(df[_kol], errors="coerce")
+                if _s.notna().any():
+                    C.check(f"    {_ad}", f"{_s.median():.2f}")
+                else:
+                    C.check(f"    {_ad}", "HESAPLANAMADI", ok=False)
+        print("    (bu satirlarin HICBIRI molekul elemedi; eleyen tek kapi "
+              f"yukarida: {kapi_adi_uygulanan})")
 
     # ML BBB modeli yalnızca CNS hedeflerinde eğitilir: beyin dışı bir hedef
     # için BBB olasılığı bir eleme ölçütü DEĞİLDİR, model indirip eğitmek de
@@ -800,14 +866,26 @@ def main() -> None:
     # -----------------------------------------------------------------
     etiket_kartlari: Dict[str, Any] = {}
     etiket_sayim: Dict[str, Any] = {}
-    etiket_ac = config.USE_ADMET_ETIKET and not args.no_admet_etiket
+    # A69: artik HANGI uc noktalarin kosacagini kullanici seciyor.
+    # `secim["admet"]`: None = hepsi (varsayilan), [] = hicbiri, liste =
+    # yalnizca onlar. Secilmeyenler asagida "KAPATILDI" ile isaretleniyor
+    # ve "bakilmadi"dan AYRI tutuluyor: biri kullanicinin karari, oteki
+    # modelin basarisizligi.
+    admet_secili = (T.admet_anahtarlari() if secim["admet"] is None
+                    else list(secim["admet"]))
+    etiket_ac = config.USE_ADMET_ETIKET and bool(admet_secili)
+    if secim["admet"] is not None:
+        C.check("ADMET uc noktalari",
+                f"{len(admet_secili)} secildi, "
+                f"{len(T.admet_anahtarlari()) - len(admet_secili)} KAPATILDI "
+                "(kullanicinin secimi)")
     if etiket_ac:
         C.step("2b) ADMET etiket modelleri (ChEMBL + RF) — ELEME DEGIL")
         try:
             import admet_modelleri as AM
             if not args.retrain_admet_etiket:
                 OB.getir_bildir("admet_etiket")
-            for _ad in sorted(AM.HEDEFLER):
+            for _ad in sorted(admet_secili):
                 _clf, _kart = AM.egit(_ad, force=args.retrain_admet_etiket)
                 etiket_kartlari[_ad] = _kart
                 _p = AM.tahmin(_clf, df["smiles"].tolist())
@@ -861,17 +939,25 @@ def main() -> None:
             print("    -> bu kosumda ADMET etiketleri SORULMADI "
                   "('uyarı yok' DEĞİL, 'bakılmadı')")
             etiket_ac = False
-    if not etiket_ac:
-        # Uc nokta adlari yine ELLE YAZILMIYOR: liste tek yerde
-        # (admet_modelleri.HEDEFLER) duruyor. Burasi sabit kalsaydi yeni
-        # bir uc nokta eklendiginde "bakilmadi" kolonu hic olusmaz ve
-        # asagisi KeyError verirdi -- ya da daha kotusu, kolon eksik
-        # oldugu icin rapor o uc noktayi hic yazmazdi.
-        import admet_modelleri as _AM
-        for _ad in sorted(_AM.HEDEFLER):
-            df[f"{_ad}_prob"] = np.nan
-            df[f"{_ad}_yakinlik"] = np.nan
-            df[f"{_ad}_etiket"] = "bakilmadi"
+    # KOLON HER KOSUMDA VAR. Uc nokta adlari ELLE YAZILMIYOR: liste tek
+    # yerde (admet_modelleri.HEDEFLER) duruyor. Burasi sabit kalsaydi yeni
+    # bir uc nokta eklendiginde kolon hic olusmaz ve asagisi KeyError
+    # verirdi -- ya da daha kotusu, kolon eksik oldugu icin rapor o uc
+    # noktayi hic yazmazdi.
+    #
+    # IKI AYRI SEBEP, IKI AYRI SOZ (A69 tasarim maddesi 3):
+    #   * kullanici kapattiysa  -> "KAPATILDI (kullanici bu testi istemedi)"
+    #   * model kosamadiysa     -> "bakilmadi"
+    # Ikisini tek kelimeye sikistirmak, kullanicinin kendi kararini
+    # modelin basarisizligi gibi gostermek olurdu.
+    for _ad in T.admet_anahtarlari():
+        _kapali_kullanici = _ad not in admet_secili
+        if f"{_ad}_etiket" in df.columns and not _kapali_kullanici and etiket_ac:
+            continue
+        df[f"{_ad}_prob"] = np.nan
+        df[f"{_ad}_yakinlik"] = np.nan
+        df[f"{_ad}_etiket"] = (T.KAPATILDI if _kapali_kullanici
+                               else "bakilmadi")
 
     if args.external_admet:
         C.step("3) Harici ADMET katmani (SwissADME / ADMETlab 3.0)")
@@ -896,18 +982,48 @@ def main() -> None:
         else:
             df["bbb_composite"] = qed.fillna(0.0)
 
-    kapi_kolon = config.kapi_kolonu()
+    # KAPI (A69): kolon artik yalnizca hedefin `cns` alanindan degil,
+    # KULLANICININ seciminden de geliyor. "yok" secildiyse hicbir molekul
+    # elenmez; kolon yine de secilir ki huni tablosu kapinin NE YAPARDI
+    # oldugunu gosterebilsin -- sessizce kaybolan bir satir birakmiyoruz.
+    kapi_eliyor = kapi_mod != T.KAPI_YOK
+    # OLCULEREK BULUNAN KUSUR (25 Aralik 2026, bu maddeyi yazarken):
+    # kapi "yok" iken huninin "kapi acik olsaydi N molekul kalirdi" satiri
+    # ILAC-BENZERLIGI kolonundan hesaplaniyordu, cunku kolon secimi
+    # "BBB degilse ilac benzerligi" diye yazilmisti. EGFR'de olculdu:
+    # gercek kapi (BBB) 26 molekul birakiyor, ilac benzerligi 30 --
+    # yani kullanici kapattigi kapinin ne yapacagini YANLIS sayiyla
+    # okuyordu. Karsilastirma kapisi artik KATALOGTAKI kapidir.
+    _karsilastirma_mod = (kapi_mod if kapi_eliyor else
+                          (T.KAPI_BBB if config.BBB_GEREKLI else T.KAPI_ILAC))
+    kapi_kolon = ("bbb_rule_ok" if _karsilastirma_mod == T.KAPI_BBB
+                  else "ilac_benzeri_ok")
     is_ctrl = df["is_control"].astype(bool)
     funnel: List[Tuple[str, int]] = [("girdi (standart kutuphane)",
                                       int((~is_ctrl).sum()))]
     m_rule = df[kapi_kolon].astype(bool) & ~is_ctrl
-    funnel.append((config.kapi_adi(), int(m_rule.sum())))
-    if use_ml:
+    if kapi_eliyor:
+        funnel.append((kapi_adi_uygulanan, int(m_rule.sum())))
+    else:
+        # Kapi kapali: huni "elenmedi" diyor ve kapinin eleyecegi sayiyi
+        # PARANTEZ ICINDE gosteriyor. Kullanici neyi kapattigini gormeli.
+        funnel.append((f"kapi KAPALI ({config.kapi_adi_modla(_karsilastirma_mod)} "
+                       f"acik olsaydi {int(m_rule.sum())} molekul kalirdi)",
+                       int((~is_ctrl).sum())))
+    # ML BBB olasiligi yalnizca BBB kapisi UYGULANIYORSA eler. Kapi kapaliysa
+    # olasilik yine hesaplaniyor (birlesik skorun bileseni) ama kimseyi
+    # elemiyor -- "eleme yok" dedikten sonra arka kapidan elemek olurdu.
+    if use_ml and kapi_eliyor and kapi_mod == T.KAPI_BBB:
         m_ml = df["bbb_prob"] >= args.prob_threshold
         funnel.append((f"+ ML BBB p>={args.prob_threshold}", int((m_rule & m_ml).sum())))
         passed = m_rule & m_ml
-    else:
+    elif kapi_eliyor:
         passed = m_rule
+    else:
+        passed = ~is_ctrl
+        if use_ml:
+            print("    (ML BBB olasiligi hesaplandi ama ELEMEDI: kapi "
+                  "kullanicinin secimiyle kapali)")
     df["pass_mode"] = np.where(passed, "filtre", "elendi")
     df.loc[is_ctrl, "pass_mode"] = "kontrol"      # filtreye girmez, tabloda kalir
 
@@ -955,9 +1071,9 @@ def main() -> None:
                 f"kapinin karari korundu")
     if int(passed.sum()) == 0:
         raise RuntimeError(
-            f"ADMET elemesinden ({config.kapi_adi()}) HIC molekul gecmedi ve "
-            "tamamlama da bos. config.BBB_RULES sinirlarini gevset veya "
-            "--no-ml-bbb ile dene.")
+            f"ADMET elemesinden ({kapi_adi_uygulanan}) HIC molekul gecmedi "
+            "ve tamamlama da bos. config.BBB_RULES sinirlarini gevset, "
+            "--no-ml-bbb ile dene ya da kapiyi kapat (--kapi yok).")
 
     out_all = config.RESULTS_DIR / "cmnpd_admet_full.csv"
     df.to_csv(out_all, index=False)
@@ -1052,7 +1168,7 @@ def main() -> None:
 
     C.step("6) Grafikler")
     plot_properties(df.loc[~is_ctrl], passed.loc[~is_ctrl])
-    plot_funnel(funnel)
+    plot_funnel(funnel, kapi_adi_uygulanan)
 
     C.write_summary(STAGE, {
         "n_input": n_lib,
@@ -1063,8 +1179,30 @@ def main() -> None:
         "funnel": [{"step": a, "n": b} for a, b in funnel],
         "hedef": config.HEDEF.anahtar,
         "kapi_modu": config.KAPI_MODU,
-        "kapi_kolonu": kapi_kolon,
-        "kapi_adi": config.kapi_adi(),
+        # Kapi KAPALIYSA eleyen bir kolon YOK: None yaziyoruz. Kolon adini
+        # yazmak, sonradan okuyana "su kolon eledi" diye okunurdu.
+        # Karsilastirma kolonu ("kapi acik olsaydi") ayri alanda.
+        "kapi_kolonu": kapi_kolon if kapi_eliyor else None,
+        "kapi_karsilastirma_kolonu": kapi_kolon,
+        "kapi_adi": kapi_adi_uygulanan,
+        # A69: KULLANICININ SECIMI KOSUMLA BIRLIKTE SAKLANIYOR. Asama 6, 7
+        # ve sonuc sayfasi bunu buradan okuyor; kodun BUGUNKU varsayilanina
+        # bakmiyor. Eski bir kosum yeniden yayinlanirsa o kosumda gecerli
+        # olan secim cikar.
+        "test_secimi": dict(secim),
+        "kapi_modu_uygulanan": kapi_mod,
+        "kapi_eliyor": bool(kapi_eliyor),
+        "kapi_elle_secildi": bool(secim["kapi"] != T.KAPI_KATALOG),
+        # Insan okuyacak hal: "bu kosumda kapali olanlar" satiri. BOS LISTE
+        # DE ANLAMLI: hicbir sey kapatilmadi demek, ve kunye bunu da yaziyor
+        # -- sessiz bir alan "demek ki sorulmamis" diye okunurdu.
+        "kapali_ozeti": kapali_satirlar,
+        "beyin_kapisi_kapali": bool(
+            T.beyin_kapisi_kapali_mi(secim, bool(config.BBB_GEREKLI))),
+        "ilac_benzerligi_etiketleri_acik": bool(secim["ilac_benzerligi"]),
+        "admet_secili_uclar": sorted(admet_secili),
+        "admet_kapali_uclar": sorted(
+            a for a in T.admet_anahtarlari() if a not in admet_secili),
         "birlesik_skor": config.birlesik_skor_adi(),
         "bbb_uygulandi": bool(config.BBB_GEREKLI),
         # A3: kapinin gerekcesi KOSUMLA BIRLIKTE saklaniyor. Site ve rapor
