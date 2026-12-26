@@ -73,13 +73,91 @@ function anlasilir(e) {
 }
 
 // --- hedefler --------------------------------------------------------------
+
+/* ===================================================================
+ * A72/3: HEDEF KATALOGUNUN ÇEVİRİSİ
+ *
+ * Katalog (`hesapla-hedefler.json`) 232 Türkçe cümle taşıyor: hedeflerin
+ * GBM'deki rolü, kapı gerekçeleri, adım açıklamaları, test soruları.
+ * Bunları tek tek `T()` ile sarmak 232 ayrı yer demekti ve biri
+ * unutulunca sessizce Türkçe kalırdı.
+ *
+ * ONUN YERİNE KATALOG YÜKLENİRKEN BİR KEZ YÜRÜNÜYOR: her metnin
+ * ANAHTARI, JSON içindeki YOLUDUR ("kat.hedefler.egfr.gbm_rolu").
+ * Böylece kataloga yeni bir alan eklenince anahtarı kendiliğinden
+ * oluşur; çevirisi yoksa Türkçesi " (Türkçe)" işaretiyle görünür,
+ * yani eksik çeviri GÖZE ÇARPAR, sessizce kaybolmaz.
+ *
+ * LİSTELERDE SIRA NUMARASI DEĞİL KİMLİK kullanılıyor (`anahtar`, `no`).
+ * Sıra kullansaydık kataloga bir hedef eklendiğinde ondan sonraki
+ * bütün çeviriler bir kayar ve YANLIŞ hedefe yapışırdı.
+ *
+ * TÜRKÇE ASIL SAKLANIYOR (`katalog_asil`): çeviri yerine geçtiği için
+ * dil değişince yeniden çevirmek üzere elde aslın durması gerekiyor.
+ * Saklamasaydık Türkçeye dönüş İngilizceyi İngilizceye çevirmeye
+ * çalışır ve sayfa İngilizce kalırdı.
+ * =================================================================== */
+let katalog_asil = null;
+
+/** Katalog metinlerini şimdiki dile çevir. Türkçe aslı saklanıyor. */
+function katalogu_cevir(ham) {
+  if (ham && !katalog_asil) katalog_asil = JSON.parse(JSON.stringify(ham));
+  const kaynak = katalog_asil || ham;
+  if (!kaynak) return ham;
+  const yuru = (o, yol) => {
+    if (typeof o === "string") {
+      if (!yol) return o;
+      // ÇEVRİLECEK METİN HANGİSİ, ONU ÜRETİCİ SÖYLÜYOR. Katalogda
+      // çevrilmeyecek dizeler de var: hedef anahtarları (`egfr`),
+      // kaynak künyeleri, sayı aralıkları. Hepsini sarsaydık onlar da
+      // " (Türkçe)" damgası yer ve sayfa bozuk görünürdü (ölçüldü: 69
+      // yanlış damga). Sözlükte VARSA çevriliyor; sözlükte yok ama
+      // "çevrilecek" listesinde VARSA Türkçesi damgayla görünüyor --
+      // yani eksik çeviri yine göze çarpıyor; ikisinde de yoksa dizeye
+      // DOKUNULMUYOR.
+      const anahtar = "kat." + yol;
+      const sz = window.OnkoDilENKatalog;
+      if (sz && Object.prototype.hasOwnProperty.call(sz, anahtar)) {
+        return T(anahtar, o);
+      }
+      const bekleyen = window.OnkoDilENKatalogCevrilecek;
+      if (Array.isArray(bekleyen) && bekleyen.indexOf(anahtar) >= 0) {
+        return T(anahtar, o);
+      }
+      return o;
+    }
+    if (Array.isArray(o)) {
+      return o.map((v, i) => {
+        // Kimlik varsa ONU kullan; yoksa sıra numarası (metinsiz
+        // listelerde zararsız).
+        const kimlik = (v && typeof v === "object")
+          ? (v.anahtar != null ? v.anahtar
+            : (v.kimlik != null ? v.kimlik
+              : (v.no != null ? v.no : i)))
+          : i;
+        return yuru(v, yol + "." + kimlik);
+      });
+    }
+    if (o && typeof o === "object") {
+      const y = {};
+      for (const k of Object.keys(o)) {
+        // `_uretici` bir yol değil, dosyanın kendi künyesi.
+        y[k] = (k === "_uretici") ? o[k] : yuru(o[k], yol ? yol + "." + k : k);
+      }
+      return y;
+    }
+    return o;
+  };
+  return yuru(kaynak, "");
+}
+
 async function hedefleri_yukle() {
   const y = await fetch("hesapla-hedefler.json");
   if (!y.ok) {
     throw new Error(T("hedef.liste-yuklenemedi",
       "Hedef listesi yüklenemedi."));
   }
-  const d = await y.json();
+  const d = katalogu_cevir(await y.json());
   hedefler = d.hedefler;
   son_katalog = d;
   // A57: adim listesi ve olculen sabitler de ayni dosyadan geliyor. YOKSA
@@ -2951,6 +3029,43 @@ basla();
  * ekleniyorlar.
  */
 document.addEventListener("onko-dil", () => {
+  /* SIRA ÖNEMLİ: katalog EN BAŞTA yeniden çevriliyor.
+   *
+   * Aşağıdaki çizimlerin HEPSİ cümleleri `son_katalog` ile `hedefler`
+   * üzerinden okuyor. Bu blok önce en sondaydı ve hedef kutusu hâlâ
+   * TÜRKÇE çiziliyordu (ölçüldü: PARP1'in GBM rolü, etiketi İngilizce
+   * olmasına rağmen Türkçe kaldı), çünkü `hedef_bilgisi()` bu bloktan
+   * ÖNCE koşuyordu. Çeviri, okuyanlardan önce gelmeli.
+   */
+  if (katalog_asil) {
+    son_katalog = katalogu_cevir(null);
+    hedefler = son_katalog.hedefler;
+    adimlar = Array.isArray(son_katalog.adimlar) ? son_katalog.adimlar : [];
+    tahmin = son_katalog.tahmin || null;
+    /* KAYITLARIN HEPSİ YENİLENİYOR. Sayfa yüklenirken katalogun
+     * parçalarını AYRI değişkenlere kopyalıyor (`testler_kaydi`,
+     * `adim_kaydi`, `ek_kosum_kaydi`, `ek_analiz_kaydi`); o kopyalar
+     * yükleme ANINDAKİ dilde donuyor. Yalnızca `son_katalog`u
+     * yenileseydik kapı/ADMET listesi, adım aralığı ve ek koşum kutuları
+     * sonsuza dek TÜRKÇE kalırdı (ölçüldü: "ib-liste" İngilizce kipte
+     * hâlâ "NIH uyarıları, SA skoru…" yazıyordu).
+     *
+     * Kutular bu kayıtlardan YENİDEN KURULMUYOR -- kurmak kullanıcının
+     * seçimini sessizce sıfırlardı (A72/2'nin dersi). Yalnızca kayıtlar
+     * tazeleniyor; metni yazan işlevler (`ib_kapsamini_yaz`,
+     * `adim_uyarisini_yenile`, rozetler) aşağıda kendileri çağrılıyor.
+     */
+    testler_kaydi = son_katalog.testler || null;
+    adim_kaydi = son_katalog.adim_araligi || null;
+    ek_kosum_kaydi = son_katalog.ek_kosum || null;
+    ek_analiz_kaydi = son_katalog.ek_analizler || null;
+    // Yan hedef gerçeği KUTUSU metinden ibaret: seçim taşımıyor, bu
+    // yüzden yeniden kurulabilir.
+    try {
+      yan_gercegi_kur(Array.isArray(son_katalog.yan_hedef_notlari)
+        ? son_katalog.yan_hedef_notlari : []);
+    } catch (e) { /* kutu yoksa onemsiz */ }
+  }
   // Adim listesi ve sema BIR KEZ kuruluyor (`dataset.kuruldu`). Bayragi
   // silmezsek dil degisince eski dilde kalirlardi.
   for (const kimlik of ["adim-listesi", "adim-sema", "nasil-adimlar"]) {

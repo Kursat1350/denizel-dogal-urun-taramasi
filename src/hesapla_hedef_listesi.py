@@ -27,8 +27,10 @@ import adim_araligi as AA
 import ek_kosum as EKK
 import model_motoru as MM  # noqa: E402
 from sade_adimlar import KISA_ADLAR, SADE_ADIMLAR  # noqa: E402
+import katalog_ingilizce as KEN  # noqa: E402
 
 YOL = KOK / "docs" / "hesapla-hedefler.json"
+EN_YOL = KOK / "docs" / "dil-en-katalog.js"
 
 # Hazir deneme kutuphaneleri (A57). Kaynak klasor depo kokunde; sayfa
 # yalnizca `docs/` altini gorebildigi icin (GitHub Pages docs/'u yayinliyor,
@@ -288,11 +290,180 @@ def nasil_calisiyor():
     }
 
 
+# ===========================================================================
+# A72/3: KATALOGUN INGILIZCESI
+# ===========================================================================
+# Sayfa katalogdaki her metni YOLUNA gore ceviriyor
+# (`docs/hesapla.js` icindeki `katalogu_cevir`). Burasi o yollari
+# katalogdan CIKARIYOR ve `katalog_ingilizce.py`deki karsiliklariyla
+# esliyor. Yollari elle yazsaydik, kataloga bir alan eklenince burada
+# gorunmez olurdu.
+TR_HARF = "çğıöşüÇĞİÖŞÜ"
+
+# HANGI ALANLAR CEVRILMEZ.
+#
+# Olcut TERSINE kuruldu: katalogdaki HER metin cevrilecek sayiliyor,
+# yalnizca burada sayilan alanlar disinda. Once "Turkce harf tasiyor"
+# olcutu vardi ve YANLISTI: ASCII harflerle yazilmis 32 Turkce metin
+# ("insan asetilkolinesteraz", "CYP3A4 inhibisyonu", adimlarin `teknik`
+# etiketleri) o olcutten kaciyordu -- ne cevriliyor ne eksik sayiliyor,
+# yani SESSIZCE Turkce kaliyordu (olculdu).
+#
+# Tersi daha guvenli: kataloga YENI bir metin alani eklenince
+# kendiliginden "cevrilecek" sayilir ve cevirisi yoksa hem uretici
+# bildirir hem sayfa " (Türkçe)" isaretiyle gosterir. Yani yeni alan
+# GOZDEN KACMAZ; gozden kacabilecek tek sey, cevrilmemesi gereken bir
+# kimligin bu listeye eklenmeyi unutmasidir ve o da ekranda hemen
+# gorunur.
+CEVRILMEYEN_ALANLAR = frozenset({
+    "anahtar",        # hedefin kimligi: "egfr"
+    "varsayilan",     # bir anahtari gosteriyor
+    "kapi",           # kapi secimi kimligi: "katalog"
+    "kapi_modu",      # "bbb" / "ilac_benzeri"
+    "rol",            # "ana" / "yan"
+    "ortam",          # "gpu" / "islemci"
+    "bicimler",       # "ayni" / "ayri"
+    "betik",          # calistirilacak komut
+    "defter",         # dosya adi: "BASLA.ipynb"
+    "kaynak_dosya",   # depodaki yol
+    "veri_adresleri", # URL
+    "yedek_veri",     # URL
+    "madde",          # DUZELTILECEKLER madde numarasi: "A22"
+    "chembl_id", "pdb_id", "gen", "ligand_resname", "zincir",
+    "kimlik", "no", "yuzde",
+})
+
+
+def turkce_metinler(katalog):
+    """Katalogdaki CEVRILECEK metinleri {yol: metin} olarak cikar.
+
+    LISTELERDE SIRA DEGIL KIMLIK kullaniliyor (`anahtar`, `kimlik`,
+    `no`). Sira kullansaydik kataloga bir hedef eklendiginde ondan
+    sonraki butun ceviriler bir kayar ve YANLIS hedefe yapisirdi.
+    Sayfadaki `katalogu_cevir` de ayni kurali uyguluyor.
+    """
+    cikti = {}
+
+    def yuru(o, yol, alan):
+        if isinstance(o, str):
+            if alan not in CEVRILMEYEN_ALANLAR and len(o.strip()) > 2:
+                cikti[yol] = o
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                # `_uretici` bir yol degil, dosyanin kendi kunyesi.
+                if k == "_uretici":
+                    continue
+                yuru(v, (yol + "." + k) if yol else k, k)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                kimlik = i
+                if isinstance(v, dict):
+                    for ad in ("anahtar", "kimlik", "no"):
+                        if v.get(ad) is not None:
+                            kimlik = v[ad]
+                            break
+                # Liste ogesi ICINDEKI alan adini korur: `maddeler` bir
+                # dize listesiyse ogeleri de `maddeler` sayilir.
+                yuru(v, "%s.%s" % (yol, kimlik), alan)
+
+    yuru(katalog, "", "")
+    return cikti
+
+
+def kacan_metinler(katalog, en_az=40):
+    """Turkce harfi OLMAYAN ama cumle uzunlugunda olan metinler.
+
+    ARTIK UYARI DEGIL, GOZDEN GECIRME ARACI. Olcut tersine donduruldugu
+    icin (bkz. `CEVRILMEYEN_ALANLAR`) ASCII bir Turkce cumle de
+    "cevrilecek" sayiliyor ve cevirisi yoksa zaten eksik listesinde
+    cikiyor. Bu islev, `CEVRILMEYEN_ALANLAR`a yanlislikla eklenmis bir
+    metin alanini elle ararken ise yariyor.
+    """
+    bulunan = []
+
+    def yuru(o, yol):
+        if isinstance(o, str):
+            if (len(o.strip()) >= en_az
+                    and not any(c in o for c in TR_HARF)
+                    and " " in o.strip()):
+                bulunan.append((yol, o))
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if k == "_uretici":
+                    continue
+                yuru(v, (yol + "." + k) if yol else k)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                kimlik = i
+                if isinstance(v, dict):
+                    for alan in ("anahtar", "kimlik", "no"):
+                        if v.get(alan) is not None:
+                            kimlik = v[alan]
+                            break
+                yuru(v, "%s.%s" % (yol, kimlik))
+
+    yuru(katalog, "")
+    return bulunan
+
+
+def ingilizce_yaz(katalog):
+    """`docs/dil-en-katalog.js` yaz. Doner: (eksik, fazla) yol listeleri.
+
+    EKSIK OLANI YAZMIYORUZ ama SAKLAMIYORUZ da: karsiligi olmayan yol
+    listeleniyor ve cagiran (asagidaki `--yaz`) onu ekrana basiyor.
+    Dosyaya yazilmayan anahtar sayfada " (Türkçe)" isaretiyle gorunur,
+    yani eksik ceviri iki yerden birden belli oluyor.
+    """
+    tr = turkce_metinler(katalog)
+    en = KEN.tumu()
+    eksik = sorted(set(tr) - set(en))
+    fazla = sorted(set(en) - set(tr))
+    kayit = {}
+    for yol in sorted(tr):
+        if yol in en:
+            kayit["kat." + yol] = en[yol]
+    govde = json.dumps(kayit, ensure_ascii=False, indent=1)
+    # Cevirisi OLMAYAN ama cevrilmesi gereken yollar. Sayfa bu listeye
+    # bakip o metni Turkcesiyle ve " (Türkçe)" isaretiyle gosteriyor:
+    # eksik ceviri sessizce Turkce kalmiyor, GOZE CARPIYOR.
+    bekleyen = json.dumps(["kat." + y for y in eksik], ensure_ascii=False,
+                          indent=1)
+    metin = (
+        "// URETILEN DOSYA -- ELLE DUZENLEME.\n"
+        "// Kaynak: src/katalog_ingilizce.py (Turkcesi:"
+        " src/hesapla_hedef_listesi.py).\n"
+        "// Yeniden uretmek icin:"
+        " py -3 -X utf8 src/hesapla_hedef_listesi.py --yaz\n"
+        "//\n"
+        "// Anahtarlar katalogdaki YOLDUR: \"kat.hedefler.egfr.gbm_rolu\".\n"
+        "// Sayfa ayni yolu uretiyor, yani eslestirme elle yapilmiyor.\n"
+        "window.OnkoDilENKatalog = " + govde + ";\n"
+        "// Cevirisi bekleyen yollar: sayfa bunlari Turkcesiyle ve\n"
+        "// \" (Türkçe)\" isaretiyle gosteriyor.\n"
+        "window.OnkoDilENKatalogCevrilecek = " + bekleyen + ";\n"
+    )
+    EN_YOL.write_bytes(metin.encode("utf-8").replace(b"\r\n", b"\n"))
+    return eksik, fazla
+
+
 if __name__ == "__main__":
-    metin = json.dumps(uret(), ensure_ascii=False, indent=2) + "\n"
+    katalog = uret()
+    metin = json.dumps(katalog, ensure_ascii=False, indent=2) + "\n"
     if "--yaz" in sys.argv:
         YOL.write_bytes(metin.encode("utf-8"))
         print("yazildi:", YOL)
+        eksik, fazla = ingilizce_yaz(katalog)
+        print("yazildi:", EN_YOL)
+        if eksik:
+            print("  CEVIRISI YOK (sayfada Turkce gorunecek):", len(eksik))
+            for yol in eksik:
+                print("   -", yol)
+        if fazla:
+            print("  KATALOGDA OLMAYAN CEVIRI (olu anahtar):", len(fazla))
+            for yol in fazla:
+                print("   -", yol)
+        if not eksik and not fazla:
+            print("  ceviri tam: butun yollar eslesiyor")
         for satir in ornekleri_kopyala():
             print(" ", satir)
     else:

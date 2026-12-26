@@ -2257,8 +2257,13 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
 # A72: `dil.js` ve `dil-en.js` de ORTAK. Kullanicinin indirdigi sonuc
 # zip'i diskten (`file://`) aciliyor; bu iki dosya kopyalanmazsa orada
 # dil dugmesi hic calismaz ve sayfa sessizce yalniz Turkce kalir.
+# A72/3: `dil-en-katalog.js` de ORTAK. Hedef katalogunun Ingilizcesi
+# orada ve `src/hesapla_hedef_listesi.py` tarafindan URETILIYOR; sonuc
+# sayfasi katalogdan gelen cumleleri (hedefin uyarisi, kapi gerekcesi)
+# gosteriyor. Kopyalanmazsa diskten acilan zip'te o cumleler Turkce
+# kalirdi -- sayfanin geri kalani Ingilizceyken.
 ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js",
-                  "dil.js", "dil-en.js", "sahneler.js",
+                  "dil.js", "dil-en.js", "dil-en-katalog.js", "sahneler.js",
                   "simge.js", "simge.svg")
 # 3B goruntuleyicinin dosyalari. Yayin yerlesiminde (`docs/<hedef>/`)
 # bunlar bir ust klasorde zaten var ve KOPYALANMIYOR; kopyalansalardi

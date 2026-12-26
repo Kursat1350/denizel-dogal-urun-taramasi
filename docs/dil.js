@@ -94,9 +94,33 @@
     } catch (e) { /* saklanamıyorsa seçim yalnızca bu sayfada geçerli */ }
   }
 
+  /* A72/3: sözlük İKİ parçadan geliyor.
+   *
+   * `dil-en.js` sayfanın kendi cümlelerini taşıyor, elle yazıldı.
+   * `dil-en-katalog.js` ise hedef katalogunun (`hesapla-hedefler.json`)
+   * İngilizcesini taşıyor ve `src/hesapla_hedef_listesi.py` tarafından
+   * ÜRETİLİYOR -- katalogdaki Türkçe metnin karşılığı oradan geliyor,
+   * elle kopyalanmıyor. İkisi burada birleşiyor; sayfa farkı bilmiyor.
+   *
+   * KATALOG PARÇASI YOKSA sayfa yine çalışıyor: o anahtarlar bulunmaz,
+   * Türkçesi " (Türkçe)" işaretiyle görünür. Eski bir dosyayla açılsa
+   * diye sessizce çökmüyoruz (A57'nin dersi).
+   */
+  var _birlesik = null;
   function sozluk() {
-    return (window.OnkoDilEN && typeof window.OnkoDilEN === "object")
+    var ana = (window.OnkoDilEN && typeof window.OnkoDilEN === "object")
       ? window.OnkoDilEN : null;
+    var kat = (window.OnkoDilENKatalog
+      && typeof window.OnkoDilENKatalog === "object")
+      ? window.OnkoDilENKatalog : null;
+    if (!ana && !kat) return null;
+    if (!kat) return ana;
+    if (!_birlesik) {
+      _birlesik = {};
+      if (ana) for (var k in ana) _birlesik[k] = ana[k];
+      for (var k2 in kat) _birlesik[k2] = kat[k2];
+    }
+    return _birlesik;
   }
 
   /** Bir ögenin Türkçe aslını sakla (ilk çeviriden ÖNCE). */

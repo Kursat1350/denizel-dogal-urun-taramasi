@@ -429,6 +429,100 @@ ko("ornek seridi yeniden yazilabiliyor (boyut saklaniyor)",
    and "ornek_serit_yaz(paket.veri && paket.veri.kunye, ornek_bayt);"
        in H_JS)
 
+# ===========================================================================
+baslik("9) HEDEF KATALOGUNUN CEVIRISI (A72/3)")
+
+_KAT_JS = KOK / "docs" / "dil-en-katalog.js"
+ko("uretilen katalog sozlugu var", _KAT_JS.exists())
+_kat_ham = _KAT_JS.read_text(encoding="utf-8") if _KAT_JS.exists() else ""
+ko("ELLE DUZENLEME uyarisi dosyanin basinda",
+   "URETILEN DOSYA" in _kat_ham and "ELLE DUZENLEME" in _kat_ham)
+ko("yeniden uretme komutu yaziyor",
+   "src/hesapla_hedef_listesi.py --yaz" in _kat_ham)
+
+# Govdesi SAF VERI: JSON olarak okunabilmeli. Icine yorum girerse bu
+# cozulme duser -- `dil-en.js`te bir kez oldu (A72/1'in dersi).
+_kat_en = {}
+_m_kat = re.search(r"window\.OnkoDilENKatalog\s*=\s*(\{.*?\});\n",
+                    _kat_ham, re.S)
+ko("katalog sozlugu saf veri (JSON olarak cozuluyor)", bool(_m_kat))
+if _m_kat:
+    _kat_en = json.loads(_m_kat.group(1))
+ko("katalog sozlugu dolu", len(_kat_en) > 200, f"{len(_kat_en)} anahtar")
+ko("butun anahtarlar 'kat.' ile basliyor",
+   all(k.startswith("kat.") for k in _kat_en))
+_kat_bos = [k for k, v in _kat_en.items() if not str(v).strip()]
+ko("bos ceviri yok", not _kat_bos, str(_kat_bos[:3]))
+
+# Cevirisi BEKLEYEN yollar ayri bir liste: sayfa onlari Turkcesiyle ve
+# " (Türkçe)" isaretiyle gosteriyor, yani eksik ceviri GOZE CARPIYOR.
+_m_bek = re.search(r"window\.OnkoDilENKatalogCevrilecek\s*=\s*(\[.*?\]);",
+                    _kat_ham, re.S)
+ko("bekleyen yollar listesi var", bool(_m_bek))
+if _m_bek:
+    ko("su an bekleyen yol YOK (ceviri tam)",
+       json.loads(_m_bek.group(1)) == [],
+       str(json.loads(_m_bek.group(1))[:3]))
+
+# Uretici ile sayfa AYNI yolu uretmeli; yoksa anahtarlar eslesmez ve
+# sayfa Turkce kalir. Ikisini de burada kosturup kiyasliyoruz.
+sys.path.insert(0, str(KOK / "src"))
+import hesapla_hedef_listesi as _G  # noqa: E402
+import katalog_ingilizce as _KEN  # noqa: E402
+_katalog = _G.uret()
+_tr_yollar = _G.turkce_metinler(_katalog)
+_en_yollar = _KEN.tumu()
+ko("katalogdaki her metnin ingilizcesi var",
+   not (set(_tr_yollar) - set(_en_yollar)),
+   str(sorted(set(_tr_yollar) - set(_en_yollar))[:5]))
+ko("katalogda olmayan OLU ceviri yok",
+   not (set(_en_yollar) - set(_tr_yollar)),
+   str(sorted(set(_en_yollar) - set(_tr_yollar))[:5]))
+ko("uretilen dosya butun yollari tasiyor",
+   {k[len("kat."):] for k in _kat_en} == set(_tr_yollar))
+
+# OLCUT TERSINE: her metin cevrilecek sayiliyor, yalnizca kimlik alanlari
+# disinda. Once "Turkce harf tasiyor" olcutu vardi ve ASCII yazilmis 32
+# Turkce metin ondan kaciyordu (olculdu).
+ko("cevrilmeyen alanlar ACIKCA sayiliyor",
+   "CEVRILMEYEN_ALANLAR" in (KOK / "src" / "hesapla_hedef_listesi.py")
+   .read_text(encoding="utf-8"))
+for _alan in ("anahtar", "kapi_modu", "betik", "veri_adresleri"):
+    ko(f"  '{_alan}' cevrilmiyor (kimlik)",
+       _alan in _G.CEVRILMEYEN_ALANLAR)
+for _alan in ("ad", "tam_ad", "kisa", "nicin", "teknik", "soru", "kaynak"):
+    ko(f"  '{_alan}' CEVRILIYOR (metin)",
+       _alan not in _G.CEVRILMEYEN_ALANLAR)
+
+# Sayfa tarafi: yolu KIMLIKTEN uretiyor, sira numarasindan degil. Sira
+# kullansaydik kataloga bir hedef eklendiginde butun ceviriler kayardi.
+ko("sayfa katalogu yuruyerek ceviriyor", "function katalogu_cevir" in H_JS)
+ko("yol KIMLIKTEN uretiliyor (sira degil)",
+   "v.anahtar != null ? v.anahtar" in H_JS)
+ko("Turkce asil saklaniyor (geri donus icin)",
+   "let katalog_asil = null;" in H_JS)
+# SIRA: ceviri, katalogu OKUYAN cizimlerden ONCE olmali. Blok once en
+# sondaydi ve hedef kutusu Turkce kaliyordu (olculdu).
+_dinleyici = H_JS.split('addEventListener("onko-dil"')[-1]
+# Aranan sey CAGRININ kendisi: yalnizca "hedef_bilgisi()" arasaydik
+# bloğun KENDI ACIKLAMASINDAKI gecisi yakalanirdi (bir kez oldu).
+ko("katalog cevirisi dinleyicinin BASINDA",
+   _dinleyici.index("son_katalog = katalogu_cevir(null);")
+   < _dinleyici.index("try { hedef_bilgisi();"))
+# Yukleme aninda kopyalanan kayitlar da tazeleniyor; yoksa kapi/ADMET
+# listesi ve ek kosum kutulari sonsuza dek Turkce kalirdi (olculdu).
+for _kayit in ("testler_kaydi", "adim_kaydi", "ek_kosum_kaydi",
+               "ek_analiz_kaydi"):
+    ko(f"  {_kayit} dil degisince tazeleniyor",
+       f"{_kayit} = son_katalog." in _dinleyici)
+
+ko("katalog sozlugu dil.js'te birlesiyor",
+   "OnkoDilENKatalog" in DIL_JS)
+ko("katalog sozlugu ORTAK dosyalarda",
+   '"dil-en-katalog.js"' in _ortak, _ortak)
+ko("sayfa katalog sozlugunu yukluyor",
+   'src="dil-en-katalog.js"' in SAYFA)
+
 print("\n" + "=" * 70)
 print(f"  GECEN: {gecti}   KALAN: {basarisiz}")
 print("  SONUC: " + ("GECTI" if basarisiz == 0 else "BASARISIZ"))
