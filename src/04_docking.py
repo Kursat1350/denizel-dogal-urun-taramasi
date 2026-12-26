@@ -1063,7 +1063,7 @@ def main() -> None:
     sel_path = config.INTERIM_DIR / "dl_selected_candidates.csv"
     if not sel_path.exists():
         raise FileNotFoundError(f"{sel_path} yok. Once 'python src/03_dl_screening.py' calistir.")
-    sel = pd.read_csv(sel_path)
+    sel = C.eski_sutun_adlarini_cevir(pd.read_csv(sel_path))
     if args.smoke:
         sel = sel.head(config.SMOKE["top_n"])
     if args.limit:
@@ -1086,12 +1086,13 @@ def main() -> None:
     ctrl_score_path = config.INTERIM_DIR / "control_dl_score.csv"
     if ctrl_score_path.exists():
         try:
-            ctrl_pred = float(pd.read_csv(ctrl_score_path)["chemprop_pred"].iloc[0])
+            ctrl_pred = float(C.eski_sutun_adlarini_cevir(
+                pd.read_csv(ctrl_score_path))["aktivite_tahmini"].iloc[0])
             C.check("kontrol chemprop tahmini (Asama 3'ten)", f"{ctrl_pred:.3f}")
         except Exception as exc:  # noqa: BLE001
             C.warn(f"{ctrl_score_path.name} okunamadi: {exc}")
     else:
-        C.warn(f"{ctrl_score_path.name} yok -> kontrolun chemprop_pred'i NaN kalacak "
+        C.warn(f"{ctrl_score_path.name} yok -> kontrolun aktivite_tahmini'i NaN kalacak "
                "ve Asama 6'da siralamasi kiyaslanamaz olarak isaretlenecek")
     kontrol_ham = config.kontrol_smiles()
     kontrol_ad = config.kontrol_adi()
@@ -1100,7 +1101,7 @@ def main() -> None:
             "ligand_id": kontrol_ad,
             "cmnpd_id": kontrol_ad,
             "smiles": C.standardize_smiles(kontrol_ham) or kontrol_ham,
-            "chemprop_pred": ctrl_pred}])
+            "aktivite_tahmini": ctrl_pred}])
         lig_df = pd.concat([sel, ctrl], ignore_index=True)
         C.check("pozitif kontrol", kontrol_ad)
     else:
@@ -1137,7 +1138,7 @@ def main() -> None:
     maliyet["n_cached"] = n_onbellek
     maliyet["n_timeout"] = len(zaman_asimi)
     maliyet["timeout_ids"] = [str(i) for i in zaman_asimi["ligand_id"].head(50)]
-    pred_map = lig_df[["ligand_id", "chemprop_pred"]].drop_duplicates("ligand_id")
+    pred_map = lig_df[["ligand_id", "aktivite_tahmini"]].drop_duplicates("ligand_id")
     res = res.merge(pred_map, on="ligand_id", how="left")
     res = res.sort_values("vina_affinity", na_position="last").reset_index(drop=True)
     res["vina_rank"] = np.arange(1, len(res) + 1)

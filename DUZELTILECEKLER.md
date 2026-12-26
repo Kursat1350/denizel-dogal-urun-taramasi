@@ -835,28 +835,6 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Bağlantılı:** A2 (ADMET kapsamı), A22/A23 (P-gp ve hERG etiketleri),
   yayın denetimi Y7 ve E2.
 
-### A64. Veber'in "ya da" dalı uygulanmıyor: 109 molekül bu yüzden düşüyor — ARAT'IN KARARI BEKLENİYOR — ORTA
-
-- **Durum:** AÇIK, karar maddesi (kod oturumu kendi karar vermedi).
-- **Olan:** Veber 2002'nin ölçütü (2) bir **"ya da"**dır: *kutupsal yüzey
-  ≤ 140 Å² **ya da** hidrojen bağı verici + alıcı ≤ 12*. Bu projedeki kod
-  yalnızca birinci dalı uyguluyor; ikinci dal yok. Yani kural makaledekinden
-  daha sıkı.
-- **Ölçüldü (25 Aralık 2026, `input/CMNPD-birlesik-4269.sdf`, 4 268 okunabilir
-  molekül, RDKit):** Veber şu an **1 115 molekülü (%26,1)** düşürüyor;
-  alternatif dal eklenirse bunların **109'u (%2,55)** geri gelir. Örnek:
-  CMNPD24316 (TPSA 147,8; HBD 1 + HBA 11 = 12; dönebilen bağ 6) — makaleye göre
-  geçer, bugünkü kodda düşer.
-- **Neden kendiliğinden değiştirilmedi:** Veber, **CNS dışı** hedeflerde
-  (VEGFR2 gibi) Lipinski ile birlikte **eleyen kapının** parçası. Dalı eklemek
-  kapıyı gevşetir ve aday havuzunu değiştirir — sonucu değiştiren bir karardır.
-- **Seçenekler:** (1) makaleye birebir uy, alternatif dalı ekle (109 molekül
-  geri gelir, hepsi kütüphanenin kutupsal ucundan); (2) bugünkü sıkı hâlde kal,
-  sebebi sitede yazılı dursun; (3) dalı yalnızca **etiket** olarak hesapla,
-  eleme değişmesin (tabloda "Veber: alternatif dalla geçer" diye görünür).
-- **Kaynak:** `src/filtreler.py` → `VEBER` (`hbd_hba_toplam_max` orada duruyor,
-  kullanılmıyor); `src/common.py` → `rule_flags()`.
-
 ### A2. ADMET VE FİLTRE KAPSAMI — KISMEN KAPANDI (18 Aralık 2026) — YÜKSEK
 - **KAPANAN KISIM (ilaç benzerliği kuralları + yapısal uyarılar + doğal ürün
   skorları):** Arat'ın onayladığı karar tablosu uygulandı. Yeni modül
@@ -3789,56 +3767,99 @@ denenmedi" (24 Aralık'ta koştu) ve "oturum kapanırsa iş baştan koşar"
 31 süit, 3324 denetim, 0 kaldı. **Ölçülmeyen:** yeni defterin gerçek bir
 Colab'da koşması.
 
-### A76. Yayındaki örnek sonuç sayfalarında İngilizce düğmesi YOK — ORTA
-
-A72 siteye ikinci dili ekledi, ama `docs/<hedef>/sonuc.html` sayfaları
-`dil.js` ve `dil-en.js` dosyalarını yüklemiyor; dolayısıyla beş örnek
-sayfada dil düğmesi çıkmıyor. ÖLÇÜLDÜ (25 Aralık, A74 oturumu): o
-klasörlerdeki `tema.js` kopyaları kaynaktan 66 satır gerideydi, yani
-A72'nin değişikliği oraya hiç gitmemiş. Kopyalar A74'te tazelendi ama
-`sonuc.html`lere dil betikleri EKLENMEDİ (A74'ün işi değildi).
-
-Yapılacak: `src/07_yayinla.py` sonuç sayfasını üretirken `dil.js` ve
-`dil-en.js`yi de yüklesin, beş klasördeki sayfalar yenilensin, dil
-testine bu da denetim olarak eklensin.
-
-### A77. Gövde yazı tipi 16 px'e çivili: kullanıcının "büyük yazı" ayarı yok sayılıyor — ORTA
-
-`docs/hesapla.html` gövdeye `font: 16px/1.6 ...` yazıyor. ÖLÇÜLDÜ (25
-Aralık, A74 oturumu): tarayıcının kök yazı boyutu 24 px yapıldığında
-sayfadaki metin 16 px kalıyor. Az gören biri tarayıcısının yazı boyutunu
-büyüttüğünde bu sayfa büyümüyor (WCAG 1.4.4). Her sayfayı etkiler.
-
-Yapılacak: gövdede `px` yerine `rem` (örneğin `font-size: 1rem`) ve
-`line-height` ayrı verilsin; `src/kapak.py` ve `src/07_yayinla.py`
-ürettiği sayfalarda da aynısı. Düzeltmeden sonra 200% yakınlaştırmada
-düzenin bozulmadığı ölçülsün.
-
-### A75. Sütun ve dosya adları hâlâ "chemprop" diyor — DÜŞÜK, ARAT KARAR VERECEK
-
-- **Durum:** AÇIK (25 Aralık 2026, kod oturumu, A70 yapılırken ölçüldü).
-  **Bu kayıt kod içermez.**
-- **Bulgu:** A70, "akış: D-MPNN ön taraması" gibi **iddiaları** temizledi.
-  Ama veride ve grafiklerde `chemprop` adı duruyor:
-  - sıralama sütunu `chemprop_pred` (sayfadaki başlığı "Tahmini pAktivite"),
-  - grafik dosyası `03_chemprop_parity.png`,
-  - yöntem listesindeki "Kullanılan bileşenler: `chemprop_pred`(+, w=1.0)".
-- **Bu bir yalan DEĞİL:** bunlar o koşumların **gerçek** sütun ve dosya
-  adları; değiştirsek sayfa kendi veri dosyalarıyla uyuşmazdı. Sayfa ayrıca
-  aynı listede "Aktivite tahmini motoru: … Bu bir D-MPNN DEĞİL" diyor, yani
-  iddia düzeltilmeden bırakılmıyor.
-- **Ama risk var:** `chemprop_pred` sütununu gören biri, chemprop'un koştuğu
-  sonucuna varabilir. Bugünkü hâlde bunu engelleyen tek şey, aynı sayfadaki
-  düzeltme cümlesini okumuş olması.
-- **Karar Arat'ın:** (i) olduğu gibi kalsın (tarih bozulmaz, en ucuzu),
-  (ii) sütun `aktivite_tahmini` gibi bir adla **yeniden adlandırılsın**
-  (aşama 3, 5, 6, 7 ve testler etkilenir; eski koşumların dosyalarıyla
-  uyumu kırar), (iii) yalnızca **sayfadaki görünen başlık ve açıklama**
-  değişsin, dosyadaki ad kalsın (orta yol).
-- **Ölçülmeyen:** yeniden adlandırmanın kaç yeri etkilediği sayılmadı.
-- **Bağlantılı:** A70, A5, A48.
-
 ## B. KAPANANLAR
+
+### A64. Veber'in "ya da" dalı uygulanmıyordu — KAPANDI (26 Aralık 2026) — ORTA
+
+- **Arat'ın kararı (26 Aralık):** "Veber makaledeki hâline gelir." Yani
+  *dönebilen bağ ≤ 10 **ve** (TPSA ≤ 140 Å² **ya da** HBD+HBA ≤ 12)*.
+- **Yapıldı:** `src/common.py` → `rule_flags()` artık iki dalı da uyguluyor;
+  eşikler yine tek kaynaktan (`src/filtreler.py` → `VEBER`) okunuyor,
+  `hbd_hba_toplam_max` artık gerçekten kullanılıyor.
+- **ÖLÇÜLDÜ (26 Aralık, `input/CMNPD-birlesik-4269.sdf`, 4 268 okunabilir
+  molekül, RDKit):** Veber tek başına **3 153 → 3 262** molekül geçiriyor
+  (%73,88 → %76,43), yani beklenen **109 molekül geri geldi** (tam sayı
+  tuttu). CNS dışı hedeflerin eleyen kapısı (Lipinski + Veber) **2 894 →
+  2 967** (%67,81 → %69,52), yani kapıdan 73 molekül daha geçiyor.
+- **GEVŞEME GİZLENMİYOR (kural 7):** yalnızca alternatif daldan geçen
+  molekül `veber_alternatif_dal` sütununda işaretleniyor ve molekül başına
+  filtre etiketine *"Veber:alternatif daldan gecti (TPSA>140, HBD+HBA<=12)"*
+  diye çıkıyor. Böylece kapının neden açtığı satır satır görülüyor.
+- **Güncellenen sayılar:** `src/config.py` → `KAPI_GECME_ORANI["veber"]`
+  73.9 → 76.4; `src/filtreler.py` başındaki ölçüm tablosu; buradan türeyen
+  `docs/hesapla-hedefler.json`.
+- **Denetim:** `tests/test_filtreler.py`ye altı denetim eklendi — gerçek
+  bir molekülle (CMNPD24316: TPSA 147,8; HBD 1 + HBA 11; dönebilen bağ 6)
+  geçtiği, iki daldan da düşenin düşmeye devam ettiği, dönebilen bağın
+  hâlâ "ve" ile bağlı olduğu ve işaretin yalnızca alternatif dalda
+  konduğu ölçülüyor.
+- **AÇIK KALAN, ARAT'TA:** yayındaki beş hedefin sonuçları bu değişiklikten
+  ÖNCEKİ kapıyla koştu. Yeniden koşturup yayınlamak Arat'a kalıyor.
+
+### A76. Yayındaki sonuç sayfalarında İngilizce düğmesi yoktu — KAPANDI (26 Aralık 2026) — ORTA
+
+- **Durum:** Bu iş A72 çeviri turlarında zaten yapılmış; madde yanlışlıkla
+  açık kalmıştı. 26 Aralık'ta doğrulandı: `src/07_yayinla.py` sonuç
+  sayfasını üretirken `dil-en.js` ve `dil.js`yi yüklüyor ve beş
+  klasördeki `docs/<hedef>/sonuc.html` dosyalarının hepsinde iki betik
+  de duruyor (ölçüldü). `tests/test_dil.py` ve `tests/test_sayfa_dili.py`
+  bunu süit olarak zaten denetliyor.
+
+### A77. Gövde yazı tipi 16 px'e çiviliydi — KAPANDI (26 Aralık 2026) — ORTA
+
+- **Sorun:** Sayfalar yazı boyutunu `px` ile veriyordu. `px` kullanıcının
+  tarayıcısındaki kök yazı boyutuna bakmaz; az gören biri tarayıcısında
+  yazıyı büyüttüğünde sayfa büyümüyordu (WCAG 1.4.4).
+- **Yapıldı:** Üretilen ve yayındaki bütün sayfalarda yazı boyutları `rem`e
+  çevrildi (16 px tabanla birebir aynı görünüm: 15px→0.9375rem,
+  26px→1.625rem, 13.5px→0.84375rem, …). Dokunulan yerler: `src/kapak.py`,
+  `src/07_yayinla.py`, `app/sonuclar.py`, `docs/hesapla.html`,
+  `docs/index.html` ve beş `docs/<hedef>/sonuc.html`. Toplam 173 bildirim.
+- **ÖLÇÜLDÜ (26 Aralık, başsız tarayıcı):** kök yazı boyutu 24 px yapılınca
+  gövde yazısı `docs/index.html`te 15 → **22,5 px**, başlık 26 → **39 px**,
+  `docs/hesapla.html`te 16 → **24 px**. Önceden hiç değişmiyordu.
+- **Yolda bulunan ve düzeltilen:** 320 px ekranda kök yazı 24 px yapılınca
+  sayfa 29 px yana taşıyordu; sebebi süzgeç etiketinin
+  (`label.suz`) `white-space: nowrap` olmasıydı — büyük yazıda satır
+  kıramıyordu. `max-width: 100%` ile değiştirildi; ölçüm tekrarlandı,
+  **taşma 0**.
+- **Denetim:** `tests/test_tema.py`ye 19 denetim eklendi; artık bu on
+  dosyada tek bir `px` yazı boyutu bile kalırsa süit düşüyor.
+
+### A75. Sütun ve dosya adları "chemprop" diyordu — KAPANDI (26 Aralık 2026) — DÜŞÜK
+
+- **Arat'ın kararı (26 Aralık):** (ii) seçeneği — tarafsız ada çevrilsin,
+  eski adlı dosyaları okuyan geçiş desteği de eklensin, gerçek chemprop
+  kütüphanesini çağıran kod yerinde kalsın.
+- **Yapıldı:**
+  - Sütun `chemprop_pred` → **`aktivite_tahmini`** (src, app ve testlerde
+    53 yerde). Grafik `03_chemprop_parity.png` →
+    **`03_aktivite_tahmini_parity.png`**.
+  - **GEÇİŞ DESTEĞİ:** `src/common.py` içinde `ESKI_SUTUN_ADLARI` ve
+    `eski_sutun_adlarini_cevir()`. CSV okuyan her yer (aşama 3, 4, 6, 7 ve
+    `ligand_defteri.py`) bunu çağırıyor: eski adlı sütun varsa yeni ada
+    çevriliyor, **dosya değişmiyor**, ve çevirme olunca konsola bir satır
+    basılıyor (sessiz ad değişimi "aynı veri" sanılabilir).
+    `src/is_isci.py` ve `app/sonuclar.py` aynı kuralı elle taşıyor — ikisi
+    de `common`i bilerek import etmiyor (Colab işçisi rdkit yüklemesin).
+    İndirme paketi grafiğin **iki adını da** tanıyor.
+  - Gerçek chemprop'u çağıran kod, dizin ve dosya adları (`chemprop_data`,
+    `chemprop_metrics.json`, `chemprop_predict`, …) **DEĞİŞMEDİ**.
+- **İKİ KUSUR YOLDA ÇIKTI VE DÜZELTİLDİ (ikisi de testle yakalandı):**
+  1. Toplu adlandırma, geçiş desteğinin **kendi sözlüğünü de** değiştirip
+     `{"aktivite_tahmini": "aktivite_tahmini"}` yapmış, yani desteği
+     sessizce etkisiz bırakmıştı. Sözlükteki eski ad artık parçalı yazılıyor
+     ve sebebi yorumda duruyor.
+  2. Yayındaki beş sayfanın İngilizcesi kırıldı: o sayfalardaki cümle eski
+     sütun adını yazıyor, sözlükteki karşılığı yeni ada çevrilmişti; İngilizce
+     düğmesine basan kullanıcı çevirisiz Türkçe metin görürdü.
+     `src/sayfa_ingilizce.py` artık **iki cümleyi de** taşıyor.
+- **Denetim:** `tests/test_konsensus.py`ye 11 denetim eklendi (çevirme,
+  değerin korunması, yeni ada dokunmama, iki ad varken ezmeme, paketin eski
+  grafik adını tanıması ve dört aşamanın desteği gerçekten çağırması).
+  `tests/test_sayfa_dili.py` ve `tests/satir_sonu_denetimi.py` yeniden geçti.
+- **Yayındaki dosyalar DEĞİŞMEDİ:** `docs/<hedef>/veri.json` ve `sonuc.html`
+  hâlâ eski adı taşıyor; statik oldukları için çalışmaya devam ediyorlar.
 
 ### A79. Telefonda sayfa yana taşıyordu — KAPANDI (26 Aralık 2026) — DÜŞÜK
 
@@ -5919,6 +5940,23 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 **29 süit, 2 808 kontrol, 0 başarısız.**
 
 ## C. KAYIT
+
+- **26 Aralık 2026 (kod oturumu, A77 + A64 + A75):** Arat çeviriyi (A72)
+  gözden geçirip onayladı. **A77 kapandı:** yazı boyutları `px`ten `rem`e
+  çevrildi, kök yazı 24 px'te gövde 15→22,5 px ölçüldü; yolda 320 px'te
+  29 px'lik yana taşma bulunup düzeltildi (taşma 0). **A64 kapandı
+  (Arat'ın kararı):** Veber makaledeki hâline geldi, "ya da" dalı
+  uygulandı; ölçüldü, 109 molekül geri geldi (3 153 → 3 262), eleyen kapı
+  2 894 → 2 967. Gevşeme `veber_alternatif_dal` ile molekül başına
+  görünüyor. **A75 kapandı (Arat'ın kararı):** `chemprop_pred` →
+  `aktivite_tahmini`, grafik adı da değişti, eski adlı dosyalar için geçiş
+  desteği eklendi; iki kusur yolda çıkıp düzeltildi (geçiş sözlüğünün
+  kendisi bozulmuştu; yayındaki sayfaların İngilizcesi kırılmıştı).
+  **A76 kapandı:** iş A72'de zaten yapılmıştı, doğrulandı. DEVAM.md'deki
+  eskimiş üç bilgi (tarih, test sayısı, "Colab'da denenmedi") gerçeğe
+  uyduruldu. Tam paket: 42 süit, 4 935 denetim, hepsi geçti.
+  **ARAT'TA:** yayındaki beş hedef eski Veber kapısıyla koştu; yeniden
+  koşturup yayınlamak onda.
 
 - **25 Aralık 2026 (kod oturumu, A74 ikinci tur):** Dört temaya figür
   katmanı eklendi ve Arat "hepsini sade buldum" dedikten sonra belirginlik

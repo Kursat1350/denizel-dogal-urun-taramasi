@@ -11,13 +11,15 @@ Bu modül, bir molekülün ADMET/ilaç-benzerliği ETİKETLERİNİ hesaplar.
 │ kural kapısı + ML BBB modeli, CNS dışı hedeflerde Lipinski + Veber). │
 └──────────────────────────────────────────────────────────────────────┘
 
-NEDEN ELEMİYORLAR — ÖLÇÜLDÜ, TAHMİN DEĞİL (18 Aralık 2026).
+NEDEN ELEMİYORLAR — ÖLÇÜLDÜ, TAHMİN DEĞİL (18 Aralık 2026; Veber satırı
+26 Aralık 2026'da A64 ile yeniden ölçüldü: makalenin "ya da" dalı
+uygulanınca 3153'ten 3262'ye çıktı, 109 molekül geri geldi).
 Gerçek kütüphanenin tamamında (`input/CMNPD-birlesik-4269.sdf`, 4268
 okunabilir molekül) her aday kural TEK BAŞINA koşturuldu. Kuralı tek başına
 uygulasak geçecek molekül sayısı:
 
     Lipinski (<=1 ihlal) ... 3409  (%79.9)
-    Veber .................. 3153  (%73.9)
+    Veber .................. 3262  (%76.4)   <- A64, 26 Aralık 2026
     BBB kural kapısı ....... 2701  (%63.3)   <- ELEYEN kapı
     Muegge ................. 2227  (%52.2)
     QED >= 0.50 ............ 1654  (%38.8)
@@ -109,17 +111,20 @@ VEBER = {
     # ChemAxon'un yazdigi "12", donebilen bag degil, kutupsal yuzeye
     # ALTERNATIF olan hidrojen bagi sayisidir (verici + alici <= 12).
     "not": ("Sınır özgün makaleden doğrulandı (25 Aralık 2026): dönebilen "
-            "bağ ≤ 10 ve TPSA ≤ 140 Å². Karışıklığın sebebi: başka "
-            "kaynaklarda geçen '12', dönebilen bağ değil, TPSA'ya "
-            "ALTERNATİF olan hidrojen bağı sayısıdır (verici + alıcı ≤ 12). "
-            "Bu projede o alternatif dal UYGULANMIYOR, yani kural "
-            "makaledekinden BİRAZ DAHA SIKI: ölçüldü, 4 268 moleküllük "
-            "CMNPD kütüphanesinde alternatif dal 109 molekülü (%2,55) "
-            "kurtarırdı. Uygulanıp uygulanmayacağı Arat'ın kararına "
-            "bırakıldı (DUZELTILECEKLER.md A64)."),
+            "bağ ≤ 10 VE (TPSA ≤ 140 Å² YA DA hidrojen bağı verici + alıcı "
+            "≤ 12). Karışıklığın sebebi: başka kaynaklarda geçen '12', "
+            "dönebilen bağ değil, TPSA'ya ALTERNATİF olan hidrojen bağı "
+            "sayısıdır. 26 Aralık 2026'da Arat'ın kararıyla o alternatif "
+            "dal UYGULANDI, yani kural artık makaledekiyle BİREBİR aynı "
+            "(önceden yalnızca TPSA dalı vardı ve kural daha sıkıydı). "
+            "Ölçüldü: 4 268 moleküllük CMNPD kütüphanesinde alternatif dal "
+            "109 molekülü (%2,55) geri getiriyor. Yalnızca bu daldan geçen "
+            "moleküller `veber_alternatif_dal` sütununda molekül başına "
+            "işaretlenir, yani gevşeme gizli kalmaz "
+            "(DUZELTILECEKLER.md A64)."),
     # Makalenin alternatif dali: TPSA yerine hidrojen bagi sayisi.
-    # Kodda KULLANILMIYOR (bkz. "not"); burada duruyor ki karar verilince
-    # sayi yeniden aranmasin.
+    # KULLANILIYOR -- `common.rule_flags()` bunu "ya da" dali olarak
+    # okuyor (A64, 26 Aralik 2026).
     "hbd_hba_toplam_max": 12,
 }
 
@@ -331,6 +336,12 @@ def etiket_ozeti(d: Dict[str, Any]) -> str:
             continue
         if v:
             parcalar.append(f"{ad}:{int(v)} uyari")
+    # A64 (26 Aralik 2026): Veber'in makaledeki "ya da" dali uygulandi.
+    # Kutupsal yuzeyden GECEMEYIP hidrojen bagi sayisindan gecen molekul
+    # kapidan "gevsetilmis" bir dalla geciyor; bu molekul basina GORUNUR
+    # olmak zorunda (kural 7), yoksa kapinin neden actigi gizli kalir.
+    if d.get("veber_alternatif_dal"):
+        parcalar.append("Veber:alternatif daldan gecti (TPSA>140, HBD+HBA<=12)")
     return " | ".join(parcalar)
 
 

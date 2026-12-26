@@ -1,6 +1,6 @@
 # DEVAM — yeni oturuma devir belgesi
 
-**Tarih:** 24 Aralık 2026 (bu başlık her oturumda güncellenir)
+**Tarih:** 26 Aralık 2026 (bu başlık her oturumda güncellenir)
 **Açık işlerin tek listesi:** `DUZELTILECEKLER.md` — her oturum bu belgeyle
 birlikte onu da okur; yeni eksik/karar oraya yazılır (18 Aralık 2026).
 **EN ÖNEMLİ İKİ İŞ (Arat, 18 Aralık 2026):** (1) ADMET ve **tüm** uygun
@@ -28,11 +28,14 @@ boru hattı
 **Adres:** <https://onkosilico.me> — canlı
 **Depo:** `Kursat1350/denizel-dogal-urun-taramasi` — public
 **Durum:** Beş hedef (EGFR, VEGFR2, c-MET, AChE, MAO-B) baştan sona
-**koştu**, sonuçlar yayında. 40 test süiti, **4607 denetim**; 25 Aralık
-akşamı (A74 ikinci tur) tam koşumda **4605 geçti, 2 kaldı**. Kalan iki
-denetim A74'ün değil: A73 oturumu sekme simgesi için `img-src`e `'self'`
-ekledi ama `tests/test_is_kuyrugu.py` hâlâ eski yazılışı arıyor; o oturum
-kapanınca düzelecek. Atlanan süit yok.
+**koştu**, sonuçlar yayında. 42 test süiti, **4935 denetim**; 26 Aralık
+(A77/A64/A75 oturumu) tam koşumda **hepsi geçti, kalan yok**. Atlanan
+süit yok. (25 Aralık akşamı kalan iki denetim — `img-src`/`'self'` ve
+A73 oturumunun açık işi — o oturum kapanınca düzeldi.)
+**YAYINDAKİ SONUÇLAR ESKİ KURALLA KOŞTU:** A64 (26 Aralık) Veber'in
+makaledeki "ya da" dalını uyguladı; yayındaki beş hedefin sayıları bu
+değişiklikten ÖNCEKİ (daha sıkı) kapıyla üretildi. Yeniden koşturup
+yayınlamak Arat'ta.
 Buradaki eski sayı (3261) **eksikti**: aynı gün eklenen D5 (19 denetim) ve
 D6 (9 denetim) bu satıra yazılmamıştı. 3261 + 28 = 3289, A59'un 35
 denetimiyle 3324.
@@ -103,9 +106,12 @@ A43'ün Node süitinin Windows'ta **hiç koşmamış** olmasıydı. Sunucu 24
 Aralık'ta gerçek Cloudflare'a dağıtıldı ve işçinin isteği gerçek sunucuyu
 geçti (§2.50). Sayfanın **sonuç ekranı** 24 Aralık'ta gerçek bir tarayıcıda,
 gerçek EGFR çıktılarından kurulmuş bir paketle ölçüldü (§2.51).
-**Gerçek Colab'da koşan gerçek bir işçiye karşı hâlâ denenmedi**, sayfa bu
-yüzden "ÖNİZLEME" diyor ve neyin denenmediğini tek tek yazıyor. Uçtan uca
-deneme Arat'ta: `A43_KALAN_ISLER.md`.
+**Gerçek Colab'da bir kez uçtan uca koştu (24 Aralık, 32 dakika — §2.58):**
+ölçülen o tek koşum **10 molekül, hızlı kip, GNINA kapalı**. Yüzlerce
+moleküllük koşum, GNINA açık koşum ve yarıda kesilip devam etme **hâlâ
+denenmedi**; sayfa bu yüzden "ÖNİZLEME" diyor ve neyin ölçüldüğünü de
+neyin ölçülmediğini de tek tek yazıyor. Kalan denemeler Arat'ta:
+`A43_KALAN_ISLER.md`.
 **Düzeltilen gerçek kusur:** 44 (tek tek: `DUZELTMELER.md` ve aşağıdaki
 2.x bölümleri). Bu satır 42 diyordu; kusur 43 ve 44 eklendikten sonra
 güncellenmemişti (`DUZELTMELER.md` içinde "KUSUR 44" başlığı duruyor).

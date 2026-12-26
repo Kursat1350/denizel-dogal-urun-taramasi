@@ -104,10 +104,42 @@ ok("Veber kaynaginda MAKALENIN kimligi (doi) var",
 ok("'12' karisikligi COZULMUS olarak yazili (donebilen bag degil, H-bagi)",
    "hidrojen bağı" in FL.VEBER.get("not", "")
    and "doğrulandı" in FL.VEBER.get("not", ""))
-ok("uygulanmayan alternatif dal SAYIYLA yazili (sessizce sikilastirma yok)",
+# A64 (26 Aralik 2026, Arat'in karari): alternatif dal UYGULANDI, kural
+# artik makaledekiyle birebir ayni.
+ok("alternatif dal SAYIYLA yazili ve uygulandigi belirtilmis",
    FL.VEBER.get("hbd_hba_toplam_max") == 12
    and "109" in FL.VEBER.get("not", "")
-   and "UYGULANMIYOR" in FL.VEBER.get("not", ""))
+   and "UYGULANDI" in FL.VEBER.get("not", ""))
+# Makaledeki "ya da": TPSA dalindan DUSEN ama hidrojen bagi dalindan
+# GECEN gercek bir molekul. CMNPD24316 (A64'te olculdu): TPSA 147,8 >
+# 140 ama HBD 1 + HBA 11 = 12 <= 12, donebilen bag 6 <= 10.
+_v_alt = C.rule_flags({"MW": 500, "cLogP": 1.0, "TPSA": 147.8,
+                       "HBD": 1, "HBA": 11, "RotB": 6, "FormalCharge": 0})
+ok("TPSA 147,8 ama HBD+HBA 12 olan molekul Veber'den GECIYOR",
+   _v_alt["veber_ok"] is True, str(_v_alt))
+ok("yalnizca alternatif daldan gecen molekul isaretleniyor",
+   _v_alt["veber_alternatif_dal"] is True)
+# Iki daldan da dusen molekul yine dusuyor (dal eklemek kapiyi
+# TAMAMEN acmadi).
+_v_yok = C.rule_flags({"MW": 500, "cLogP": 1.0, "TPSA": 147.8,
+                       "HBD": 4, "HBA": 11, "RotB": 6, "FormalCharge": 0})
+ok("iki daldan da dusen molekul Veber'den GECMIYOR",
+   _v_yok["veber_ok"] is False, str(_v_yok))
+# Donebilen bag dali hala "VE" ile bagli: 11 don. bag her hal\u00fckarda duser.
+_v_rotb = C.rule_flags({"MW": 400, "cLogP": 1.0, "TPSA": 60.0,
+                        "HBD": 1, "HBA": 4, "RotB": 11, "FormalCharge": 0})
+ok("donebilen bag 11 olan molekul yine duser ('ya da' orada degil)",
+   _v_rotb["veber_ok"] is False, str(_v_rotb))
+# Normal yoldan (TPSA dalindan) gecen molekul alternatif dal diye
+# isaretlenMEZ.
+_v_tpsa = C.rule_flags({"MW": 400, "cLogP": 1.0, "TPSA": 60.0,
+                        "HBD": 1, "HBA": 4, "RotB": 6, "FormalCharge": 0})
+ok("TPSA dalindan gecen molekul alternatif dal diye isaretlenmiyor",
+   _v_tpsa["veber_ok"] is True
+   and _v_tpsa["veber_alternatif_dal"] is False, str(_v_tpsa))
+ok("common.py alternatif dali filtreler.py'den okuyor",
+   'VEBER["hbd_hba_toplam_max"]' in
+   (PROJE / "src" / "common.py").read_text(encoding="utf-8"))
 # TEK KAYNAK: common.py esikleri kendi icine yazmamali.
 _common = (PROJE / "src" / "common.py").read_text(encoding="utf-8")
 ok("common.py Veber esiklerini filtreler.py'den okuyor",

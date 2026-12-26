@@ -146,7 +146,7 @@ ASAMA_GIRDILERI: Dict[int, Tuple[str, ...]] = {
 # kosuyor diye ayni sonucu uretmiyor. OLCULDU: yalnizca
 # `results/docking_results.csv` varken asama 6 KOSTU (cikis 0) ama
 # konsensusu UC bilesen yerine IKI bilesenle kurdu -- BBB bileseni dustu,
-# cunku `results/cmnpd_admet_full.csv` yoktu. (`chemprop_pred` dusmedi:
+# cunku `results/cmnpd_admet_full.csv` yoktu. (`aktivite_tahmini` dusmedi:
 # o kolon zaten docking_results.csv'nin icinde.)
 #
 # Bu tablo olmasaydi A68'in kapisi "asama 6'dan baslatabilirsin" der,

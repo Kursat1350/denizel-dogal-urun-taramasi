@@ -6,7 +6,7 @@ AŞAMA 6 — Konsensüs Sıralama ve Önceliklendirme
 Bileşenler Z-score ile normalize edilip AĞIRLIKLI ORTALAMASI alınır
 (ağırlıklı toplam DEĞİL: eksik bileşeni olan satırlar cezalandırılmasın diye
 mevcut bileşenlerin ağırlık toplamına bölünür — config.py ile aynı tanım):
-  + chemprop_pred        (D-MPNN tahmini pActivity)        yön: büyük iyi
+  + aktivite_tahmini        (D-MPNN tahmini pActivity)        yön: büyük iyi
   - vina_affinity        (kcal/mol)                        yön: küçük iyi
   + gnina_CNNscore       (poz kalitesi, 0-1)               yön: büyük iyi
   + gnina_CNNaffinity    (CNN pK tahmini)                  yön: büyük iyi
@@ -79,7 +79,7 @@ _ETIKET_KOLONLARI = [f"{_a}_{_k}" for _a in _ETIKET_ADLARI
 
 REPORT_COLS = [
     "consensus_rank", "ligand_id", "source_name", "smiles",
-    "chemprop_pred", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
+    "aktivite_tahmini", "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
     # bbb_yakinlik (A44): BBB modelinin bu molekule ne kadar yakin bir sey
     # gordugu. P-gp/hERG'de bu kolon bastan beri tasiniyordu; BBB'de
     # YOKTU -- oysa BBB bu projede ELEME yapan tek ADMET olcutu. Kolon
@@ -181,7 +181,8 @@ def load_tables() -> pd.DataFrame:
         raise FileNotFoundError(
             "Ne rescoring_results.csv ne docking_results.csv var. "
             "Once 04_docking.py (ve mumkunse 05_rescoring.py) calistir.")
-    df = pd.read_csv(src)
+    # A75: eski adli (chemprop_pred) dosyalar da okunabilsin.
+    df = C.eski_sutun_adlarini_cevir(pd.read_csv(src))
     C.check("temel tablo", src.name)
     C.check("satir sayisi", len(df))
 
@@ -222,8 +223,8 @@ def load_tables() -> pd.DataFrame:
 
     dl = config.RESULTS_DIR / "cmnpd_dl_scores_all.csv"
     if dl.exists():
-        raw = pd.read_csv(dl)
-        want = ["cmnpd_id"] + [c for c in ("chemprop_pred", "model_backend")
+        raw = C.eski_sutun_adlarini_cevir(pd.read_csv(dl))
+        want = ["cmnpd_id"] + [c for c in ("aktivite_tahmini", "model_backend")
                                if c in raw.columns and c not in df.columns]
         if len(want) > 1:
             d = raw[want].rename(columns={"cmnpd_id": "ligand_id"})
@@ -568,7 +569,7 @@ def write_markdown(top: pd.DataFrame, used: List[Dict[str, Any]],
     for row in top.itertuples(index=False):
         lines.append(
             f"| {getattr(row, 'consensus_rank', '-')} | {row.ligand_id} "
-            f"| {fmt(getattr(row, 'chemprop_pred', None))} "
+            f"| {fmt(getattr(row, 'aktivite_tahmini', None))} "
             f"| {fmt(getattr(row, 'vina_affinity', None))} "
             f"| {fmt(getattr(row, 'gnina_CNNscore', None), 3)} "
             f"| {fmt(getattr(row, 'gnina_CNNaffinity', None))} "
@@ -718,7 +719,7 @@ def main() -> None:
 
     # ---- Pozitif kontrol kalibrasyonu + KIYASLANABİLİRLİK DENETİMİ ----------
     # DÜZELTME (kritik): konsensüs, bileşen Z-skorlarının ağırlıklı ortalaması.
-    # Kontrolün bazı bileşenleri NaN ise (eskiden chemprop_pred ve tüm BBB
+    # Kontrolün bazı bileşenleri NaN ise (eskiden aktivite_tahmini ve tüm BBB
     # kolonları NaN'dı) kontrol 2, adaylar 5 bileşenle skorlanıyor ve
     # "Erlotinib'in konsensüs sırası" bilimsel olarak yorumlanamıyordu.
     # Aşama 2 ve 3 artık kontrolü de aynı kod yolundan geçiriyor; burada
@@ -891,7 +892,7 @@ def main() -> None:
     top[cols].to_csv(out, index=False)
 
     with pd.option_context("display.width", 200, "display.max_columns", 30):
-        show = [c for c in ("consensus_rank", "ligand_id", "chemprop_pred",
+        show = [c for c in ("consensus_rank", "ligand_id", "aktivite_tahmini",
                             "vina_affinity", "gnina_CNNscore", "gnina_CNNaffinity",
                             "MW", "TPSA", "bbb_prob", "key_residue_hits",
                             "consensus_z") if c in top.columns]
@@ -903,9 +904,9 @@ def main() -> None:
     if "vina_affinity" in top:
         C.check("ilk 10 Vina afinite araligi",
                 f"{top['vina_affinity'].min():.2f} .. {top['vina_affinity'].max():.2f}")
-    if "chemprop_pred" in top:
+    if "aktivite_tahmini" in top:
         C.check("ilk 10 tahmini pActivity araligi",
-                f"{top['chemprop_pred'].min():.2f} .. {top['chemprop_pred'].max():.2f}")
+                f"{top['aktivite_tahmini'].min():.2f} .. {top['aktivite_tahmini'].max():.2f}")
     if "scaffold" in top:
         C.check("ilk 10 benzersiz iskelet", top["scaffold"].nunique())
 

@@ -49,7 +49,7 @@ CSS = """
    kaynagindan okudugu icin kapatmaya gerek kalmadi ve Arat'in istedigi
    temalar calisiyor. */
 * { box-sizing: border-box; }
-body { margin:0; padding:2rem 1rem; font:16px/1.6 system-ui,-apple-system,
+body { margin:0; padding:2rem 1rem; font:1rem/1.6 system-ui,-apple-system,
        "Segoe UI",Roboto,sans-serif; background:var(--zemin); color:var(--yazi); }
 .kutu { max-width: 56rem; margin: 0 auto; }
 h1 { font-size: 2rem; margin:0 0 .25rem; letter-spacing:-.02em; }

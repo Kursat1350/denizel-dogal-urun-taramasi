@@ -533,6 +533,54 @@ def pick_column(columns: Iterable[str], candidates: Sequence[str]) -> Optional[s
     return None
 
 
+# ---------------------------------------------------------------------------
+# A75 (26 Aralik 2026, Arat'in karari): ESKI SUTUN ADI UYUMU
+# ---------------------------------------------------------------------------
+# Aktivite tahmini sutununun eski adi "chemprop" + "_pred" idi. O ad
+# yanlis bir izlenim veriyordu: chemprop (D-MPNN) kutuphanesi bu
+# kosumlarda KOSMUYOR, tahmini baska bir motor uretiyor (bkz. A70).
+# Ad bu yuzden tarafsiz `aktivite_tahmini` oldu.
+#
+# AMA eski adli dosyalar DURUYOR: yayindaki bes hedefin sonuc dosyalari,
+# kullanicilarin indirdigi paketler ve onbellekteki ara ciktilar hep
+# eski adi yaziyor. O dosyalari okuyan kod yeni adi arayinca sutunu
+# bulamaz ve siralama sessizce bozulurdu. Bu yuzden CSV okuyan her yer
+# once bu gecis destegini cagiriyor: eski ad varsa YENI ada cevrilir,
+# yeni ad zaten varsa eskiye dokunulmaz.
+#
+# ANAHTAR PARCALI YAZILIYOR: bu sozluk eski adin kodda kalan TEK yeri.
+# Duz yazilsaydi "artik hicbir yerde eski ad yok" diye kosturulacak bir
+# toplu degistirme bu satiri da bozardi -- 26 Aralik 2026'da tam bu oldu
+# ve sozluk {"aktivite_tahmini": "aktivite_tahmini"} haline gelip gecis
+# destegini sessizce etkisiz birakti (testle yakalandi).
+ESKI_SUTUN_ADLARI = {"chemprop" "_pred": "aktivite_tahmini"}
+
+# Grafik dosyasinin adi da degisti. Eski kosumlarin paketinde eski ad
+# duruyor; paket okuyan yerler ikisini de taniyor.
+ESKI_DOSYA_ADLARI = {
+    "03_chemprop_parity.png": "03_aktivite_tahmini_parity.png",
+}
+
+
+def eski_sutun_adlarini_cevir(df):
+    """Eski adli sutunlari yeni adlarina cevirir (yerinde DEGIL, kopya).
+
+    Dosya DEGISMEZ: yalnizca bellekteki tablo. Hangi sutunun cevrildigi
+    gizlenmiyor -- cevirme olunca ekrana bir satir basiliyor, cunku
+    sessiz bir ad degisimi "ayni veri" sanilabilir.
+    """
+    if df is None or not hasattr(df, "columns"):
+        return df
+    cevrilecek = {eski: yeni for eski, yeni in ESKI_SUTUN_ADLARI.items()
+                  if eski in df.columns and yeni not in df.columns}
+    if not cevrilecek:
+        return df
+    for eski, yeni in cevrilecek.items():
+        print(f"  [UYUM] eski sutun adi '{eski}' -> '{yeni}' "
+              "(A75; dosya degismedi, yalnizca okunan tablo)")
+    return df.rename(columns=cevrilecek)
+
+
 def find_input_file(patterns: Sequence[str] = ("*.sdf", "*.sdf.gz", "*.csv", "*.csv.gz",
                                                "*.tsv", "*.txt", "*.smi", "*.zip"),
                     explicit: Optional[Path] = None) -> Path:
@@ -1295,8 +1343,19 @@ def rule_flags(desc: Dict[str, float]) -> Dict[str, Any]:
     # biri degisse oteki sessizce eski sinirla olcmeye devam ederdi.
     # `filtreler` yalnizca standart kutuphaneyi import ediyor, dongu yok.
     import filtreler as _filt  # noqa: PLC0415
+    # A64 (26 Aralik 2026, Arat'in karari): makalenin olcutu (2) bir
+    # "YA DA"dir -- kutupsal yuzey <= 140 A^2 YA DA hidrojen bagi
+    # verici+alici <= 12. Eskiden yalnizca birinci dal uygulaniyordu,
+    # yani kural makaledekinden daha sikiydi ve 4 268 moleküllük CMNPD
+    # kutuphanesinde 109 molekulu (%2,55) haksiz yere dusuruyordu.
+    # Artik iki dal da var. `veber_alternatif_dal` molekul BASINA
+    # gorunur: kutupsal yuzeyden gecemeyip hidrojen bagi sayisindan
+    # gecen molekuller isaretlenir, boylece gevseme gizli kalmaz.
+    _tpsa_dali = desc["TPSA"] <= _filt.VEBER["tpsa_max"]
+    _hbag_dali = (desc["HBD"] + desc["HBA"]
+                  <= _filt.VEBER["hbd_hba_toplam_max"])
     veber_ok = (desc["RotB"] <= _filt.VEBER["rotb_max"]
-                and desc["TPSA"] <= _filt.VEBER["tpsa_max"])
+                and (_tpsa_dali or _hbag_dali))
     bbb_rule_ok = (
         desc["MW"] <= r["mw_max"]
         and desc["TPSA"] <= r["tpsa_max"]
@@ -1310,6 +1369,7 @@ def rule_flags(desc: Dict[str, float]) -> Dict[str, Any]:
         "lipinski_violations": int(lip_viol),
         "lipinski_ok": bool(lip_viol <= 1),
         "veber_ok": bool(veber_ok),
+        "veber_alternatif_dal": bool(veber_ok and not _tpsa_dali),
         "bbb_rule_ok": bool(bbb_rule_ok),
         "ilac_benzeri_ok": bool(lip_viol <= 1 and veber_ok),
     }

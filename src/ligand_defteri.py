@@ -149,7 +149,9 @@ def _csv(yol: Path) -> Optional[pd.DataFrame]:
     if not yol.exists():
         return None
     try:
-        return pd.read_csv(yol, low_memory=False)
+        # A75: eski adli sutun varsa yeni ada cevrilir.
+        return C.eski_sutun_adlarini_cevir(
+            pd.read_csv(yol, low_memory=False))
     except Exception as exc:  # noqa: BLE001
         print(f"    [UYARI] {yol.name} okunamadi: {type(exc).__name__}: {exc}")
         return None
@@ -316,7 +318,7 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
         }
         sk = skor_bilgi.get(lid, {})
         for k in ("MW", "cLogP", "TPSA", "RotB", "bbb_composite",
-                  "chemprop_pred", "pass_mode"):
+                  "aktivite_tahmini", "pass_mode"):
             if k in sk:
                 kayit[k] = sk[k]
 
@@ -364,7 +366,7 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
         ["tamam", "yerlestirildi_raporda_yok"])
 
     on = ["ligand_id", "durum", "durdugu_asama", "yerlestirildi",
-          "vina_affinity", "chemprop_pred", "aciklama"]
+          "vina_affinity", "aktivite_tahmini", "aciklama"]
     sira = [c for c in on if c in defter.columns] + \
            [c for c in defter.columns if c not in on]
     defter = defter[sira]

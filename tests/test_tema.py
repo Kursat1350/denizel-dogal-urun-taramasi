@@ -264,5 +264,24 @@ for _y in ["src/07_yayinla.py", "docs/index.html"] + [
        "minmax(min(330px, 100%), 1fr)" in oku(_y)
        and "minmax(330px" not in oku(_y))
 
+# A77: govde yazisi 16 px'e civiliydi, kullanicinin tarayicidaki "buyuk
+# yazi" ayari sayfayi buyutmuyordu (WCAG 1.4.4). Yazi boyutlari artik
+# `rem`; `rem` kok yazi boyutundan turer, yani kullanici 24 px derse
+# sayfa da buyur. Tek bir `px` yazi boyutu geri gelirse o satir
+# kullanicinin ayarini yok sayar, o yuzden hicbirine izin verilmiyor.
+print("\nBuyuk yazi ayarina uyum (A77)")
+_PX_YAZI = re.compile(r"font(?:-size)?:\s*[0-9.]+px")
+for _y in ["src/07_yayinla.py", "src/kapak.py", "app/sonuclar.py",
+           "docs/hesapla.html", "docs/index.html"] + [
+        f"docs/{h}/sonuc.html" for h in ("ache", "egfr", "maob", "met", "vegfr2")]:
+    _bulgu = _PX_YAZI.findall(oku(_y))
+    ko(f"{_y}: yazi boyutu px'e civili degil", not _bulgu, f"bulunan={_bulgu[:3]}")
+for _y in ["src/kapak.py", "docs/index.html", "docs/hesapla.html"]:
+    ko(f"{_y}: govde yazisi 1rem", "font:1rem/1.6" in oku(_y))
+for _y in ["src/07_yayinla.py"] + [
+        f"docs/{h}/sonuc.html" for h in ("ache", "egfr", "maob", "met", "vegfr2")]:
+    ko(f"{_y}: govde yazisi 0.9375rem (15 px karsiligi)",
+       "font: 0.9375rem/1.6" in oku(_y))
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

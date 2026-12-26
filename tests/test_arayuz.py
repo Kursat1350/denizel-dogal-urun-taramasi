@@ -348,7 +348,7 @@ pd.DataFrame({
     "ligand_id": ["CMNPD1", "CMNPD2", "Erlotinib_control"],
     "consensus_rank": [1, 2, 3],
     "vina_affinity": [-9.8, -9.1, -8.4],
-    "chemprop_pred": [7.9, 7.4, 7.45],
+    "aktivite_tahmini": [7.9, 7.4, 7.45],
     "smiles": ["CCO", "CCN", config.ERLOTINIB_SMILES],
     "consensus_z": [1.4, 0.9, 0.5],
 }).to_csv(config.RESULTS_DIR / "top10_lead_candidates.csv", index=False)

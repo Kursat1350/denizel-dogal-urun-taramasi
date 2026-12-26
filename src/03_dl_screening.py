@@ -27,7 +27,7 @@ aynı iskelet bölmesiyle eğitilir. Hangi modelin kullanıldığı tüm çıkt�
   results/chemprop_test_predictions.csv
   results/chemprop_metrics.json
   interim/dl_selected_candidates.csv           <- AŞAMA 4 girdisi
-  figures/03_chemprop_parity.png, 03_score_distribution.png
+  figures/03_aktivite_tahmini_parity.png, 03_score_distribution.png
   logs/03_dl_screening_summary.json
 """
 
@@ -98,14 +98,14 @@ def konformerli_aday_sec(cand, n_top: int, uc_boyutlu: Set[str],
     Saf fonksiyon: dosya okumaz, ekrana basmaz. Boylece dogrudan
     sinanabilir (bkz. tests/test_defter.py).
     """
-    sirali = cand.sort_values("chemprop_pred", ascending=False)
+    sirali = cand.sort_values("aktivite_tahmini", ascending=False)
     n_top = int(max(0, min(n_top, len(sirali))))
     ham_ilk = sirali.head(n_top)
     var = sirali[kimlik_kolonu].astype(str).isin(uc_boyutlu)
     atlanan = ham_ilk[~ham_ilk[kimlik_kolonu].astype(str).isin(uc_boyutlu)]
     atlanan_yuksek = [
         {"cmnpd_id": str(s[kimlik_kolonu]),
-         "chemprop_pred": round(float(s["chemprop_pred"]), 4)}
+         "aktivite_tahmini": round(float(s["aktivite_tahmini"]), 4)}
         for s in atlanan.to_dict("records")]
     yerlestirilebilir = sirali[var]
     sel = yerlestirilebilir.head(int(min(n_top, len(yerlestirilebilir))))
@@ -424,7 +424,7 @@ def predict_chemprop(info: Dict[str, Any], ckpt: Path, in_csv: Path,
     birebir eşleşmek zorundadır.
 
     DÜZELTME: Chemprop ayrıştıramadığı SMILES'leri atabiliyor; eski kod dönen
-    diziyi doğrudan `cand["chemprop_pred"] = ...` ile atıyordu. Uzunluk
+    diziyi doğrudan `cand["aktivite_tahmini"] = ...` ile atıyordu. Uzunluk
     uyuşmazlığında pandas ya hata veriyor ya da (hizalama senaryolarında)
     skorlar YANLIŞ MOLEKÜLLERE kayıyordu. Artık açıkça denetleniyor.
     """
@@ -560,7 +560,7 @@ def plot_parity(y_true: np.ndarray, y_pred: np.ndarray, metrics: Dict[str, float
     ax.set_title(f"{config.HEDEF.ad} ({config.TARGET_CHEMBL_ID}) — iskelet "
                  f"tabanlı test seti\nmodel: {backend}")
     fig.tight_layout()
-    C.save_fig(fig, "03_chemprop_parity.png")
+    C.save_fig(fig, "03_aktivite_tahmini_parity.png")
 
 
 def plot_scores(scores: np.ndarray, cutoff: float, n_sel: int) -> None:
@@ -750,7 +750,7 @@ def main() -> None:
                                   "test_molekulu": int(len(parts["test"]))})
 
     C.step("4) CMNPD adaylarinin skorlanmasi")
-    cand = pd.read_csv(cand_src)
+    cand = C.eski_sutun_adlarini_cevir(pd.read_csv(cand_src))
     if args.smoke:
         cand = cand.head(config.SMOKE["max_cmnpd"])
     cand = cand[cand["smiles"].notna()].reset_index(drop=True)
@@ -760,7 +760,7 @@ def main() -> None:
     C.check("skorlanacak aday", len(cand))
 
     # DÜZELTME: pozitif kontrol de AYNI modelle skorlanir. Eskiden Asama 4
-    # kontrol satirina chemprop_pred=NaN yaziyordu; bu yuzden Asama 6
+    # kontrol satirina aktivite_tahmini=NaN yaziyordu; bu yuzden Asama 6
     # konsensusunde kontrol 2, adaylar 5 bilesenle skorlaniyor ve
     # "Erlotinib'in konsensus sirasi" kiyaslanamaz hale geliyordu.
     # Kontrol hedefe göre: hedef tanımındaki SMILES ya da ko-kristal ligand.
@@ -786,7 +786,7 @@ def main() -> None:
         all_pred = np.asarray(fb.predict(score_df["smiles"]), dtype=float)
         if len(all_pred) != len(score_df):
             raise RuntimeError("Yedek model tahmin sayisi girdiyle uyusmuyor.")
-    cand["chemprop_pred"] = all_pred[:len(cand)]
+    cand["aktivite_tahmini"] = all_pred[:len(cand)]
     cand["model_backend"] = backend
 
     ctrl_pred = None
@@ -797,7 +797,7 @@ def main() -> None:
         pd.DataFrame([{"ligand_id": kontrol_ad,
                        "cmnpd_id": kontrol_ad,
                        "smiles": ctrl_smiles,
-                       "chemprop_pred": ctrl_pred,
+                       "aktivite_tahmini": ctrl_pred,
                        "model_backend": backend}]).to_csv(ctrl_path, index=False)
         C.check(f"{kontrol_ad} tahmini (pActivity)", f"{ctrl_pred:.3f}")
         C.check("kontrol skoru kaydedildi", ctrl_path.name)
@@ -831,7 +831,7 @@ def main() -> None:
     sdf_yol = config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf"
     uc_boyutlu = LD._sdf_kimlikleri(sdf_yol)
     kimlik_k = "cmnpd_id" if "cmnpd_id" in cand.columns else cand.columns[0]
-    sirali = cand.sort_values("chemprop_pred", ascending=False)
+    sirali = cand.sort_values("aktivite_tahmini", ascending=False)
     atlanan_yuksek: List[Dict[str, Any]] = []
     gozetim = "acik"
 
@@ -942,16 +942,16 @@ def main() -> None:
     sel.to_csv(out, index=False)
 
     C.check("skor ort / std",
-            f"{cand['chemprop_pred'].mean():.3f} / {cand['chemprop_pred'].std():.3f}")
+            f"{cand['aktivite_tahmini'].mean():.3f} / {cand['aktivite_tahmini'].std():.3f}")
     C.check("skor min / maks",
-            f"{cand['chemprop_pred'].min():.3f} / {cand['chemprop_pred'].max():.3f}")
+            f"{cand['aktivite_tahmini'].min():.3f} / {cand['aktivite_tahmini'].max():.3f}")
     C.check("DOCKING'E AKTARILAN BILESIK", len(sel), ok=len(sel) > 0)
-    C.check("secim esigi (en dusuk skor)", f"{sel['chemprop_pred'].min():.3f}")
+    C.check("secim esigi (en dusuk skor)", f"{sel['aktivite_tahmini'].min():.3f}")
     C.check("secilenlerde benzersiz iskelet", sel["scaffold"].nunique()
             if "scaffold" in sel else "-")
     C.check("cikti", out.name)
-    plot_scores(cand["chemprop_pred"].to_numpy(dtype=float),
-                float(sel["chemprop_pred"].min()), len(sel))
+    plot_scores(cand["aktivite_tahmini"].to_numpy(dtype=float),
+                float(sel["aktivite_tahmini"].min()), len(sel))
 
     cand.to_csv(config.RESULTS_DIR / "cmnpd_dl_scores_all.csv", index=False)
 
@@ -985,7 +985,7 @@ def main() -> None:
         "butce_yuzunden_yerlestirilmeyen": int(max(0, n_butcesiz - n_top)),
         "n_3b_konformeri_olan": int(len(uc_boyutlu)),
         "atlanan_yuksek_skorlu": atlanan_yuksek,
-        "selection_cutoff": float(sel["chemprop_pred"].min()),
+        "selection_cutoff": float(sel["aktivite_tahmini"].min()),
         "control_prediction": ctrl_pred,
         "control_name": config.kontrol_adi() if ctrl_smiles else None,
         "outputs": {"selected": str(out),

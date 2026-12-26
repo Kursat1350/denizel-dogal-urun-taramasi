@@ -113,7 +113,7 @@ EN_AZ_MOLEKUL = 5
 # tablosunda 50'den fazla kolon var ve sayfa basligi ilk satirdan uretiyor.
 OZET_KOLONLARI = [
     "consensus_rank", "ligand_id", "source_name", "consensus_z",
-    "chemprop_pred", "vina_affinity", "gnina_CNNscore", "bbb_prob",
+    "aktivite_tahmini", "vina_affinity", "gnina_CNNscore", "bbb_prob",
     "pass_mode", "key_residue_hits", "yan_hedef_durum", "durum",
 ]
 
@@ -1146,6 +1146,13 @@ def ozet_uret(hedef_kok: Path, ligandlar, dusen, uyarilar,
     df = None
     if konsensus.exists():
         df = pd.read_csv(konsensus)
+        # A75 (26 Aralik 2026): sutunun eski adi `chemprop_pred` idi.
+        # Bu modul `common`i ISTEYEREK import etmiyor (Colab iscisi
+        # rdkit'i yuklemek zorunda kalmasin diye), o yuzden cevirme
+        # burada elle duruyor; kural `common.ESKI_SUTUN_ADLARI` ile AYNI.
+        if ("chemprop_pred" in df.columns
+                and "aktivite_tahmini" not in df.columns):
+            df = df.rename(columns={"chemprop_pred": "aktivite_tahmini"})
         kaynak_notu = "results/consensus_ranking.csv"
     if defter.exists():
         d = pd.read_csv(defter)

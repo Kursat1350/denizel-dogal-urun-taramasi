@@ -102,7 +102,7 @@ EN_AZ = NS["GORELI_SKOR_EN_AZ_MOLEKUL"]
 def tablo(n: int, ayni: bool = False, atilan=()) -> pd.DataFrame:
     rng = np.random.default_rng(0)
     d = {"ligand_id": [f"L{i}" for i in range(n)],
-         "chemprop_pred": np.full(n, 7.0) if ayni else 6 + rng.random(n),
+         "aktivite_tahmini": np.full(n, 7.0) if ayni else 6 + rng.random(n),
          "vina_affinity": np.full(n, -8.0) if ayni else -9 + rng.random(n),
          "gnina_CNNscore": np.full(n, 0.5) if ayni else rng.random(n),
          "gnina_CNNaffinity": np.full(n, 6.0) if ayni else 5 + rng.random(n),
@@ -170,13 +170,13 @@ baslik("4) GERCEK kusur hala cokuyor (o mesaj dogruydu)")
 # ===========================================================================
 hata = ""
 try:
-    kos(tablo(20, atilan=("chemprop_pred", "gnina_CNNscore",
+    kos(tablo(20, atilan=("aktivite_tahmini", "gnina_CNNscore",
                           "gnina_CNNaffinity", "bbb_composite")))
 except RuntimeError as exc:
     hata = str(exc)
 ok("kolonlar yoksa RuntimeError", bool(hata), hata[:60])
 ok("hata mesaji EKSIK KOLONLARI sayiyor",
-   "chemprop_pred" in hata and "gnina_CNNscore" in hata)
+   "aktivite_tahmini" in hata and "gnina_CNNscore" in hata)
 ok("hata mesaji onceki asamalara isaret ediyor",
    "Onceki asamalarin" in hata)
 # Kolon VAR ama veri az -> cokmemeli (ayrim gercekten yapiliyor mu)
@@ -251,6 +251,49 @@ ok("ozet JSON Turkce olani tasiyor",
    'zdurum.get("aciklama_tr")' in KAYNAK)
 
 # ===========================================================================
+# A75 (26 Aralik 2026): aktivite tahmini sutununun adi tarafsiz oldu
+# ("chemprop_pred" -> "aktivite_tahmini"). ESKI ADLI DOSYALAR DURUYOR:
+# yayindaki bes hedefin dosyalari ve kullanicilarin daha once indirdigi
+# paketler. Gecis destegi olmazsa o dosyalarda siralama sutunu
+# BULUNAMAZ ve sessizce bozulurdu.
+print("\n== A75: eski sutun adi uyumu ==")
+import pandas as _pd  # noqa: E402
+
+_eski_ad = "chemprop" + "_pred"      # toplu degistirme bu satiri bozmasin
+ok("sozlukte eski ad -> yeni ad yaziyor",
+   C.ESKI_SUTUN_ADLARI.get(_eski_ad) == "aktivite_tahmini",
+   str(C.ESKI_SUTUN_ADLARI))
+_d1 = _pd.DataFrame({"ligand_id": ["a"], _eski_ad: [7.5]})
+_c1 = C.eski_sutun_adlarini_cevir(_d1)
+ok("eski adli dosya yeni ada cevriliyor",
+   "aktivite_tahmini" in _c1.columns and _eski_ad not in _c1.columns,
+   str(list(_c1.columns)))
+ok("deger KORUNUYOR (cevirme veriyi degistirmiyor)",
+   float(_c1["aktivite_tahmini"].iloc[0]) == 7.5)
+_d2 = _pd.DataFrame({"ligand_id": ["a"], "aktivite_tahmini": [7.5]})
+ok("yeni adli dosyaya dokunulmuyor",
+   list(C.eski_sutun_adlarini_cevir(_d2).columns) == list(_d2.columns))
+_d3 = _pd.DataFrame({"ligand_id": ["a"], _eski_ad: [1.0],
+                     "aktivite_tahmini": [7.5]})
+_c3 = C.eski_sutun_adlarini_cevir(_d3)
+ok("iki ad da varsa YENI ad eziliMIyor",
+   float(_c3["aktivite_tahmini"].iloc[0]) == 7.5 and _eski_ad in _c3.columns)
+ok("tablo yoksa cokmuyor", C.eski_sutun_adlarini_cevir(None) is None)
+# Grafik dosyasinin eski adi da taniniyor (indirilmis paketler).
+_son = (PROJE / "app" / "sonuclar.py").read_text(encoding="utf-8")
+ok("indirme paketi eski grafik adini da taniyor",
+   "03_" + _eski_ad.split("_")[0] + "_parity.png" in _son
+   and "03_aktivite_tahmini_parity.png" in _son)
+# ASAMA 6 ve 7 gercekten cagiriyor mu (sozluk var ama kullanilmiyorsa
+# gecis destegi YOK demektir).
+for _y, _ad in (("06_consensus_ranking.py", "asama 6"),
+                ("07_yayinla.py", "asama 7"),
+                ("ligand_defteri.py", "ligand defteri"),
+                ("04_docking.py", "asama 4")):
+    ok(f"{_ad} gecis destegini cagiriyor",
+       "eski_sutun_adlarini_cevir" in
+       (PROJE / "src" / _y).read_text(encoding="utf-8"))
+
 print("\n" + "=" * 70)
 print(f"  GECEN: {GECEN}   KALAN: {KALAN}")
 print("  SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))

@@ -146,7 +146,7 @@ KOLONLAR = [
     # kaçmıştı.
     ("source_name", "Ad", None),
     ("consensus_z", "Konsensüs Z", 3),
-    ("chemprop_pred", "Tahmini pAktivite", 2),
+    ("aktivite_tahmini", "Tahmini pAktivite", 2),
     ("vina_affinity", "Vina (kcal/mol)", 2),
     # Referans (pozitif kontrol) esiginden fark. NEGATIF = referanstan iyi
     # bagliyor. Mutlak olcut: konsensus hesaplanamasa bile dolu olur.
@@ -673,7 +673,8 @@ YAN_DURUM_METNI = {
 
 
 def veriyi_oku(tablo: Path) -> Dict[str, Any]:
-    df = pd.read_csv(tablo)
+    # A75: yayindaki ve indirilmis eski kosumlar "chemprop_pred" yaziyor.
+    df = C.eski_sutun_adlarini_cevir(pd.read_csv(tablo))
     kolonlar = [(k, b, d) for k, b, d in KOLONLAR if k in df.columns]
     kayitlar: List[Dict[str, Any]] = []
     for _, satir in df.iterrows():
@@ -1310,17 +1311,17 @@ SAYFA = """<!DOCTYPE html>
      zeminde koyu yaziyla GORUNMEZ oldu. */
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--zemin); color: var(--yazi);
-         font: 15px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+         font: 0.9375rem/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
   .sarmal { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
-  h1 { font-size: 26px; margin: 0 0 6px; color: var(--mur); }
+  h1 { font-size: 1.625rem; margin: 0 0 6px; color: var(--mur); }
   .alt { color: var(--soluk); margin: 0 0 28px; }
-  h2 { font-size: 18px; margin: 34px 0 12px; color: var(--mur); }
+  h2 { font-size: 1.125rem; margin: 34px 0 12px; color: var(--mur); }
   .kunye { display: grid; gap: 10px 26px; background: var(--kart-2);
            border: 1px solid var(--kenar); border-radius: 8px; padding: 16px 18px;
            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-  .kunye div { font-size: 13.5px; }
+  .kunye div { font-size: 0.84375rem; }
   .kunye b { color: var(--soluk); font-weight: 600; display: block;
-             font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+             font-size: 0.71875rem; text-transform: uppercase; letter-spacing: .04em; }
   /* --- "Her ligandin akibeti" bolumu ---------------------------------- */
   p.defter-ozet { margin: 10px 0; line-height: 1.55; }
   p.capa { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
@@ -1329,7 +1330,7 @@ SAYFA = """<!DOCTYPE html>
   p.uyari { margin: 12px 0; padding: 10px 13px; border-radius: 6px;
             background: var(--dikkat-zemin); color: var(--dikkat-yazi);
             line-height: 1.55; }
-  table.defter { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.defter { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
   table.defter th, table.defter td { padding: 7px 9px; text-align: left;
                                      border-bottom: 1px solid var(--kenar);
                                      vertical-align: top; }
@@ -1355,33 +1356,33 @@ SAYFA = """<!DOCTYPE html>
   .araclar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
              margin: 14px 0; }
   label.suz { display: inline-flex; align-items: center; gap: 6px;
-                font-size: 13px; color: var(--yazi); cursor: pointer;
-                white-space: nowrap; }
+                font-size: 0.8125rem; color: var(--yazi); cursor: pointer;
+                max-width: 100%; }
   label.suz input { cursor: pointer; }
   tr.refustu td:first-child::after { content: " \\2605"; color: var(--iyi-kenar);
-                                     font-size: 11px; }
+                                     font-size: 0.6875rem; }
   tr.yanuyari { background: var(--dikkat-zemin); }
   tr.yanuyari td:first-child::before { content: "\\26A0 "; color: var(--dikkat-kenar); }
-  input[type=search] { flex: 1 1 260px; padding: 9px 12px; font-size: 14px;
+  input[type=search] { flex: 1 1 260px; padding: 9px 12px; font-size: 0.875rem;
     border: 1px solid var(--kenar-koyu); border-radius: 6px;
     background: var(--kart); color: var(--yazi); }
-  .sayi { color: var(--soluk); font-size: 13px; }
+  .sayi { color: var(--soluk); font-size: 0.8125rem; }
   .kaydir { overflow-x: auto; border: 1px solid var(--kenar);
             border-radius: 8px; background: var(--kart); }
-  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.84375rem; }
   th, td { padding: 8px 11px; text-align: right; white-space: nowrap;
            border-bottom: 1px solid var(--kenar); }
   th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
   th { position: sticky; top: 0; background: var(--kart-2); cursor: pointer;
-       user-select: none; font-size: 12px; text-transform: uppercase;
+       user-select: none; font-size: 0.75rem; text-transform: uppercase;
        letter-spacing: .03em; color: var(--soluk); }
   th:hover { background: var(--bilgi-zemin); }
   tbody tr:hover { background: var(--bilgi-zemin); }
   tr.ilk10 td:first-child { font-weight: 700; color: var(--mur); }
-  td.smiles { font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+  td.smiles { font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem;
               max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--kenar);
-           color: var(--soluk); font-size: 13px; }
+           color: var(--soluk); font-size: 0.8125rem; }
   footer a { color: var(--mur); }
   .figurler { display: grid; gap: 16px;
               grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
@@ -1389,7 +1390,7 @@ SAYFA = """<!DOCTYPE html>
                      border-radius: 8px; padding: 10px;
                      background: var(--kart); }
   .figurler img { width: 100%; height: auto; display: block; }
-  .figurler figcaption { font-size: 12px; color: var(--soluk);
+  .figurler figcaption { font-size: 0.75rem; color: var(--soluk);
                          margin-top: 8px; text-align: center; }
   /* ILK ADAYLARIN KARTLARI (A61/2 cizim + A61/4 kart gorunumu).
      Cizimin ZEMINI BEYAZ: SVG'deki baglar siyah ciziliyor ve koyu kipte
@@ -1401,7 +1402,7 @@ SAYFA = """<!DOCTYPE html>
   .poz-kontrol { display: flex; flex-wrap: wrap; gap: 10px;
                  align-items: center; margin: 8px 0; }
   .poz-anahtarlar label { display: inline-flex; align-items: center;
-                          gap: 5px; font-size: 13px; }
+                          gap: 5px; font-size: 0.8125rem; }
   .poz-pozlar { display: inline-flex; flex-wrap: wrap; gap: 5px; }
   .poz-pozlar button[aria-pressed="true"] { outline: 2px solid var(--odak); }
   /* OLCU SINIFTAN geliyor, kimlikten DEGIL: tek sayfada
@@ -1415,14 +1416,14 @@ SAYFA = """<!DOCTYPE html>
              grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .kart-aday { margin: 0; border: 1px solid var(--kenar);
                border-radius: 8px; padding: 10px; background: var(--kart); }
-  .kart-aday h3 { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+  .kart-aday h3 { margin: 0 0 8px; font-size: 0.875rem; overflow-wrap: anywhere; }
   .kart-aday img { width: 100%; height: auto; display: block;
                    background: #fff; border-radius: 4px; }
   .kart-aday dl { display: grid; grid-template-columns: 1fr auto;
-                  gap: 2px 10px; margin: 10px 0 0; font-size: 13px; }
+                  gap: 2px 10px; margin: 10px 0 0; font-size: 0.8125rem; }
   .kart-aday dt { color: var(--soluk); }
   .kart-aday dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  .kart-aday p { font-size: 12px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .kart-aday p { font-size: 0.75rem; margin: 8px 0 0; overflow-wrap: anywhere; }
   .kart-aday .kart-not, .kart-aday .cizim-yok { color: var(--soluk); }
   .kart-aday .cizim-yok { padding: 24px 6px; text-align: center; }
   .kart-kontrol { font-weight: normal; color: var(--soluk); }
@@ -1431,12 +1432,12 @@ SAYFA = """<!DOCTYPE html>
   .kolab { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
            background: var(--bilgi-zemin); border: 1px solid var(--bilgi-kenar);
            border-radius: 8px;
-           padding: 10px 14px; margin: 0 0 22px; font-size: 13.5px; }
+           padding: 10px 14px; margin: 0 0 22px; font-size: 0.84375rem; }
   .kolab-metin { flex: 1 1 320px; color: var(--bilgi-yazi); }
   .kolab-metin b { color: var(--mur); }
   .kolab-tus { flex: 0 0 auto; background: var(--secili-zemin);
                color: var(--secili-yazi);
-               text-decoration: none; font-weight: 600; font-size: 13.5px;
+               text-decoration: none; font-weight: 600; font-size: 0.84375rem;
                padding: 9px 16px; border-radius: 6px; white-space: nowrap; }
   .kolab-tus:hover { filter: brightness(1.12); }
   .kolab-tus:focus-visible { outline: 3px solid var(--odak);
@@ -2088,7 +2089,7 @@ def cizimleri_uret(cikti: Path, veri: Dict[str, Any],
 # veri.json'a da yaziliyor (`kart_sayilari`), cunku sitedeki sonuc ekrani
 # AYNI sayilari gostermeli ve ikinci bir liste tutmak (A48) iki tarafin
 # sessizce ayrismasi demekti.
-KART_SAYILARI = ("consensus_z", "chemprop_pred", "vina_affinity",
+KART_SAYILARI = ("consensus_z", "aktivite_tahmini", "vina_affinity",
                  "ref_delta", "bbb_prob")
 
 

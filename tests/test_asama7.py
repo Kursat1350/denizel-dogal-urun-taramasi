@@ -100,7 +100,7 @@ csv = config.RESULTS_DIR / "consensus_ranking.csv"
 # Bu test eskiden `name` yaziyordu ve 07_yayinla.py de `name` okuyordu; ikisi
 # de yanlisti, bu yuzden hata testten gecebiliyordu.
 csv.write_text(
-    "consensus_rank,ligand_id,source_name,consensus_z,chemprop_pred,vina_affinity,"
+    "consensus_rank,ligand_id,source_name,consensus_z,aktivite_tahmini,vina_affinity,"
     "gnina_CNNscore,MW,bbb_prob,scaffold,smiles,is_control\n"
     "1,CMNPD1,Alfa,2.51,7.42,-9.81,,412.5,0.71,c1ccccc1,CCO,0\n"
     "2,CMNPD2,\"Beta </script> & <b> tuzagi\",1.80,6.90,-9.10,,380.1,,c1ccncc1,CC(=O)O,0\n"
@@ -137,7 +137,7 @@ csv.write_text(
 }), encoding="utf-8")
 (config.LOG_DIR / "06_consensus_ranking_summary.json").write_text(json.dumps({
     "components_used": [
-        {"component": "chemprop_pred", "direction": 1, "weight": 1.0},
+        {"component": "aktivite_tahmini", "direction": 1, "weight": 1.0},
         {"component": "vina_affinity", "direction": -1, "weight": 1.0},
         {"component": "bbb_composite", "direction": 1, "weight": 0.5}],
 }), encoding="utf-8")
@@ -1220,7 +1220,7 @@ print("\n== A44: BBB model kunyesi sayfada ==")
 # soylerdi. Tabloda bbb_yakinlik kolonu da var: kolonun sayfaya cikmasi
 # icin veride bulunmasi gerekiyor.
 csv.write_text(
-    "consensus_rank,ligand_id,source_name,consensus_z,chemprop_pred,"
+    "consensus_rank,ligand_id,source_name,consensus_z,aktivite_tahmini,"
     "vina_affinity,gnina_CNNscore,MW,bbb_prob,bbb_yakinlik,scaffold,"
     "smiles,is_control\n"
     "1,CMNPD1,Alfa,2.51,7.42,-9.81,,412.5,0.71,0.18,c1ccccc1,CCO,0\n"

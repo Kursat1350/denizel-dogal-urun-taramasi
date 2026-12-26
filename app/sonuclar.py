@@ -32,7 +32,7 @@ TABLOLAR: Dict[str, Tuple[Path, str, List[str]]] = {
     "Ilk 10 oncu aday": (
         config.RESULTS_DIR / "top10_lead_candidates.csv",
         "AŞAMA 6 cikisi — konsensus siralamasinin tepesi. Nihai liste budur.",
-        ["consensus_rank", "ligand_id", "consensus_z", "chemprop_pred",
+        ["consensus_rank", "ligand_id", "consensus_z", "aktivite_tahmini",
          # bbb_yakinlik (A44): BBB olasiligi TEK BASINA gosterilmiyor.
          # Dusuk yakinlik, o olasiligin bir tahmin degil bir
          # EKSTRAPOLASYON oldugu anlamina geliyor. Sitede yazdigi halde
@@ -45,14 +45,14 @@ TABLOLAR: Dict[str, Tuple[Path, str, List[str]]] = {
         config.RESULTS_DIR / "consensus_ranking.csv",
         "Docking'i tamamlanan her ligand, konsensus skoruna gore sirali.",
         ["consensus_rank", "ligand_id", "consensus_z", "components_used",
-         "chemprop_pred", "vina_affinity", "gnina_CNNscore", "bbb_prob",
+         "aktivite_tahmini", "vina_affinity", "gnina_CNNscore", "bbb_prob",
          "bbb_yakinlik", "MW"],
     ),
     "Docking sonuclari": (
         config.RESULTS_DIR / "docking_results.csv",
         "AŞAMA 4 — Vina afiniteleri (kcal/mol, kucuk = iyi) ve kosu durumu.",
         ["vina_rank", "ligand_id", "vina_affinity", "vina_affinity_worst",
-         "n_modes", "chemprop_pred", "status", "seconds", "cached", "error"],
+         "n_modes", "aktivite_tahmini", "status", "seconds", "cached", "error"],
     ),
     "Yeniden skorlama (GNINA)": (
         config.RESULTS_DIR / "rescoring_results.csv",
@@ -68,7 +68,7 @@ TABLOLAR: Dict[str, Tuple[Path, str, List[str]]] = {
     "Derin ogrenme skorlari": (
         config.RESULTS_DIR / "cmnpd_dl_scores_all.csv",
         "AŞAMA 3 — D-MPNN'in BBB filtresini gecen her bilesik icin tahmini.",
-        ["cmnpd_id", "chemprop_pred", "model_backend", "source_name", "smiles"],
+        ["cmnpd_id", "aktivite_tahmini", "model_backend", "source_name", "smiles"],
     ),
     "ADMET / BBB tablosu": (
         config.RESULTS_DIR / "cmnpd_admet_full.csv",
@@ -92,7 +92,16 @@ TABLOLAR: Dict[str, Tuple[Path, str, List[str]]] = {
 FIGUR_ACIKLAMA: Dict[str, str] = {
     "02_bbb_properties.png": "AŞAMA 2 — fizikokimyasal dagilimlar ve BBB sinirlari",
     "02_bbb_funnel.png": "AŞAMA 2 — eleme hunisi: hangi kuralda kac molekul dustu",
-    "03_chemprop_parity.png": "AŞAMA 3 — test kumesi gercek vs tahmin (parite grafigi)",
+    # A75 (26 Aralik 2026): grafigin adi `03_chemprop_parity.png` idi.
+    # chemprop bu kosumlarda kosmuyor (A70), ad yaniltiyordu; tarafsiz
+    # ada cevrildi. ESKI AD DA BURADA: yayindaki bes hedefin ve daha
+    # once indirilmis paketlerin grafigi hala eski adli ve o paketler
+    # acildiginda aciklamasiz kalmamali.
+    "03_aktivite_tahmini_parity.png":
+        "AŞAMA 3 — test kumesi gercek vs tahmin (parite grafigi)",
+    "03_chemprop_parity.png":
+        "AŞAMA 3 — test kumesi gercek vs tahmin (parite grafigi; "
+        "ESKI AD, 26 Aralik 2026'dan onceki kosumlar)",
     "03_score_distribution.png": "AŞAMA 3 — aday skorlarinin dagilimi",
     "04_vina_affinity.png": "AŞAMA 4 — Vina afinite dagilimi, kontrol isaretli",
     "05_gnina_vs_vina.png": "AŞAMA 5 — GNINA CNN skoru ile Vina afinitesi uyumu",
@@ -152,6 +161,13 @@ def csv_oku(yol: Path, tercih: Optional[List[str]] = None,
         df = pd.read_csv(yol)
     except Exception:  # noqa: BLE001
         return None
+    # A75 (26 Aralik 2026): sutunun eski adi `chemprop_pred` idi. Daha
+    # once indirilmis paketler ve yayindaki bes hedefin dosyalari hala
+    # eski adi tasiyor; yeni adi arayan gosterim onlari bulamazdi.
+    # Kural `src/common.py` icindeki ESKI_SUTUN_ADLARI ile AYNI; burada
+    # elle duruyor cunku bu modul rdkit'li `common`i import etmiyor.
+    if "chemprop_pred" in df.columns and "aktivite_tahmini" not in df.columns:
+        df = df.rename(columns={"chemprop_pred": "aktivite_tahmini"})
     if tercih:
         onde = [c for c in tercih if c in df.columns]
         arka = [c for c in df.columns if c not in onde]
@@ -754,13 +770,13 @@ def goruntuleyici_html(ligand_id: Optional[str]) -> str:
 <script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.0/build/3Dmol-min.js"></script>
 <style>
  html,body{{margin:0;padding:0;height:100%;background:#0b0f14;color:#dfe6ee;
-   font:13px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}}
+   font:0.8125rem/1.5 system-ui,-apple-system,Segoe UI,sans-serif}}
  #gv{{position:absolute;inset:0}}
  #bilgi{{position:absolute;left:10px;top:10px;z-index:9;background:rgba(10,14,20,.78);
    padding:8px 11px;border-radius:8px;max-width:62%;backdrop-filter:blur(4px)}}
  #dugmeler{{position:absolute;right:10px;top:10px;z-index:9;display:flex;gap:6px}}
  button{{background:#1b2735;color:#dfe6ee;border:1px solid #2f4258;border-radius:6px;
-   padding:5px 9px;cursor:pointer;font:12px system-ui}}
+   padding:5px 9px;cursor:pointer;font:0.75rem system-ui}}
  button:hover{{background:#24344a}}
  .k{{color:#7fd4a2}}
 </style></head><body>

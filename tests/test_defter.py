@@ -304,7 +304,7 @@ sec = _a3.konformerli_aday_sec
 
 def _cand(skorlar: dict):
     import pandas as _pd
-    return _pd.DataFrame([{"cmnpd_id": k, "chemprop_pred": v}
+    return _pd.DataFrame([{"cmnpd_id": k, "aktivite_tahmini": v}
                           for k, v in skorlar.items()])
 
 
@@ -324,7 +324,7 @@ ok("atlanan yuksek skorlular ADIYLA bildirilir",
    [a["cmnpd_id"] for a in atl] == ["A", "B"],
    f"atlanan={[a['cmnpd_id'] for a in atl]}")
 ok("atlananlarin skoru da bildirilir",
-   atl and atl[0]["chemprop_pred"] == 9.0, str(atl[:1]))
+   atl and atl[0]["aktivite_tahmini"] == 9.0, str(atl[:1]))
 
 # DEGISMEZ: secilenlerin hepsinin 3B'si olmali
 uc = {"B", "D"}
@@ -354,8 +354,8 @@ ok("olculen senaryo: 20 istenir, 20 YERLESTIRILEBILIR aday doner",
 ok("olculen senaryo: 9 yuksek skorlu atlanan bildirilir",
    len(atl) == 9, f"atlanan={len(atl)}")
 ok("olculen senaryo: secim esigi duser (daha derine inilir)",
-   float(s["chemprop_pred"].min()) < 9.0 - 19 * 0.01,
-   f"esik={float(s['chemprop_pred'].min()):.4f}")
+   float(s["aktivite_tahmini"].min()) < 9.0 - 19 * 0.01,
+   f"esik={float(s['aktivite_tahmini'].min()):.4f}")
 
 # Kaynak duzeyinde: gozetim main() icinde gercekten kullaniliyor mu
 _kaynak = (SRC / "03_dl_screening.py").read_text(encoding="utf-8")

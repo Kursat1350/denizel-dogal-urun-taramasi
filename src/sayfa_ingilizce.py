@@ -224,6 +224,14 @@ CEVIRI = {
         "Try it with your own molecule",
     "Konsensüs Z":
         "Consensus Z",
+    "Konsensüs skoru, bileşen Z-skorlarının ağırlıklı ORTALAMASI (toplamı değil; eksik bileşeni olan satır cezalandırılmaz). Kullanılan bileşenler: aktivite_tahmini(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).":
+        "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: aktivite_tahmini(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
+    # A75 (26 Aralik 2026): sutunun adi `aktivite_tahmini` oldu. AMA
+    # yayindaki bes sayfa ve daha once indirilmis paketler ESKI adi
+    # tasiyan cumleyi yaziyor; bu satir silinirse o sayfalarda Ingilizce
+    # dugmesine basan kullanici cevirisiz Turkce metin gorur (26 Aralik
+    # 2026'da tam bu oldu, `test_sayfa_dili.py` yakaladi). Iki cumle de
+    # sozlukte duruyor; yeni kosumlar yukaridakini kullanir.
     "Konsensüs skoru, bileşen Z-skorlarının ağırlıklı ORTALAMASI (toplamı değil; eksik bileşeni olan satır cezalandırılmaz). Kullanılan bileşenler: chemprop_pred(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).":
         "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: chemprop_pred(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
     "Koşum platformu":

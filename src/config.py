@@ -708,7 +708,10 @@ YERLESTIRME_SANIYE_PER_LIGAND = 87.5
 # birlikte uc ayri yerde gosteriliyor ve elle yazilmis uc kopya
 # AYRISABILIRDI (A48'in dersi). Donanimla degil kutuphaneyle ilgilidir:
 # kutuphane degisirse yeniden olculmeli.
-KAPI_GECME_ORANI = {"bbb": 63.3, "lipinski": 79.9, "veber": 73.9}
+# A64 (26 Aralik 2026): Veber'in makaledeki "ya da" dali uygulaninca
+# Veber orani 73.9 -> 76.4 oldu (ayni kutuphanede yeniden olculdu,
+# 4 268 okunabilir molekul: 3 153 -> 3 262, yani 109 molekul geri geldi).
+KAPI_GECME_ORANI = {"bbb": 63.3, "lipinski": 79.9, "veber": 76.4}
 
 # ---------------------------------------------------------------------------
 # YERLEŞTİRME BÜTÇESİ — çok kullanıcılı sunucuda yükü paylaştırmak
@@ -966,7 +969,7 @@ INTERACTION_ENGINE = "plip"      # "plip" | "prolif" | "both"
 #  mevcut bileşenlerin ağırlık toplamına bölünür).
 # (kolon adı, yön, ağırlık)  yön=+1 -> büyük iyi, yön=-1 -> küçük iyi
 CONSENSUS_COMPONENTS = [
-    ("chemprop_pred", +1, 1.0),
+    ("aktivite_tahmini", +1, 1.0),
     ("vina_affinity", -1, 1.0),
     ("gnina_CNNscore", +1, 1.0),
     ("gnina_CNNaffinity", +1, 1.0),
