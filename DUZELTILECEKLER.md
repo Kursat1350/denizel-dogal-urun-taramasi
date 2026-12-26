@@ -55,6 +55,48 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
   sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
+### A81. Stereo: kenetlemeye giren her molekülün stereo durumu görünür olsun — KOD OTURUMUNDA YAPILACAK — ORTA
+
+- **Durum:** AÇIK. (26 Aralık 2026, yenilik denetimi F8'den çıktı; Arat "yap" dedi. Düz oturumda kod yazılmadı, kod oturumu alacak.)
+- **Sorun:** Denizel ürünler stereo merkez bakımından zengin. Kodda baktığım yerler:
+  - `src/common.py` standartlaştırırken stereoyu koruyor (`isomericSmiles=True`) ve 3B konformer üretirken kiralliği zorluyor (`enforceChirality = True`). Bu iki şey yolunda.
+  - `StereoCenters` yalnızca bir tanımlayıcı sütun olarak hesaplanıyor; `src/` altında başka hiçbir yerde kullanılmıyor.
+  - "Belirtilmemiş stereo merkezi" sayan bir yer ya da yerleştirme pozunun girdideki stereoyu koruyup korumadığını denetleyen bir yer **bulamadım** (`src/` altında stereo/chiral aramasında bunlardan başkası çıkmadı; `04_docking.py`'de hiç yok).
+  - Olası tehlike: SMILES'ta bir stereo merkezi belirtilmemişse konformer üretimi o merkez için kendiliğinden bir yön seçer; molekül, hiçbir etiket taşımadan, keyfi bir stereoizomer olarak yerleştirilir. **Bunun kaç molekülde olduğu ÖLÇÜLMEDİ.** Kayıp, projenin "hiçbir şey sessizce kaybolmaz" ilkesine (kural 7) aykırı bir türden olabilir.
+  - Aynı kusurun BBB tarafındaki ikizi A44'te zaten bulundu (Morgan parmak izi stereoizomerleri ayırt edemiyor; %97,09 tavanı bundan çıktı). Kenetleme tarafında benzeri denetlenmedi.
+- **Ne yapılacak (kod işi), sırayla:**
+  1. **Önce ölç, karar bu sayıdan çıksın.** 4206 standartlaştırılmış molekülde ve her hedefin ML havuzunda kaç molekülün belirtilmemiş stereo merkezi var? (RDKit'te belirtilmemiş merkezleri sayan çağrı sürümde doğrulanacak; bildiğim adaylar `CalcNumUnspecifiedAtomStereoCenters` ve `FindMolChiralCenters(includeUnassigned=True)`.) Sayı çok küçükse madde etiket düzeyinde kapanır.
+  2. **Etiket:** ligand defterine "stereo belirsiz: N merkez" alanı; sayfa yalnızca bilgi verir. **Elemez, etiketler.** "Bakılmadı" ile "bakıldı, temiz" ayrı yazılır (E3 ilkesi).
+  3. **Poz denetimi:** yerleştirme çıktısı RDKit'e çevrilirken (`pdbqt_to_rdkit`, `template_smiles` ile) girdinin stereosu korunuyor mu, poz başına karşılaştır. Korunmuyorsa poz "stereo değişti" diye işaretlenir, sıralamaya sessizce girmez.
+  4. **Karar gerektiren kısım (Arat):** belirsiz stereolu moleküle birden çok izomer koşulsun mu? Süre katlanır, o yüzden A20 mantığıyla isteğe bağlı olmalı. Önce 1. adımın sayısı görülsün.
+- **Kaynak:** `YENILIK_DENETIMI.md` F8 (Dock2MD'nin stereo/E-Z denetimi; **Dock2MD'nin özellik listesi makaleden değil, GitHub sayfasının özetinden alındı**, tam metin okunmadı) ve A44.
+- **Testler:** yalnızca değişen yere ait süitler (CLAUDE.md kuralı); tam paket en fazla bir kez, commit'ten hemen önce.
+- **Bağlantılı:** A44, A22/A23, A20, `YENILIK_DENETIMI.md` E3.
+
+### A82. Konsensüse üçüncü bir skor (Vinardo) — ÖNCE ÖLÇÜLECEK, KARAR ARAT'TA (Y3 SONRASI) — ORTA
+
+- **Durum:** AÇIK, karar bekliyor. Kod yazılmayacak; önce Y3 (GNINA'nın iki ölçüsü ayrışıyor) karara bağlanmalı. (26 Aralık 2026, yenilik denetimi F2'den çıktı.)
+- **Bugünkü durum (`src/config.py`, `CONSENSUS_COMPONENTS`):** konsensüs beş bileşenin ağırlıklı Z-skoru ortalaması: `aktivite_tahmini` 1,0 · `vina_affinity` 1,0 · `gnina_CNNscore` 1,0 · `gnina_CNNaffinity` 1,0 · `bbb_composite` 0,5. Yani yerleştirmeden gelen üç bileşenden **ikisi aynı yapay zekâ ağından (GNINA CNN) çıkıyor**, yalnız biri Vina. Denetimde "iki ayak üstünde (Vina + GNINA)" demiştim; daha doğrusu: bir Vina ayağı, bir CNN ayağı (iki çıktısıyla). `ca9`/`ca2`'de CNNaffinity'nin yanlış pozu üste koyduğu ölçülmüştü (A50, Y3).
+- **Fikir:** GNINA zaten `--score_only` ile çağrılıyor (`src/05_rescoring.py`). GNINA'nın belgelerinde Vinardo'yu seçen bir `--scoring` seçeneği var diye biliyorum; **kurduğumuz sürümde doğrulanmadı.** CNN'siz çağrı (`--cnn_scoring none`) ucuz olmalı, ama **süre ÖLÇÜLMEDİ.** (Denetim notunda "LinF9'u da taşıyor" demiştim; LinF9'un GNINA'da olduğunu doğrulamadım, o iddiayı geri alıyorum.)
+- **Dürüst çekince:** Vinardo aynı Vina pozunu başka bir formülle puanlar. Vina ile çok yüksek korele çıkarsa "üçüncü ayak" olmaz, Vina'nın gölgesi olur ve konsensüse bağımsız kanıt katmaz. Bu yüzden ilk iş ölçmek: elimizdeki beş yayın koşumunun pozlarını Vinardo ile yeniden puanla; Vina ile ilişkisine ve sıralamayı ne kadar oynattığına bak. "Çok yüksek korelasyon"un sınırı ölçümden ÖNCE yazılsın (kural 7: kaynağı olmayan eşik eşik değildir).
+- **Karar gerekiyor (Arat):**
+  1. Y3: CNNaffinity konsensüste kalacak mı? (Cevap, üçüncü skora ne kadar ihtiyaç olduğunu değiştirir.)
+  2. Yeni skor **ana koşuma** mı girsin (yayındaki bütün sıralar değişir, eski sonuçlarla kıyaslanamaz) yoksa A71'in **ek analizi** mi olsun?
+  3. Ağırlığı kaç olsun?
+- **Değişmeyecek:** hedefler arası kıyas yalnızca `ref_delta` ile (Vina'nın kcal/mol referansı). Vinardo'nun ham değeri hedefler arasında karşılaştırılmaz.
+- **Kaynak:** `YENILIK_DENETIMI.md` F2 (DockM8: çok sayıda skorlama fonksiyonu ve birkaç konsensüs yöntemi; tam metin okundu).
+- **Bağlantılı:** A50, A70/A71 (CNN eklemenin konsensüste CNN payını ≈%44'e çıkardığı ölçümü), Y3.
+
+### A83. Künye: makine okunur künye ZATEN var (`site/veri.json`); eksik alanları bul ve tamamla — DÜŞÜK
+
+- **Durum:** AÇIK. (26 Aralık 2026, yenilik denetimi F6'dan çıktı; kodu okuyunca madde **küçüldü**.)
+- **Düzeltme:** Denetim defteri F6'da "koşumun yanında tek dosya yok" diyordu. Bu aşırıydı. `src/07_yayinla.py` içindeki `koken_bilgisi()` her aşamanın özet dosyasından künyeyi toplayıp `site/veri.json` içine `kunye` olarak yazıyor, ve dosyanın kendi başlığı onu "atıf/yeniden kullanım için, makine okunur" diye tanımlıyor. Yani iş "dosya yok" değil, **"içindeki alanlar yeterli mi"**.
+- **Doğrulanmış bir boşluk:** `common.package_versions()` Python paketlerinin sürümünü yazıyor, ama `vina`, `gnina` ve `obabel` için yalnızca **dosya yolunu** yazıyor, sürümü değil. (`koken_bilgisi()` açıklaması Vina sürümünün aşama 4 özetinden okunduğunu söylüyor; GNINA ve OpenBabel için bir sürüm kaydı bulup bulmadığımı **doğrulamadım**, kod oturumu bakacak.)
+- **Bakılmadı (kod oturumu tarayacak):** künyede tohumlar (seed), girdi kütüphanesinin sürümü/özeti (CMNPD sürümü), deponun git sürümü ve atıf metni var mı yok mu.
+- **Ne yapılacak (kod işi):** (1) `veri.json` künyesini alan alan tara ve yukarıdakilere "var / yok" yaz; (2) eksik olanları künyeye ekle (araç sürümleri için `vina --version` benzeri çağrı; her araçta çalıştığı doğrulanacak); (3) atıf metni makale çıkınca anlamlı olur, **Y8 kararına bağlı**, şimdilik yapılmaz.
+- **Kaynak:** `YENILIK_DENETIMI.md` F6 (Dock2MD'nin `run_manifest.json` ve `PROVENANCE.md` dosyaları; **özellik listesi GitHub sayfasından, makaleden değil**).
+- **Bağlantılı:** A44, A22 (künyenin sitedeki hâli), A71 (künye satırı), Y8.
+
 ### A72. SİTEYE İKİNCİ DİL: İNGİLİZCE, SİTENİN KENDİ DİL DÜĞMESİNDEN — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
 
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` ve `design:ux-copy` (dil düğmesinin yeri ve İngilizce metinlerin doğal olması), bitince `design:accessibility-review` (dil düğmesi klavyeyle ve ekran okuyucuyla çalışıyor mu). Oturum başında bu araçların listede olup olmadığına bak; yoksa Arat'a söyle.
@@ -7010,3 +7052,4 @@ girmez (kural 7).
 - 26 Aralık 2026 — **A78 KAPANDI: dört figürlü tema baştan çizildi.** Arat eski hâlini yeterince detaylı, güzel ve etkileşimli bulmadı. Her sahne kendi dosyasına ayrıldı (`docs/sahne-<ad>.js`), motor `docs/sahneler.js`te kaldı. **Gizlilik kararı:** dört dosya da herkese iniyor, çünkü yalnız seçileni indirmek temayı sunucuya söylerdi. Metin sütunu artık ölçülüyor; yer yoksa sahne metnin arkasında değil sayfanın üstünde duruyor. Moleküller ilk hâlinde bu bilgisayarda 15 kareye düşüyordu, ölçülüp düzeltildi. `test_sahne.py` 241, `sahne_deneme.mjs` 90 denetim. **A79 açıldı** (telefonda sayfa yana taşıyor; eski kusur).
 - 26 Aralık 2026 — **A80 KAPANDI: yeni logo sedefli kabuk.** Arat dört çizim arasından seçti. Başlık ve sekme logosu tek betikten üretiliyor (`src/simge_ciz.py`), renkleri temayla değişiyor, başlığın yanında duruyor. Yolda bulunan kusur da kapandı: yayındaki beş sonuç sayfasında hiç logo yoktu. `favicon.ico` ve iPhone simgesi eklendi. `test_simge.py` 37 → 70 denetim.
 - 26 Aralık 2026 — **A79 KAPANDI: telefonda sayfa artık yana kaymıyor.** Örnek listesi ve 320 px'te grafikler taşıyordu; ikisi de düzeltildi.
+- 26 Aralık 2026 — **A81, A82, A83 AÇILDI (düz oturum, kod yazılmadı; kaynak: `YENILIK_DENETIMI.md`).** Rakip araçlara bakarak çıkan eklemelerden üçü deftere alındı. **A81 (stereo):** kodda belirtilmemiş stereo merkezini sayan ya da pozun girdi stereosunu koruyup korumadığını denetleyen bir yer bulunamadı; önce kaç molekülü etkilediği ölçülecek, sonra etiket. **A82 (üçüncü skor, Vinardo):** karar Arat'ta ve Y3'ten sonra; koddan çıkan bulgu: konsensüsteki üç yerleştirme bileşeninden ikisi aynı GNINA ağından, ve Vinardo Vina ile çok korele çıkıp bağımsız kanıt katmayabilir, o yüzden önce ölçülecek. **A83 (künye):** denetim defterindeki "tek dosya yok" satırı YANLIŞTI, `site/veri.json` zaten makine okunur künye taşıyor; doğrulanmış tek boşluk `vina/gnina/obabel` için yalnızca dosya yolu yazılması, sürüm yazılmaması. ÖLÇÜLMEDİ: stereo sayımı, Vinardo'nun GNINA'daki varlığı ve süresi, künyedeki eksik alanların tamamı. Testler koşmadı (yalnız .md değişti).

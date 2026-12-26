@@ -282,6 +282,7 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
 ## C. KAYIT
 
 
+- **26 Aralık 2026 (düz oturum).** F2, F6 ve F8 koda karşı okundu ve deftere taşındı (`DUZELTILECEKLER.md` A82, A83, A81). **İki düzeltme:** (1) F6'daki "koşumun yanında tek dosya yok" YANLIŞTI; `site/veri.json` zaten makine okunur künye, madde ORTA'dan DÜŞÜK'e indi. (2) F2'de "Vina + GNINA iki ayak" demiştim; konsensüsteki üç yerleştirme bileşeninden ikisi aynı GNINA ağından, ve "LinF9'u da taşıyor" iddiası doğrulanmadı. Kod yazılmadı.
 - **25 Aralık 2026 (kod oturumu).** Y2 beş koşumda ölçüldü ve **iddia
   doğrulanmadı**: "8,2 kat zenginleşme" yalnızca 10 Aralık koşumundaydı;
   bugünkü beş koşumda konformersiz moleküller ML sıralamasının ortasında
@@ -546,6 +547,7 @@ LinF9 gibi ucuz, ek kurulum istemeyen bir skor. **Neden biz:** konsensüsümüz
 şu an iki ayak üstünde (Vina + GNINA) ve Y3'te GNINA'nın bir ayağının
 güvenilmez olduğunu ölçtük. Üçüncü skor, konsensüsü iki ayaktan üçe çıkarır.
 **Maliyet:** düşük — Smina/GNINA ikisini de zaten taşıyor.
+**26 Aralık durumu → `DUZELTILECEKLER.md` A82 açıldı (karar Arat'ta, Y3'ten sonra).** Koda bakınca yukarıdaki satırlar düzeltildi: konsensüsteki üç yerleştirme bileşeninden ikisi aynı GNINA ağından çıkıyor (bir Vina ayağı, bir CNN ayağı); "LinF9'u da taşıyor" iddiası doğrulanmadı ve geri alındı; Vinardo Vina ile çok korele çıkıp bağımsız kanıt katmayabilir, o yüzden önce ölçülecek.
 
 ### F3. Cep bulma (pocket detection) — YÜKSEK
 **Kimde:** DockM8, CB-Dock2. **Ne:** ko-kristal ligandı olmayan bir reseptörde
@@ -565,12 +567,13 @@ koşması. **Neden biz:** GNINA zaten GPU istiyor ama **aşama 4 CPU'da**: 200 a
 için ölçülen süre ~4,9 saat (ligand başına ~87,5 s, 4 paralel). Colab'ın T4'ü
 zaten elimizde. Bu, kullanıcı deneyiminde en büyük tek kazanç olabilir.
 
-### F6. Makine tarafından okunabilir künye dosyası — ORTA
+### F6. Makine tarafından okunabilir künye dosyası — DÜŞÜK (26 Aralık'ta ORTA'dan indi, aşağıya bak)
 **Kimde:** Dock2MD (`run_manifest.json`, `PROVENANCE.md`, `CITATION.txt`).
 **Ne:** her koşumun yanında, insanın da makinenin de okuyabileceği tek bir
 künye. **Neden biz:** bizde künye **sitede** duruyor (A44 ile BBB künyesi,
 A22 ile ADMET kartları), ama koşumun yanında tek dosya yok. Yeniden
 üretilebilirlik iddiamız varsa bu dosya iddianın kendisi olur.
+**26 Aralık DÜZELTMESİ → `DUZELTILECEKLER.md` A83 açıldı. Öncelik ORTA'dan DÜŞÜK'e indi.** Yukarıdaki "koşumun yanında tek dosya yok" satırı aşırıydı: `site/veri.json` zaten makine okunur bir künye taşıyor (`koken_bilgisi()`). Doğrulanmış tek boşluk: `vina`, `gnina`, `obabel` için yalnızca dosya yolu kaydediliyor, sürüm değil. Kalan alanlar kod oturumunda taranacak.
 
 ### F7. Protein esnekliği (ensemble docking) — ORTA
 **Kimde:** DockM8 (tek ve küme kipi). **Ne:** tek statik yapı yerine birden çok
@@ -586,6 +589,7 @@ zengin** (Plisson'un ölçtüğü şey de buydu: doğal ürünler ilaçlardan da
 stereo merkez taşıyor). Morgan parmak izi stereoizomerleri ayırt edemiyor —
 A44'teki %97,09 tavanı bulgusu tam bu yüzden çıkmıştı. Kenetleme tarafında aynı
 riski denetlemiyoruz.
+**26 Aralık durumu → `DUZELTILECEKLER.md` A81 açıldı (kod oturumunda yapılacak).** Kodda baktığım yerlerde belirtilmemiş stereo merkezini sayan ya da pozun girdi stereosunu koruyup korumadığını denetleyen bir yer bulamadım. Kaç molekülü etkilediği ÖLÇÜLMEDİ; ilk adım o sayım.
 
 ### F9. Kalibre edilmiş uygulanabilirlik — ORTA
 **Kimde:** kimsede tam değil; alanın kendi eleştirisi (bkz. Y7). **Ne:**

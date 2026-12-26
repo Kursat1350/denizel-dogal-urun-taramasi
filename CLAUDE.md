@@ -22,6 +22,11 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
    bilgisayarında GitHub'a yükleme yapabiliyorsa `git push` yap (Arat'ın
    kalıcı izni var: commit ve push için sormaya gerek yok). Bulut oturumunda
    push engellidir ("Cowork blocked"); orada yapma, kullanıcıya söyle.
+6. **Yenilik / rakip araç / özgünlük (konu açılırsa):** `YENILIK_DENETIMI.md`. Makalede ne iddia
+   edilebilir, rakipte ne var bizde yok, neyi ekleyelim gibi bir konuşma başlarsa baştan sona oku;
+   yalnızca kod işi yapıyorsan okuman gerekmez. Sınır: "kod yanlış çalışıyor" maddeleri
+   `DUZELTILECEKLER.md`'ye, "kod doğru çalışıyor ama rakipte var / yayında iddia edilemez"
+   maddeleri `YENILIK_DENETIMI.md`'ye yazılır.
 
 ## Oturum türleri (Arat'ın kuralı, 23 Aralık)
 
