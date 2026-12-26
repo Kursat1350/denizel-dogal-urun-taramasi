@@ -303,11 +303,12 @@
   // yazmasaydık kullanıcı "İngilizce" seçip yarı Türkçe bir sayfa görür
   // ve bunun bir eksiklik mi yoksa hata mı olduğunu bilemezdi.
   var KAPSAM_DISI = [
-    "the step list and the stage descriptions",
-    "the target catalogue, the gates and the filter tables",
+    "the target catalogue and the stage descriptions it carries (target "
+    + "names, gate justifications, filter and endpoint descriptions, step "
+    + "names)",
     "the progress and warning sentences the worker sends from Colab",
-    "most of the messages this page writes while you set the run up "
-    + "(the \u201cWhat will happen?\u201d box is translated)",
+    "everything a result package itself carries (its own provenance values, "
+    + "the worker\u2019s notes, raw table headings)",
   ];
 
   function kapsam_notunu_yenile(dil) {

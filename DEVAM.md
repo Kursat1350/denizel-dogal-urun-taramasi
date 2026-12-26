@@ -7538,3 +7538,45 @@ hem 1'de hem 50'de doğru okunuyor.
 bölündüğünü sabitliyorlardı. `test_adim_araligi.py` ve `test_is_kuyrugu.py`
 artık cümlenin anahtarına ve ayakta kalan sözlerine bakıyor.
 `test_dil.py` 91 → **94 denetim.**
+
+### 2.81 A72 ikinci tur, üçüncü dilim: sonuç ekranı (26 Aralık 2026)
+
+`hesapla.js`te anahtara bağlı metin **107 → 247**. Ek koşum kartı ve zincir
+metinleri, künye tablosunun bütün etiketleri, aday kartları ve ADMET özet
+cümleleri, örnek paket şeridi, ham tablo, indirme/iptal/silme ve pano
+mesajları, "Nasıl çalışıyor" tablolarının başlıkları.
+
+**ETİKET ÇEVRİLİYOR, DEĞER ÇEVRİLMİYOR.** Künye tablosunun sol sütunu
+("Ön eleme kapısı", "Redocking (protokol doğrulaması)", "BBB modeli")
+çevriliyor. Sağ sütun PAKETTEN geliyor: hedefin tam adı, ROC-AUC, eşik,
+platform adı. Onlar o koşumun kaydıdır, sayfanın cümlesi değil; çevirmek
+kaydı değiştirmek olurdu. Tarayıcıda ölçüldü: dil değişince etiketler
+İngilizce oldu, değerler kılını kıpırdatmadı.
+
+**AÇILMIŞ PAKET EKRANLARI DA YENİLENİYOR.** Künye tablosu, aday kartları,
+örnek şeridi ve "Nasıl çalışıyor" tabloları bir kez çiziliyordu. Dördü de
+`onko-dil` olayında yeniden çiziliyor. Hiçbiri bir SEÇİM taşımıyor — hepsi
+önce boşaltıp baştan yazıyor — o yüzden ikinci kez çağrılmaları güvenli;
+ikinci dilimdeki "Ek analizler" kutusunda durum farklıydı ve orada seçim
+kopyalanıp geri konuyor.
+
+**Örnek şeridi için paketin boyutu saklanıyor** (`ornek_bayt`). Şerit "kaç
+kB indi" diye yazdığı için yeniden yazılması bu sayıyı gerektiriyor;
+saklamasaydık şerit tek dilde donup kalırdı: sayfanın geri kalanı
+İngilizce, şerit Türkçe.
+
+**Kapsam notu güncellendi.** "Adım listesi" ve "Ne olacak? kutusu" artık
+çevrildiği için nottan çıktı. Çevrilmiş bir bölümü "eksik" diye saymak,
+sayfanın kendi durumu hakkında YANLIŞ söz söylemesi olurdu — notun değeri
+doğru olmasından geliyor. Notta kalanlar: katalog (hedef adları, kapı
+gerekçeleri, filtre ve uç nokta açıklamaları, adım adları), işçinin
+Colab'dan gönderdiği cümleler, ve sonuç paketinin kendi taşıdıkları.
+
+**ALTI test düzeltildi ve biri GERÇEK bir test kusuruydu.** Beşi yine
+metnin satıra nasıl bölündüğünü sabitliyordu. Altıncısı farklı:
+`test_is_kuyrugu.py` künye işlevinin penceresini **sabit 4000 karakterle**
+kesiyordu (aradığı `function tabloyu_ciz` sınırı dosyada hiç yok, yedek yol
+çalışıyordu). İşlev `T()` ile uzayınca son satırlar pencerenin DIŞINDA
+kaldı ve sayfada hiçbir şey eksik olmadığı hâlde dört denetim düştü.
+Pencere artık bir sonraki işlev tanımına kadar gidiyor.
+`test_dil.py` 94 → **98 denetim.**

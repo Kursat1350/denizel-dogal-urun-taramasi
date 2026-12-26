@@ -245,6 +245,28 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   * Türkçeye geri dönüş tarayıcıda ölçüldü: metinler **birebir aynı**,
     konsol hatası yok.
   * `tests/test_dil.py` 91 → **94 denetim.**
+- **ÜÇÜNCÜ DİLİM BİTTİ (26 Aralık 2026) — sonuç ekranı:**
+  * `hesapla.js`te anahtara bağlı metin 107 → **247**. Bu dilimde: ek koşum
+    kartı ve zincir metinleri, **künye tablosunun bütün etiketleri**, aday
+    kartları ve ADMET özet cümleleri, örnek paket şeridi, ham tablo,
+    indirme/iptal/silme mesajları, pano mesajları ve "Nasıl çalışıyor"
+    tablolarının başlıkları (kapı, BBB modeli, filtreler, uç noktalar).
+  * **DEĞERLER ÇEVRİLMİYOR, ETİKETLER ÇEVRİLİYOR.** Künye tablosunda sol
+    sütun (etiket) çevriliyor, sağ sütun paketten geliyor ve olduğu gibi
+    duruyor. Tarayıcıda ölçüldü: dil değişince etiketler İngilizce oldu,
+    sayılar ve kaynak adları kılını kıpırdatmadı.
+  * **AÇILMIŞ PAKET EKRANLARI DA YENİLENİYOR.** Künye tablosu, aday
+    kartları, örnek şeridi ve "Nasıl çalışıyor" tabloları bir kez
+    çiziliyordu; dil değişince eski dilde kalırlardı. Dördü de yeniden
+    çiziliyor. Hiçbiri bir SEÇİM taşımıyor (hepsi önce boşaltıp baştan
+    yazıyor), o yüzden ikinci kez çağrılmaları güvenli.
+  * **Örnek şeridi için paketin boyutu saklanıyor.** Şerit "kaç kB indi"
+    diye yazıyor; boyutu saklamasaydık şerit tek dilde donup kalırdı.
+  * **Kapsam notu güncellendi.** "Adım listesi" ve "Ne olacak? kutusu"
+    artık çevrildiği için nottan ÇIKTI — çevrilmiş bir bölümü "eksik" diye
+    saymak, sayfanın kendi durumu hakkında yanlış söz söylemesi olurdu.
+    Notta kalanlar: katalog, işçinin cümleleri, paketin kendi taşıdıkları.
+  * `tests/test_dil.py` 94 → **98 denetim.**
 - **İKİNCİ TURDA KALANLAR (ölçüldü, tahmin değil):**
   1. **Betiklerin ürettiği metin:** `docs/hesapla.js`te "Ne olacak?"
      kutusu BİTTİ; dosyada ~80 çağrı yeri daha var. Ayrıca
@@ -6806,3 +6828,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A73 KAPANDI: siteye logo ve sekme simgesi kondu.** Arat üç geometrik taslağı da, benim üç bal porsuğu denememi de beğenmedi; sonunda B taslağı ile düz oturumun porsuk taslağını yan yana görüp **"B işareti"** dedi. Logo = deniz kabuğu spirali + altıgen çekirdek. Maskot yine bal porsuğu ama logo değil. Yeni `docs/simge.svg` (sekme) ve `docs/simge.js` (başlık işareti, dört sayfa kaynağına tek dosyadan). İşaret başlığın **önüne** konuyor, içine değil: `dil.js` çeviri yaparken başlığın metnini baştan yazıyor, içine konsaydı dil değişince silinirdi. Rengi `--mur`; yedi temada da ölçüldü. **Ölçülen engel:** güvenlik kuralı sayfanın kendi simgesini engelliyordu (`img-src blob:`), `'self'` eklendi. İkisi de `ORTAK_DOSYALAR`da. `test_simge.py` yeni: 37 denetim. **Kalan:** SVG sekme simgesinin tarayıcıda gerçekten çizildiği ölçülmedi, PNG yedeği yok. **Not:** bu iş sırasında başka bir oturum aynı klasörde A74'ü yapıyordu ve `62f2f29` bu işin bir kısmını kendi içine aldı; o commit'te depo kırıktı, bu commit kapatıyor.
 - 26 Aralık 2026 — **A72 ikinci tur başladı: "Ne olacak?" kutusu İngilizce.** `hesapla.js`e `T("anahtar", "Türkçesi")` yardımcısı kondu; Türkçesi kodda duruyor ki eksik çeviri metni yok etmesin. Değerler `{ad}` ile giriyor, `${}` ile değil: yoksa cümle parçalara bölünür ve İngilizcede kelime sırası değiştirilemezdi. 31 anahtar çevrildi. Dil değişince kutu `onko-dil` olayında yeniden çiziliyor; ölçüldü, Türkçeye dönünce birebir aynı oluyor. **Sekme kimlikleri (`"Sonuçlar"`, `"Gelişmiş"`) ve adım adı karşılaştırması BİLEREK çevrilmedi** — çevrilselerdi açık sekme kaybolur, rozetler şaşar, süre tahmini çalışmazdı; `test_dil.py` bunu denetliyor. Kutuda kalan iki Türkçe parça katalogdan geliyor (henüz çevrilmedi) ve kapsam notu bunu yazıyor. `test_dil.py` 81 → 91 denetim.
 - 26 Aralık 2026 — **A72 ikinci tur, ikinci dilim: kurulum ve koşum ekranı İngilizce.** `hesapla.js`te anahtara bağlı metin 31 → 107. İki tuzak çıktı ve ikisi de ölçümle bulundu: (1) `DURUM_METNI` dosya yüklenirken bir kez kurulan bir SABİTTİ, çeviriyi oraya koymak dili dondururdu — işleve çevrildi; (2) dil değişince yenilenmesi gereken kutular radyo düğmesi de yaratıyor, yani yeniden kurmak KULLANICININ SEÇİMİNİ sessizce sıfırlardı — "Ek analizler"de seçim kopyalanıp geri konuyor, kapı/ADMET kutusu ise hiç baştan kurulmuyor (çevrilecek tek satır ayrı işleve alındı). Tarayıcıda ölçüldü: kapı seçimi, ADMET kutusu ve ek analiz seçimi dil değişince korundu, Türkçeye dönüş birebir aynı. İngilizcede "1 lines" bozukluğu, sayıyı sona alan bir dizilişle giderildi. İki test daha düzeltildi (yine metnin satıra nasıl bölündüğünü sabitliyorlardı). `test_dil.py` 91 → 94 denetim.
+- 26 Aralık 2026 — **A72 ikinci tur, üçüncü dilim: sonuç ekranı İngilizce.** `hesapla.js`te anahtara bağlı metin 107 → 247; künye tablosunun bütün etiketleri, ek koşum kartı, aday kartları, ADMET özet cümleleri, örnek paket şeridi, ham tablo ve "Nasıl çalışıyor" tablolarının başlıkları çevrildi. **Etiket çevriliyor, DEĞER çevrilmiyor:** künyenin sağ sütunu paketten geliyor ve olduğu gibi duruyor (tarayıcıda ölçüldü). Açılmış paketin dört ekranı da dil değişince yeniden çiziliyor; örnek şeridi için paketin boyutu saklandı, yoksa şerit tek dilde donardı. Kapsam notundan "adım listesi" ve "Ne olacak? kutusu" çıkarıldı: çevrilmiş bir bölümü eksik diye saymak sayfanın kendi durumu hakkında yanlış söz söylemesi olurdu. ALTI test daha düzeltildi; biri gerçek bir test kusuruydu: `test_is_kuyrugu.py` künye penceresini SABİT 4000 karakterle kesiyordu ve işlev uzayınca son satırlar pencerenin dışında kaldı — sayfada hiçbir şey eksik olmadığı hâlde dört denetim düştü. Pencere artık bir sonraki işlev tanımına kadar gidiyor. `test_dil.py` 94 → 98 denetim.

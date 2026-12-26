@@ -1786,8 +1786,13 @@ ok("sayfa yerlestirmenin TAHMIN oldugunu yaziyor",
 # kunyede "Koşum platformu" satiri VAR ve degeri kosumun kendi
 # kaydindan geliyor; bilinmiyorsa SEBEBI yaziliyor, sayfayi ureten
 # makine ise ayri bir satirda duruyor.
-_kun = _j8[_j8.index("function kunyeyi_ciz"):_j8.index("function tabloyu_ciz")
-           if "function tabloyu_ciz" in _j8 else _j8.index("function kunyeyi_ciz") + 4000]
+# A72/2: pencere SABIT 4000 karakterle kesiliyordu. `kunyeyi_ciz` metinler
+# `T()` ile sarilinca uzadi ve son satirlar pencerenin DISINDA kaldi --
+# sayfada hicbir sey eksik olmadigi halde dort denetim dustu (olculdu).
+# Simdi pencere, islevden SONRAKI islev tanimina kadar gidiyor.
+_kun_bas = _j8.index("function kunyeyi_ciz")
+_kun_son = _j8.find("\nfunction ", _kun_bas + 10)
+_kun = _j8[_kun_bas:_kun_son if _kun_son > _kun_bas else len(_j8)]
 ok("kunyede kosum platformu satiri var", '"Koşum platformu"' in _kun)
 ok("bilinmiyorsa sebebi yaziliyor (bos birakilmiyor)",
    "bilinmiyor — bu koşumun aşama özetlerinde yazmıyor" in _kun)
@@ -1928,8 +1933,9 @@ ok("acilis ozetinde kac cizim geldigi yaziliyor",
 # --- DURUSTLUK ----------------------------------------------------------
 # 1) Cizim POZ DEGILDIR. Ikisini karistiran okuyucu, bir duz semayi
 #    "proteine soyle oturuyor" diye okur.
+# A72/2: "DÜZ ŞEMASIDIR" iki satira bolundu (cumle `T()` ile sarildi).
 ok("cizimin POZ OLMADIGI sayfada yaziliyor",
-   "DÜZ ŞEMASIDIR" in _j9 and "yerleştirme pozu" in _j9)
+   "DÜZ " in _j9 and "ŞEMASIDIR" in _j9 and "yerleştirme pozu" in _j9)
 # 2) Cizim yoksa SEBEBI yaziliyor (bos bolum "molekul yok" diye okunur).
 ok("cizim yoksa sebebi yaziliyor", "Bu pakette yapı çizimi yok" in _j9)
 ok("cizilemeyen molekulun sebebi tek tek yaziliyor", "cizim_notu" in _j9)

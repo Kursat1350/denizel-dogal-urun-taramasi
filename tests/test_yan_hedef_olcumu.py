@@ -560,10 +560,14 @@ ok("ek kosum birakilinca aciliyor",
    "yerine_yenisini_isaretle(j.dize, skorlama)" in K_JS)
 ok("indirilecek DOGRU dosyanin hangisi oldugu yazili",
    "İNDİRİLECEK DOĞRU DOSYA" in K_JS)
+# A72/2: ikisi de metnin YAZILISINI sabitliyordu. Birincide cumle `T()`
+# ile sarilinca "ek koşum bitmeyebilir" iki satira bolundu; ikincide rozet
+# METNI `T()`ye girdi, ama sekmenin KIMLIGI ("Sonuçlar") el degmeden
+# duruyor -- asil olculecek olan da o.
 ok("eski sonuc EKRANDAN KALDIRILMIYOR (ek kosum bitmeyebilir)",
-   "ek koşum bitmeyebilir" in K_JS)
+   '"yerine.dogru-dosya"' in K_JS and "bitmeyebilir" in K_JS)
 ok("'Sonuclar' sekmesine de rozet dusuyor",
-   '"yerine yenisi geçti", "Sonuçlar"' in K_JS)
+   '"yerine yenisi geçti"' in K_JS and '"Sonuçlar")' in K_JS)
 ok("ana kosumun dizesini silmeme uyarisi duruyor",
    "Ana koşumun dizesini SİLME" in K_JS)
 

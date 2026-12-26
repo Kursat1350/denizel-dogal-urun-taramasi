@@ -206,7 +206,10 @@ ko("kutu varsayılan GİZLİ", 'id="dil-eksik"' in SAYFA
    and 'class="kart uyari gizli" id="dil-eksik"' in SAYFA)
 ko("kutuyu dil.js dolduruyor", "kapsam_notunu_yenile" in DIL_JS)
 ko("çevrilmeyen parçalar TEK TEK sayılıyor", "KAPSAM_DISI" in DIL_JS)
-for _p in ("step list", "target catalogue", "worker"):
+# A72/2: "step list" ve "What will happen?" ARTIK cevrildi, bu yuzden
+# kapsam notundan cikti. Notun dogru olmasi demek, cevrilmemis olani
+# saymasi demek -- cevrilmisi saymaya devam etseydi not YANLIS olurdu.
+for _p in ("target catalogue", "worker", "result package"):
     ko(f"  kapsam dışı yazılı: {_p}", _p in DIL_JS)
 ko("kutu yalnızca İngilizce kipte görünüyor",
    'if (dil !== "en")' in DIL_JS)
@@ -366,8 +369,28 @@ ko("kapi/ADMET kutusu dil degisince BASTAN KURULMUYOR",
    and "testleri_kur(testler_kaydi);" not in _kod.split(
        'addEventListener("onko-dil"')[-1])
 
+# Cevrilmis bir bolumu "eksik" diye saymak, sayfanin kendi durumu
+# hakkinda YANLIS soz soylemesi olurdu.
 ko("kapsam notu 'Ne olacak?' kutusunu ARTIK eksik saymiyor",
-   "What will happen?" in DIL_JS and "box is translated" in DIL_JS)
+   "What will happen?" not in DIL_JS)
+ko("kapsam notu adim listesini ARTIK eksik saymiyor",
+   "the step list and the stage descriptions" not in DIL_JS)
+ko("kapsam notu KATALOGU hala eksik sayiyor (dogru)",
+   "target catalogue" in DIL_JS)
+
+# Acilmis PAKETIN ekranlari da dil degisince yeniden ciziliyor; ikisi de
+# once bosaltip bastan yaziyor, yani bir SECIM tasimiyorlar.
+ko("kunye tablosu ve aday kartlari dil degisince yenileniyor",
+   "kunyeyi_ciz(paket.veri.kunye);" in _kod.split(
+       'addEventListener("onko-dil"')[-1]
+   and "adaylari_ciz();" in _kod.split(
+       'addEventListener("onko-dil"')[-1])
+# Ornek seridi yeniden yazilabilsin diye paketin BOYUTU saklaniyor;
+# saklanmasaydi serit tek dilde donup kalirdi.
+ko("ornek seridi yeniden yazilabiliyor (boyut saklaniyor)",
+   "let ornek_bayt = 0;" in H_JS
+   and "ornek_serit_yaz(paket.veri && paket.veri.kunye, ornek_bayt);"
+       in H_JS)
 
 print("\n" + "=" * 70)
 print(f"  GECEN: {gecti}   KALAN: {basarisiz}")

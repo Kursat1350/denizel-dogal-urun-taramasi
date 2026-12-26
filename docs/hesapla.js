@@ -1271,12 +1271,22 @@ function yan_hedefler_degeri() {
 async function olustur() {
   hata_temizle();
   const { ligandlar, sorunlar } = molekulleri_ayikla($("molekuller").value);
-  if (!ligandlar.length) return hata_goster("En az bir molekül gir.");
-  if (ligandlar.length > EN_COK_MOLEKUL) return hata_goster(`En fazla ${EN_COK_MOLEKUL} molekül gönderilebilir.`);
-  if (sorunlar.length) return hata_goster("Biçim hataları var, düzeltmeden gönderilmez: " + sorunlar.slice(0, 3).join(" "));
+  if (!ligandlar.length) {
+    return hata_goster(T("gonder.molekul-yok", "En az bir molekül gir."));
+  }
+  if (ligandlar.length > EN_COK_MOLEKUL) {
+    return hata_goster(T("gonder.sinir",
+      "En fazla {ust} molekül gönderilebilir.", { ust: EN_COK_MOLEKUL }));
+  }
+  if (sorunlar.length) {
+    return hata_goster(T("gonder.bicim-hatasi",
+      "Biçim hataları var, düzeltmeden gönderilmez: {liste}",
+      { liste: sorunlar.slice(0, 3).join(" ") }));
+  }
   const yan = yan_hedefler_degeri();
   if (Array.isArray(yan) && document.querySelector('input[name="yan"]:checked').value === "sec" && !yan.length) {
-    return hata_goster("'Seçtiklerim' dedin ama hiçbir yan hedef işaretlemedin.");
+    return hata_goster(T("gonder.yan-hedef-secilmedi",
+      "'Seçtiklerim' dedin ama hiçbir yan hedef işaretlemedin."));
   }
   const testler_secimi = testler_degeri();
   const adim_secimi = adim_degeri();
@@ -1605,7 +1615,8 @@ function tablo_okuma_notu(satirlar, elenen) {
 /** Kosmus ek analizlerin sade adlari; kayitta yoksa anahtarin kendisi. */
 function _kosmus_adlari(kume, ekler) {
   const ad = new Map(ekler.map(([k, e]) => [k, String(e.ad || k)]));
-  return [...kume].map((k) => ad.get(k) || k).join(" ve ");
+  return [...kume].map((k) => ad.get(k) || k)
+    .join(T("ekkosum.ve", " ve "));
 }
 
 function ek_kosum_kartini_yenile(ozet) {
@@ -1649,12 +1660,14 @@ function ek_kosum_kartini_yenile(ozet) {
     // soylemek, hicbir sey dememekten iyidir.
     if (_kosmus.size) {
       kart.classList.remove("gizli");
-      $("ek-kosum-baslik").textContent = "Ek analizlerin hepsi koştu";
+      $("ek-kosum-baslik").textContent = T("ekkosum.hepsi-kostu",
+      "Ek analizlerin hepsi koştu");
       const m0 = $("ek-kosum-metin");
       m0.textContent = "";
       const p0 = document.createElement("p");
-      p0.textContent = "Bu sonuç " + _kosmus_adlari(_kosmus, ekler)
-        + " ek koşumunu da içeriyor; bırakılacak başka ek koşum yok.";
+      p0.textContent = T("ekkosum.baska-yok",
+        "Bu sonuç {liste} ek koşumunu da içeriyor; bırakılacak başka ek "
+        + "koşum yok.", { liste: _kosmus_adlari(_kosmus, ekler) });
       m0.appendChild(p0);
       const dg0 = $("ek-kosum-baslat");
       if (dg0) dg0.classList.add("gizli");
@@ -1669,17 +1682,19 @@ function ek_kosum_kartini_yenile(ozet) {
   const _dg = $("ek-kosum-baslat");
   if (_dg) _dg.classList.remove("gizli");
   $("ek-kosum-baslik").textContent = _kosmus.size
-    ? "\u26A0 Zincirin sırası: bırakılabilecek ek koşum var"
-    : "\u26A0 Ek koşum bırakabilirsin";
+    ? T("ekkosum.zincir-basligi",
+        "\u26A0 Zincirin sırası: bırakılabilecek ek koşum var")
+    : T("ekkosum.baslik", "\u26A0 Ek koşum bırakabilirsin");
   const metin = $("ek-kosum-metin");
   metin.textContent = "";
   if (_kosmus.size) {
     // Zincirde neredeyiz: KOSAN da yaziliyor, yalnizca kalan degil.
     const p0 = document.createElement("p");
-    p0.textContent = "Bu sonuç zaten " + _kosmus_adlari(_kosmus, ekler)
-      + " ek koşumunu içeriyor. Sıradaki ek koşum BU işin paketinden "
-      + "sürer (en yenisinden), sonucu yine TEK dosya olur ve ana "
-      + "koşumun her şeyini taşır.";
+    p0.textContent = T("ekkosum.zincirde-neredeyiz",
+      "Bu sonuç zaten {liste} ek koşumunu içeriyor. Sıradaki ek koşum BU "
+      + "işin paketinden sürer (en yenisinden), sonucu yine TEK dosya "
+      + "olur ve ana koşumun her şeyini taşır.",
+      { liste: _kosmus_adlari(_kosmus, ekler) });
     metin.appendChild(p0);
   }
   for (const [anahtar, ek] of ayrilabilir) {
@@ -1691,9 +1706,13 @@ function ek_kosum_kartini_yenile(ozet) {
     h.appendChild(b);
     alt.appendChild(h);
     const ort = document.createElement("p");
-    ort.textContent = "Oturum: " + String(ek.ortam_adi || "?") + " \u2014 "
-      + (ek.siralamayi_degistirir ? "sıralamayı DEĞİŞTİRİR"
-                                  : "sıralamayı değiştirmez, etiket ekler");
+    ort.textContent = T("ekkosum.oturum", "Oturum: {ad} \u2014 {etki}", {
+      ad: String(ek.ortam_adi || "?"),
+      etki: ek.siralamayi_degistirir
+        ? T("ekkosum.degistirir", "sıralamayı DEĞİŞTİRİR")
+        : T("ekkosum.degistirmez",
+            "sıralamayı değiştirmez, etiket ekler"),
+    });
     alt.appendChild(ort);
     for (const alan of ["ne_yapar", "neyi_degistirir", "gerekli", "bedel",
                         "olculmedi"]) {
@@ -1706,7 +1725,7 @@ function ek_kosum_kartini_yenile(ozet) {
     const dg = document.createElement("button");
     dg.type = "button";
     dg.className = "ikincil";
-    dg.textContent = "Bu ek koşumu bırak";
+    dg.textContent = T("ekkosum.dugme", "Bu ek koşumu bırak");
     dg.addEventListener("click", () => { ek_kosumu_birak(anahtar); });
     alt.appendChild(dg);
     metin.appendChild(alt);
@@ -1733,7 +1752,8 @@ async function ek_kosumu_birak(skorlama) {
   if (!aktif || !ek_kosum_kaydi || !skorlama) return;
   const ana = { kod: aktif.kod, anahtar: aktif.anahtar };
   dg.disabled = true;
-  durum.textContent = "Ek koşum bırakılıyor...";
+  durum.textContent = T("ekkosum.birakiliyor",
+    "Ek koşum bırakılıyor...");
   let j = null;
   try {
     j = await is.ac();
@@ -1761,7 +1781,8 @@ async function ek_kosumu_birak(skorlama) {
   } catch (e) {
     if (j) { try { await is.sil(j.kod, j.anahtar); } catch { /* sure dolunca silinir */ } }
     dg.disabled = false;
-    durum.textContent = "Ek koşum bırakılamadı: " + anlasilir(e);
+    durum.textContent = T("ekkosum.birakilamadi",
+      "Ek koşum bırakılamadı: {hata}", { hata: anlasilir(e) });
     return;
   }
   // ANA ISIN DIZESI EKRANDAN KAYBOLMUYOR: ek kosum ana isin paketini
@@ -1769,10 +1790,10 @@ async function ek_kosumu_birak(skorlama) {
   // gosteriliyor ve hangisinin hangisi oldugu yaziliyor.
   durum.textContent = "";
   const p1 = document.createElement("p");
-  p1.textContent = "Ek koşum bırakıldı. Bu İKİNCİ bir iştir ve "
-    + ((ek_kosum_kaydi.ekler || {})[skorlama] || {}).ortam_adi
-    + " ile koşturulur. Ana koşumun dizesini SİLME: ek koşum onun "
-    + "paketinden sürüyor.";
+  p1.textContent = T("ekkosum.birakildi",
+    "Ek koşum bırakıldı. Bu İKİNCİ bir iştir ve {ortam} ile koşturulur. "
+    + "Ana koşumun dizesini SİLME: ek koşum onun paketinden sürüyor.",
+    { ortam: ((ek_kosum_kaydi.ekler || {})[skorlama] || {}).ortam_adi });
   durum.appendChild(p1);
   const kod = document.createElement("code");
   kod.className = "dize";
@@ -1788,8 +1809,10 @@ async function ek_kosumu_birak(skorlama) {
                 : ($("colab-bag") ? $("colab-bag").href : "");
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.textContent = _gpu ? "GPU'lu defteri aç (BASLA_GPU.ipynb)"
-                       : "Sıradan defteri aç (BASLA.ipynb — GPU gerekmez)";
+  a.textContent = _gpu
+    ? T("defter.gpu", "GPU'lu defteri aç (BASLA_GPU.ipynb)")
+    : T("defter.siradan",
+        "Sıradan defteri aç (BASLA.ipynb — GPU gerekmez)");
   bag.appendChild(a);
   durum.appendChild(bag);
   try { await navigator.clipboard.writeText(j.dize); } catch { /* elle kopyalanir */ }
@@ -1811,20 +1834,22 @@ function yerine_yenisini_isaretle(yeni_dize, skorlama) {
   while (kutu.firstChild) kutu.removeChild(kutu.firstChild);
   const ek = ((ek_kosum_kaydi && ek_kosum_kaydi.ekler) || {})[skorlama] || {};
   const b = document.createElement("b");
-  b.textContent = "Bu sonucun yerine yeni bir koşum bırakıldı: "
-    + (ek.ad || skorlama) + ".";
+  b.textContent = T("yerine.baslik",
+    "Bu sonucun yerine yeni bir koşum bırakıldı: {ad}.",
+    { ad: ek.ad || skorlama });
   const p1 = document.createElement("p");
   p1.appendChild(b);
   kutu.appendChild(p1);
   const p2 = document.createElement("p");
-  p2.textContent = "Ek koşum bitince İNDİRİLECEK DOĞRU DOSYA o koşumun "
-    + "paketidir: ana koşumun bütün tabloları, grafikleri ve sayfası onun "
-    + "içinde de var, üstüne ek analizin çıktısı ekleniyor. Aşağıda "
-    + "gördüğün sonuç ANA koşumunki; ek koşum bitene kadar duruyor, "
-    + "çünkü ek koşum bitmeyebilir de.";
+  p2.textContent = T("yerine.dogru-dosya",
+    "Ek koşum bitince İNDİRİLECEK DOĞRU DOSYA o koşumun paketidir: ana "
+    + "koşumun bütün tabloları, grafikleri ve sayfası onun içinde de var, "
+    + "üstüne ek analizin çıktısı ekleniyor. Aşağıda gördüğün sonuç ANA "
+    + "koşumunki; ek koşum bitene kadar duruyor, çünkü ek koşum "
+    + "bitmeyebilir de.");
   kutu.appendChild(p2);
   const p3 = document.createElement("p");
-  p3.textContent = "Yeni işin eşleştirme dizesi: ";
+  p3.textContent = T("yerine.yeni-dize", "Yeni işin eşleştirme dizesi: ");
   const kod = document.createElement("code");
   kod.className = "dize";
   kod.textContent = yeni_dize;
@@ -1832,13 +1857,15 @@ function yerine_yenisini_isaretle(yeni_dize, skorlama) {
   kutu.appendChild(p3);
   const p4 = document.createElement("p");
   p4.className = "ipucu";
-  p4.textContent = "Ana koşumun dizesini SİLME: ek koşum onun paketinden "
-    + "sürüyor ve o paket 7 gün sonra sunucudan silinir.";
+  p4.textContent = T("yerine.silme-uyarisi",
+    "Ana koşumun dizesini SİLME: ek koşum onun paketinden sürüyor ve o "
+    + "paket 7 gün sonra sunucudan silinir.");
   kutu.appendChild(p4);
   kutu.classList.remove("gizli");
   try {
     if (window.OnkoSekme && window.OnkoSekme.rozet) {
-      window.OnkoSekme.rozet("ana", "yerine yenisi geçti", "Sonuçlar");
+      window.OnkoSekme.rozet("ana",
+        T("rozet.yerine-yenisi", "yerine yenisi geçti"), "Sonuçlar");
     }
   } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
@@ -1880,9 +1907,12 @@ async function sonucu_goster() {
         $("sonuc-okuma").textContent = tablo_okuma_notu(satirlar, elenen);
       }
       $("sonuc-not").textContent = Array.isArray(o.uyarilar) && o.uyarilar.length
-        ? "İşçinin uyarıları: " + o.uyarilar.join(" · ") : "";
+        ? T("sonuc.isci-uyarilari", "İşçinin uyarıları: {liste}",
+            { liste: o.uyarilar.join(" · ") })
+        : "";
     } else {
-      $("sonuc-not").textContent = "İşçi özet bırakmadı.";
+      $("sonuc-not").textContent = T("sonuc.ozet-yok",
+        "İşçi özet bırakmadı.");
     }
     if (son_kunye.sonuc_boyut > 0) {
       $("indir").classList.remove("gizli");
@@ -1893,7 +1923,8 @@ async function sonucu_goster() {
     ek_kosum_kartini_yenile(o_ozet);
     $("sonuc-karti").dataset.yuklendi = "1";
   } catch (e) {
-    $("sonuc-not").textContent = "Sonuç çözülemedi: " + anlasilir(e);
+    $("sonuc-not").textContent = T("sonuc.cozulemedi",
+      "Sonuç çözülemedi: {hata}", { hata: anlasilir(e) });
   }
 }
 
@@ -1903,6 +1934,10 @@ async function sonucu_goster() {
 
 let paket = null;             // acilmis sonuc paketi
 let figur_urlleri = [];       // temizlenecek blob: adresleri
+// A72/2: ornek seridi dil degisince YENIDEN yazilabilsin diye paketin
+// boyutu saklaniyor. Saklamasaydik serit tek dilde donup kalirdi --
+// sayfanin geri kalani Ingilizce, serit Turkce.
+let ornek_bayt = 0;
 
 /** Hucre ekle. HER zaman textContent: pakette ne gelirse gelsin HTML olmaz. */
 function hucre(satir, deger, etiket = "td") {
@@ -1922,62 +1957,103 @@ function kunyeyi_ciz(k) {
   tabloyu_bosalt(t);
   const bk = k.bbb_kart || {};
   const satirlar = [
-    ["Hedef", k.hedef],
+    [T("kunye.hedef", "Hedef"), k.hedef],
     // "Tarih" demiyoruz: bu, SONUC SAYFASININ uretildigi an (asama 7
     // kosarken alindi), taramanin baslama/bitis saati degil.
-    ["Sonuç sayfasının üretim tarihi", k.tarih],
-    ["Ön eleme kapısı", k.kapi_adi],
-    ["Bu kapı neden", k.kapi_gerekce],
-    ["Kapının kaynağı", k.kapi_kaynak],
+    [T("kunye.uretim-tarihi", "Sonuç sayfasının üretim tarihi"), k.tarih],
+    [T("kunye.kapi", "Ön eleme kapısı"), k.kapi_adi],
+    [T("kunye.kapi-neden", "Bu kapı neden"), k.kapi_gerekce],
+    [T("kunye.kapi-kaynak", "Kapının kaynağı"), k.kapi_kaynak],
     // A69: hangi testler kapaliydi. Kayit YOKSA satir hic cikmiyor
     // (bilmiyoruz); kayit varsa hicbir sey kapatilmadigi da yaziyor --
     // sessiz bir alan, okuyanin "demek ki hepsi kostu" diye varsaymasina
     // birakilamaz.
-    ["Bu koşumda kapalı olanlar",
+    [T("kunye.kapali-olanlar", "Bu koşumda kapalı olanlar"),
       Array.isArray(k.test_kapali_ozeti)
         ? (k.test_kapali_ozeti.length ? k.test_kapali_ozeti.join(" | ")
-           : "hiçbiri — kapı katalogtaki kapıdır, bütün ADMET uç noktaları "
-             + "ve ilaç benzerliği etiketleri hesaplandı")
+           : T("kunye.hicbiri-kapali-degil",
+               "hiçbiri — kapı katalogtaki kapıdır, bütün ADMET uç "
+               + "noktaları ve ilaç benzerliği etiketleri hesaplandı"))
         : null],
-    ["Aday seçimi", k.secim_kipi
-      ? `${k.secim_kipi} kipi — yerleştirilebilir havuz ${k.yerlestirilebilir_havuz ?? "?"}, ` +
-        `sınır ${k.hepsini_yerlestir_siniri ?? "?"}`
+    [T("kunye.aday-secimi", "Aday seçimi"), k.secim_kipi
+      ? T("kunye.aday-secimi-deger",
+          "{kip} kipi — yerleştirilebilir havuz {havuz}, sınır {sinir}", {
+            kip: k.secim_kipi,
+            havuz: k.yerlestirilebilir_havuz ?? "?",
+            sinir: k.hepsini_yerlestir_siniri ?? "?",
+          })
       : null],
-    ["Kütüphane", k.kutuphane_molekulu ? `${k.kutuphane_molekulu} molekül okundu, ` +
-      `${k.taranan_molekul ?? "?"} tarandı, ${k.docking_yapilan ?? "?"} yerleştirildi` : null],
-    ["Redocking (protokol doğrulaması)", k.redock_atlandi ? "ATLANDI — protokol doğrulanmadı"
-      : (k.redock_rmsd != null
-        ? `${k.redock_rmsd} Å — ${k.redock_gecti ? "GEÇTİ" : "GEÇMEDİ"} (eşik ${k.redock_esik ?? "?"} Å)`
-        : null)],
-    ["Referans ilaç", k.referans && k.referans.ad
-      ? `${k.referans.ad}${k.referans.vina != null ? ` — ${k.referans.vina} kcal/mol` : ""}` +
-        `${k.referans.ustunde != null ? `; eşiği geçen aday: ${k.referans.ustunde}` : ""}`
-      : "yok — bu koşumda mutlak kıyas noktası verilmedi"],
-    ["ML modeli", k.model_motoru],
-    ["CNN yeniden skorlama", k.gnina_kullanildi ? "yapıldı"
-      : `YAPILMADI${k.gnina_atlanma_sebebi ? " — " + k.gnina_atlanma_sebebi : ""}`],
-    ["Sıralama ölçütü", k.siralama_olcutu],
-    ["Konsensüs", k.konsensus_durumu === "hesaplanamaz"
-      ? "HESAPLANAMAZ — molekül sayısı göreli skor için yetmiyor"
-      : k.konsensus_bilesen_metni],
-    ["Yan etki taraması", k.yan_hedef && k.yan_hedef.bakilan && k.yan_hedef.bakilan.length
-      ? k.yan_hedef.bakilan.join(", ")
-      : "bakılmadı — bu, yan etkisi yok demek DEĞİLDİR"],
-    ["BBB modeli", bk.test_roc_auc != null
-      ? `${bk.source || "?"}, ${bk.n_total ?? "?"} molekül, bölme: ${bk.split || "?"}, ` +
-        `ROC-AUC ${bk.test_roc_auc}, eşik p ≥ ${bk.threshold ?? "?"} (eşik bir SÖZLEŞME, ölçüm değil)`
-      : "künye yok — doğru söz 'bilinmiyor'dur"],
-    ["Ligand kaynağı", k.ligand_kaynagi],
+    [T("kunye.kutuphane", "Kütüphane"), k.kutuphane_molekulu
+      ? T("kunye.kutuphane-deger",
+          "{okunan} molekül okundu, {taranan} tarandı, {yerlesen} "
+          + "yerleştirildi", {
+            okunan: k.kutuphane_molekulu,
+            taranan: k.taranan_molekul ?? "?",
+            yerlesen: k.docking_yapilan ?? "?",
+          })
+      : null],
+    [T("kunye.redocking", "Redocking (protokol doğrulaması)"),
+      k.redock_atlandi
+        ? T("kunye.redock-atlandi", "ATLANDI — protokol doğrulanmadı")
+        : (k.redock_rmsd != null
+          ? T("kunye.redock-deger", "{rmsd} Å — {sonuc} (eşik {esik} Å)", {
+              rmsd: k.redock_rmsd,
+              sonuc: k.redock_gecti ? T("kunye.gecti", "GEÇTİ")
+                                    : T("kunye.gecmedi", "GEÇMEDİ"),
+              esik: k.redock_esik ?? "?",
+            })
+          : null)],
+    [T("kunye.referans-ilac", "Referans ilaç"), k.referans && k.referans.ad
+      ? `${k.referans.ad}${k.referans.vina != null ? ` — ${k.referans.vina} kcal/mol` : ""}`
+        + (k.referans.ustunde != null
+           ? T("kunye.esigi-gecen", "; eşiği geçen aday: {n}",
+               { n: k.referans.ustunde })
+           : "")
+      : T("kunye.referans-yok",
+          "yok — bu koşumda mutlak kıyas noktası verilmedi")],
+    [T("kunye.ml-modeli", "ML modeli"), k.model_motoru],
+    [T("kunye.cnn", "CNN yeniden skorlama"),
+      k.gnina_kullanildi ? T("kunye.yapildi", "yapıldı")
+        : T("kunye.yapilmadi", "YAPILMADI") + (k.gnina_atlanma_sebebi
+            ? " — " + k.gnina_atlanma_sebebi : "")],
+    [T("kunye.siralama-olcutu", "Sıralama ölçütü"), k.siralama_olcutu],
+    [T("kunye.konsensus", "Konsensüs"),
+      k.konsensus_durumu === "hesaplanamaz"
+        ? T("kunye.konsensus-hesaplanamaz",
+            "HESAPLANAMAZ — molekül sayısı göreli skor için yetmiyor")
+        : k.konsensus_bilesen_metni],
+    [T("kunye.yan-etki", "Yan etki taraması"),
+      k.yan_hedef && k.yan_hedef.bakilan && k.yan_hedef.bakilan.length
+        ? k.yan_hedef.bakilan.join(", ")
+        : T("kunye.yan-etki-bakilmadi",
+            "bakılmadı — bu, yan etkisi yok demek DEĞİLDİR")],
+    [T("kunye.bbb-modeli", "BBB modeli"), bk.test_roc_auc != null
+      ? T("kunye.bbb-deger",
+          "{kaynak}, {n} molekül, bölme: {bolme}, ROC-AUC {roc}, eşik "
+          + "p ≥ {esik} (eşik bir SÖZLEŞME, ölçüm değil)", {
+            kaynak: bk.source || "?", n: bk.n_total ?? "?",
+            bolme: bk.split || "?", roc: bk.test_roc_auc,
+            esik: bk.threshold ?? "?",
+          })
+      : T("kunye.bbb-yok", "künye yok — doğru söz 'bilinmiyor'dur")],
+    [T("kunye.ligand-kaynagi", "Ligand kaynağı"), k.ligand_kaynagi],
     // Kosumun nerede yapildigi: YALNIZCA kosumun kendi asama ozetlerinden
     // geliyor. Bilinmiyorsa "bilinmiyor" yaziyor -- bos birakmak "sonuc
     // yok" diye okunur, sayfayi ureten makineyi yazmak ise duz yanlis
     // olurdu (25 Aralik 2026'da yayindaki bes sayfada bu kusur vardi).
-    ["Koşum platformu", k.platform
-      ? `${k.platform}${k.platform_kaynagi ? ` — kaynak: ${k.platform_kaynagi}` : ""}`
-      : "bilinmiyor — bu koşumun aşama özetlerinde yazmıyor"],
-    ["Koşum tarihi", k.kosum_tarihi
-      ? `${k.kosum_tarihi} (koşum makinesinin yerel saati)` : null],
-    ["Sayfayı üreten makine", k.yayin_platformu],
+    [T("kunye.platform", "Koşum platformu"), k.platform
+      ? k.platform + (k.platform_kaynagi
+          ? T("kunye.platform-kaynak", " — kaynak: {k}",
+              { k: k.platform_kaynagi })
+          : "")
+      : T("kunye.platform-bilinmiyor",
+          "bilinmiyor — bu koşumun aşama özetlerinde yazmıyor")],
+    [T("kunye.kosum-tarihi", "Koşum tarihi"), k.kosum_tarihi
+      ? T("kunye.kosum-tarihi-deger",
+          "{tarih} (koşum makinesinin yerel saati)",
+          { tarih: k.kosum_tarihi })
+      : null],
+    [T("kunye.yayin-platformu", "Sayfayı üreten makine"), k.yayin_platformu],
   ];
   for (const [ad, deger] of satirlar) {
     if (deger === null || deger === undefined || deger === "") continue;
@@ -2026,14 +2102,18 @@ function adaylari_ciz() {
     const kimlik = String(r.ligand_id);
     if (PB.pozu_var(kimlik)) {
       s.classList.add("poz-var");
-      s.title = "3B pozu göster";
+      s.title = T("aday.3b-pozu", "3B pozu göster");
       s.addEventListener("click", () => PB.git(kimlik));
     }
   }
   const kesik = satirlar.length > EN_COK_SATIR
-    ? ` (ilk ${EN_COK_SATIR} tanesi çizildi; tamamı indirilen pakette)` : "";
-  $("aday-sayi").textContent =
-    `${satirlar.length} / ${v.n ?? v.satirlar.length} molekül${kesik}`;
+    ? " " + T("aday.kesik",
+        "(ilk {n} tanesi çizildi; tamamı indirilen pakette)",
+        { n: EN_COK_SATIR })
+    : "";
+  $("aday-sayi").textContent = T("aday.sayi", "{a} / {b} molekül{kesik}", {
+    a: satirlar.length, b: v.n ?? v.satirlar.length, kesik: kesik,
+  });
 }
 
 /**
@@ -2098,16 +2178,25 @@ function kart_etiketleri(r) {
   const notlar = [];
   // Cumledeki kademe sozcugu de KATALOGDAN: elle yazsaydik, sozcuk
   // degisince kart etiketleri bir sey, ozeti baska sey derdi.
-  if (temiz) notlar.push(`${temiz} uç noktada ${k.uyari_yok}`);
+  if (temiz) {
+    notlar.push(T("admet.temiz", "{n} uç noktada {soz}",
+      { n: temiz, soz: k.uyari_yok }));
+  }
   if (kapatilan) {
-    notlar.push(`${kapatilan} uç nokta KAPATILDI (kullanıcı istemedi) — `
-      + `burada “${k.uyari_yok}” DEĞİL, “hiç bakılmadı” geçerlidir`);
+    notlar.push(T("admet.kapatilan",
+      "{n} uç nokta KAPATILDI (kullanıcı istemedi) — burada “{soz}” "
+      + "DEĞİL, “hiç bakılmadı” geçerlidir",
+      { n: kapatilan, soz: k.uyari_yok }));
   }
   const eksik = uclar.length - etiketler.length + bakilmadi;
-  if (eksik > 0) notlar.push(`${eksik} uç nokta ölçülmedi`);
+  if (eksik > 0) {
+    notlar.push(T("admet.olculmedi", "{n} uç nokta ölçülmedi",
+      { n: eksik }));
+  }
   if (uzak) {
-    notlar.push(`${uzak} uç noktada molekül modelin eğitim kimyasının ` +
-                "DIŞINDA (tahmin ekstrapolasyondur)");
+    notlar.push(T("admet.ekstrapolasyon",
+      "{n} uç noktada molekül modelin eğitim kimyasının DIŞINDA (tahmin "
+      + "ekstrapolasyondur)", { n: uzak }));
   }
   return { uyarilar, notlar };
 }
@@ -2168,14 +2257,16 @@ function cizimleri_ciz() {
     if (kontrol && String(r.ligand_id) === String(kontrol)) {
       const im = document.createElement("span");
       im.className = "kart-kontrol";
-      im.textContent = " · referans ilaç (aday değil)";
+      im.textContent = T("aday.referans-ilac",
+        " · referans ilaç (aday değil)");
       bas.appendChild(im);
     }
     kart.appendChild(bas);
 
     const img = document.createElement("img");
     img.src = url;
-    img.alt = kimlik + " molekülünün yapı çizimi";
+    img.alt = T("aday.cizim-alt", "{ad} molekülünün yapı çizimi",
+      { ad: kimlik });
     img.loading = "lazy";
     kart.appendChild(img);
 
@@ -2199,12 +2290,18 @@ function cizimleri_ciz() {
       el.textContent = metin2;
       kart.appendChild(el);
     };
-    if (r.filtre_etiketleri) p("Filtreler: " + r.filtre_etiketleri, "kart-etiket");
+    if (r.filtre_etiketleri) {
+      p(T("kart.filtreler", "Filtreler: {liste}",
+        { liste: r.filtre_etiketleri }), "kart-etiket");
+    }
     const { uyarilar, notlar } = kart_etiketleri(r);
     if (uyarilar.length) p("⚠ " + uyarilar.join(" · "), "kart-uyari");
-    if (r.yan_hedef_liste) p("⚠ Yan hedef: " + r.yan_hedef_liste, "kart-uyari");
-    else if (r.yan_hedef_durum) {
-      p("Yan hedef taraması: " + r.yan_hedef_durum, "kart-not");
+    if (r.yan_hedef_liste) {
+      p(T("kart.yan-hedef", "⚠ Yan hedef: {liste}",
+        { liste: r.yan_hedef_liste }), "kart-uyari");
+    } else if (r.yan_hedef_durum) {
+      p(T("kart.yan-hedef-durum", "Yan hedef taraması: {durum}",
+        { durum: r.yan_hedef_durum }), "kart-not");
       if (String(r.yan_hedef_durum).includes("ölçülmedi")) yan_olculmedi = true;
     }
     if (notlar.length) p(notlar.join(" · "), "kart-not");
@@ -2215,7 +2312,7 @@ function cizimleri_ciz() {
       const b3 = document.createElement("button");
       b3.type = "button";
       b3.className = "kart-poz";
-      b3.textContent = "3B pozu göster";
+      b3.textContent = T("aday.3b-pozu", "3B pozu göster");
       b3.addEventListener("click", () => PB.git(kimlik));
       kart.appendChild(b3);
     }
@@ -2226,25 +2323,27 @@ function cizimleri_ciz() {
   const cizilemeyen = satirlar.filter((r) => !r.cizim && r.cizim_notu);
   const notlar = [];
   if (cizimler.length) {
-    notlar.push("Bu kartlar aşağıdaki tablonun ilk satırlarının ÖZETİDİR; " +
-                "kartta yazan her sayı tabloda da var. Çizimler molekülün " +
-                "DÜZ ŞEMASIDIR: proteine nasıl oturduğunu göstermez, " +
-                "yerleştirme pozu ayrı bir şeydir ve bu sayfada yoktur. " +
-                "Çizimi senin Colab'ın üretti; tarayıcıya hiçbir kimya " +
-                "kütüphanesi inmedi.");
+    notlar.push(T("kart.ozet-notu",
+      "Bu kartlar aşağıdaki tablonun ilk satırlarının ÖZETİDİR; kartta "
+      + "yazan her sayı tabloda da var. Çizimler molekülün DÜZ "
+      + "ŞEMASIDIR: proteine nasıl oturduğunu göstermez, yerleştirme pozu "
+      + "ayrı bir şeydir ve bu sayfada yoktur. Çizimi senin Colab'ın "
+      + "üretti; tarayıcıya hiçbir kimya kütüphanesi inmedi."));
     if (!sayi_anahtarlari) {
       // Eski paket: hangi sayilarin karta girecegi veride yok. UYDURMUYORUZ.
-      notlar.push("Bu paket kart görünümünden önce üretilmiş: kartlarda " +
-                  "sayı yok, hepsi aşağıdaki tabloda.");
+      notlar.push(T("kart.eski-paket",
+        "Bu paket kart görünümünden önce üretilmiş: kartlarda sayı yok, "
+        + "hepsi aşağıdaki tabloda."));
     }
     if (yan_olculmedi) {
-      notlar.push("\"Yan hedef taraması: ölçülmedi\" o molekülün yan etkisi " +
-                  "olmadığı anlamına GELMEZ; o ölçüm bu koşumda yapılmadı " +
-                  "demektir.");
+      notlar.push(T("kart.yan-olculmedi",
+        "\"Yan hedef taraması: ölçülmedi\" o molekülün yan etkisi olmadığı "
+        + "anlamına GELMEZ; o ölçüm bu koşumda yapılmadı demektir."));
     }
   } else {
-    notlar.push("Bu pakette yapı çizimi yok. Sebebi yukarıda 'Pakette " +
-                "bulunmayanlar' satırında yazıyor.");
+    notlar.push(T("kart.cizim-yok",
+      "Bu pakette yapı çizimi yok. Sebebi yukarıda 'Pakette bulunmayanlar' "
+      + "satırında yazıyor."));
   }
   for (const r of cizilemeyen) {
     notlar.push(`${r.ligand_id ?? "?"}: ${r.cizim_notu}`);
@@ -2311,6 +2410,7 @@ function ornegi_kapat() {
   paket = null;
   $("ornek-serit").classList.add("gizli");
   $("ornek-serit").textContent = "";
+  ornek_bayt = 0;
   $("rapor-karti").classList.add("gizli");
   $("ornek-sonuc-durum").textContent = "";
   // Karti GIZLEMEK yetmez, ICINI de bosaltiyoruz: baskasinin kosumuna ait
@@ -2333,29 +2433,35 @@ function ornek_serit_yaz(kunye, bayt) {
   yer.textContent = "";
   const b = document.createElement("p");
   const g = document.createElement("strong");
-  g.textContent = "ÖRNEK SONUÇ — bu senin koşumun değil.";
+  g.textContent = T("ornek.serit-basligi",
+    "ÖRNEK SONUÇ — bu senin koşumun değil.");
   b.appendChild(g);
   // Alan adlari PAKETIN kendi kunyesinden (asama 7 yaziyor); sayfa kendi
   // adlarini uydurmuyor.
   const hedef = kunye && (kunye.hedef_adi || kunye.hedef);
   const tarih = kunye && kunye.tarih;
   // Hedef ve tarih PAKETTEN; yoksa uydurmuyoruz, "paket söylemiyor" diyoruz.
-  b.appendChild(document.createTextNode(
-    " Aşağıdaki her sayı, " + (hedef ? hedef : "bir hedef (paket adını yazmıyor)") +
-    " için" + (tarih ? " " + tarih + " tarihinde" : " (tarihi paket yazmıyor)") +
-    " gerçekten koşmuş bir taramaya aittir. Kendi molekülünle koştuğunda " +
-    "bu ekranın aynısını kendi sayılarınla görürsün."));
+  b.appendChild(document.createTextNode(T("ornek.serit-metni",
+    " Aşağıdaki her sayı, {hedef} için{tarih} gerçekten koşmuş bir "
+    + "taramaya aittir. Kendi molekülünle koştuğunda bu ekranın aynısını "
+    + "kendi sayılarınla görürsün.", {
+      hedef: hedef ? hedef
+        : T("ornek.hedef-yazmiyor", "bir hedef (paket adını yazmıyor)"),
+      tarih: tarih
+        ? T("ornek.tarihinde", " {t} tarihinde", { t: tarih })
+        : T("ornek.tarih-yazmiyor", " (tarihi paket yazmıyor)"),
+    })));
   yer.appendChild(b);
   const n = document.createElement("p");
   n.className = "ipucu";
-  n.textContent =
-    `Bu örnek paket herkese açıktır (${Math.round(bayt / 1024)} kB indirildi), ` +
-    "şifreli değildir ve sunucuya hiç uğramadı. Senin kendi paketin " +
-    "şifrelenir; anahtarı yalnızca sende durur. Örnekte tek bir şey " +
-    "değiştirildi: ham tablolardaki ve günlüklerdeki dosya yolları " +
-    "(koşumu yapan makinenin klasör adları) \"<yol-gizlendi>\" ile " +
-    "değiştirildi; hiçbir sayıya dokunulmadı. Örneği kapatmak için " +
-    "sayfayı yenile.";
+  n.textContent = T("ornek.serit-notu",
+    "Bu örnek paket herkese açıktır ({kb} kB indirildi), şifreli değildir "
+    + "ve sunucuya hiç uğramadı. Senin kendi paketin şifrelenir; anahtarı "
+    + "yalnızca sende durur. Örnekte tek bir şey değiştirildi: ham "
+    + "tablolardaki ve günlüklerdeki dosya yolları (koşumu yapan "
+    + "makinenin klasör adları) \"<yol-gizlendi>\" ile değiştirildi; "
+    + "hiçbir sayıya dokunulmadı. Örneği kapatmak için sayfayı yenile.",
+    { kb: Math.round(bayt / 1024) });
   yer.appendChild(n);
   yer.classList.remove("gizli");
 }
@@ -2363,18 +2469,24 @@ function ornek_serit_yaz(kunye, bayt) {
 async function ornegi_ac() {
   const d = $("ornek-sonuc-durum");
   $("ornek-sonuc-ac").disabled = true;
-  d.textContent = "Örnek paket indiriliyor…";
+  d.textContent = T("ornek.indiriliyor", "Örnek paket indiriliyor…");
   try {
     const y = await fetch(ORNEK_YOL, { cache: "no-store" });
-    if (!y.ok) throw new Error("örnek paket getirilemedi (HTTP " + y.status + ")");
+    if (!y.ok) {
+      throw new Error(T("ornek.getirilemedi",
+        "örnek paket getirilemedi (HTTP {kod})", { kod: y.status }));
+    }
     const bayt = new Uint8Array(await y.arrayBuffer());
     ornegi_kapat();
     paket = await paketi_ac(bayt);
     ornek_acik = true;
-    ornek_serit_yaz(paket.veri && paket.veri.kunye, bayt.length);
+    ornek_bayt = bayt.length;
+    ornek_serit_yaz(paket.veri && paket.veri.kunye, ornek_bayt);
     $("rapor-karti").classList.remove("gizli");
     $("rapor-eksik").textContent = paket.eksikler.length
-      ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
+      ? T("rapor.eksikler", "Pakette bulunmayanlar: {liste}",
+          { liste: paket.eksikler.join(" · ") })
+      : "";
     if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
     // SIRA ONEMLI: poz bolumu ONCE hazirlaniyor, cunku kartlar ve tablo
     // satirlari "pozu var mi" diye ona bakip dugme/tiklama koyuyor.
@@ -2385,7 +2497,8 @@ async function ornegi_ac() {
     const sec = $("tablo-sec");
     while (sec.firstChild) sec.removeChild(sec.firstChild);
     const bos = document.createElement("option");
-    bos.value = ""; bos.textContent = "— tablo seç —";
+    bos.value = "";
+    bos.textContent = T("rapor.tablo-sec", "— tablo seç —");
     sec.appendChild(bos);
     for (const t of paket.tablolar) {
       const o = document.createElement("option");
@@ -2393,15 +2506,20 @@ async function ornegi_ac() {
       sec.appendChild(o);
     }
     $("rapor-durum").textContent = "";
-    d.textContent = `Örnek açıldı: ${paket.dosyalar.length} dosya, ` +
-      `${paket.figurler.length} grafik, ${paket.cizimler.length} yapı çizimi, ` +
-      `${paket.tablolar.length} ham tablo, ${paket.pozlar.length} yerleştirme ` +
-      "dosyası. Paket senin tarayıcında açıldı.";
+    d.textContent = T("ornek.acildi",
+      "Örnek açıldı: {dosya} dosya, {grafik} grafik, {cizim} yapı çizimi, "
+      + "{tablo} ham tablo, {poz} yerleştirme dosyası. Paket senin "
+      + "tarayıcında açıldı.", {
+        dosya: paket.dosyalar.length, grafik: paket.figurler.length,
+        cizim: paket.cizimler.length, tablo: paket.tablolar.length,
+        poz: paket.pozlar.length,
+      });
     $("rapor-karti").scrollIntoView({ block: "start" });
   } catch (e) {
     // Sessiz basarisizlik YOK: dugme calismadiysa sebebi yaziliyor.
-    d.textContent = "Örnek açılamadı: " + anlasilir(e) +
-      " — bu, kendi koşumunu etkilemez.";
+    d.textContent = T("ornek.acilamadi",
+      "Örnek açılamadı: {hata} — bu, kendi koşumunu etkilemez.",
+      { hata: anlasilir(e) });
   } finally {
     $("ornek-sonuc-ac").disabled = false;
   }
@@ -2440,10 +2558,14 @@ async function ham_tabloyu_goster(ad) {
       for (let i = 0; i < d.basliklar.length; i++) hucre(s, r[i]);
     }
     $("ham-not").textContent = d.toplam > d.satirlar.length
-      ? `${d.toplam} satırın ilk ${d.satirlar.length} tanesi gösteriliyor; tamamı indirilen pakette.`
-      : `${d.toplam} satır.`;
+      ? T("ham.kesik",
+          "{toplam} satırın ilk {gosterilen} tanesi gösteriliyor; tamamı "
+          + "indirilen pakette.",
+          { toplam: d.toplam, gosterilen: d.satirlar.length })
+      : T("ham.satir", "{n} satır.", { n: d.toplam });
   } catch (e) {
-    $("ham-not").textContent = "Tablo okunamadı: " + anlasilir(e);
+    $("ham-not").textContent = T("ham.okunamadi",
+      "Tablo okunamadı: {hata}", { hata: anlasilir(e) });
   }
 }
 
@@ -2455,7 +2577,8 @@ function figurleri_birak() {
 }
 
 async function raporu_ac() {
-  $("rapor-durum").textContent = "Sonuç paketi indiriliyor ve açılıyor…";
+  $("rapor-durum").textContent = T("rapor.indiriliyor",
+    "Sonuç paketi indiriliyor ve açılıyor…");
   ornegi_kapat();
   figurleri_birak();
   try {
@@ -2465,7 +2588,9 @@ async function raporu_ac() {
     // Eksikler GIZLENMIYOR: pakette olmayan sey adiyla yaziliyor, cunku
     // "gosterilmedi" ile "pakette yok" ayri seylerdir.
     $("rapor-eksik").textContent = paket.eksikler.length
-      ? "Pakette bulunmayanlar: " + paket.eksikler.join(" · ") : "";
+      ? T("rapor.eksikler", "Pakette bulunmayanlar: {liste}",
+          { liste: paket.eksikler.join(" · ") })
+      : "";
     if (paket.veri && paket.veri.kunye) kunyeyi_ciz(paket.veri.kunye);
     // SIRA ONEMLI: poz bolumu ONCE hazirlaniyor, cunku kartlar ve tablo
     // satirlari "pozu var mi" diye ona bakip dugme/tiklama koyuyor.
@@ -2476,7 +2601,8 @@ async function raporu_ac() {
     const sec = $("tablo-sec");
     while (sec.firstChild) sec.removeChild(sec.firstChild);
     const bos = document.createElement("option");
-    bos.value = ""; bos.textContent = "— tablo seç —";
+    bos.value = "";
+    bos.textContent = T("rapor.tablo-sec", "— tablo seç —");
     sec.appendChild(bos);
     for (const t of paket.tablolar) {
       const o = document.createElement("option");
@@ -2487,16 +2613,20 @@ async function raporu_ac() {
     // goruntuleyici ayri bir is. Yine de pakette oldugu soyleniyor --
     // indiren kisi onlari baska bir programla (PyMOL, ChimeraX) acabilir
     // ve "paketten ne cikti" sorusu eksik yanitlanmamali.
-    $("rapor-durum").textContent =
-      `Paket açıldı: ${paket.dosyalar.length} dosya, ${paket.figurler.length} grafik, ` +
-      `${paket.cizimler.length} yapı çizimi, ${paket.tablolar.length} ham tablo, ` +
-      `${paket.pozlar.length} yerleştirme dosyası (pozlar, cep kutusu, ` +
-      "reseptör, kristal referans ligandı ve etkileşim listesi — bu " +
-      "sayfada 3B görüntüleyici henüz yok, dosyalar indirilen pakette " +
-      "duruyor ve PyMOL/ChimeraX gibi programlarla açılabilir). " +
-      "Hiçbir şey sunucuya gitmedi; paket senin tarayıcında açıldı.";
+    $("rapor-durum").textContent = T("rapor.acildi",
+      "Paket açıldı: {dosya} dosya, {grafik} grafik, {cizim} yapı çizimi, "
+      + "{tablo} ham tablo, {poz} yerleştirme dosyası (pozlar, cep kutusu, "
+      + "reseptör, kristal referans ligandı ve etkileşim listesi — bu "
+      + "sayfada 3B görüntüleyici henüz yok, dosyalar indirilen pakette "
+      + "duruyor ve PyMOL/ChimeraX gibi programlarla açılabilir). Hiçbir "
+      + "şey sunucuya gitmedi; paket senin tarayıcında açıldı.", {
+        dosya: paket.dosyalar.length, grafik: paket.figurler.length,
+        cizim: paket.cizimler.length, tablo: paket.tablolar.length,
+        poz: paket.pozlar.length,
+      });
   } catch (e) {
-    $("rapor-durum").textContent = "Rapor açılamadı: " + anlasilir(e);
+    $("rapor-durum").textContent = T("rapor.acilamadi",
+      "Rapor açılamadı: {hata}", { hata: anlasilir(e) });
   }
 }
 
@@ -2509,17 +2639,23 @@ async function indir() {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   } catch (e) {
-    hata_goster("Sonuç indirilemedi: " + anlasilir(e));
+    hata_goster(T("indir.olmadi", "Sonuç indirilemedi: {hata}",
+      { hata: anlasilir(e) }));
   }
 }
 
 async function iptal_et() {
   try { await is.iptal(aktif.kod, aktif.anahtar); await yokla(); }
-  catch (e) { hata_goster("İptal edilemedi: " + anlasilir(e)); }
+  catch (e) {
+    hata_goster(T("iptal.olmadi", "İptal edilemedi: {hata}",
+      { hata: anlasilir(e) }));
+  }
 }
 
 async function sil_ve_kapat() {
-  if (!confirm("İş ve sonuçları sunucudan silinecek. Eşleştirme dizesi geçersiz olur. Devam?")) return;
+  if (!confirm(T("sil.onay",
+    "İş ve sonuçları sunucudan silinecek. Eşleştirme dizesi geçersiz "
+    + "olur. Devam?"))) return;
   try { await is.sil(aktif.kod, aktif.anahtar); }
   catch (e) { return hata_goster("Silinemedi: " + anlasilir(e)); }
   clearTimeout(zamanlayici);
@@ -2560,10 +2696,14 @@ function nasil_calisiyor_ciz(n) {
   const kt = $("nasil-kapi");
   tabloyu_bosalt(kt);
   const kbas = kt.insertRow();
-  for (const b of ["Hedef", "Kapı", "Neden bu kapı", "Kaynak"]) hucre(kbas, b, "th");
+  for (const b of [T("nasil.bas-hedef", "Hedef"),
+                   T("nasil.bas-kapi", "Kapı"),
+                   T("nasil.bas-kapi-neden", "Neden bu kapı"),
+                   T("nasil.bas-kaynak", "Kaynak")]) hucre(kbas, b, "th");
   for (const h of hedefler) {
     const s = kt.insertRow();
-    hucre(s, h.ad + (h.rol === "yan" ? " (yan hedef)" : ""));
+    hucre(s, h.ad + (h.rol === "yan"
+      ? T("nasil.yan-hedef-eki", " (yan hedef)") : ""));
     hucre(s, h.kapi_adi);
     hucre(s, h.kapi_gerekcesi);
     hucre(s, h.kapi_kaynagi);
@@ -2572,7 +2712,8 @@ function nasil_calisiyor_ciz(n) {
     // Eski bir katalog dosyasiyla acilmis olabilir: sessizce bos birakmak
     // yerine sebebini yaziyoruz.
     $("nasil-bbb").textContent =
-      "Bu bölümün verisi katalog dosyasında yok (dosya eski olabilir).";
+      T("nasil.veri-yok",
+        "Bu bölümün verisi katalog dosyasında yok (dosya eski olabilir).");
     return;
   }
   $("nasil-eleyen").textContent = n.eleme_ve_etiket.eleyen;
@@ -2585,14 +2726,20 @@ function nasil_calisiyor_ciz(n) {
   const kural = Object.entries(b.kural_sinirlari)
     .map(([k, v]) => `${k} = ${v}`).join(", ");
   for (const [ad, deger] of [
-    ["Kural kapısının sınırları", kural],
-    ["Eğitim verisi", b.veri_kaynagi],
-    ["Verinin adresi", (b.veri_adresleri || []).join("  |  ")],
-    ["Yedek veri", b.yedek_veri],
-    ["Bölme", b.bolme],
-    ["Eşik", `p ≥ ${b.esik} (bir SÖZLEŞME, ölçüm değil)`],
-    ["En az eğitim satırı", `${b.en_az_egitim_satiri} (altında kalırsa künyeye UYARI yazılır)`],
-    ["Kodu nerede", b.kaynak_dosya],
+    [T("bbb.kural-sinirlari", "Kural kapısının sınırları"), kural],
+    [T("bbb.egitim-verisi", "Eğitim verisi"), b.veri_kaynagi],
+    [T("bbb.veri-adresi", "Verinin adresi"),
+      (b.veri_adresleri || []).join("  |  ")],
+    [T("bbb.yedek-veri", "Yedek veri"), b.yedek_veri],
+    [T("bbb.bolme", "Bölme"), b.bolme],
+    [T("bbb.esik", "Eşik"),
+      T("bbb.esik-deger", "p ≥ {e} (bir SÖZLEŞME, ölçüm değil)",
+        { e: b.esik })],
+    [T("bbb.en-az-satir", "En az eğitim satırı"),
+      T("bbb.en-az-satir-deger",
+        "{n} (altında kalırsa künyeye UYARI yazılır)",
+        { n: b.en_az_egitim_satiri })],
+    [T("bbb.kodu-nerede", "Kodu nerede"), b.kaynak_dosya],
   ]) {
     const s = bt.insertRow();
     hucre(s, ad, "th");
@@ -2603,8 +2750,12 @@ function nasil_calisiyor_ciz(n) {
   const ft = $("nasil-filtre");
   tabloyu_bosalt(ft);
   const fbas = ft.insertRow();
-  for (const x of ["Filtre", "Ne işe yarar", "Eşik", "Eler mi?",
-                   "Doğal üründe", "Kaynak"]) hucre(fbas, x, "th");
+  for (const x of [T("filtre.bas-filtre", "Filtre"),
+                   T("filtre.bas-ne-ise-yarar", "Ne işe yarar"),
+                   T("filtre.bas-esik", "Eşik"),
+                   T("filtre.bas-eler-mi", "Eler mi?"),
+                   T("filtre.bas-dogal-urunde", "Doğal üründe"),
+                   T("filtre.bas-kaynak", "Kaynak")]) hucre(fbas, x, "th");
   for (const [, f] of Object.entries(n.filtreler)) {
     const s = ft.insertRow();
     hucre(s, f.ad);
@@ -2612,9 +2763,12 @@ function nasil_calisiyor_ciz(n) {
     hucre(s, f.esik);
     // `eler` uc degerli: true = kapinin parcasi, false = yalnizca etiket,
     // null = HEDEFE BAGLI (Lipinski beyin disi hedeflerde kapinin parcasi).
-    hucre(s, f.eler === true ? "ELER — kapının parçası"
-      : f.eler === false ? "hayır, yalnızca etiket"
-        : "hedefe göre: beyin dışı hedeflerde kapının parçası");
+    hucre(s, f.eler === true
+      ? T("filtre.eler", "ELER — kapının parçası")
+      : f.eler === false
+        ? T("filtre.elemez", "hayır, yalnızca etiket")
+        : T("filtre.hedefe-gore",
+            "hedefe göre: beyin dışı hedeflerde kapının parçası"));
     hucre(s, f.dogal_urunde);
     hucre(s, f.kaynak);
   }
@@ -2622,7 +2776,8 @@ function nasil_calisiyor_ciz(n) {
   const et = $("nasil-eklenmeyen");
   tabloyu_bosalt(et);
   const ebas = et.insertRow();
-  for (const x of ["Eklenmeyen", "Neden"]) hucre(ebas, x, "th");
+  for (const x of [T("eklenmeyen.bas-ad", "Eklenmeyen"),
+                   T("eklenmeyen.bas-neden", "Neden")]) hucre(ebas, x, "th");
   for (const [ad, sebep] of Object.entries(n.eklenmeyenler)) {
     const s = et.insertRow();
     hucre(s, ad, "th");
@@ -2632,7 +2787,10 @@ function nasil_calisiyor_ciz(n) {
   const ut = $("nasil-etiket");
   tabloyu_bosalt(ut);
   const ubas = ut.insertRow();
-  for (const x of ["Uç nokta", "Neyi soruyor", "Veri kaynağı", "Eşik"]) {
+  for (const x of [T("uc.bas-nokta", "Uç nokta"),
+                   T("uc.bas-soru", "Neyi soruyor"),
+                   T("uc.bas-veri", "Veri kaynağı"),
+                   T("uc.bas-esik", "Eşik")]) {
     hucre(ubas, x, "th");
   }
   for (const u of n.etiket_uclari) {
@@ -2644,7 +2802,8 @@ function nasil_calisiyor_ciz(n) {
     // ayni sey degil. DILI/Ames'te etiket deneyden IKILI geliyor ve bunu
     // zaten `esik_notu` anlatiyor -- ikinci kez yazmiyoruz.
     hucre(s, u.esik_um == null
-      ? (u.esik_notu || "eşik YOK — etiket deneyden ikili geliyor")
+      ? (u.esik_notu || T("uc.esik-yok",
+          "eşik YOK — etiket deneyden ikili geliyor"))
       : `${u.esik_um} µM` + (u.esik_notu ? " — " + u.esik_notu : ""));
   }
   // Tablolar ciziLDI: "cizilmediler" uyarisi kalkiyor.
@@ -2725,14 +2884,16 @@ async function basla() {
     const soz = panoya_yaz();
     $("colab-bag").click();
     soz.then(() => {
-      $("colab-sonuc").textContent =
-        "Dize panoya kopyalandı. Colab yeni sekmede açıldı: ▶'ya bas, sonra Ctrl+V.";
+      $("colab-sonuc").textContent = T("pano.kopyalandi",
+        "Dize panoya kopyalandı. Colab yeni sekmede açıldı: ▶'ya bas, "
+        + "sonra Ctrl+V.");
     }).catch(() => {
       // Pano reddedilebilir (izin, eski tarayici, güvensiz baglanti). Yedek
       // YOK OLMUYOR: "Yalnızca kopyala" dugmesi ve dizenin kendisi duruyor.
-      $("colab-sonuc").textContent =
-        "Colab açıldı ama tarayıcı panoya yazmayı reddetti: dizeyi yukarıdan "
-        + "elle seçip kopyala (Ctrl+C), sonra Colab'da Ctrl+V yap.";
+      $("colab-sonuc").textContent = T("pano.reddetti",
+        "Colab açıldı ama tarayıcı panoya yazmayı reddetti: dizeyi "
+        + "yukarıdan elle seçip kopyala (Ctrl+C), sonra Colab'da Ctrl+V "
+        + "yap.");
     });
   });
 
@@ -2758,8 +2919,13 @@ async function basla() {
   if (_ekdg) _ekdg.addEventListener("click", () => { ek_kosumu_birak(); });
 
   $("kopyala").addEventListener("click", async () => {
-    try { await panoya_yaz(); $("kopyala").textContent = "Kopyalandı"; }
-    catch { $("kopyala").textContent = "Kopyalanamadı — elle seç"; }
+    try {
+      await panoya_yaz();
+      $("kopyala").textContent = T("pano.dugme-tamam", "Kopyalandı");
+    } catch {
+      $("kopyala").textContent = T("pano.dugme-olmadi",
+        "Kopyalanamadı — elle seç");
+    }
   });
   // sekmeleri `sekme.js` kuruyor (A62)
   try { await hedefleri_yukle(); } catch (e) { hata_goster(anlasilir(e)); }
@@ -2769,7 +2935,10 @@ async function basla() {
   // inmediyse hedefler bos olur ve kapi tablosu bos kalir -- sayfa yine
   // acilir, cunku bu sekme taramayi engellemez.
   try { nasil_calisiyor_ciz(son_katalog && son_katalog.nasil_calisiyor); }
-  catch (e) { hata_goster("Nasıl çalışıyor bölümü çizilemedi: " + anlasilir(e)); }
+  catch (e) {
+    hata_goster(T("nasil.cizilemedi",
+      "Nasıl çalışıyor bölümü çizilemedi: {hata}", { hata: anlasilir(e) }));
+  }
   // Adreste eslestirme dizesi varsa dogrudan ilerleme ekranina don.
   if (location.hash.length > 1) {
     try {
@@ -2780,7 +2949,9 @@ async function basla() {
       // Colab'a yapistirilacak DOGRU bicim gorunsun.
       is_ekranini_ac(S.eslestirme_dizesi(kod, anahtar));
     } catch (e) {
-      hata_goster("Adresteki eşleştirme dizesi geçersiz: " + e.message);
+      hata_goster(T("adres.dize-gecersiz",
+        "Adresteki eşleştirme dizesi geçersiz: {hata}",
+        { hata: e.message }));
     }
   }
 }
@@ -2839,4 +3010,27 @@ document.addEventListener("onko-dil", () => {
   try {
     if (son_kunye) $("durum").textContent = durum_metni(son_kunye.durum);
   } catch (e) { /* is ekrani acik degilse onemsiz */ }
+  // Acilmis paketin ekranlari: kunye tablosu ve aday kartlari. Ikisi de
+  // ONCE bosaltip bastan yaziyor (`tabloyu_bosalt`), bu yuzden yeniden
+  // cagrilmalari guvenli ve bir SECIM tasimiyorlar -- paketten okunan
+  // sayilar degismiyor, yalnizca etiketlerin dili degisiyor.
+  try {
+    if (paket && paket.veri && paket.veri.kunye) {
+      kunyeyi_ciz(paket.veri.kunye);
+    }
+  } catch (e) { /* paket acik degilse onemsiz */ }
+  try { if (paket && paket.veri) adaylari_ciz(); }
+  catch (e) { /* paket acik degilse onemsiz */ }
+  try {
+    if (ornek_acik && paket) {
+      ornek_serit_yaz(paket.veri && paket.veri.kunye, ornek_bayt);
+    }
+  } catch (e) { /* ornek acik degilse onemsiz */ }
+  // "Nasil calisiyor" tablolari: kayittan BIR KEZ ciziliyor.
+  try {
+    if (son_katalog && son_katalog.nasil_calisiyor) {
+      nasil_calisiyor_ciz(son_katalog.nasil_calisiyor);
+    }
+  }
+  catch (e) { /* kayit yoksa onemsiz */ }
 });
