@@ -348,6 +348,24 @@ for _kimlik in ('"Sonuçlar"', '"Gelişmiş"'):
 ko("adim adi karsilastirmasi cevrilmemis",
    'String(x.kisa) === "Yerleştirme"' in H_JS)
 
+# Yuklenirken BIR KEZ kurulan sabit, dili DONDURUR: `T()` o anda
+# calisir ve dil sonradan degisince metin eski dilde kalir. `DURUM_METNI`
+# bu yuzden islev yapildi (olculdu).
+ko("durum metinleri SABIT nesnede degil, islevde",
+   "DURUM_METNI" not in H_JS and "function durum_metni(durum)" in H_JS)
+
+# Dil degisince kutular yeniden kuruluyor; kuran islevler radyo/kutu da
+# yarattigi icin KULLANICININ SECIMI once kopyalanip sonra geri konuyor.
+# Sessizce sifirlanan bir ayar en kotusu olurdu.
+ko("dil degisince kullanicinin secimi KORUNUYOR",
+   "const onceki = { ...ek_analiz_secim };" in H_JS
+   and "ek_analiz_secim[anahtar] = deger;" in H_JS)
+ko("kapi/ADMET kutusu dil degisince BASTAN KURULMUYOR",
+   "function ib_kapsamini_yaz()" in H_JS
+   and "ib_kapsamini_yaz();" in H_JS
+   and "testleri_kur(testler_kaydi);" not in _kod.split(
+       'addEventListener("onko-dil"')[-1])
+
 ko("kapsam notu 'Ne olacak?' kutusunu ARTIK eksik saymiyor",
    "What will happen?" in DIL_JS and "box is translated" in DIL_JS)
 

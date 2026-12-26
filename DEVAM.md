@@ -7498,3 +7498,43 @@ HTML'inden gelenler ve betiğin ürettiği metinler. `test_dil.py`in "fazla
 anahtar yok" denetimi ikisini ayırmadığı için betik anahtarlarını fazlalık
 sayıyordu; denetim ikisinin birleşimine bakacak şekilde düzeltildi, niyeti
 (sahipsiz çeviri kalmasın) korundu. 81 → **91 denetim.**
+
+### 2.80 A72 ikinci tur, ikinci dilim: kurulum ve koşum ekranı (26 Aralık 2026)
+
+`hesapla.js`te anahtara bağlı metin **31 → 107**. Ayar özeti, rozetler, adım
+aralığı uyarıları, hedef bilgisi, kendi hedefini ekleme, molekül sayacı,
+dosyadan yükleme, hazır kütüphane, işçi durumu ve aşama şeması çevrildi.
+
+**İki tuzak çıktı; ikisini de ölçüm buldu, tahmin değil.**
+
+**1. Yüklenirken kurulan sabit, dili dondurur.** `DURUM_METNI` dosya
+yüklenirken bir kez kurulan bir sabit nesneydi. Çeviriyi oraya koysaydım
+`T()` o anda çalışır ve dil sonradan değişince metin ESKİ DİLDE kalırdı.
+İşleve çevrildi: her çağrıda o anki dile bakıyor. `test_dil.py` sabitin geri
+gelmesini engelliyor.
+
+**2. Yeniden kurmak, kullanıcının seçimini siler.** Dil değişince "Ek
+analizler" kutusunun yeniden kurulması gerekiyor (yoksa içindeki notlar eski
+dilde kalıyor). Ama o kutuyu kuran işlev radyo düğmelerini de baştan
+yaratıyor ve ilkini işaretliyor: kullanıcının seçimi SESSİZCE sıfırlanırdı.
+Bu, projenin en sevmediği kusur türü (A33: gizli kalan ayar sonucu sessizce
+değiştiremez). Çözüm: seçim önce kopyalanıyor, kutu kurulduktan sonra geri
+konuyor.
+
+Kapı ve ADMET kutusunu kuran işlev de aynı şeyi yapıyor, ama orada
+çevrilmesi gereken **tek satır** vardı (`ib-liste`). Onu ayrı bir işleve
+aldım ve kutuyu hiç baştan kurmuyorum — daha az riskli yol.
+
+Tarayıcıda ölçüldü: varsayılandan farklı bir ek analiz seçimi, kapı seçimi
+ve ADMET kutusu dil değişince **korundu**; Türkçeye dönünce metinler
+**birebir aynı**; konsol hatası yok.
+
+**İngilizcede "1 lines".** Türkçede çoğul eki yok ("1 satır", "5 satır"), bu
+yüzden doğrudan çeviri İngilizcede bozuk okunuyordu. Çoğul kuralı
+kurmak yerine sayıyı sona alan bir diziliş seçildi ("Lines skipped: 1"),
+hem 1'de hem 50'de doğru okunuyor.
+
+**İki test daha düzeltildi**, yine aynı sebepten: metnin satıra nasıl
+bölündüğünü sabitliyorlardı. `test_adim_araligi.py` ve `test_is_kuyrugu.py`
+artık cümlenin anahtarına ve ayakta kalan sözlerine bakıyor.
+`test_dil.py` 91 → **94 denetim.**

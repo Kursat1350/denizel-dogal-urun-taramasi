@@ -207,8 +207,12 @@ ok("bos aralikta yanlis ozet BASILMIYOR",
    "if not AA.varsayilan_mi(aralik) and not _bos:" in K_ISCI)
 ok("bos aralikta '4-3 ile sinirli' YAZILMIYOR",
    "bu aralikta koscak asama yok" in K_ISCI)
+# A72/2: cumle `T()` ile sarilinca "buradan bilemiyoruz" iki satira
+# bolundu. Denetimin niyeti "sayfa guvence VERMIYOR, olasiligi soyluyor";
+# anahtar o cumlenin kimligi, satir kirilimi degil.
 ok("sayfa bu olasiligi soyluyor, guvence VERMIYOR",
-   "HİÇBİR adım " in K_JS and "buradan bilemiyoruz" in K_JS,
+   '"adim.kendiliginden-erken-bitis"' in K_JS
+   and "HİÇBİR adım " in K_JS and "bilemiyoruz" in K_JS,
    "sayfa devam paketini goremez: o sunucuda, sifreli")
 
 # ===========================================================================

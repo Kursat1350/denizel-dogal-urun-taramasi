@@ -86,7 +86,9 @@ function hata_temizle() { $("hata").classList.add("gizli"); }
 function anlasilir(e) {
   const m = String((e && e.message) || e);
   if (/uc yok|Failed to fetch|NetworkError|Load failed/i.test(m)) {
-    return m + " — Sunucu bu özelliğe henüz geçmemiş (dağıtılmamış) ya da ulaşılamıyor olabilir.";
+    return T("hata.sunucu-eski",
+      "{m} — Sunucu bu özelliğe henüz geçmemiş (dağıtılmamış) ya da "
+      + "ulaşılamıyor olabilir.", { m: m });
   }
   return m;
 }
@@ -94,7 +96,10 @@ function anlasilir(e) {
 // --- hedefler --------------------------------------------------------------
 async function hedefleri_yukle() {
   const y = await fetch("hesapla-hedefler.json");
-  if (!y.ok) throw new Error("Hedef listesi yüklenemedi.");
+  if (!y.ok) {
+    throw new Error(T("hedef.liste-yuklenemedi",
+      "Hedef listesi yüklenemedi."));
+  }
   const d = await y.json();
   hedefler = d.hedefler;
   son_katalog = d;
@@ -129,7 +134,9 @@ async function hedefleri_yukle() {
   for (const h of hedefler.filter((x) => x.rol === "ana")) {
     const o = document.createElement("option");
     o.value = h.anahtar;
-    o.textContent = `${h.ad} — ${h.tam_ad}` + (h.uyari ? "  ⚠" : "") + (h.gbm_gerekceli ? "" : "  (yöntem örneği)");
+    o.textContent = `${h.ad} — ${h.tam_ad}` + (h.uyari ? "  ⚠" : "")
+      + (h.gbm_gerekceli ? ""
+         : "  " + T("hedef.yontem-ornegi-kisa", "(yöntem örneği)"));
     sec.appendChild(o);
   }
   if (!sec.options.length) throw new Error("Hedef listesi bos geldi.");
@@ -158,6 +165,22 @@ async function hedefleri_yukle() {
 // ureliyor. Kayda yeni bir test eklenince burada kendiliginden secenek
 // olur -- sayfada ikinci bir liste olsaydi, yeni test sayfada hic
 // gorunmezdi (A48'in dersi).
+/* A72/2: bu TEK SATIR ayri bir islev, cunku dil degisince yenilenmesi
+ * gerekiyor. `testleri_kur` yeniden cagrilamaz: o kapi radyolarini ve
+ * ADMET kutularini da bastan yaratir, yani KULLANICININ SECIMINI
+ * sessizce sifirlardi. */
+function ib_kapsamini_yaz() {
+  const o = $("ib-liste");
+  if (!o || !testler_kaydi) return;
+  const adlar = (testler_kaydi.ilac_benzerligi_etiketleri || [])
+    .map((e) => String(e.ad || e.anahtar));
+  o.textContent = adlar.length
+    ? T("ayar.ilac-benzerligi-kapsam",
+        "Kapsadıkları: {liste}. Hiçbiri eleme yapmaz; kapatmanın tek "
+        + "kazancı daha sade bir tablodur.", { liste: adlar.join(", ") })
+    : "";
+}
+
 function testleri_kur(kayit) {
   const bolum = $("gelismis-testler");
   if (!kayit) {
@@ -228,12 +251,7 @@ function testleri_kur(kayit) {
   }
 
   // Ilac benzerligi: tek kutu, ama HANGI etiketler oldugu yaziyor.
-  const adlar = (kayit.ilac_benzerligi_etiketleri || [])
-    .map((e) => String(e.ad || e.anahtar));
-  $("ib-liste").textContent = adlar.length
-    ? "Kapsadıkları: " + adlar.join(", ") + ". Hiçbiri eleme yapmaz; "
-      + "kapatmanın tek kazancı daha sade bir tablodur."
-    : "";
+  ib_kapsamini_yaz();
   $("ib-kutu").checked = (kayit.varsayilan
     && kayit.varsayilan.ilac_benzerligi) !== false;
   gelismis_rozeti_yenile();
@@ -283,7 +301,7 @@ function adimlari_kur(kayit) {
   // davranis. Bir sayi secmek ELLE secim demek.
   const kend = document.createElement("option");
   kend.value = "";
-  kend.textContent = "Kendiliğinden (önerilen)";
+  kend.textContent = T("ayar.kendiliginden", "Kendiliğinden (önerilen)");
   basla.appendChild(kend);
   for (const a of kayit.adimlar) {
     const o1 = document.createElement("option");
@@ -342,8 +360,9 @@ function adim_uyarisini_yenile() {
   const satirlar = [];
   // Ters aralik: isci de reddediyor ama kullanici bunu SECERKEN gormeli.
   if (a.basla !== null && a.bitir < a.basla) {
-    satirlar.push("Bitiş, başlangıçtan küçük olamaz. Böyle bırakırsan "
-      + "aralık yok sayılır ve koşum baştan sona yapılır.");
+    satirlar.push(T("adim.ters-aralik",
+      "Bitiş, başlangıçtan küçük olamaz. Böyle bırakırsan aralık yok "
+      + "sayılır ve koşum baştan sona yapılır."));
   }
   if (a.basla !== null && a.basla > adim_kaydi.ilk) {
     satirlar.push(String(adim_kaydi.elle_notu || ""));
@@ -354,19 +373,21 @@ function adim_uyarisini_yenile() {
   // sunucuda, sifreli); bu yuzden olasiligi SOYLUYOR, "kosacak" diye
   // guvence vermiyor.
   if (a.basla === null && a.bitir < adim_kaydi.son) {
-    satirlar.push("Başlangıcı \u201Ckendiliğinden\u201D bıraktın: bu iş "
-      + "daha önce yarım kaldıysa koşum kaldığı yerden sürer. O yer "
-      + "seçtiğin bitişten (" + a.bitir + ". adım) ileriyse HİÇBİR adım "
-      + "koşmaz ve işçi bunu sebebiyle söyler. Bu sayfa devam paketini "
-      + "göremez (o sunucuda, şifreli), bu yüzden hangisi olacağını "
-      + "buradan bilemiyoruz.");
+    satirlar.push(T("adim.kendiliginden-erken-bitis",
+      "Başlangıcı \u201Ckendiliğinden\u201D bıraktın: bu iş daha önce "
+      + "yarım kaldıysa koşum kaldığı yerden sürer. O yer seçtiğin "
+      + "bitişten ({bitir}. adım) ileriyse HİÇBİR adım koşmaz ve işçi "
+      + "bunu sebebiyle söyler. Bu sayfa devam paketini göremez (o "
+      + "sunucuda, şifreli), bu yüzden hangisi olacağını buradan "
+      + "bilemiyoruz.", { bitir: a.bitir }));
   }
   if (a.bitir < adim_kaydi.son) {
     const kalan = adim_kaydi.adimlar.filter((x) => x.no > a.bitir)
       .map((x) => `${x.no}. ${x.ad}`);
-    satirlar.push("Bu koşumda şu adımlar HİÇ koşmayacak: " + kalan.join(", ")
-      + ". Son adım koşmazsa sonuç sayfası da üretilmez: elindeki paket ham "
-      + "tabloları taşır.");
+    satirlar.push(T("adim.kosmayacaklar",
+      "Bu koşumda şu adımlar HİÇ koşmayacak: {liste}. Son adım koşmazsa "
+      + "sonuç sayfası da üretilmez: elindeki paket ham tabloları taşır.",
+      { liste: kalan.join(", ") }));
   }
   kutu.textContent = "";
   if (!satirlar.length) { kutu.classList.add("gizli"); return; }
@@ -433,8 +454,9 @@ function ek_analizleri_kur(kayit) {
   if (!ekler.length) {
     const p = document.createElement("p");
     p.className = "ipucu";
-    p.textContent = "Bu sayfanın kaydı yüklenmedi, ek analiz listesi "
-      + "gösterilemiyor. (Uydurma bir liste göstermektense boş duruyor.)";
+    p.textContent = T("ek.kayit-yok",
+      "Bu sayfanın kaydı yüklenmedi, ek analiz listesi gösterilemiyor. "
+      + "(Uydurma bir liste göstermektense boş duruyor.)");
     kutu.appendChild(p);
     return;
   }
@@ -448,11 +470,14 @@ function ek_analizleri_kur(kayit) {
     // Ortam ve siralama etkisi: iki satir, ikisi de karar icin gerekli.
     const ort = (kayit.ortamlar || {})[ek.ortam] || {};
     const bilgi = document.createElement("p");
-    bilgi.textContent = "Oturum: " + String(ek.ortam_adi || ort.ad || "?")
-      + (ort.defter ? " (" + ort.defter + ")" : "")
-      + " \u2014 " + (ek.siralamayi_degistirir
-                       ? "SIRALAMAYI DEĞİŞTİRİR"
-                       : "sıralamayı değiştirmez, yalnızca etiket ekler");
+    bilgi.textContent = T("ek.oturum", "Oturum: {ad}{defter} \u2014 {etki}", {
+      ad: String(ek.ortam_adi || ort.ad || "?"),
+      defter: ort.defter ? " (" + ort.defter + ")" : "",
+      etki: ek.siralamayi_degistirir
+        ? T("ek.siralamayi-degistirir", "SIRALAMAYI DEĞİŞTİRİR")
+        : T("ek.siralamayi-degistirmez",
+            "sıralamayı değiştirmez, yalnızca etiket ekler"),
+    });
     kart.appendChild(bilgi);
 
     for (const alan of ["ne_yapar", "neyi_degistirir", "bedel", "olculmedi"]) {
@@ -469,7 +494,7 @@ function ek_analizleri_kur(kayit) {
     if (bicimler.length > 1) {
       const fs = document.createElement("fieldset");
       const lg = document.createElement("legend");
-      lg.textContent = "Nasıl koşsun?";
+      lg.textContent = T("ek.nasil-kossun", "Nasıl koşsun?");
       fs.appendChild(lg);
       bicimler.forEach((b, i) => {
         const bk = (kayit.bicimler || {})[b] || {};
@@ -498,9 +523,11 @@ function ek_analizleri_kur(kayit) {
     } else if (bicimler.length === 1) {
       const bk = (kayit.bicimler || {})[bicimler[0]] || {};
       const tek = document.createElement("p");
-      tek.textContent = "Nasıl koşar: " + String(bk.ad || bicimler[0])
-        + " \u2014 başka seçenek yok. "
-        + String(ek.ayri_sebebi || ek.ayni_sebebi || "");
+      tek.textContent = T("ek.tek-bicim",
+        "Nasıl koşar: {ad} \u2014 başka seçenek yok. {sebep}", {
+          ad: String(bk.ad || bicimler[0]),
+          sebep: String(ek.ayri_sebebi || ek.ayni_sebebi || ""),
+        });
       kart.appendChild(tek);
       ek_analiz_secim[anahtar] = bicimler[0];
     }
@@ -508,9 +535,10 @@ function ek_analizleri_kur(kayit) {
   }
   const not = $("ek-analiz-not");
   if (not) {
-    not.textContent = "Ayrı koşumda, aynı oturumu isteyen ek analizler tek "
-      + "koşumda birleşir. İşlemci işi GPU'lu oturumda koşmaz: ücretsiz GPU "
-      + "kotası boşa gitmesin diye.";
+    not.textContent = T("ek.birlesme-notu",
+      "Ayrı koşumda, aynı oturumu isteyen ek analizler tek koşumda "
+      + "birleşir. İşlemci işi GPU'lu oturumda koşmaz: ücretsiz GPU "
+      + "kotası boşa gitmesin diye.");
   }
   ek_analiz_rozetini_yenile();
 }
@@ -541,8 +569,9 @@ function ek_analiz_rozetini_yenile() {
   const n = ek_analiz_degisenler().length;
   try {
     if (window.OnkoSekme && window.OnkoSekme.rozet) {
-      window.OnkoSekme.rozet("ana", n ? n + " ayar değişti" : "",
-                             "Ek analizler");
+      window.OnkoSekme.rozet("ana",
+        n ? T("rozet.ayar-degisti", "{n} ayar değişti", { n: n }) : "",
+        "Ek analizler");
     }
   } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
@@ -562,15 +591,20 @@ function gelismis_degisenler() {
     const vars_ = testler_kaydi.varsayilan || {};
     if (t.kapi !== (vars_.kapi || "katalog")) {
       const k = (testler_kaydi.kapilar || []).find(x => x.anahtar === t.kapi);
-      liste.push("ön eleme kapısı: " + ((k && k.ad) || t.kapi));
+      liste.push(T("ozet.kapi", "ön eleme kapısı: {ad}",
+        { ad: (k && k.ad) || t.kapi }));
     }
     if (t.admet !== null) {
-      liste.push("ADMET ölçümleri: " + t.admet.length + " tanesi açık"
-        + " (varsayılan: hepsi)");
+      liste.push(T("ozet.admet",
+        "ADMET ölçümleri: {n} tanesi açık (varsayılan: hepsi)",
+        { n: t.admet.length }));
     }
     if (t.ilac_benzerligi !== (vars_.ilac_benzerligi !== false)) {
-      liste.push("ilaç benzerliği etiketleri: "
-        + (t.ilac_benzerligi ? "açık" : "KAPALI"));
+      liste.push(T("ozet.ilac-benzerligi",
+        "ilaç benzerliği etiketleri: {durum}", {
+          durum: t.ilac_benzerligi ? T("ozet.acik", "açık")
+                                   : T("ozet.kapali", "KAPALI"),
+        }));
     }
   }
   // A68: adim araligi da bir AYAR. Listeye girmeseydi, baska bir sekmede
@@ -582,11 +616,14 @@ function gelismis_degisenler() {
       return x ? (no + ". " + x.ad) : String(no);
     };
     if (a.basla !== (av.basla === undefined ? null : av.basla)) {
-      liste.push("başlangıç adımı: " + (a.basla == null
-        ? "kaldığı yerden" : ad(a.basla)));
+      liste.push(T("ozet.baslangic-adimi", "başlangıç adımı: {ad}", {
+        ad: a.basla == null
+          ? T("ozet.kaldigi-yerden", "kaldığı yerden") : ad(a.basla),
+      }));
     }
     if (a.bitir !== (av.bitir != null ? av.bitir : adim_kaydi.son)) {
-      liste.push("bitiş adımı: " + ad(a.bitir));
+      liste.push(T("ozet.bitis-adimi", "bitiş adımı: {ad}",
+        { ad: ad(a.bitir) }));
     }
   }
   return liste;
@@ -601,14 +638,16 @@ function gelismis_rozeti_yenile() {
     if (!n) { rozet.classList.add("gizli"); rozet.textContent = ""; }
     else {
       rozet.classList.remove("gizli");
-      rozet.textContent = n === 1 ? "1 ayar değiştirildi"
-                                  : n + " ayar değiştirildi";
+      rozet.textContent = n === 1
+        ? T("rozet.bir-ayar-degistirildi", "1 ayar değiştirildi")
+        : T("rozet.ayar-degistirildi", "{n} ayar değiştirildi", { n: n });
     }
   }
   try {
     if (window.OnkoSekme && window.OnkoSekme.rozet) {
-      window.OnkoSekme.rozet("ana", n ? n + " ayar değişti" : "",
-                             "Gelişmiş");
+      window.OnkoSekme.rozet("ana",
+        n ? T("rozet.ayar-degisti", "{n} ayar değişti", { n: n }) : "",
+        "Gelişmiş");
     }
   } catch { /* rozet gosterilemezse sayfa yine calisir */ }
 }
@@ -634,10 +673,14 @@ function hedef_bilgisi() {
     return;
   }
   $("hedef-bilgi").textContent = h.gbm_gerekceli
-    ? "Glioblastomadaki rolü: " + h.gbm_rolu
+    ? T("hedef.gbm-rolu", "Glioblastomadaki rolü: {rol}", { rol: h.gbm_rolu })
     : h.ozel
-      ? "Bu hedefi sen ekledin; glioblastomadaki rolü için kaynaklı bir gerekçe girilmedi. Rapor bunu böyle yazar."
-      : "Bu hedefin glioblastomadaki rolü kaynaklı olarak gösterilemedi; katalogda bir yöntem örneği olarak duruyor.";
+      ? T("hedef.ozel-gerekcesiz",
+          "Bu hedefi sen ekledin; glioblastomadaki rolü için kaynaklı bir "
+          + "gerekçe girilmedi. Rapor bunu böyle yazar.")
+      : T("hedef.yontem-ornegi",
+          "Bu hedefin glioblastomadaki rolü kaynaklı olarak gösterilemedi; "
+          + "katalogda bir yöntem örneği olarak duruyor.");
   const u = $("hedef-uyari");
   u.textContent = h.uyari;
   u.classList.toggle("gizli", !h.uyari);
@@ -666,14 +709,17 @@ function ozel_durum(metin, iyi) {
 function ozel_hedefi_ekle() {
   const { hatalar, anahtar, alanlar } = ozel_formu_oku();
   if (hatalar.length) {
-    ozel_durum("Eklenmedi. " + hatalar.join(" "), false);
+    ozel_durum(T("ozelhedef.eklenmedi", "Eklenmedi. {hatalar}",
+      { hatalar: hatalar.join(" ") }), false);
     return;
   }
   // Katalogda ayni anahtar varsa USTUNE YAZMA: kullanici katalogdaki
   // dogrulanmis bir hedefi farkinda olmadan kendi tanimiyla degistirirdi.
   if (hedefler.some((x) => x.anahtar === anahtar)) {
-    ozel_durum(`Eklenmedi: “${anahtar}” adı katalogdaki bir hedefle çakışıyor. ` +
-      "Katalogdaki doğrulanmış tanımın üstüne yazılmaz; başka bir kısa ad seç.", false);
+    ozel_durum(T("ozelhedef.cakisma",
+      "Eklenmedi: “{ad}” adı katalogdaki bir hedefle çakışıyor. "
+      + "Katalogdaki doğrulanmış tanımın üstüne yazılmaz; başka bir kısa "
+      + "ad seç.", { ad: anahtar }), false);
     return;
   }
   ozel_hedef = { anahtar, alanlar };
@@ -682,18 +728,23 @@ function ozel_hedefi_ekle() {
   const o = document.createElement("option");
   o.value = anahtar;
   o.dataset.ozel = "1";
-  o.textContent = `${alanlar.ad} — kendi eklediğin hedef (doğrulanmamış)`;
+  o.textContent = T("ozelhedef.secenek",
+    "{ad} — kendi eklediğin hedef (doğrulanmamış)", { ad: alanlar.ad });
   sec.appendChild(o);
   sec.value = anahtar;
   hedef_bilgisi();
   ne_olacak_yenile();
   $("oh-sil").classList.remove("gizli");
-  ozel_durum(
-    `“${alanlar.ad}” eklendi ve seçildi (${alanlar.chembl_id}, PDB ${alanlar.pdb_id}, ` +
-    (alanlar.cns ? "kan-beyin bariyeri kapısı" : "ilaç benzerliği kapısı") + "). " +
-    "Biçim denetimini geçti; kimliklerin GERÇEKTEN var olup olmadığına ve " +
-    "yerleştirme yönteminin doğrulanıp doğrulanmadığına işçi bakar — bu adımlar " +
-    "koşum başlayınca yapılır, burada değil.", true);
+  ozel_durum(T("ozelhedef.eklendi",
+    "“{ad}” eklendi ve seçildi ({chembl}, PDB {pdb}, {kapi}). Biçim "
+    + "denetimini geçti; kimliklerin GERÇEKTEN var olup olmadığına ve "
+    + "yerleştirme yönteminin doğrulanıp doğrulanmadığına işçi bakar — bu "
+    + "adımlar koşum başlayınca yapılır, burada değil.", {
+      ad: alanlar.ad, chembl: alanlar.chembl_id, pdb: alanlar.pdb_id,
+      kapi: alanlar.cns
+        ? T("ozelhedef.kapi-bbb", "kan-beyin bariyeri kapısı")
+        : T("ozelhedef.kapi-ilac", "ilaç benzerliği kapısı"),
+    }), true);
 }
 
 function ozel_hedefi_kaldir() {
@@ -704,7 +755,8 @@ function ozel_hedefi_kaldir() {
   hedef_bilgisi();
   ne_olacak_yenile();
   $("oh-sil").classList.add("gizli");
-  ozel_durum("Eklediğin hedef kaldırıldı; katalogdaki hedefe dönüldü.", true);
+  ozel_durum(T("ozelhedef.kaldirildi",
+    "Eklediğin hedef kaldırıldı; katalogdaki hedefe dönüldü."), true);
 }
 
 // --- molekul girdisi -------------------------------------------------------
@@ -720,7 +772,8 @@ export function molekulleri_ayikla(metin) {
     // Ad: kalan metin; kontrol karakterleri ve cok uzun adlar kirpilir.
     const ad = (parca.slice(1).join(" ").replace(/[\u0000-\u001f]/g, "").slice(0, 64)) || `mol_${ligandlar.length + 1}`;
     if (smiles.length > 500 || !SMILES_KARAKTER.test(smiles)) {
-      sorunlar.push(`Satır ${i + 1}: SMILES biçimi geçersiz görünüyor.`);
+      sorunlar.push(T("molekul.gecersiz-satir",
+        "Satır {no}: SMILES biçimi geçersiz görünüyor.", { no: i + 1 }));
       return;
     }
     ligandlar.push({ ad, smiles });
@@ -730,9 +783,17 @@ export function molekulleri_ayikla(metin) {
 
 function sayac_guncelle() {
   const { ligandlar, sorunlar } = molekulleri_ayikla($("molekuller").value);
-  let m = `${ligandlar.length} molekül. En fazla ${EN_COK_MOLEKUL}. # ile başlayan satırlar atlanır.`;
-  if (ligandlar.length > EN_COK_MOLEKUL) m += " SINIR AŞILDI.";
-  if (sorunlar.length) m += ` ${sorunlar.length} satır biçim hatalı — aşağıda tek tek yazılı.`;
+  let m = T("molekul.sayac",
+    "{n} molekül. En fazla {ust}. # ile başlayan satırlar atlanır.",
+    { n: ligandlar.length, ust: EN_COK_MOLEKUL });
+  if (ligandlar.length > EN_COK_MOLEKUL) {
+    m += " " + T("molekul.sinir-asildi", "SINIR AŞILDI.");
+  }
+  if (sorunlar.length) {
+    m += " " + T("molekul.hatali-satir",
+      "{n} satır biçim hatalı — aşağıda tek tek yazılı.",
+      { n: sorunlar.length });
+  }
   $("molekul-sayac").textContent = m;
   sorunlari_goster(sorunlar);
   ne_olacak_yenile();
@@ -747,8 +808,8 @@ function sorunlari_goster(sorunlar) {
   const liste = $("sorun-liste");
   liste.textContent = "";
   if (!sorunlar.length) { kutu.classList.add("gizli"); return; }
-  $("sorun-basligi").textContent =
-    `${sorunlar.length} satır atlandı — neden? (aç)`;
+  $("sorun-basligi").textContent = T("molekul.atlanan-baslik",
+    "{n} satır atlandı — neden? (aç)", { n: sorunlar.length });
   for (const t of sorunlar.slice(0, 200)) {
     const li = document.createElement("li");
     li.textContent = t;
@@ -756,7 +817,9 @@ function sorunlari_goster(sorunlar) {
   }
   if (sorunlar.length > 200) {
     const li = document.createElement("li");
-    li.textContent = `… ve ${sorunlar.length - 200} satır daha (ilk 200'ü gösteriliyor).`;
+    li.textContent = T("molekul.atlanan-devami",
+      "… ve {n} satır daha (ilk 200'ü gösteriliyor).",
+      { n: sorunlar.length - 200 });
     liste.appendChild(li);
   }
   kutu.classList.remove("gizli");
@@ -767,21 +830,30 @@ async function dosya_secildi(olay) {
   const dosya = olay.target.files && olay.target.files[0];
   if (!dosya) return;
   const d = $("dosya-durum");
-  d.textContent = `"${dosya.name}" okunuyor…`;
+  d.textContent = T("dosya.okunuyor", "\"{ad}\" okunuyor…",
+    { ad: dosya.name });
   try {
     const { metin, sayi, not } = await dosyayi_oku(dosya);
     if (!sayi) {
-      d.textContent = `"${dosya.name}" okundu ama hiç molekül çıkmadı. ${not}`;
+      d.textContent = T("dosya.molekul-yok",
+        "\"{ad}\" okundu ama hiç molekül çıkmadı. {not}",
+        { ad: dosya.name, not: not });
       return;
     }
     $("molekuller").value = metin;
     sayac_guncelle();
-    d.textContent = `"${dosya.name}": ${sayi} molekül okundu ve aşağıdaki kutuya yazıldı. ` +
-      `${not} Dosyanın kendisi hiçbir yere gitmedi.` +
-      (sayi > EN_COK_MOLEKUL
-        ? ` DİKKAT: üst sınır ${EN_COK_MOLEKUL}; fazlasını kutudan silmen gerekiyor.` : "");
+    d.textContent = T("dosya.okundu",
+      "\"{ad}\": {sayi} molekül okundu ve aşağıdaki kutuya yazıldı. {not} "
+      + "Dosyanın kendisi hiçbir yere gitmedi.",
+      { ad: dosya.name, sayi: sayi, not: not })
+      + (sayi > EN_COK_MOLEKUL
+        ? " " + T("dosya.sinir-uyarisi",
+            "DİKKAT: üst sınır {ust}; fazlasını kutudan silmen gerekiyor.",
+            { ust: EN_COK_MOLEKUL })
+        : "");
   } catch (e) {
-    d.textContent = `"${dosya.name}" okunamadı: ${(e && e.message) || e}`;
+    d.textContent = T("dosya.okunamadi", "\"{ad}\" okunamadı: {hata}",
+      { ad: dosya.name, hata: (e && e.message) || e });
   }
 }
 
@@ -789,22 +861,33 @@ async function dosya_secildi(olay) {
 async function ornegi_kullan() {
   const n = $("ornek").value;
   const d = $("dosya-durum");
-  if (!n) { d.textContent = "Önce listeden bir büyüklük seç."; return; }
-  d.textContent = `${n} moleküllük deneme kütüphanesi indiriliyor…`;
+  if (!n) {
+    d.textContent = T("kutuphane.buyukluk-sec",
+      "Önce listeden bir büyüklük seç.");
+    return;
+  }
+  d.textContent = T("kutuphane.indiriliyor",
+    "{n} moleküllük deneme kütüphanesi indiriliyor…", { n: n });
   try {
     // Ayni siteden duran sabit bir dosya; anahtar ya da molekul BU ADRESE
     // GITMIYOR, yalnizca geliyor.
     const y = await fetch(`ornek_kutuphaneler/deneme_${n}_molekul.csv`);
-    if (!y.ok) throw new Error(`Dosya alınamadı (HTTP ${y.status}).`);
+    if (!y.ok) {
+      throw new Error(T("kutuphane.alinamadi",
+        "Dosya alınamadı (HTTP {kod}).", { kod: y.status }));
+    }
     const { kayitlar, not } = csv_oku(await y.text());
     if (!kayitlar.length) throw new Error(not);
     $("molekuller").value = kayitlar
       .map((k) => (k.ad ? `${k.smiles} ${k.ad}` : k.smiles)).join("\n");
     sayac_guncelle();
-    d.textContent = `Hazır kütüphane yüklendi: ${kayitlar.length} molekül (CMNPD, ` +
-      `CC BY-NC-SA 4.0 — ticari kullanım yasak). Bunlar bir sonuç değil, deneme verisidir.`;
+    d.textContent = T("kutuphane.yuklendi",
+      "Hazır kütüphane yüklendi: {n} molekül (CMNPD, CC BY-NC-SA 4.0 — "
+      + "ticari kullanım yasak). Bunlar bir sonuç değil, deneme verisidir.",
+      { n: kayitlar.length });
   } catch (e) {
-    d.textContent = "Hazır kütüphane yüklenemedi: " + anlasilir(e);
+    d.textContent = T("kutuphane.yuklenemedi",
+      "Hazır kütüphane yüklenemedi: {hata}", { hata: anlasilir(e) });
   }
 }
 
@@ -1164,7 +1247,8 @@ function yan_gercegi_kur(notlar) {
   kutu.classList.remove("gizli");
   const basl = document.createElement("p");
   const kalin = document.createElement("strong");
-  kalin.textContent = "\u26A0 Bu tarama bugün Colab yolunda ÖLÇÜM YAPMIYOR";
+  kalin.textContent = T("yan.olcum-yapmiyor",
+    "\u26A0 Bu tarama bugün Colab yolunda ÖLÇÜM YAPMIYOR");
   basl.appendChild(kalin);
   kutu.appendChild(basl);
   const liste = document.createElement("ul");
@@ -1243,7 +1327,8 @@ async function olustur() {
     // Yarim kalan isi sunucuda BIRAKMA (girdisiz bir kayit gereksiz yer tutar).
     if (j) { try { await is.sil(j.kod, j.anahtar); } catch { /* sure dolunca silinir */ } }
     $("olustur").disabled = false;
-    return hata_goster("İş oluşturulamadı: " + anlasilir(e));
+    return hata_goster(T("is.olusturulamadi",
+      "İş oluşturulamadı: {hata}", { hata: anlasilir(e) }));
   }
   aktif = { kod: j.kod, anahtar: j.anahtar };
   history.replaceState(null, "", "#" + j.dize);
@@ -1268,24 +1353,33 @@ function is_ekranini_ac(dize) {
   $("dize").textContent = dize;
   $("olustur").disabled = true;
   const kilit = $("olustur-kilit");
-  kilit.textContent = "Şu anda izlenen bir iş var (\u201cSonuçlar\u201d sekmesi). "
-    + "Aynı sayfada ikinci bir iş açarsan birincinin eşleştirme dizesi adres "
-    + "çubuğundan silinir ve onu kimse geri getiremez. Yeni bir tarama için "
-    + "önce dizeyi kaydet, sonra işi \u201cSil ve kapat\u201d ile kapat — ya da "
-    + "bu sayfayı yeni bir sekmede aç.";
+  kilit.textContent = T("kilit.ikinci-is",
+    "Şu anda izlenen bir iş var (\u201cSonuçlar\u201d sekmesi). Aynı sayfada "
+    + "ikinci bir iş açarsan birincinin eşleştirme dizesi adres çubuğundan "
+    + "silinir ve onu kimse geri getiremez. Yeni bir tarama için önce "
+    + "dizeyi kaydet, sonra işi \u201cSil ve kapat\u201d ile kapat — ya da bu "
+    + "sayfayı yeni bir sekmede aç.");
   kilit.classList.remove("gizli");
   sekmeyi_ac(SEKME_SONUC);
   yokla();
 }
 
 // --- ilerleme --------------------------------------------------------------
-const DURUM_METNI = {
-  bekliyor: "İşçi bekleniyor — henüz kimse işi almadı.",
-  calisiyor: "Çalışıyor.",
-  bitti: "Bitti.",
-  hata: "İşçi bir hata bildirdi.",
-  iptal: "İptal edildi.",
-};
+/* A72/2: eskiden burada bir SABIT nesne duruyordu. `T()` ile cevrilen
+ * metinler o nesneye konsaydi dosya YUKLENIRKEN bir kez okunur ve dil
+ * sonradan degisince DONUP KALIRDI. Bu yuzden islev: her cagrida o anki
+ * dile bakiyor. */
+function durum_metni(durum) {
+  const d = {
+    bekliyor: T("durum.bekliyor",
+      "İşçi bekleniyor — henüz kimse işi almadı."),
+    calisiyor: T("durum.calisiyor", "Çalışıyor."),
+    bitti: T("durum.bitti", "Bitti."),
+    hata: T("durum.hata", "İşçi bir hata bildirdi."),
+    iptal: T("durum.iptal", "İptal edildi."),
+  };
+  return d[durum] || durum;
+}
 
 async function yokla() {
   clearTimeout(zamanlayici);
@@ -1293,29 +1387,44 @@ async function yokla() {
   try {
     const k = await is.kunye(aktif.kod, aktif.anahtar);
     son_kunye = k;
-    $("durum").textContent = DURUM_METNI[k.durum] || k.durum;
+    $("durum").textContent = durum_metni(k.durum);
     // A61/1: baska bir sekmedeyken de durumu gorebilmek icin sekme
     // basliginda kisa bir rozet duruyor.
-    rozeti_yaz({ bekliyor: "bekliyor", calisiyor: "çalışıyor", bitti: "bitti",
-                 hata: "hata", iptal: "iptal" }[k.durum] || k.durum);
+    rozeti_yaz({
+      bekliyor: T("rozet.bekliyor", "bekliyor"),
+      calisiyor: T("rozet.calisiyor", "çalışıyor"),
+      bitti: T("rozet.bitti", "bitti"),
+      hata: T("rozet.hata", "hata"),
+      iptal: T("rozet.iptal", "iptal"),
+    }[k.durum] || k.durum);
     if (k.son_yoklama == null) {
-      $("isci-durum").textContent = "Henüz hiçbir işçi bağlanmadı.";
+      $("isci-durum").textContent = T("isci.baglanmadi",
+        "Henüz hiçbir işçi bağlanmadı.");
     } else {
       const yas = Math.max(0, k.simdi - k.son_yoklama);
       $("isci-durum").textContent = yas <= ISCI_CANLI_SN
-        ? `İşçi bağlı (son haber ${yas} sn önce).`
-        : `İşçiden ${Math.round(yas / 60)} dakikadır haber yok — Colab oturumu kapanmış olabilir.`;
+        ? T("isci.bagli", "İşçi bağlı (son haber {sn} sn önce).",
+            { sn: yas })
+        : T("isci.haber-yok",
+            "İşçiden {dk} dakikadır haber yok — Colab oturumu kapanmış "
+            + "olabilir.", { dk: Math.round(yas / 60) });
     }
     const p = k.ilerleme_duz;
     $("cubuk").style.width = `${p && Number.isFinite(p.yuzde) ? Math.min(100, Math.max(0, p.yuzde)) : 0}%`;
     $("ilerleme-mesaj").textContent = p
-      ? `${p.asama != null ? "Aşama " + p.asama + ": " : ""}${p.mesaj || ""}`
-      : (k.ilerleme_hatasi ? "İlerleme çözülemedi: " + k.ilerleme_hatasi : "");
+      ? (p.asama != null
+          ? T("ilerleme.asama-onek", "Aşama {no}: ", { no: p.asama }) : "")
+        + (p.mesaj || "")
+      : (k.ilerleme_hatasi
+          ? T("ilerleme.cozulemedi", "İlerleme çözülemedi: {hata}",
+              { hata: k.ilerleme_hatasi })
+          : "");
     adim_listesini_ciz(p && Number.isFinite(p.asama) ? p.asama : null);
     if (k.durum === "bitti") await sonucu_goster();
     if (["bitti", "hata", "iptal"].includes(k.durum)) return;   // yoklamayi durdur
   } catch (e) {
-    $("durum").textContent = "Durum alınamadı: " + anlasilir(e);
+    $("durum").textContent = T("durum.alinamadi",
+      "Durum alınamadı: {hata}", { hata: anlasilir(e) });
   }
   // ARALIK DEGISIYOR. Bir is 7 gun durabilir; 15 saniyede bir yoklamak
   // gunde 5 760 istek eder ve bu butce butun kullanicilarla PAYLASILIYOR.
@@ -1357,7 +1466,9 @@ function adim_listesi_kur(ol) {
     li.appendChild(n);
     const t = document.createElement("span");
     t.className = "nicin teknik";
-    t.textContent = `Teknik ayrıntı: aşama ${a.no} — ${a.teknik}`;
+    t.textContent = T("adim.teknik-ayrinti",
+      "Teknik ayrıntı: aşama {no} — {teknik}",
+      { no: a.no, teknik: a.teknik });
     li.appendChild(t);
     ol.appendChild(li);
   }
@@ -1390,7 +1501,7 @@ function sema_kur(yer) {
     d.className = "adim";
     d.dataset.no = String(a.no);
     const no = document.createElement("b");
-    no.textContent = `Aşama ${a.no}`;
+    no.textContent = T("sema.asama", "Aşama {no}", { no: a.no });
     d.appendChild(no);
     d.appendChild(document.createTextNode(a.kisa || a.ad));
     // Uzun ad ve gerekce kaybolmuyor: rozetin ustune gelince gorunuyor,
@@ -1414,16 +1525,20 @@ function semayi_ciz(simdiki) {
   if (!ozet) return;
   if (simdiki == null) {
     // BOS BIRAKILMIYOR: bos bir sema "hicbir sey olmuyor" diye okunur.
-    ozet.textContent = "İşçi henüz hangi aşamada olduğunu bildirmedi; " +
-      `koşum ${adimlar.length} aşamadan oluşuyor.`;
+    ozet.textContent = T("sema.bildirmedi",
+      "İşçi henüz hangi aşamada olduğunu bildirmedi; koşum {n} aşamadan "
+      + "oluşuyor.", { n: adimlar.length });
     return;
   }
   const su = adimlar.find((a) => a.no === simdiki);
   const sira = adimlar.findIndex((a) => a.no === simdiki) + 1;
-  ozet.textContent =
-    `${adimlar.length} aşamanın ${sira}. sırasındaki aşama sürüyor: ` +
-    `${su ? su.ad : "aşama " + simdiki}. Yeşil işaret, işçinin o aşamayı ` +
-    "GEÇTİĞİNİ gösterir; sonucun doğru olduğunu değil.";
+  ozet.textContent = T("sema.suruyor",
+    "{n} aşamanın {sira}. sırasındaki aşama sürüyor: {ad}. Yeşil işaret, "
+    + "işçinin o aşamayı GEÇTİĞİNİ gösterir; sonucun doğru olduğunu "
+    + "değil.", {
+      n: adimlar.length, sira: sira,
+      ad: su ? su.ad : T("sema.asama-no", "aşama {no}", { no: simdiki }),
+    });
 }
 
 export function adim_listesini_ciz(simdiki) {
@@ -2686,5 +2801,42 @@ basla();
  * ekleniyorlar.
  */
 document.addEventListener("onko-dil", () => {
+  // Adim listesi ve sema BIR KEZ kuruluyor (`dataset.kuruldu`). Bayragi
+  // silmezsek dil degisince eski dilde kalirlardi.
+  for (const kimlik of ["adim-listesi", "adim-sema", "nasil-adimlar"]) {
+    const o = document.getElementById(kimlik);
+    if (o) delete o.dataset.kuruldu;
+  }
+  // "Ek analizler" kutusu kayittan BIR KEZ kuruluyor; yeniden kurmazsak
+  // icindeki notlar eski dilde kalir (olculdu). Ama yeniden kurmak radyo
+  // dugmelerini bastan yaratiyor ve KULLANICININ SECIMINI sifirlardi --
+  // sessizce degisen bir ayar en kotusu olurdu. Bu yuzden secim once
+  // KOPYALANIYOR, kutu kurulduktan sonra geri konuyor.
+  try {
+    if (ek_analiz_kaydi) {
+      const onceki = { ...ek_analiz_secim };
+      ek_analizleri_kur(ek_analiz_kaydi);
+      for (const [anahtar, deger] of Object.entries(onceki)) {
+        ek_analiz_secim[anahtar] = deger;
+        const d = document.querySelector(
+          'input[name="ek-bicim-' + anahtar + '"][value="' + deger + '"]');
+        if (d) d.checked = true;
+      }
+    }
+  } catch (e) { /* kutu yoksa onemsiz */ }
+  try { ib_kapsamini_yaz(); } catch (e) { /* kutu yoksa onemsiz */ }
   try { ne_olacak_yenile(); } catch (e) { /* kutu yoksa onemsiz */ }
+  try { adim_uyarisini_yenile(); } catch (e) { /* kutu yoksa onemsiz */ }
+  try { ek_analiz_rozetini_yenile(); } catch (e) { /* rozet yoksa */ }
+  try { gelismis_rozeti_yenile(); } catch (e) { /* rozet yoksa */ }
+  try { hedef_bilgisi(); } catch (e) { /* hedef secilmemisse */ }
+  try { sayac_guncelle(); } catch (e) { /* kutu yoksa onemsiz */ }
+  try {
+    adim_listesini_ciz(son_kunye && son_kunye.ilerleme_duz
+      && Number.isFinite(son_kunye.ilerleme_duz.asama)
+      ? son_kunye.ilerleme_duz.asama : null);
+  } catch (e) { /* is ekrani acik degilse onemsiz */ }
+  try {
+    if (son_kunye) $("durum").textContent = durum_metni(son_kunye.durum);
+  } catch (e) { /* is ekrani acik degilse onemsiz */ }
 });

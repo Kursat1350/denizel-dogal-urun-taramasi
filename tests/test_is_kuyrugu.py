@@ -2012,8 +2012,12 @@ ok("asama sayisi sayfada elle yazili degil",
 ok("sema LISTENIN yerine gecmiyor (liste hala ciziliyor)",
    "adim_listesi_kur(ol)" in _j9 and 'id="adim-listesi"' in _h9)
 # "Bitti" isareti neyi soyluyor: isci o asamayi GECTI, sonuc dogru degil.
+# A72/2: cumle `T()` ile sarilinca "doğru olduğunu değil" iki satira
+# bolundu. Niyet: yesil isaretin "gecti" demek oldugu, "dogru" demek
+# OLMADIGI yazili olsun.
 ok("yesil isaretin ne demek OLMADIGI yaziliyor",
-   "GEÇTİĞİNİ" in _sema9 and "doğru olduğunu değil" in _sema9)
+   "GEÇTİĞİNİ" in _sema9 and "doğru olduğunu" in _sema9
+   and "değil" in _sema9)
 ok("asama bildirilmemisse sema BOS BIRAKILMIYOR",
    "bildirmedi" in _sema9)
 ok("sema is ekrani acilir acilmaz kuruluyor (ilk yoklamayi beklemeden)",

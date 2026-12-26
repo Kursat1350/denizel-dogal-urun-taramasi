@@ -220,6 +220,31 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
     (`hesapla-hedefler.json`) geliyor, henüz çevrilmedi. Kapsam notu bunu
     yazıyor.
   * `tests/test_dil.py` 81 → **91 denetim.**
+- **İKİNCİ DİLİM BİTTİ (26 Aralık 2026) — kurulum ve koşum ekranı:**
+  * `hesapla.js`te 107 metin artık anahtara bağlı (ilk dilimde 31'di).
+    Çevrilenler: ayar özeti ve rozetler, adım aralığı uyarıları, hedef
+    bilgisi, kendi hedefini ekleme, molekül sayacı ve hatalı satırlar,
+    dosyadan yükleme, hazır kütüphane, işçi durumu, aşama şeması ve
+    adım listesi.
+  * **SABİT NESNE KALDIRILDI.** `DURUM_METNI` dosya yüklenirken bir kez
+    kurulan bir sabitti; çeviriyi oraya koysaydım dil o anda donar ve
+    sonradan değişmezdi. İşleve çevrildi: her çağrıda o anki dile bakıyor.
+    `test_dil.py` sabitin geri gelmesini engelliyor.
+  * **KULLANICININ SEÇİMİ KORUNUYOR.** "Ek analizler" kutusu dil değişince
+    yeniden kurulmak zorunda (içindeki notlar yoksa eski dilde kalıyor),
+    ama kutuyu kurmak radyo düğmelerini baştan yaratıyor ve seçimi
+    sıfırlardı. Seçim önce kopyalanıp sonra geri konuyor; tarayıcıda
+    ölçüldü: varsayılandan farklı bir seçim dil değişince KORUNDU.
+  * Kapı ve ADMET kutusu BAŞTAN KURULMUYOR: onları kuran işlev de seçim
+    yaratıyor. Çevrilmesi gereken tek satır (`ib-liste`) ayrı bir işleve
+    alındı. Ölçüldü: kapı seçimi ve ADMET kutusu dil değişince korundu.
+  * **İNGİLİZCEDE "1 lines" DÜZELTİLDİ.** Türkçede çoğul eki yok
+    ("1 satır", "5 satır"); doğrudan çevirince İngilizcesi bozuk okunuyordu.
+    Sayıyı sona alan bir diziliş seçildi ("Lines skipped: 1"), hem 1'de
+    hem 50'de doğru okunuyor.
+  * Türkçeye geri dönüş tarayıcıda ölçüldü: metinler **birebir aynı**,
+    konsol hatası yok.
+  * `tests/test_dil.py` 91 → **94 denetim.**
 - **İKİNCİ TURDA KALANLAR (ölçüldü, tahmin değil):**
   1. **Betiklerin ürettiği metin:** `docs/hesapla.js`te "Ne olacak?"
      kutusu BİTTİ; dosyada ~80 çağrı yeri daha var. Ayrıca
@@ -6780,3 +6805,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A72 BİRİNCİ TUR: sitenin ikinci dili (İngilizce) kuruldu.** Arat üç kararı verdi: önce site + işçi mesajları; ilk açılış tarayıcının diline göre; İngilizceyi ben yazıyorum, o gözden geçirecek. Yeni `docs/dil.js` + `docs/dil-en.js` (163 anahtar) ve dil düğmesi tema seçicinin önünde. **Elle yazılan sayfanın tamamı çevrildi;** anahtarları `src/dil_anahtarlari.py` üretti (ikinci koşumda hiçbir şey değişmiyor). Cümle ortasındaki vurgular için parçalı metin yazıldı (72 blok) ve 13 `<label>`in sardığı form kutusu çeviride **yeniden kurulmuyor, ögenin kendisi** yerine konuyor — ölçüldü: kutu aynı öge kaldı, işareti korundu. Sekme adları çevriliyor ama **kimlik Türkçe kalıyor**, yoksa dil değişince açık sekme ve rozetler kaybolurdu. Dil adrese yazılmıyor (adresin '#' kısmı şifre anahtarını taşıyor) ve dosyalar `ORTAK_DOSYALAR`a eklendi, yoksa indirilen zip çevrimdışı açılınca düğme çalışmazdı. **Bu turda yazdığım iki kusur bulunup kapandı:** `uygula()` seçili dili güncellemiyordu ve tema etiketi sayfaya eklenmeden yazılıyordu (boş kalıyordu). **Çeviri kısmi ve sayfa bunu yazıyor:** İngilizce kipte ekranda 287 Türkçe parça kalıyor, hepsi betiklerin ürettiği metin; bir kutu bunları tek tek sayıyor. `test_dil.py` yeni: 81 denetim. **Arat'ın istediği üç tasarım aracı bu oturumda yüklü değildi;** kurulum kartı gösterildi, erişilebilirlik elle denetlendi.
 - 25 Aralık 2026 — **A73 KAPANDI: siteye logo ve sekme simgesi kondu.** Arat üç geometrik taslağı da, benim üç bal porsuğu denememi de beğenmedi; sonunda B taslağı ile düz oturumun porsuk taslağını yan yana görüp **"B işareti"** dedi. Logo = deniz kabuğu spirali + altıgen çekirdek. Maskot yine bal porsuğu ama logo değil. Yeni `docs/simge.svg` (sekme) ve `docs/simge.js` (başlık işareti, dört sayfa kaynağına tek dosyadan). İşaret başlığın **önüne** konuyor, içine değil: `dil.js` çeviri yaparken başlığın metnini baştan yazıyor, içine konsaydı dil değişince silinirdi. Rengi `--mur`; yedi temada da ölçüldü. **Ölçülen engel:** güvenlik kuralı sayfanın kendi simgesini engelliyordu (`img-src blob:`), `'self'` eklendi. İkisi de `ORTAK_DOSYALAR`da. `test_simge.py` yeni: 37 denetim. **Kalan:** SVG sekme simgesinin tarayıcıda gerçekten çizildiği ölçülmedi, PNG yedeği yok. **Not:** bu iş sırasında başka bir oturum aynı klasörde A74'ü yapıyordu ve `62f2f29` bu işin bir kısmını kendi içine aldı; o commit'te depo kırıktı, bu commit kapatıyor.
 - 26 Aralık 2026 — **A72 ikinci tur başladı: "Ne olacak?" kutusu İngilizce.** `hesapla.js`e `T("anahtar", "Türkçesi")` yardımcısı kondu; Türkçesi kodda duruyor ki eksik çeviri metni yok etmesin. Değerler `{ad}` ile giriyor, `${}` ile değil: yoksa cümle parçalara bölünür ve İngilizcede kelime sırası değiştirilemezdi. 31 anahtar çevrildi. Dil değişince kutu `onko-dil` olayında yeniden çiziliyor; ölçüldü, Türkçeye dönünce birebir aynı oluyor. **Sekme kimlikleri (`"Sonuçlar"`, `"Gelişmiş"`) ve adım adı karşılaştırması BİLEREK çevrilmedi** — çevrilselerdi açık sekme kaybolur, rozetler şaşar, süre tahmini çalışmazdı; `test_dil.py` bunu denetliyor. Kutuda kalan iki Türkçe parça katalogdan geliyor (henüz çevrilmedi) ve kapsam notu bunu yazıyor. `test_dil.py` 81 → 91 denetim.
+- 26 Aralık 2026 — **A72 ikinci tur, ikinci dilim: kurulum ve koşum ekranı İngilizce.** `hesapla.js`te anahtara bağlı metin 31 → 107. İki tuzak çıktı ve ikisi de ölçümle bulundu: (1) `DURUM_METNI` dosya yüklenirken bir kez kurulan bir SABİTTİ, çeviriyi oraya koymak dili dondururdu — işleve çevrildi; (2) dil değişince yenilenmesi gereken kutular radyo düğmesi de yaratıyor, yani yeniden kurmak KULLANICININ SEÇİMİNİ sessizce sıfırlardı — "Ek analizler"de seçim kopyalanıp geri konuyor, kapı/ADMET kutusu ise hiç baştan kurulmuyor (çevrilecek tek satır ayrı işleve alındı). Tarayıcıda ölçüldü: kapı seçimi, ADMET kutusu ve ek analiz seçimi dil değişince korundu, Türkçeye dönüş birebir aynı. İngilizcede "1 lines" bozukluğu, sayıyı sona alan bir dizilişle giderildi. İki test daha düzeltildi (yine metnin satıra nasıl bölündüğünü sabitliyorlardı). `test_dil.py` 91 → 94 denetim.
