@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-test_sahne.py — TEMA SAHNELERI (A74).
+test_sahne.py — TEMA SAHNELERI (A74, A78).
 
 argv[1] = proje koku
 
@@ -17,11 +17,22 @@ Burada denetlenen sey, A74 maddesinin SABIT kurallari:
   * Indirilen sonuc paketinde de calissin (dosya ORTAK listede).
   * Paket boyutunu anlamli sisirmesin.
 
+A78 sahneleri bastan yazdi ve her birini KENDI dosyasina ayirdi
+(docs/sahne-<ad>.js); docs/sahneler.js ortak motor olarak kaldi. Eklenen
+kurallar:
+
+  * Hangi dosyanin indigi SECILEN TEMAYI ele vermemeli (site "tema
+    secimin sunucuya gonderilmez" diyor).
+  * Uc sayfanin metin sutunu uc ayri genislikte; metnin arkasi HEPSINDE
+    soluk olmali, sutun olculmeli.
+  * Kenar boslugu yoksa sahne metnin arkasina hic girmemeli (serit).
+
 METIN ARAMASI YETMEZ: betigin gercekten kostugunu olcmek icin
 `tests/sahne_deneme.mjs` sahte bir DOM kuruyor ve `sahneler.js`i orada
 kosturuyor. Node yoksa o bolum ATLANIR ve bu ACIKCA yazilir -- atlanan
 sey "gecti" degildir.
 """
+import gzip
 import re
 import shutil
 import subprocess
@@ -67,6 +78,15 @@ _sahneli = sorted(re.findall(r'"([a-z]+)"', _js_liste.group(1))) if _js_liste el
 ko(f"sahneler.js dort sahne sayiyor: {', '.join(_sahneli)}",
    _sahneli == BEKLENEN, str(_sahneli))
 
+# A78: her sahne kendi dosyasinda ve kendini dogru adla tanitiyor.
+SAHNE_DOSYA = {}
+for _s in BEKLENEN:
+    _q = KOK / "docs" / f"sahne-{_s}.js"
+    SAHNE_DOSYA[_s] = _q.read_text(encoding="utf-8") if _q.is_file() else ""
+    ko(f"docs/sahne-{_s}.js var ve kendini '{_s}' diye tanitiyor",
+       f'window.OnkoSahne.ekle("{_s}", ' in SAHNE_DOSYA[_s])
+TUM_JS = SAHNE_JS + "".join(SAHNE_DOSYA.values())
+
 _css_temalar = sorted(set(re.findall(r':root\[data-tema="([a-z]+)"\]', CSS)))
 _eksik = [s for s in _sahneli if s not in _css_temalar]
 ko("her sahnenin temalar.css'te bir temasi var", not _eksik, str(_eksik))
@@ -103,26 +123,41 @@ ko("sahne acikken zemin <html>e geciyor (yoksa figurler orterdi)",
    ":root[data-sahne] { background: var(--zemin); }" in CSS
    and ":root[data-sahne] body { background: transparent; }" in CSS)
 ko("yazdirirken sahne yok (murekkep ve okunurluk)",
-   re.search(r"@media print \{ \.onko-sahne \{ display: none", CSS) is not None)
-ko("hareketi azalt kuralinda sahne ayrica soluk",
-   re.search(r"prefers-reduced-motion: reduce\)\s*\{\s*\.onko-sahne", CSS)
-   is not None)
-ko("dar ekranda maske yerine genel solgunluk (kenar boslugu yok)",
-   re.search(r"max-width: 900px\)\s*\{\s*\.onko-sahne", CSS) is not None)
-# Maskenin SOLGUN PLATOSU metin sutununun tamamini ortmeli. Ortmezse
-# sutunun dis kenarindaki yazi, figurun daha parlak oldugu rampaya
-# denk gelir ve asagidaki karsitlik hesabi yaniltici olur. Iki sayi da
-# dosyalardan okunuyor: sutun genisligi hesapla.html'den, plato
-# temalar.css'ten.
-_sutun = re.search(r"\.kutu \{ max-width:\s*([0-9.]+)rem",
-                   oku("docs/hesapla.html"))
-_plato = re.findall(r"rgba\(0, 0, 0, \.[0-9]+\) calc\(50% \+ ([0-9.]+)rem\)",
-                    _sahne_blok)
-ko("maskenin solgun platosu metin sutununu TAMAMEN ortuyor",
-   bool(_sutun and _plato)
-   and float(_plato[0]) >= float(_sutun.group(1)) / 2,
-   f"sutun yarisi={float(_sutun.group(1)) / 2 if _sutun else '?'}rem, "
-   f"plato={_plato[0] if _plato else '?'}rem")
+   re.search(r"@media print \{\s*\.onko-sahne, \.sahne-ipucu \{ display: none",
+             CSS) is not None)
+ko("hareketi azalt kuralinda belirme animasyonu da kapali",
+   re.search(r"prefers-reduced-motion: reduce\)\s*\{\s*\.onko-sahne, "
+             r"\.sahne-ipucu \{ animation: none", CSS) is not None)
+
+# METIN SUTUNU. Uc sayfanin sutunu uc ayri genislikte; A74'un maskesi
+# yalniz birine gore sabitti ve obur ikisinde figur metnin altina parlak
+# giriyordu. Artik motor sutunu OLCUP `--sahne-yari`ye yaziyor. Betik
+# olcemezse kullanilacak yedek deger EN GENIS sutunu da ortmeli.
+_yedek = re.search(r"--i: calc\(var\(--sahne-yari, ([0-9.]+)rem\) \+ 1rem\)",
+                   _sahne_blok)
+ko("maske, OLCULEN sutun genisligine bagli",
+   _yedek is not None and '"--sahne-yari"' in SAHNE_JS
+   and '".kutu, .sarmal"' in SAHNE_JS)
+_sutunlar = {}
+for _yol in ("docs/hesapla.html", "src/kapak.py", "src/07_yayinla.py"):
+    _m = re.search(r"\.(?:kutu|sarmal)\s*\{\{?[^}]*?max-width:\s*([0-9.]+)(rem|px)",
+                   oku(_yol))
+    if _m:
+        _sutunlar[_yol] = float(_m.group(1)) * (16 if _m.group(2) == "rem" else 1)
+ko("uc sayfanin da metin sutunu okunabildi", len(_sutunlar) == 3, str(_sutunlar))
+ko("yedek deger en genis sutunu da TAMAMEN ortuyor",
+   bool(_yedek and _sutunlar)
+   and (float(_yedek.group(1)) + 1) * 16 >= max(_sutunlar.values()) / 2,
+   f"{_sutunlar}")
+
+# SERIT: kenar boslugu yoksa sahne sayfanin ustunde ayri bir pencere.
+_bant = CSS[CSS.index(':root[data-sahne-yer="bant"] .onko-sahne {'):]
+_bant = _bant[:_bant.index("}")]
+ko("seritte sahne sayfayla birlikte kayiyor (metnin arkasinda durmuyor)",
+   "position: absolute" in _bant and "height: var(--sahne-bant" in _bant)
+ko("seritte sayfa sahnenin ALTINDAN basliyor (ust uste binme yok)",
+   re.search(r'data-sahne-yer="bant"\] body \{ padding-top: '
+             r'calc\(var\(--sahne-bant', CSS) is not None)
 
 # --------------------------------------------------------------------------
 print("\n3) Pil, performans ve gizlilik")
@@ -130,6 +165,9 @@ print("\n3) Pil, performans ve gizlilik")
 ko("sekme gizliyken dongu duruyor",
    "visibilitychange" in SAHNE_JS and "document.hidden" in SAHNE_JS
    and "cancelAnimationFrame" in SAHNE_JS)
+ko("dongu yalnizca motorda (sahne dosyasi kendi basina kosamaz)",
+   not any("requestAnimationFrame" in v or "setInterval" in v
+           for v in SAHNE_DOSYA.values()))
 ko("hareketi azalt ayari okunuyor",
    "prefers-reduced-motion" in SAHNE_JS)
 ko("kare sayisi sinirli (saniyede en cok 30)",
@@ -141,24 +179,35 @@ ko("zayif cihaz / dar ekran icin sade kip var",
 for yasak in ("fetch(", "XMLHttpRequest", "new Image(", "http://", "https://",
               "import(", "importScripts"):
     ko(f"sahne kodunda '{yasak}' YOK (disaridan dosya inmiyor)",
-       yasak not in SAHNE_JS)
+       yasak not in TUM_JS)
 ko("sahne kodu KLASIK betik (file:// ile acilan sayfada da calisir)",
-   "import " not in SAHNE_JS and "export " not in SAHNE_JS)
+   "import " not in TUM_JS and "export " not in TUM_JS)
 ko("sahne kodunda innerHTML/eval yok",
-   not any(x in SAHNE_JS for x in ("innerHTML", "eval(", "new Function")))
+   not any(x in TUM_JS for x in ("innerHTML", "eval(", "new Function")))
 ko("sahne secimi sunucuya gitmiyor (localStorage'a bile yazmiyor)",
-   "localStorage" not in SAHNE_JS)
-# Boyut: sonuc paketi tavani 90 MiB; sahne dosyasi oranla kucuk kalmali.
-# Tavan 25 Aralik ikinci turda 40 kB'den 75 kB'ye cikti: Arat sahneleri
-# "sade" buldu ve her sahneye figur eklendi (yilbasina ren geyikli
-# kizak, hediye, kar kumesi, kurabiye; denize kum, yildiz, kabuk,
-# yengec, batik gemi, hazine, iki tur kaplumbaga, kopekbaligi,
-# denizalti; gokyuzune ejderha; molekule benzen halkasi). Hepsi KOD
-# olarak duruyor, yani disaridan hicbir sey inmiyor; dosya bir kez
-# iniyor ve onbellege giriyor.
-_boy = (KOK / "docs" / "sahneler.js").stat().st_size
-ko(f"sahne dosyasi kucuk ({_boy // 1024} kB < 75 kB)", _boy < 75 * 1024,
-   str(_boy))
+   "localStorage" not in TUM_JS)
+# GIZLILIK (A78): site "tema secimin yalnizca bu tarayicida, sunucuya
+# gonderilmez" diyor. Yalniz secilen temanin dosyasini indirmek o sozu
+# bozardi: istegin adi temayi soyler. Dordu de herkese iniyor. Davranisi
+# `sahne_deneme.mjs` olcuyor (7 tema durumunda istek listesi ayni mi);
+# burada sozun sayfada durdugu olculuyor ki ikisi birlikte dussun.
+ko("sayfadaki soz duruyor: tema secimi sunucuya gonderilmez",
+   re.search(r"Tema se\u00e7imin.*?sunucuya g\u00f6nderilmez",
+             oku("docs/hesapla.html"), re.S) is not None)
+ko("sahne dosyalari temaya BAKILMADAN isteniyor",
+   "SAHNELI.forEach(function (ad) {" in SAHNE_JS)
+# Boyut. Dosya her ziyaretciye iniyor, o yuzden olculen sey ag uzerinden
+# GIDEN bayt (sikistirilmis). Ham boyut da sinirli: indirilen sonuc
+# paketine giriyor (tavan 90 MiB).
+_ham = _zip = 0
+for _ad in ["sahneler.js"] + [f"sahne-{x}.js" for x in BEKLENEN]:
+    _b = (KOK / "docs" / _ad).read_bytes()
+    _ham += len(_b)
+    _zip += len(gzip.compress(_b, 9))
+ko(f"bes dosya birlikte, inen boyut ({_zip / 1000:.0f} kB < 80 kB)",
+   _zip < 80_000, str(_zip))
+ko(f"bes dosya birlikte, ham boyut ({_ham / 1000:.0f} kB < 250 kB)",
+   _ham < 250_000, str(_ham))
 
 # --------------------------------------------------------------------------
 print("\n4) Uc sayfa da sahneyi yukluyor, paket cevrimdisi calisiyor")
@@ -169,6 +218,10 @@ ko("sahne betigi ERTELENMIS yukleniyor (sayfanin acilisi gecikmesin)",
    re.search(r'src="sahneler\.js" defer', oku("docs/hesapla.html")) is not None)
 ko("sahne dosyasi ORTAK listede (indirilen paket cevrimdisi calissin)",
    '"sahneler.js"' in oku("src/07_yayinla.py"))
+_ortak = re.search(r"ORTAK_DOSYALAR = \(([^)]*)\)", oku("src/07_yayinla.py"))
+for _s in BEKLENEN:
+    ko(f"sahne-{_s}.js de ORTAK listede",
+       _ortak is not None and f'"sahne-{_s}.js"' in _ortak.group(1))
 
 # Yayindaki ornek sayfalar: hem betigi yuklemeli hem de kopyalari TAZE
 # olmali. Bu denetim 25 Aralik'ta gercek bir bayatlik buldu:
@@ -181,7 +234,8 @@ for h in HEDEFLER:
         continue
     ko(f"docs/{h}/sonuc.html sahne betigini yukluyor",
        'src="sahneler.js"' in s.read_text(encoding="utf-8"))
-    for ad in ("tema.js", "temalar.css", "sahneler.js"):
+    for ad in ["tema.js", "temalar.css", "sahneler.js"] + [
+            f"sahne-{x}.js" for x in BEKLENEN]:
         q = KOK / "docs" / h / ad
         ko(f"docs/{h}/{ad} kaynakla BIREBIR ayni (bayat kopya yok)",
            q.is_file() and q.read_bytes() == (KOK / "docs" / ad).read_bytes(),
@@ -194,45 +248,24 @@ print("\n5) FIGURUN USTUNDEKI METIN okunuyor mu (WCAG 2.1 AA, olculuyor)")
 # olcuyor; FIGURUN USTUNE BINEN metni olcmez, kod oturumu bunu ayrica ele
 # almali."
 #
-# Hesap: figur, metnin arkasindaki zemini kendi rengine dogru ACAR. Ne
-# kadar acacagi uc sayinin carpimi:
-#     tuvalin opakligi (temalar.css)  x  maske (orta sutun)  x  EN_KOYU
-# Sonra o YENI zemin ile metin rengi arasindaki WCAG karsitligi
-# olculuyor. Butun temalar ve butun tema renkleri deneniyor (herhangi
-# biri bir figur rengi olarak kullanilabilir).
-#
-# METNIN NEREDE OLDUGU (25 Aralik, ikinci tur): ilk turda kenar
-# boslugundaki figur de metnin altindaymis gibi hesaplanmisti. Oysa
-# sayfadaki butun metin `.kutu` icinde, yani ortadaki 48rem'lik
-# sutunda; kenar boslugunda hicbir yazi YOK. Bunu varsaymiyoruz,
-# ASAGIDA OLCUYORUZ: maskenin solgun platosu sutunun tamamini
-# kapsiyor mu? Kapsiyorsa metin icin baglayici durum orta sutun ve
-# dar ekran; kenar boslugu figurler icin serbest kaliyor. Arat
-# sahneleri "sade" buldugu icin belirginlik oraya kondu.
-_tavan = re.search(r"var EN_KOYU = ([0-9.]+);", SAHNE_JS)
-ko("sahne kodunda olculmus bir saydamlik tavani var (EN_KOYU)",
-   _tavan is not None)
+# A78'E KADAR hesap figurun RENGINE dayaniyordu: "hicbir figur EN_KOYU'dan
+# koyu cizilmez". Yeni sahnelerin beyaz kari, gunes isini, ay isigi var;
+# o varsayim artik tutmaz. Yerine daha siki ve daha sade bir hesap kondu:
+# metnin arkasinda BEMBEYAZ, tam opak bir figur dursun. Maske onu ne
+# kadar kisarsa zemin beyaza o kadar yaklasir; metin yine okunmali.
+# Boylece sahnenin icine hangi renk konursa konsun sonuc degismez.
+_duz = _sahne_blok[_sahne_blok.index("  mask-image"):]
+_platolar = [float("0." + x) for x in re.findall(
+    r"rgba\(0, 0, 0, \.([0-9]+)\) calc\(50% [-+] var\(--i\)\)", _duz)]
+ko("maskenin metin arkasindaki gucu CSS'ten okunabiliyor (iki kenar esit)",
+   len(_platolar) == 2 and _platolar[0] == _platolar[1], str(_platolar))
+ko("-webkit- onekli maske ile oneksiz olan AYNI",
+   re.sub(r"\s+", " ", _duz.split("mask-image:")[1].split(";")[0])
+   == re.sub(r"\s+", " ",
+             _sahne_blok.split("-webkit-mask-image:")[1].split(";")[0]))
 
-
-def _oran(metin):
-    """CSS'teki '.55' / '.3' gibi bir sayiyi okur."""
-    return float("0." + metin) if metin else 0.0
-
-
-_blok_sahne = CSS[CSS.index(".onko-sahne {"):]
-_blok_sahne = _blok_sahne[:_blok_sahne.index("}")]
-_opak = re.search(r"opacity: \.([0-9]+)", _blok_sahne)
-_maske = re.search(r"rgba\(0, 0, 0, \.([0-9]+)\)", _blok_sahne)
-_dar = re.search(r"max-width: 900px\)[^}]*?opacity: \.([0-9]+)", CSS, re.S)
-ko("katmanin uc sayisi da CSS'ten okunabiliyor (opaklik, maske, dar ekran)",
-   all((_opak, _maske, _dar)))
-
-if _tavan and _opak and _maske and _dar:
-    TAVAN = float(_tavan.group(1))
-    KATMANLAR = {
-        "genis ekran, orta sutun": _oran(_opak.group(1)) * _oran(_maske.group(1)),
-        "dar ekran (maske yok)": _oran(_dar.group(1)),
-    }
+if _platolar:
+    GUC = max(_platolar)
 
     def _renk(d):
         d = d.strip().lstrip("#")
@@ -258,30 +291,41 @@ if _tavan and _opak and _maske and _dar:
     _TEMEL = _blok(":root {")
     for _s in _sahneli:
         _p = {**_TEMEL, **_blok(f':root[data-tema="{_s}"] {{')}
-        _zemin = _renk(_p["--zemin"])
-        _kotu = []
-        for _yer, _ka in KATMANLAR.items():
-            _a = _ka * TAVAN
-            for _dv, _deger in _p.items():
-                if not _deger.strip().startswith("#"):
-                    continue          # gradyan vb. figur rengi olamaz
-                _yeni = tuple(round(z * (1 - _a) + f * _a)
-                              for z, f in zip(_zemin, _renk(_deger)))
-                for _metin in ("--yazi", "--soluk"):
-                    _o = _karsitlik(_renk(_p[_metin]), _yeni)
-                    if _o < 4.5:
-                        _kotu.append(f"{_yer}/{_dv}: {_metin}={_o:.2f}")
-        ko(f"'{_s}' sahnesinde figurun ustundeki metin hala okunuyor "
-           f"(en kotu durum >= 4.5)", not _kotu, "; ".join(_kotu[:3]))
+        _yeni = tuple(round(z * (1 - GUC) + 255 * GUC) for z in _renk(_p["--zemin"]))
+        _sonuc = {m: _karsitlik(_renk(_p[m]), _yeni)
+                  for m in ("--yazi", "--soluk", "--bag", "--mur")}
+        ko(f"'{_s}': arkada BEMBEYAZ figur dursa bile metin okunuyor "
+           f"(en dusuk {min(_sonuc.values()):.2f}, sinir 4.5)",
+           min(_sonuc.values()) >= 4.5,
+           ", ".join(f"{a}={b:.2f}" for a, b in _sonuc.items()))
+
+# Sekme seridi sahnede yari saydam (buzlu cam). En kotu durum figur
+# degil SAYFANIN KENDISI: altindan beyaz zeminli molekul cizimi geciyor.
+_serit = re.search(r"\.sekme-serit \{\s*background: color-mix\(in srgb, "
+                   r"var\(--zemin\) (\d+)%, transparent\)", CSS)
+ko("sekme seridinin dolulugu CSS'ten okunabiliyor", _serit is not None)
+if _serit:
+    _acik = 1 - int(_serit.group(1)) / 100
+    for _s in _sahneli:
+        _p = {**_TEMEL, **_blok(f':root[data-tema="{_s}"] {{')}
+        _alt = tuple(round(z * (1 - _acik) + 255 * _acik)
+                     for z in _renk(_p["--zemin"]))
+        _k = min(_karsitlik(_renk(_p[m]), _alt) for m in ("--yazi", "--soluk"))
+        ko(f"'{_s}': altindan bembeyaz cizim gecerken sekme adi okunuyor "
+           f"({_k:.2f}, sinir 4.5)", _k >= 4.5)
 
 # WCAG 2.3.1: saniyede uc kezden sik yanip sonen hicbir sey olmamali.
-# Yildizin parlakligi `Math.sin(zaman * hiz)` ile degisiyor; en hizli
-# yildizin `hiz`i 2.2 rad/sn, yani 2.2/(2*pi) = 0.35 Hz. Sinirin onda
-# biri bile degil. Burada olculen sey o katsayinin buyumedigi.
-_yildiz_hiz = re.search(r"hiz: rastgele\(0\.6, ([0-9.]+)\)", SAHNE_JS)
-ko("yanip sonme 3 Hz'in COK altinda (WCAG 2.3.1)",
-   _yildiz_hiz is not None and float(_yildiz_hiz.group(1)) / 6.2832 < 0.5,
-   _yildiz_hiz.group(1) if _yildiz_hiz else "yildiz hizi bulunamadi")
+# Parlaklik `sin(zaman * hiz)` ile degisiyor; hiz / (2*pi) = saniyedeki
+# yanip sonme. Dosyadaki en hizli iki kaynak: yildiz pariltisi ve havai
+# fisegin sonundaki citirdama.
+_yildiz_hiz = re.search(r"h: r\(1, ([0-9.]+)\)", SAHNE_DOSYA["gece"])
+_citir_hiz = re.search(r"sin\(f\.t \* ([0-9.]+) \+ p\.f \* 9\)",
+                       SAHNE_DOSYA["yilbasi"])
+for _ad, _m in (("yildiz pariltisi", _yildiz_hiz),
+                ("havai fisek citirtisi", _citir_hiz)):
+    ko(f"{_ad} 3 Hz'in altinda (WCAG 2.3.1)",
+       _m is not None and float(_m.group(1)) / 6.2832 < 3,
+       _m.group(1) if _m else "hiz bulunamadi")
 
 # --------------------------------------------------------------------------
 print("\n6) Arat'in istedigi figurler GERCEKTEN kodda ve cagriliyor mu")
@@ -290,13 +334,15 @@ print("\n6) Arat'in istedigi figurler GERCEKTEN kodda ve cagriliyor mu")
 # istedi. Burada her figurun hem cizim islevi hem de o islevin
 # CAGRILDIGI yer araniyor: yalnizca tanimlanip hic cagrilmayan bir
 # figur sahnede GORUNMEZ, yani "yazdim" demek yetmez.
-_bolum = {}
-_sinir = [(ad, SAHNE_JS.index(f'SAHNE.{ad} = {{')) for ad in _sahneli
-          if f'SAHNE.{ad} = {{' in SAHNE_JS]
-_sinir.sort(key=lambda x: x[1])
-for _i, (_ad, _bas) in enumerate(_sinir):
-    _son = _sinir[_i + 1][1] if _i + 1 < len(_sinir) else len(SAHNE_JS)
-    _bolum[_ad] = SAHNE_JS[_bas:_son]
+# A78'den beri her sahne kendi dosyasinda; bolum = dosya.
+_bolum = SAHNE_DOSYA
+
+
+def _cagriliyor(kaynak, islev):
+    """Tanimi disinda en az bir kez geciyor mu."""
+    return (f"function {islev}(" in kaynak
+            and len(re.findall(rf"\b{islev}\(", kaynak)) >= 2)
+
 
 ISTENEN = {
     "yilbasi": [("ren geyikli kizak", "_kizak_ciz"),
@@ -308,38 +354,106 @@ ISTENEN = {
               ("yengec", "_yengec_ciz"),
               ("kopekbaligi", "_kopek_ciz"),
               ("denizalti", "_denizalti_ciz")],
-    "gece": [("gece ejderhasi", "_ejder_ciz")],
+    "gece": [("gece ejderhasi", "_ejder_ciz"),
+             ("ejderhanin kanadi", "_kanat")],
+    "molekul": [("uc boyutlu molekul", "_molekul_ciz"),
+                ("DNA sarmali", "_dna_ciz")],
 }
 for _s, _liste in ISTENEN.items():
     for _insan, _islev in _liste:
         ko(f"'{_s}': {_insan} hem tanimli hem CAGRILIYOR",
-           f"function {_islev}(" in SAHNE_JS and _islev in _bolum.get(_s, ""))
+           _cagriliyor(_bolum[_s], _islev))
 
-ko("yilbasinda KAR KUMELERI var (figurler havada durmuyor)",
-   "d.kume" in _bolum.get("yilbasi", ""))
+ko("yilbasinda KAR ZEMINI var (figurler havada durmuyor)",
+   "d.kum = function" in _bolum["yilbasi"]
+   and _bolum["yilbasi"].count("yer + kum(") >= 6)
 ko("yilbasinda KIRMIZI kullaniliyor (Arat: 'kirmizi eksik')",
-   "--uyari-kenar" in _bolum.get("yilbasi", ""))
-ko("denizde KUM seridi var", "kum_tepe" in _bolum.get("deniz", ""))
+   all(x in _bolum["yilbasi"] for x in ('"#c9242b"', '"#d63a3a"')))
+ko("denizde KUM seridi var", "kum(x)" in _bolum["deniz"])
 ko("denizde hazine geminin ICINDE (ayri figur degil)",
-   "hazine" in SAHNE_JS.lower() and "_gemi_ciz" in _bolum.get("deniz", ""))
+   _cagriliyor(_bolum["deniz"], "_sandik_ciz")
+   and _cagriliyor(_bolum["deniz"], "_gemi_ciz"))
 ko("denizde IKI TUR kaplumbaga var (Caretta + Chelonia mydas)",
-   "caretta" in SAHNE_JS.lower() and "mydas" in SAHNE_JS.lower()
-   and "tur:" in _bolum.get("deniz", ""))
+   "caretta" in _bolum["deniz"].lower() and "mydas" in _bolum["deniz"].lower()
+   and _cagriliyor(_bolum["deniz"], "_kaplumbaga_ciz"))
 ko("kaplumbagalar artik SUREKLI sahnede (nadir degil)",
-   "kaplumbaga_bekle" not in SAHNE_JS)
-ko("molekulde benzen halkasi var", "halka" in _bolum.get("molekul", ""))
+   "kaplumbaga_bekle" not in TUM_JS)
+ko("molekulde benzen halkasi var", "benzen:" in _bolum["molekul"])
 ko("gecede plazma atisi hedefe gidiyor",
-   "plazma" in _bolum.get("gece", "") or "plazma" in SAHNE_JS)
+   "d.plazma.push" in _bolum["gece"] and "hx: n.x" in _bolum["gece"])
 # Tiklamaya karsilik: motor sahnenin kendi kancasini cagirmali.
 ko("tiklama sahnenin kendi karsiligina ulasiyor",
    "SAHNE[sahne].tiklandi" in SAHNE_JS)
-for _s in ("deniz", "yilbasi", "gece"):
+for _s in BEKLENEN:
     ko(f"'{_s}' sahnesinin tiklama karsiligi var",
        "tiklandi:" in _bolum.get(_s, ""))
 # Ejderha BIZIM tasarimimiz: kodda bir filmin karakteri gecmemeli.
 ko("ejderha ozgun (telifli karakter adi kodda yok)",
-   not any(x in SAHNE_JS.lower()
+   not any(x in TUM_JS.lower()
            for x in ("toothless", "dissiz", "night fury", "httyd")))
+
+# --------------------------------------------------------------------------
+print("\n6b) Ekranda BILGI diye duran seyler dogru mu (A78)")
+# --------------------------------------------------------------------------
+# Moleküller sahnesi molekul adi ve bir cumle gosteriyor; Gece sahnesi
+# takimyildiz adi ve ayin evresini. Bunlar sus degil IDDIA: yanlis
+# cizilmis bir molekul, kimya bilen bir ziyaretci icin sitenin geri
+# kalanini da supheli yapar. Atomlar dosyadan sayilip formulle
+# karsilastiriliyor; her atomun bag sayisi da denetleniyor.
+FORMUL = {"temozolomid": "C6H6N6O2", "marizomib": "C15H20ClNO4",
+          "sitarabin": "C9H13N3O5", "fascaplysin": "C18H11N2O",
+          "aeroplysinin": "C9H9Br2NO3", "benzen": "C6H6"}
+# Fascaplysin bir katyon: halkadaki dort bagli azot N+ olarak 4 bag tasir.
+DEGER = {"C": {4}, "H": {1}, "N": {3}, "O": {2}, "Br": {1}, "Cl": {1}}
+_ham_mol = dict((a, (b, c)) for a, b, c in re.findall(
+    r'^    ([a-z]+): \["([^"]+)",\s*"([^"]+)"\],', _bolum["molekul"], re.M))
+ko("alti molekulun hepsi dosyadan okunabildi",
+   sorted(_ham_mol) == sorted(FORMUL), str(sorted(_ham_mol)))
+for _ad, (_atom, _bag) in sorted(_ham_mol.items()):
+    _e = [x.split()[0] for x in _atom.split(";")]
+    _say = {}
+    for x in _e:
+        _say[x] = _say.get(x, 0) + 1
+    _bekl = {a: int(n or 1) for a, n in
+             re.findall(r"([A-Z][a-z]?)(\d*)", FORMUL[_ad])}
+    ko(f"{_ad}: atom sayilari {FORMUL[_ad]} ile ayni", _say == _bekl, str(_say))
+    _top = [0] * len(_e)
+    for x in _bag.split(";"):
+        _i, _j, _n = map(int, x.split())
+        _top[_i] += _n
+        _top[_j] += _n
+    _izin = {**DEGER, "N": {3, 4}} if _ad == "fascaplysin" else DEGER
+    _bozuk = [f"{e}{i}={t}" for i, (e, t) in enumerate(zip(_e, _top))
+              if t not in _izin[e]]
+    ko(f"{_ad}: her atomun bag sayisi dogru", not _bozuk, str(_bozuk))
+ko("glioblastom ilaci icin SONUC da yaziyor (marizomib yasam suresini "
+   "uzatmadi: DOI 10.1093/neuonc/noae053)",
+   "uzatmad\u0131" in _bolum["molekul"] and "did not extend survival" in _bolum["molekul"])
+# Ayin evresi: bilinen iki dolunay ve bir yeni ay ile sinaniyor.
+_ev = re.search(r"Date\.now\(\) / 864e5 - ([0-9.]+)\) / ([0-9.]+)", _bolum["gece"])
+ko("ay evresi formulu okunabildi", _ev is not None)
+if _ev:
+    from datetime import datetime, timezone
+
+    def _evre(*t):
+        g = datetime(*t, tzinfo=timezone.utc).timestamp() / 86400
+        return ((g - float(_ev.group(1))) / float(_ev.group(2))) % 1
+
+    # 21 Ocak 2000 04:40 ve 28 Agustos 2026 04:18 dolunay; 12 Agustos
+    # 2026 17:37 yeni ay (tam gunes tutulmasi). Ortalama ay kullanildigi
+    # icin yarim gune yakin sapma normal: sinir 0.03 evre = 0,9 gun.
+    for _t, _h, _isim in (((2000, 1, 21, 4, 40), 0.5, "dolunay 21.01.2000"),
+                          ((2026, 8, 28, 4, 18), 0.5, "dolunay 28.08.2026"),
+                          ((2026, 8, 12, 17, 37), 0.0, "yeni ay 12.08.2026")):
+        _f = abs((_evre(*_t) - _h + 0.5) % 1 - 0.5)
+        ko(f"ay evresi {_isim} icin tutuyor (sapma {_f * 29.53:.1f} gun)",
+           _f < 0.03)
+# Ekrandaki her ad ve cumle iki dilde de var mi (A72).
+_yazi = re.search(r"const YAZI = \{(.*?)\n  \};", _bolum["molekul"], re.S)
+ko("her molekulun dort metni var (tr ad, tr cumle, en ad, en cumle)",
+   _yazi is not None and sorted(
+       a for a, b in re.findall(r"^    ([a-z]+): \[(.*)\],$", _yazi.group(1), re.M)
+       if len(re.findall(r'"[^"]+"', b)) == 4) == sorted(FORMUL))
 
 # --------------------------------------------------------------------------
 print("\n7) Betik GERCEKTEN kosuyor mu (sahte DOM icinde)")
@@ -359,7 +473,7 @@ else:
        (r.stderr or r.stdout)[-400:])
     if m:
         ko(f"sahne denemesi: {m.group(1)} denetimin hepsi gecti",
-           r.returncode == 0 and m.group(2) == "0" and int(m.group(1)) >= 40,
+           r.returncode == 0 and m.group(2) == "0" and int(m.group(1)) >= 80,
            "\n".join(l for l in r.stdout.splitlines() if "[HATA]" in l)[:600])
         gecti += int(m.group(1)) - 2     # denemenin kendi denetimleri
         print(f"  (yukaridaki {m.group(1)} denetim sahte DOM icinde kostu)")

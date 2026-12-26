@@ -7680,3 +7680,35 @@ kalır, "(Türkçe)" işareti olmadan (veri değeri).
 **TARAYICIDA ÖLÇÜLDÜ:** kapakta ve EGFR sonuç sayfasında İngilizce kipte
 ekranda Türkçe metin kalmadı (harfsiz Türkçe kelimeler de arandı), bağlantı
 ve onay kutusu yerinde, Türkçeye dönüş çalışıyor, konsolda hata yok.
+
+### 2.84 A78: FİGÜRLÜ TEMALAR BAŞTAN ÇİZİLDİ (26 Aralık 2026)
+
+2.78'deki A74 çizimlerinin, koyuluk ayarlarının ve maskesinin YERİNE geçer.
+Neler çizildiği ve ölçümler `DUZELTILECEKLER.md` A78 maddesinde; burada
+yalnız kodu değiştirecek kişinin bilmesi gerekenler var.
+
+**Dosyalar.** `docs/sahneler.js` motor: döngü, ölçü, fare, maske, ipucu
+cümlesi, yavaş cihaz kuralı. `docs/sahne-<ad>.js` tek sahnenin çizimi;
+kendini `OnkoSahne.ekle("<ad>", ...)` ile tanıtır, kendi döngüsünü
+KURAMAZ (test engelliyor). Değişiklikten sonra beş hedef klasöründeki
+kopyalar da yenilenmeli; `tests/test_sahne.py` bayt bayt karşılaştırıyor.
+
+**Bozulmaması gereken üç karar:**
+
+1. Dört sahne dosyası her temada, aynı sırayla isteniyor. "Yalnız gerekeni
+   indir" diye hafifletmek, seçilen temayı sunucuya söyler ve sayfadaki
+   gizlilik sözünü bozar.
+2. Metnin arkasındaki maske gücü 0,14. Hesap bembeyaz figüre göre; bu
+   yüzden sahneye istenen renk konabilir, ama maske artırılırsa Moleküller
+   ilk sınırı aşan tema olur (4,80; sınır 4,5).
+3. Moleküller atomları ve çubukları TEK resimden basıyor. Çizgiyle (stroke)
+   çizmeye dönülürse eski ekran kartlarında 15 kareye düşüyor.
+
+**İki ayrı yavaşlık, iki ayrı çare.** Hesap 13 ms'yi aşıyorsa kare sayısı
+30'da tutulur; ekran kartı geride kalıyorsa (kareler arası 60 ms üstü)
+çözünürlük en çok iki kez düşer. İkisi karıştırılınca çözünürlük boşuna
+düşüyordu.
+
+**Molekül verisi.** Altı yapının atom sayısı ve her atomun bağ sayısı testte
+formülle karşılaştırılıyor. Marizomib etiketi glioblastomda sağkalımı
+uzatmadığını da yazıyor (DOI 10.1093/neuonc/noae053).

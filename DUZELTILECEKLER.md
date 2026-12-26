@@ -3813,6 +3813,17 @@ Yapılacak: gövdede `px` yerine `rem` (örneğin `font-size: 1rem`) ve
 ürettiği sayfalarda da aynısı. Düzeltmeden sonra 200% yakınlaştırmada
 düzenin bozulmadığı ölçülsün.
 
+### A79. Telefonda `hesapla.html` yana taşıyor: seçim kutusu satırı dar ekrana sığmıyor — DÜŞÜK
+
+- **Durum:** AÇIK (26 Aralık 2026, kod oturumu, A78 yapılırken ölçüldü).
+- **Bulgu:** 375 px genişliğinde bir telefonda sayfanın genişliği 425 px
+  çıkıyor, yani sayfa parmakla yana kayıyor. Taşan öge bir `SELECT`
+  (açılır liste). Sahne kapalıyken de oluyor; A78'in getirdiği bir şey değil.
+- **Muhtemel sebep (denenmedi):** `.satir select { flex:1 1 14rem; width:auto; }`;
+  esnek kutunun en küçük genişliği içindeki en uzun seçenek kadar.
+- **Yapılacak:** `min-width:0; max-width:100%` denensin, 375 ve 320 px'te
+  sayfa genişliği ekran genişliğine eşit mi ölçülsün.
+
 ### A75. Sütun ve dosya adları hâlâ "chemprop" diyor — DÜŞÜK, ARAT KARAR VERECEK
 
 - **Durum:** AÇIK (25 Aralık 2026, kod oturumu, A70 yapılırken ölçüldü).
@@ -3838,6 +3849,59 @@ düzenin bozulmadığı ölçülsün.
 - **Bağlantılı:** A70, A5, A48.
 
 ## B. KAPANANLAR
+
+### A78. FİGÜRLÜ TEMALAR BAŞTAN ÇİZİLDİ — KAPANDI (26 Aralık 2026) — ORTA
+
+- **Arat'ın isteği (26 Aralık):** temaları "yeterince detaylı güzel ve
+  interaktif" ve "dikkat çekici" bulmadı; "daha iyi yapabilir misin" dedi.
+- **Yapılan:** Deniz, Yılbaşı, Moleküller ve Gece gökyüzü sahneleri
+  sıfırdan yazıldı. A74'ün çizimleri, koyuluk ayarları ve maskesi artık
+  kullanılmıyor. Açık, Koyu, Cihazımın ayarı ve Yüksek karşıtlık aynen duruyor.
+  - **Deniz:** sayfa kaydıkça dalınıyor (yüzey, resif, dip); mercan duvarları,
+    palyaço balığı, cerrah balığı, balon balığı, denizanası, balina, fener
+    balığı. A74'te istenenlerin hepsi duruyor: iki tür kaplumbağa sürekli
+    sahnede, köpekbalığı, eski denizaltı, batık gemi ve tıklanınca açılan
+    hazine sandığı, yengeç, kabuk, deniz yıldızı, kum.
+  - **Yılbaşı:** karlı köy, süslü ağaç, gerçek saati gösteren kule, fareyi
+    gözüyle izleyen kardan adam, tıklanınca açılan hediyeler, el sallayan
+    kurabiye, ren geyikli kızak; gökyüzüne tıklanınca havai fişek ve
+    kıvılcımla yazılan gelecek yılın sayısı.
+  - **Moleküller:** altı gerçek molekülün 3B yapısı (temozolomid, marizomib,
+    sitarabin, fascaplysin, aeroplysinin-1, benzen); tutulup döndürülüyor ve
+    fırlatılıyor. İmlecin yanında fermuar gibi açılan, sağa dönen DNA.
+    **Bunlar süstür, docking sonucu değildir;** kodda da öyle yazıyor.
+  - **Gece:** gerçek yıldız konumlarından dokuz takımyıldız, ayın bugünkü
+    evresi, kutup ışığı, kamp ateşi, fareyi izleyen teleskop; tıklanan yere
+    dalıp plazma atan özgün ejderha.
+- **Dosya düzeni:** `docs/sahneler.js` ortak motor; her sahne
+  `docs/sahne-<ad>.js`. Dördü de `ORTAK_DOSYALAR`da, beş hedef klasöründe
+  kopyası var.
+- **GİZLİLİK KARARI (bozma):** dört sahne dosyası, tema ne olursa olsun
+  HERKESE aynı sırayla iniyor. Yalnız seçilen temanınkini indirmek daha
+  hafif olurdu ama isteğin adı temayı sunucuya söylerdi; site ise "tema
+  seçimin sunucuya gönderilmez" diyor. Bedeli: beş dosya sıkıştırılmış 69 kB.
+- **Metin sütunu artık ÖLÇÜLÜYOR:** eski maske tek sabit genişliğe göreydi,
+  sayfaların sütunu ise üç ayrı genişlikte. Kenarda en az 120 px boşluk yoksa
+  (telefon, geniş tablo sayfası) sahne metnin arkasına hiç girmiyor, sayfanın
+  üstünde bir pencere oluyor.
+- **Okunabilirlik:** hesap artık figürün rengine değil en kötü duruma
+  dayanıyor: metnin arkasında bembeyaz bir figür dursa bile karşıtlık en az
+  4,80 (sınır 4,5). Sekme şeridi buzlu cam oldu; altından bembeyaz bir
+  çizim geçerken en az 5,28.
+- **Hız (ÖLÇÜLDÜ, Arat'ın bilgisayarı, Intel HD 5500, 1920×1080, başsız
+  Chrome):** boşta dört sahnede de saniyede 60 kare; fareyle oynarken deniz
+  60, öbür üçü yaklaşık 30. Moleküller ilk hâlinde 15 kareye düşüyordu:
+  karede yaklaşık 1800 ayrı çizgi çiziliyordu. Atomlar ve çubuklar tek resimden
+  basılınca düzeldi.
+- **Testler:** `tests/test_sahne.py` yeni düzene göre yazıldı (241 denetim);
+  `tests/sahne_deneme.mjs` 90 denetim. Yeni denetimler: gizlilik (7 tema
+  durumunda istek listesi aynı mı), molekül formülleri ve bağ sayıları,
+  ay evresi (bilinen üç tarih), saniyede üçten sık yanıp sönme yok.
+- **Ölçülmeyen:** gerçek bir telefon, Safari ve Firefox. Telefon düzenine
+  yalnız masaüstü tarayıcıda 375 px genişlikte bakıldı.
+- **Eskiyen:** `A74_SAHNE_OYUN_ALANI.html`deki koyuluk ve maske kaydırakları
+  yeni sahneleri anlatmıyor; dosyanın içine not kondu.
+- **Bağlantılı:** A74, A76, A79.
 
 ### A74. FİGÜRLÜ, ETKİLEŞİMLİ TEMALAR — KAPANDI (25 Aralık 2026) — ORTA
 
@@ -6856,3 +6920,4 @@ girmez (kural 7).
 - 26 Aralık 2026 — **A72 ikinci tur, üçüncü dilim: sonuç ekranı İngilizce.** `hesapla.js`te anahtara bağlı metin 107 → 247; künye tablosunun bütün etiketleri, ek koşum kartı, aday kartları, ADMET özet cümleleri, örnek paket şeridi, ham tablo ve "Nasıl çalışıyor" tablolarının başlıkları çevrildi. **Etiket çevriliyor, DEĞER çevrilmiyor:** künyenin sağ sütunu paketten geliyor ve olduğu gibi duruyor (tarayıcıda ölçüldü). Açılmış paketin dört ekranı da dil değişince yeniden çiziliyor; örnek şeridi için paketin boyutu saklandı, yoksa şerit tek dilde donardı. Kapsam notundan "adım listesi" ve "Ne olacak? kutusu" çıkarıldı: çevrilmiş bir bölümü eksik diye saymak sayfanın kendi durumu hakkında yanlış söz söylemesi olurdu. ALTI test daha düzeltildi; biri gerçek bir test kusuruydu: `test_is_kuyrugu.py` künye penceresini SABİT 4000 karakterle kesiyordu ve işlev uzayınca son satırlar pencerenin dışında kaldı — sayfada hiçbir şey eksik olmadığı hâlde dört denetim düştü. Pencere artık bir sonraki işlev tanımına kadar gidiyor. `test_dil.py` 94 → 98 denetim.
 - 26 Aralık 2026 — **A72 ikinci tur, dördüncü dilim: yardımcı dosyaların hepsi.** `poz-bolum.js`, `hesapla-hedef.js`, `hesapla-dosya.js`, `hesapla-sifre.js`, `hesapla-sonuc.js` ve `hesapla-poz.js` çevrildi; sayfanın betikle yazdığı metin 247 → 323 anahtar. `T()` yardımcısı `docs/dil-metin.js`e taşındı: bu altı dosyayı `hesapla.js` çağırdığı için yardımcıyı ondan almaları dairesel bağımlılık olurdu. Yardımcı artık `window`ün kendisini de yokluyor — testler bu modülleri Node'da koşturuyor ve orada `window` tanımsız; iki test bu yüzden düştü (ölçüldü). 3B bölümü görüntüleyiciyi SIFIRLAMADAN yenileniyor: `hazirla`yı yeniden çağırmak kullanıcının açtığı molekülü kaybettirirdi, onun yerine yalnızca notları yazan `yazilari_yenile` eklendi. Bir anahtarda Türkçe harf bilerek kaldı: `paket.satirlar-yok` veri dosyasındaki alanın adını yazıyor, cümle değil. `test_dil.py` 98 → 108 denetim.
 - 26 Aralık 2026 — **A72 dördüncü tur: kapak, sonuç sayfaları ve işçi mesajları İngilizce; çeviri işi bitti, Arat'ın gözden geçirmesi bekleniyor.** Önceki oturum kataloğu bitirip durdu, bu oturum kalanını yaptı. **Üretilen sayfalar:** yeni `src/sayfa_dili.py` kapağın ve beş sonuç sayfasının metnini kendiliğinden anahtarlıyor; anahtar metinden hesaplanıyor (yerinden değil), sayılar `{0}`, `{1}` olup `data-dil-s`te saklanıyor, yani 21 bileşik de 30 bileşik de tek çeviriyle gidiyor. Aynı özet işlevi `dil.js`te de var: betiğin yazdığı tablo hücreleri (ADMET uyarıları, "ölçülmedi", sayaç) tarayıcıda metinden çevriliyor. İngilizceler `src/sayfa_ingilizce.py`de (yaklaşık 230 metin + kalıptan üretilen 54 ADMET hücresi); sözlük `docs/dil-en-sayfa.js` (491 anahtar). **Tarayıcıda ölçüldü:** İngilizce kipte kapakta ve EGFR sonuç sayfasında ekranda Türkçe metin kalmadı, bağlantılar yerinde, sekme adları değişiyor, onay kutusu aynı öge kalıyor, Türkçeye dönüş çalışıyor, konsolda hata yok. **Ölçümle bulunup düzeltilen dört kusur:** künyenin İLK satırı anahtarsız kalıyordu (iç içe `div` aramasında dış eşleşme içtekini yutuyordu); renkli bir `span`ın içindeki bağlantı İngilizcede kaybolacaktı; yayındaki sonuç sayfalarındaki `sekme.js` A72'den eskiydi ve İngilizce sekme adını tanımıyordu (artık kopyalanıyor); harfsiz Türkçe ("YAPILMADI", "Aday") Türkçe harf aramasından kaçıyordu. Lisans paragrafı yeniden dizildi: CC bağlantısı kalın yazının dışına alındı, yoksa İngilizcede bağlantı düşerdi (metin aynı). **İşçi mesajları:** işçiye DOKUNULMADI. Yeni `src/isci_dili.py` işçinin kaynak kodundan 77 cümle kalıbını çıkarıyor, İngilizceleri `src/isci_ingilizce.py`de; sayfa gelen Türkçe cümleyi kalıpla eşleştirip değişken parçaları İngilizceye aynen koyuyor. Böylece eski işçi defteri ve eski sonuç paketleri de çevriliyor; işçide bir cümle değişirse yanlış çeviri yapışmaz, cümle Türkçe kalır ve test düşer. Kapsam notundan "katalog" ve "işçi cümleleri" çıkarıldı. **Testler:** yeni `tests/test_sayfa_dili.py` (38 denetim; Python ile tarayıcının aynı anahtarı hesapladığını Node ile sınıyor). `test_lisans.py` yayındaki sayfayı üreteçle birebir karşılaştırırken artık çeviri özniteliklerini çıkarıyor (metin aynı); `test_dil.py` kapsam denetimi güncellendi (143 denetim). `test_asama7.py`deki üç birebir arama da aynı şekilde öznitelikleri çıkararak arıyor. Tam paket: 42 paket, 4746 denetim, hepsi geçti.
+- 26 Aralık 2026 — **A78 KAPANDI: dört figürlü tema baştan çizildi.** Arat eski hâlini yeterince detaylı, güzel ve etkileşimli bulmadı. Her sahne kendi dosyasına ayrıldı (`docs/sahne-<ad>.js`), motor `docs/sahneler.js`te kaldı. **Gizlilik kararı:** dört dosya da herkese iniyor, çünkü yalnız seçileni indirmek temayı sunucuya söylerdi. Metin sütunu artık ölçülüyor; yer yoksa sahne metnin arkasında değil sayfanın üstünde duruyor. Moleküller ilk hâlinde bu bilgisayarda 15 kareye düşüyordu, ölçülüp düzeltildi. `test_sahne.py` 241, `sahne_deneme.mjs` 90 denetim. **A79 açıldı** (telefonda sayfa yana taşıyor; eski kusur).

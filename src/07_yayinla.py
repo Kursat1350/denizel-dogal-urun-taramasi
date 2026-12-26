@@ -2277,9 +2277,14 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
 # kalirdi -- sayfanin geri kalani Ingilizceyken.
 # A72/4: `dil-en-sayfa.js` bu sonuc sayfasinin KENDI Ingilizcesi
 # (`src/sayfa_dili.py --yaz` uretir); sayfa onu `<head>`de yukluyor.
+# A78: her tema sahnesi KENDI dosyasinda; `sahneler.js` dordunu de
+# kendi YANINDAN yukluyor. Kopyalanmazsa indirilen
+# zip'te tema renkleri calisir ama sahne sessizce hic cikmaz.
 ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js",
                   "dil.js", "dil-en.js", "dil-en-katalog.js",
                   "dil-en-sayfa.js", "sahneler.js",
+                  "sahne-deniz.js", "sahne-yilbasi.js",
+                  "sahne-molekul.js", "sahne-gece.js",
                   "simge.js", "simge.svg")
 # 3B goruntuleyicinin dosyalari. Yayin yerlesiminde (`docs/<hedef>/`)
 # bunlar bir ust klasorde zaten var ve KOPYALANMIYOR; kopyalansalardi

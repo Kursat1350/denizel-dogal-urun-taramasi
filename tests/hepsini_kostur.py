@@ -110,7 +110,7 @@ def plan(gecici: Path):
         # (tests/sahne_deneme.mjs). Node yoksa o bolum atlandigini ACIKCA
         # yaziyor.
         ("test_sahne.py", [str(KOK)],
-         "tema sahneleri (A74): figur katmani gercekten cizilyor mu, "
+         "tema sahneleri (A74, A78): figur katmani gercekten cizilyor mu, "
          "hareket azaltilinca duruyor mu, yayindaki kopyalar taze mi"),
         ("test_simge.py", [str(KOK)],
          "logo (A73): sekme simgesi ve baslik isareti, dort kaynakta da "

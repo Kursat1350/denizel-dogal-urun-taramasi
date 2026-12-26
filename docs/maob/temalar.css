@@ -20,11 +20,11 @@
  * karşıtlığı ölçsün diye BÜTÜN değişkenleri ver. Test iki listenin
  * ayrılmasını ve okunamayan renk çiftini engelliyor.
  *
- * SAHNE (A74): bir temanın figürlü katmanı olabilir. Figürler
- * `docs/sahneler.js` içinde çizilir, renklerini buradaki değişkenlerden
- * alır. Sahnesi olan temalar: Deniz, Yılbaşı, Moleküller, Gece
- * gökyüzü. Yeni bir sahne eklerken ad üç yerde aynı olmalı (bu dosya,
- * `tema.js`, `sahneler.js`); `tests/test_sahne.py` bunu ölçüyor.
+ * SAHNE (A74, A78): bir temanın figürlü katmanı olabilir. Ortak motor
+ * `docs/sahneler.js`, her sahnenin çizimi `docs/sahne-<ad>.js`. Sahnesi
+ * olan temalar: Deniz, Yılbaşı, Moleküller, Gece gökyüzü. Yeni bir
+ * sahne eklerken ad dört yerde aynı olmalı (bu dosya, `tema.js`,
+ * `sahneler.js`, `sahne-<ad>.js`); `tests/test_sahne.py` bunu ölçüyor.
  */
 
 /* ---------- AÇIK (varsayılan) ------------------------------------- */
@@ -199,43 +199,61 @@ body::before {
   position: fixed; inset: 0; width: 100%; height: 100%;
   z-index: -1;                /* her şeyin arkasında */
   pointer-events: none;       /* tıklamayı ASLA çalmaz */
-  /* KENARDA CESUR, METNİN ÜSTÜNDE SOLUK. Arat sahneleri "sade" buldu
-     ve daha belirgin istedi (25 Aralık). Belirginlik metnin
-     okunurluğundan çalınmadı; iki bölge BİRBİRİNDEN AYRILDI:
-       • Metin sütunu (ortadaki 48rem): maske burada 0.20'ye iniyor,
-         yani figür zemini en çok 0.9 x 0.20 x 0.60 = 0.108 oranında
-         açıyor. Ölçülen en kötü metin karşıtlığı 6.50 (sınır 4.5).
-       • Kenar boşlukları: metin BURAYA HİÇ GİRMEZ (`.kutu` 48rem ve
-         ortalanmış), o yüzden figürler tam güçte. Eski güç 0.20'ydi,
-         yeni 0.54 — yaklaşık üç katı.
-     Plato sütunun TAMAMINI kapsıyor (±25rem = 24rem sütun + boşluk);
-     eskiden ±23rem'de bitiyordu ve sütunun dış kenarındaki yazı
-     maskenin rampasına denk geliyordu. Maskeyi desteklemeyen eski bir
-     tarayıcıda sahne her yerde eşit parlak olur — bozulmaz. */
-  opacity: .9;
-  -webkit-mask-image: linear-gradient(90deg, #000 0,
-      #000 calc(50% - 28rem), rgba(0, 0, 0, .2) calc(50% - 25rem),
-      rgba(0, 0, 0, .2) calc(50% + 25rem), #000 calc(50% + 28rem),
-      #000 100%);
-  mask-image: linear-gradient(90deg, #000 0,
-      #000 calc(50% - 28rem), rgba(0, 0, 0, .2) calc(50% - 25rem),
-      rgba(0, 0, 0, .2) calc(50% + 25rem), #000 calc(50% + 28rem),
-      #000 100%);
+  animation: onko-sahne-gir .9s ease-out both;
+  /* KENARDA TAM GÜÇ, METNİN ARKASINDA %14 (A78). Metin yalnızca ortadaki
+     sütunda; sütunun yarı genişliğini `sahneler.js` ÖLÇÜP
+     `--sahne-yari`ye yazıyor, çünkü üç sayfada üç ayrı genişlik var
+     (48rem, 56rem, 1180px). Plato sütunun 1rem dışına kadar sürüyor.
+     %14 NEREDEN GELİYOR: figür BEMBEYAZ olsa bile, dört temada da
+     ikincil metnin karşıtlığı 4.5'in üstünde kalan en yüksek değer
+     %20; pay bırakıldı. `tests/test_sahne.py` bunu her koşumda yeniden
+     hesaplıyor: sayıyı büyütürsen test KALIR. */
+  --i: calc(var(--sahne-yari, 37rem) + 1rem);
+  -webkit-mask-image: linear-gradient(90deg,
+      #000 calc(50% - var(--i) - 7rem), rgba(0, 0, 0, .78) calc(50% - var(--i) - 4.6rem),
+      rgba(0, 0, 0, .34) calc(50% - var(--i) - 2rem), rgba(0, 0, 0, .14) calc(50% - var(--i)),
+      rgba(0, 0, 0, .14) calc(50% + var(--i)), rgba(0, 0, 0, .34) calc(50% + var(--i) + 2rem),
+      rgba(0, 0, 0, .78) calc(50% + var(--i) + 4.6rem), #000 calc(50% + var(--i) + 7rem));
+  mask-image: linear-gradient(90deg,
+      #000 calc(50% - var(--i) - 7rem), rgba(0, 0, 0, .78) calc(50% - var(--i) - 4.6rem),
+      rgba(0, 0, 0, .34) calc(50% - var(--i) - 2rem), rgba(0, 0, 0, .14) calc(50% - var(--i)),
+      rgba(0, 0, 0, .14) calc(50% + var(--i)), rgba(0, 0, 0, .34) calc(50% + var(--i) + 2rem),
+      rgba(0, 0, 0, .78) calc(50% + var(--i) + 4.6rem), #000 calc(50% + var(--i) + 7rem));
 }
-/* Dar ekranda kenar boşluğu YOK: sütun bütün genişliği kaplıyor, yani
-   metin figürün TAM ÜSTÜNDE duruyor. Belirginlik burada pazarlık
-   konusu değil: ölçülen değer 0.32 x 0.60 = 0.192 ve en kötü metin
-   karşıtlığı 5.0. */
-@media (max-width: 900px) {
-  .onko-sahne { opacity: .32; -webkit-mask-image: none; mask-image: none; }
+@keyframes onko-sahne-gir { from { opacity: 0; } }
+
+/* ŞERİT: kenar boşluğu yoksa (telefon, geniş tablo sayfası) sahne sayfanın
+   EN ÜSTÜNDE bir pencere olur ve sayfayla birlikte kayar. Metnin arkasına
+   hiç girmez; sayfa şeridin altından başlar. */
+:root[data-sahne-yer="bant"] .onko-sahne {
+  position: absolute; inset: 0 0 auto 0; height: var(--sahne-bant, 12rem);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 2.2rem), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 2.2rem), transparent);
 }
-/* Hareketi azalt: betik zaten tek kare çizip duruyor. Burada ayrıca
-   solduruluyor, çünkü durağan bir figür gözün önünde daha uzun kalır. */
+:root[data-sahne-yer="bant"] body { padding-top: calc(var(--sahne-bant, 12rem) + .5rem); }
+
+/* Tema elle seçilince birkaç saniye görünen tek cümlelik ipucu. */
+.sahne-ipucu {
+  position: fixed; left: 50%; bottom: 1.2rem; z-index: 40; margin: 0;
+  transform: translateX(-50%); max-width: min(34rem, calc(100vw - 2rem));
+  padding: .6rem 1rem; border-radius: .6rem; font-size: .95rem;
+  background: var(--kart); color: var(--yazi); border: 1px solid var(--mur);
+  pointer-events: none; animation: onko-ipucu 9s ease both;
+}
+@keyframes onko-ipucu {
+  0% { opacity: 0; transform: translate(-50%, .8rem); }
+  6%, 88% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+/* Hareketi azalt: betik tek kare çizip duruyor; belirme de olmasın. */
 @media (prefers-reduced-motion: reduce) {
-  .onko-sahne { opacity: .35; }
+  .onko-sahne, .sahne-ipucu { animation: none; }
 }
 /* Yazdırırken sahne yok: mürekkep ve okunurluk. */
-@media print { .onko-sahne { display: none; } }
+@media print {
+  .onko-sahne, .sahne-ipucu { display: none; }
+  :root[data-sahne-yer="bant"] body { padding-top: 0; }
+}
 
 /* ---------- tema seçici (docs/tema.js dolduruyor) ------------------ */
 .tema-yeri { display: flex; justify-content: flex-end; gap: .4rem;
@@ -303,3 +321,16 @@ body::before {
    hicbir sey yapmis olmuyordu (25 Aralik 2026'da olculdu). */
 .poz-goruntu.poz-genis { position: fixed; inset: 0; width: 100vw;
                          height: 100vh; border-radius: 0; z-index: 100; }
+
+/* Yapışkan sekme şeridi sahnede düz bir levha gibi durmasın: arkası
+   buzlu cam. Altından kayan yazı bulanık bir leke kalıyor, okunmuyor.
+   %84: altından BEYAZ zeminli bir molekül çizimi geçse bile sekme adı
+   okunuyor (`tests/test_sahne.py` ölçüyor).
+   Bulanıklığı bilmeyen tarayıcıda şerit eskisi gibi DOLU kalır. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-sahne] .sekme-grubu > .sekme-serit {
+    background: color-mix(in srgb, var(--zemin) 84%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-radius: .6rem .6rem 0 0;
+  }
+}

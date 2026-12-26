@@ -1,30 +1,40 @@
-/* OnkoSilico — TEMA SAHNELERİ (A74).
+/* OnkoSilico — TEMA SAHNELERİ (A74; A78'de baştan yazıldı).
  *
- * Bir tema bugüne kadar yalnızca renkti. Burası temanın "sahnesi":
- * metnin ARKASINDA duran, kendi çizdiğimiz figürlerden oluşan ince bir
- * katman. Dört temanın sahnesi var: Deniz, Yılbaşı, Moleküller, Gece
- * Gökyüzü. Açık, Koyu, Yüksek karşıtlık ve "Cihazımın ayarı" SAHNESİZ
- * kalır (yüksek karşıtlığın amacı az gören gözler; oraya figür konmaz).
+ * Bir temanın "sahnesi": metnin ARKASINDA duran, kendi çizdiğimiz canlı
+ * bir dünya. Dört sahne var:
+ *   Deniz          sayfayı kaydırdıkça DALIYORSUN (yüzey -> resif -> dip)
+ *   Yılbaşı        karlı bir köy; gökyüzüne tıklayınca havai fişek
+ *   Moleküller     GERÇEK moleküllerin üç boyutlu hâli; tut, döndür, fırlat
+ *   Gece gökyüzü   gerçek takımyıldızlar, Ay'ın bugünkü evresi, yıldızlardan
+ *                  bir ejderha
+ * Açık, Koyu, Yüksek karşıtlık ve "Cihazımın ayarı" SAHNESİZ kalır.
  *
- * KLASİK BETİK, modül DEĞİL — `tema.js` ile aynı sebep: sayfa çift
- * tıklanarak (`file://`) da açılabiliyor, modül ithali orada engellenir.
+ * KLASİK BETİK, modül DEĞİL (`tema.js` ile aynı sebep: sayfa çift
+ * tıklanarak, `file://` ile de açılabiliyor).
  *
- * DIŞARIDAN HİÇBİR ŞEY İNMEZ: ne kütüphane ne resim. Bütün figürler
- * burada, tuvale (canvas) çizgiyle çiziliyor. Gizlilik bölümü "tema
- * seçimin tarayıcında kalır" diyor; dışarıdan bir dosya inseydi o söz
- * bozulurdu (bir resim isteği bile sunucuya "bu kişi buradaydı" der).
+ * DIŞARIDAN HİÇBİR ŞEY İNMEZ: kütüphane, resim, yazı tipi yok. Kaya
+ * dokusu da, yıldız tozu da, kar tanesi de burada hesaplanıp çiziliyor.
  *
- * RENKLERİ TEMADAN ALIR: `temalar.css` değişkenleri okunuyor
- * (`--mur`, `--bag`, ...). Yani sahne temanın renk dünyasının dışına
- * çıkmaz ve yeni bir tema renk değiştirdiğinde sahne de değişir.
+ * SAHNE NEREDE DURUYOR. Sitenin üç sayfasında metin sütunu ÜÇ AYRI
+ * genişlikte (48rem, 56rem, 1180px). Eskiden maske yalnız ilkine göre
+ * sabitti; öbür iki sayfada parlak figürler metnin altına giriyordu.
+ * Artık sütun ÖLÇÜLÜYOR (`yerlesim`) ve iki yerleşim var:
+ *   "kenar"  sütunun iki yanında yeterli boşluk var: sahne boşluklarda
+ *            tam güçte, metnin arkasında çok soluk (`temalar.css`).
+ *   "bant"   boşluk yok (telefon, geniş tablo sayfası): sahne sayfanın
+ *            EN ÜSTÜNDE bir şerit olur, sayfayla birlikte kayıp gider;
+ *            metnin arkasına hiç girmez.
  *
- * OKUNURLUK: tuval `pointer-events: none` taşır (tıklamayı asla
- * çalmaz), `z-index: -1` ile bütün metnin arkasındadır ve `temalar.css`
- * içindeki maske orta sütunu (metnin durduğu yer) ayrıca soldurur.
+ * OKUNURLUK artık renk tavanına değil YERE bağlı: metnin arkasındaki
+ * güç `temalar.css`te %14 ve figür BEMBEYAZ olsa bile en kötü metin
+ * karşıtlığı 4.5'in üstünde (`tests/test_sahne.py` hesaplıyor). Bu
+ * yüzden sahnenin kendi boyaları burada serbestçe seçilebiliyor;
+ * sayfanın renkleri yine yalnızca `temalar.css`te.
  *
- * PİL: sekme gizliyken döngü DURUR, saniyede en çok 30 kare çizilir,
- * dar ekranda/zayıf cihazda "sade kip" (yarı figür) açılır ve
- * "hareketi azalt" ayarı açıksa sahne TEK KARE çizilip donar.
+ * PİL: sekme gizliyken döngü DURUR; şerit ekrandan çıkınca da durur.
+ * Kimse dokunmuyorken saniyede en çok 30 kare, fare/kaydırma/tıklama
+ * varken 60. Cihaz yetişemiyorsa çözünürlük kendiliğinden düşer.
+ * "Hareketi azalt" açıksa TEK kare çizilir ve donar.
  */
 (function () {
   "use strict";
@@ -33,16 +43,20 @@
      `tema.js` ile aynı olmalı; `tests/test_sahne.py` bunu ölçüyor. */
   var SAHNELI = ["deniz", "yilbasi", "molekul", "gece"];
 
-  var tuval = null;     // <canvas>
-  var cizgi = null;     // 2B bağlam
-  var sahne = "";       // şu an kurulu sahnenin adı
-  var durum = null;     // sahnenin kendi figürleri
-  var istek = 0;        // requestAnimationFrame kimliği
-  var son_kare = 0;
-  var fare = { x: -9999, y: -9999, var_mi: false };
-  var dokunuslar = [];  // tıklayınca çıkan küçük sürprizler
+  var tuval = null, cizgi = null, sahne = "", durum = null;
+  var istek = 0, son_kare = 0, son_cagri = 0;
+  var fare = { x: -9999, y: -9999, sx: 0, sy: 0, vx: 0, vy: 0, hiz: 0,
+               var_mi: false, basili: false };
+  var etkin = -1e9;          // son fare/kaydırma/tıklama anı (ms)
+  var kay_hedef = 0;         // sayfanın kaydırma oranı, 0..1
+  var cozunurluk = 1;        // cihaz yetişemezse düşer
+  var yavas = 0;             // ekran kartının geciktirdiği kareler
+  var agir = 0;              // hesabı 13 ms'yi aşan kareler
+  var PI2 = Math.PI * 2;
+  var sin = Math.sin, cos = Math.cos, abs = Math.abs, sqrt = Math.sqrt;
+  var enk = Math.min, enb = Math.max;
 
-  /* ---------------- ortam soruları ---------------- */
+  /* ================= ortam soruları ================= */
 
   function azaltilmis() {
     try {
@@ -52,8 +66,7 @@
   }
 
   function sade_kip() {
-    /* Telefon ve zayıf cihaz: figür sayısı yarıya iner. Ölçüt ekran
-       genişliği ve çekirdek sayısı; ikisi de tarayıcıdan okunur. */
+    /* Telefon ve zayıf cihaz: figür ve parçacık sayısı yarıya iner. */
     try {
       return window.innerWidth < 760
         || (navigator.hardwareConcurrency || 8) <= 2
@@ -65,1283 +78,251 @@
     return document.documentElement.getAttribute("data-tema") || "";
   }
 
-  function sahnesi_var(ad) {
-    for (var i = 0; i < SAHNELI.length; i += 1) {
-      if (SAHNELI[i] === ad) return true;
-    }
-    return false;
+  function ingilizce() {
+    try { return !!window.OnkoDil && window.OnkoDil.secili() === "en"; }
+    catch (e) { return false; }
   }
 
-  /* ---------------- renk yardımcıları ---------------- */
+  /* ================= küçük aletler ================= */
 
-  function rgba(deger, alfa) {
-    var h = String(deger || "").trim();
-    if (h.charAt(0) !== "#") return "rgba(150,170,200," + alfa + ")";
-    h = h.slice(1);
-    if (h.length === 3) {
-      h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1)
-        + h.charAt(2) + h.charAt(2);
-    }
-    if (h.length < 6) return "rgba(150,170,200," + alfa + ")";
-    return "rgba(" + parseInt(h.slice(0, 2), 16) + ","
-      + parseInt(h.slice(2, 4), 16) + ","
-      + parseInt(h.slice(4, 6), 16) + "," + alfa + ")";
+  function sikistir(a, b, x) { return x < a ? a : x > b ? b : x; }
+  function kar(a, b, t) { return a + (b - a) * t; }
+  function yum(a, b, x) {
+    var t = sikistir(0, 1, (x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  }
+  function rast(a, b) { return a + Math.random() * (b - a); }
+
+  /* Tohumlu rastgele: manzara (kaya, mercan, dağ) her açılışta ve her
+     yeniden boyutlamada AYNI çıksın, sayfa oynadıkça zıplamasın. */
+  function tohum(n) {
+    var a = n >>> 0;
+    var f = function (x, y) {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      t = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      return x === undefined ? t : x + t * (y - x);
+    };
+    return f;
   }
 
-  /* EN YÜKSEK FİGÜR SAYDAMLIĞI. Bu bir zevk ayarı değil, ÖLÇÜLMÜŞ bir
-     tavan: figür metnin arkasındaki zemini açar ve karşıtlığı düşürür.
-     Hesap (25 Aralık, erişilebilirlik denetimi): kenar boşluğunda
-     katmanın kendi opaklığı 0.55, yani bir figürün zemine karışma oranı
-     en çok 0.55 x EN_KOYU olur. Dört temanın hepsinde ikincil metnin
-     (`--soluk`) karşıtlığı 4.5'in üstünde kalsın diye bu tavana ihtiyaç
-     var. ÖLÇÜLDÜ, İKİ KEZ. İlk turda tavan 0.36'ydı; o hesap figürün
-     her yerde, metnin de altında olabileceğini varsayıyordu. Sonra
-     sayfanın geometrisi ölçüldü: bütün metin `.kutu` içinde, yani
-     ortadaki 48rem'lik sütunda duruyor; maskenin tam güçlü bölgesi
-     ancak ±28rem'den sonra başlıyor. Demek ki tavanı bağlayan yer
-     kenar değil ORTA SÜTUN. Oradaki katman gücü 0.9 x 0.20 = 0.18 ve
-     0.60'lık tavanla en kötü metin karşıtlığı 6.50 (sınır 4.5).
-     Telefonda maske yok: 0.32 x 0.60 = 0.192, karşıtlık 5.0. Tavan bu
-     yüzden 0.36'dan 0.60'a çıkabildi: Arat'ın istediği gibi figürler
-     belirginleşti, metnin okunurluğu aynı kaldı.
-     ÖLÇMEDEN DEĞİŞTİRME: `tests/test_sahne.py` bu sayıyı dosyadan okuyup
-     dört temanın karşıtlığını yeniden hesaplıyor; büyütürsen test KALIR.
-     (Denetimden önce gece sahnesinin yıldızları 1.0 saydamlıkla
-     çiziliyordu ve kenar boşluğunda gövde yazısı 2.98'e düşüyordu.) */
-  var EN_KOYU = 0.60;
+  /* renkler [k, y, m] dizisi olarak dolaşıyor */
+  function hx(h) {
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16),
+            parseInt(h.slice(5, 7), 16)];
+  }
+  function rgb(r, a) {
+    return "rgba(" + (r[0] | 0) + "," + (r[1] | 0) + "," + (r[2] | 0) + ","
+      + (a === undefined ? 1 : a) + ")";
+  }
+  function karis(a, b, t) {
+    return [kar(a[0], b[0], t), kar(a[1], b[1], t), kar(a[2], b[2], t)];
+  }
+  var BEYAZ = [255, 255, 255], SIYAH = [0, 0, 0];
+  function ac(r, t) { return karis(r, BEYAZ, t); }
+  function koyult(r, t) { return karis(r, SIYAH, t); }
 
-  function renk(degisken, alfa) {
-    var v = "";
+  /** Sayfanın kendi değişkeninden renk (sahne temadan kopmasın). */
+  function tema_rengi(ad, yedek) {
     try {
-      v = getComputedStyle(document.documentElement)
-        .getPropertyValue(degisken);
-    } catch (e) { v = ""; }
-    return rgba(v, Math.min(alfa, EN_KOYU));
+      var v = getComputedStyle(document.documentElement)
+        .getPropertyValue(ad).trim();
+      if (/^#[0-9a-f]{6}$/i.test(v)) return hx(v);
+    } catch (e) { /* yedek kullanılır */ }
+    return hx(yedek);
   }
 
-  function rastgele(a, b) { return a + Math.random() * (b - a); }
+  function dikey(c, y0, y1, duraklar) {
+    var g = c.createLinearGradient(0, y0, 0, y1);
+    for (var i = 0; i < duraklar.length; i += 1) {
+      g.addColorStop(duraklar[i][0], duraklar[i][1]);
+    }
+    return g;
+  }
+  function yatay(c, x0, x1, duraklar) {
+    var g = c.createLinearGradient(x0, 0, x1, 0);
+    for (var i = 0; i < duraklar.length; i += 1) {
+      g.addColorStop(duraklar[i][0], duraklar[i][1]);
+    }
+    return g;
+  }
+  function yuvarlak(c, x, y, r0, r1, duraklar, dx, dy) {
+    var g = c.createRadialGradient(x + (dx || 0), y + (dy || 0), r0, x, y, r1);
+    for (var i = 0; i < duraklar.length; i += 1) {
+      g.addColorStop(duraklar[i][0], duraklar[i][1]);
+    }
+    return g;
+  }
 
-  /* Figür sayısı EKRANIN ALANINA bağlı. Sabit sayı iki yerde birden
-     yanlıştı: geniş bir ekranda sahne boş kalıyor, dar bir ekranda
-     kalabalık görünüyordu. `sade` kipte sayı yarıya iner. */
-  function sayi(d, bolen, en_az, en_cok) {
-    var n = Math.round((d.w * d.h) / bolen);
-    if (d.sade) n = Math.round(n / 2);
-    return Math.max(en_az, Math.min(en_cok, n));
+  /** Bir kez çizilip her karede damga gibi basılan küçük tuval. */
+  function damga(w, h, olcek, ciz) {
+    var t = document.createElement("canvas");
+    t.width = enb(1, Math.ceil(w * olcek));
+    t.height = enb(1, Math.ceil(h * olcek));
+    var c = t.getContext("2d");
+    c.setTransform(olcek, 0, 0, olcek, 0, 0);
+    c.lineCap = "round"; c.lineJoin = "round";
+    ciz(c, w, h);
+    return { t: t, w: w, h: h, o: olcek };
+  }
+  function bas(c, s, x, y, w, h) {
+    c.drawImage(s.t, x, y, w === undefined ? s.w : w, h === undefined ? s.h : h);
+  }
+
+  /* IŞIK LEKESİ: parlayan her şeyin (pencere, yıldız, denizanası,
+     kıvılcım) ortak parçası. Renk başına bir kez çizilir. */
+  var ISIK = {};
+  function isik(c, x, y, r, renk, alfa) {
+    if (alfa <= 0.004 || r <= 0) return;
+    var k = (renk[0] >> 3) + "," + (renk[1] >> 3) + "," + (renk[2] >> 3);
+    var s = ISIK[k];
+    if (!s) {
+      s = ISIK[k] = damga(64, 64, 1, function (g) {
+        g.fillStyle = yuvarlak(g, 32, 32, 0, 32, [
+          [0, rgb(ac(renk, 0.55), 1)], [0.12, rgb(ac(renk, 0.2), 0.8)],
+          [0.32, rgb(renk, 0.3)], [0.62, rgb(renk, 0.07)], [1, rgb(renk, 0)]]);
+        g.fillRect(0, 0, 64, 64);
+      });
+    }
+    c.globalAlpha = alfa > 1 ? 1 : alfa;
+    c.drawImage(s.t, x - r, y - r, r * 2, r * 2);
+    c.globalAlpha = 1;
+  }
+
+  /* GÜRÜLTÜ: kayanın pürüzü, bulutsu, sisin düzensizliği. */
+  function gurultu(n) {
+    var r = tohum(n), p = [], i;
+    for (i = 0; i < 1024; i += 1) p.push(r());
+    function deger(x, y) { return p[(x * 57 + y * 131 + ((x * y) & 7)) & 1023]; }
+    function tek(x, y) {
+      var xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi;
+      a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+      return kar(kar(deger(xi, yi), deger(xi + 1, yi), a),
+                 kar(deger(xi, yi + 1), deger(xi + 1, yi + 1), a), b);
+    }
+    return function (x, y, kat) {
+      var t = 0, g = 0.5, s = 0;
+      for (var k = 0; k < (kat || 4); k += 1) {
+        t += tek(x, y) * g; s += g;
+        x = x * 2.03 + 17; y = y * 2.03 + 9; g *= 0.5;
+      }
+      return t / s;
+    };
+  }
+
+  /** TAŞ DOKUSU: kabartma ışığı (sol üstten) alfa olarak saklanır; hangi
+      rengin üstüne basılsa onu pürüzlendirir. */
+  function doku(boy, sik, guc, n) {
+    return damga(boy, boy, 1, function (c) {
+      var g = gurultu(n), v = c.createImageData(boy, boy), x, y;
+      var h = new Float32Array((boy + 1) * (boy + 1));
+      for (y = 0; y <= boy; y += 1) {
+        for (x = 0; x <= boy; x += 1) {
+          /* dikişsiz karo: karşı kenarla karıştır */
+          var u = x / boy, w = y / boy;
+          h[y * (boy + 1) + x] =
+            (g(x / sik, y / sik) * (1 - u) + g((x - boy) / sik, y / sik) * u) * (1 - w)
+            + (g(x / sik, (y - boy) / sik) * (1 - u)
+               + g((x - boy) / sik, (y - boy) / sik) * u) * w;
+        }
+      }
+      for (y = 0; y < boy; y += 1) {
+        for (x = 0; x < boy; x += 1) {
+          var k = y * (boy + 1) + x;
+          var e = (h[k + boy + 2] - h[k]) * guc;
+          var i = (y * boy + x) * 4, a = e > 0 ? 0 : 255;
+          v.data[i] = v.data[i + 1] = v.data[i + 2] = a;
+          v.data[i + 3] = enk(150, abs(e) * 255);
+        }
+      }
+      c.putImageData(v, 0, 0);
+    });
+  }
+  function dokula(c, s, alfa) {
+    /* o an açık olan yolu (path) dokuyla doldurur */
+    c.save(); c.globalAlpha = alfa;
+    c.fillStyle = c.createPattern(s.t, "repeat");
+    c.fill(); c.restore();
+  }
+
+  function yol(c, n) {                       /* köşeli kapalı yol */
+    c.beginPath(); c.moveTo(n[0], n[1]);
+    for (var i = 2; i < n.length; i += 2) c.lineTo(n[i], n[i + 1]);
+    c.closePath();
+  }
+  function egri(c, n) {                      /* yumuşak kapalı yol (bezier) */
+    c.beginPath(); c.moveTo(n[0], n[1]);
+    for (var i = 2; i < n.length; i += 6) {
+      c.bezierCurveTo(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]);
+    }
+    c.closePath();
+  }
+  function daire(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, PI2); }
+  function elips(c, x, y, a, b, d) {
+    c.beginPath(); c.ellipse(x, y, a, b, d || 0, 0, PI2);
+  }
+  function hat(c, x0, y0, x1, y1) {
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+  /** Bir resmi dikey dilimlere bölüp dalgalandırarak basar: balinanın
+      ve köpekbalığının omurgası böyle oynuyor. */
+  function dilimle(c, s, dilim, kayma, daralt) {
+    var gen = s.w / dilim, px = s.t.width / dilim, x = -s.w / 2;
+    for (var i = 0; i < dilim; i += 1) {
+      var o = i / (dilim - 1), g = daralt ? gen * daralt(o) : gen;
+      c.drawImage(s.t, i * px, 0, px, s.t.height,
+                  x, -s.h / 2 + kayma(o), g + 0.6, s.h);
+      x += g;
+    }
+  }
+
+  /** İmleç bir noktaya ne kadar yakın: 1 tam üstünde, 0 `r` ve ötesi. */
+  function yakinlik(x, y, r) {
+    if (!fare.var_mi) return 0;
+    var u = Math.hypot(x - fare.x, y - fare.y);
+    return u >= r ? 0 : 1 - u / r;
   }
 
   /* ================= SAHNELER =================
-   * Her sahnede iki iş var:
-   *   kur(d)      -> figürleri üretir (ekran ölçüsü değişince yeniden)
-   *   ciz(d, s)   -> bir kare çizer; `s` saniye cinsinden geçen süre
-   *                  (hareket azaltılmışsa 0 gelir: her şey durur)
+   * Her sahne KENDİ dosyasında (`sahne-deniz.js`, ...). İndirilmesi tema
+   * seçimine BAĞLI DEĞİL (`sahneleri_getir`: gizlilik sözü); kurulması
+   * bağlı: seçilmeyen sahne hiçbir şey hesaplamaz. Dosya kendini
+   * `OnkoSahne.ekle(ad, kurucu)` ile tanıtır; kurucu ortak aletleri (`ALET`) alır, şunları döndürür:
+   *   kur(d)            manzarayı ve canlıları hazırlar
+   *   ciz(c, d, s)      bir kare; `s` geçen saniye (hareket azaltılmışsa 0)
+   *   tiklandi(d, x, y) tıklama (bağlantı ve düğmeler HARİÇ)
+   *   tut / birak       basılı tutma (yalnız Moleküller)
+   * `d` ortak bilgiyi taşır: w, h ölçü; sol/sag metin sütununun kenarları;
+   * o = figür ölçeği; kay = kaydırma oranı; zaman = saniye; bant, sade.
    */
-
-  var SAHNE = {};
-
-  /* ---- DENİZ: kum, yıldız, kabuk, yengeç, batık gemi ve hazinesi,
-          iki tür kaplumbağa, balık, köpekbalığı, denizaltı --------- */
-  SAHNE.deniz = {
-    kur: function (d) {
-      /* BALIKLAR */
-      var n = sayi(d, 95000, 5, 16);
-      d.balik = [];
-      for (var i = 0; i < n; i += 1) {
-        d.balik.push({
-          x: rastgele(0, d.w), y: rastgele(d.h * 0.08, d.h * 0.72),
-          boy: rastgele(14, 32), hiz: rastgele(14, 34),
-          yon: Math.random() < 0.5 ? -1 : 1, faz: rastgele(0, 6.3),
-        });
-      }
-      /* KABARCIKLAR */
-      d.kabarcik = [];
-      var m = sayi(d, 30000, 12, 46);
-      for (var j = 0; j < m; j += 1) {
-        d.kabarcik.push({
-          x: rastgele(0, d.w), y: rastgele(0, d.h),
-          r: rastgele(1.5, 5), hiz: rastgele(10, 30), faz: rastgele(0, 6.3),
-        });
-      }
-      /* KUM: sayfanın dibinde dalgalı bir şerit. Dipteki her şey
-         (yıldız, kabuk, yengeç, gemi) bunun üstünde duruyor. */
-      d.kum_yuk = Math.min(110, Math.max(60, d.h * 0.13));
-      d.kum_tepe = [];
-      for (var t = 0; t <= 14; t += 1) {
-        d.kum_tepe.push(rastgele(-10, 14));
-      }
-      var dip = d.h - d.kum_yuk * 0.55;
-      /* DENİZ YILDIZLARI ve KABUKLAR: kumun üstünde durağan. */
-      d.yildiz = [];
-      var y = sayi(d, 150000, 3, 10);
-      for (var q = 0; q < y; q += 1) {
-        d.yildiz.push({ x: rastgele(20, d.w - 20), y: dip + rastgele(4, 34),
-                        r: rastgele(8, 15), aci: rastgele(0, 6.3) });
-      }
-      d.kabuk = [];
-      var kb = sayi(d, 130000, 4, 12);
-      for (var w = 0; w < kb; w += 1) {
-        d.kabuk.push({ x: rastgele(15, d.w - 15), y: dip + rastgele(6, 38),
-                       r: rastgele(6, 12), yon: Math.random() < 0.5 ? -1 : 1 });
-      }
-      /* YENGEÇLER: kumun üstünde yana yürüyorlar. */
-      d.yengec = [];
-      var yg = d.sade ? 1 : 3;
-      for (var e = 0; e < yg; e += 1) {
-        d.yengec.push({ x: rastgele(0, d.w), y: dip + rastgele(10, 30),
-                        boy: rastgele(11, 17), hiz: rastgele(9, 20),
-                        yon: Math.random() < 0.5 ? -1 : 1, faz: rastgele(0, 6.3) });
-      }
-      /* BATIK TAHTA GEMİ ve İÇİNDEKİ HAZİNE: sahnenin sabit noktası.
-         Kumun içine gömülü ve yana yatmış; hazine sandığı güvertede
-         açık duruyor, altınlar parıldıyor. */
-      d.gemi = { x: d.w * (d.sade ? 0.5 : rastgele(0.55, 0.78)),
-                 y: dip + 10, boy: Math.min(230, Math.max(130, d.w * 0.16)) };
-      /* KAPLUMBAĞALAR: iki tür bir arada. `tur` 0 = Caretta caretta
-         (iri başlı, kahve-amber kabuk), 1 = Chelonia mydas (yeşil
-         kabuk, küçük baş). Arat çok sayıda istedi; artık sürekli
-         sahnedeler, "arada bir geçen" değiller. */
-      d.kaplumbaga = [];
-      var kp = sayi(d, 230000, 3, 9);
-      for (var r = 0; r < kp; r += 1) {
-        d.kaplumbaga.push({
-          x: rastgele(0, d.w), y: rastgele(d.h * 0.15, d.h * 0.78),
-          boy: rastgele(30, 54), hiz: rastgele(7, 15),
-          yon: Math.random() < 0.5 ? -1 : 1, faz: rastgele(0, 6.3),
-          tur: r % 2,
-        });
-      }
-      /* KÖPEKBALIKLARI: arada bir boydan boya geçiyorlar. */
-      d.kopek = null;
-      d.kopek_bekle = rastgele(5, 14);
-      /* DENİZALTI: nadiren. Eski tip, kule ve lombozlarla. */
-      d.denizalti = null;
-      d.denizalti_bekle = rastgele(25, 60);
-    },
-
-    ciz: function (d, s) {
-      var c = cizgi;
-      var i;
-      var govde = renk("--mur", 0.5);
-      var kabarcik_rengi = renk("--bag", 0.45);
-      var kum_rengi = renk("--dikkat-kenar", 0.42);
-      var amber = renk("--dikkat-kenar", 0.6);
-      var yesil = renk("--iyi-kenar", 0.55);
-      var kirmizi = renk("--uyari-kenar", 0.6);
-      var tahta = renk("--kenar-koyu", 0.6);
-      var metal = renk("--soluk", 0.5);
-      d.zaman = (d.zaman || 0) + s;
-
-      /* kabarcıklar (en arkada) */
-      for (var j = 0; j < d.kabarcik.length; j += 1) {
-        var k = d.kabarcik[j];
-        k.y -= k.hiz * s;
-        k.faz += s;
-        if (k.y < -10) { k.y = d.h + 10; k.x = rastgele(0, d.w); }
-        c.beginPath();
-        c.arc(k.x + Math.sin(k.faz) * 6, k.y, k.r, 0, 6.2832);
-        c.strokeStyle = kabarcik_rengi;
-        c.lineWidth = 1;
-        c.stroke();
-      }
-
-      /* DENİZALTI (nadir, en arkada süzülür) */
-      if (!d.denizalti) {
-        d.denizalti_bekle -= s;
-        if (d.denizalti_bekle <= 0) {
-          d.denizalti = { x: -320, y: rastgele(d.h * 0.12, d.h * 0.4),
-                          hiz: rastgele(26, 40),
-                          boy: Math.min(260, Math.max(150, d.w * 0.17)) };
-        }
-      } else {
-        d.denizalti.x += d.denizalti.hiz * s;
-        if (d.denizalti.x > d.w + 340) {
-          d.denizalti = null;
-          d.denizalti_bekle = rastgele(40, 110);
-        } else {
-          _denizalti_ciz(c, d.denizalti, d.zaman, metal, amber);
-        }
-      }
-
-      /* KUM ve üstündekiler */
-      var dip = d.h - d.kum_yuk * 0.55;
-      c.fillStyle = kum_rengi;
-      c.beginPath();
-      c.moveTo(0, d.h);
-      c.lineTo(0, dip + d.kum_tepe[0]);
-      for (i = 1; i < d.kum_tepe.length; i += 1) {
-        c.lineTo((i / (d.kum_tepe.length - 1)) * d.w, dip + d.kum_tepe[i]);
-      }
-      c.lineTo(d.w, d.h);
-      c.closePath();
-      c.fill();
-
-      for (i = 0; i < d.kabuk.length; i += 1) _kabuk_ciz(c, d.kabuk[i], amber);
-      for (i = 0; i < d.yildiz.length; i += 1) _deniz_yildizi(c, d.yildiz[i], kirmizi);
-      _gemi_ciz(c, d.gemi, d.zaman, tahta, amber, kirmizi);
-
-      /* yengeçler */
-      for (i = 0; i < d.yengec.length; i += 1) {
-        var yg = d.yengec[i];
-        yg.x += yg.hiz * yg.yon * s;
-        yg.faz += s * 7;
-        if (yg.x < -30) { yg.x = d.w + 30; }
-        if (yg.x > d.w + 30) { yg.x = -30; }
-        /* İmleç yaklaşınca yengeç ters yöne kaçar. */
-        if (fare.var_mi && Math.abs(yg.x - fare.x) < 70
-            && Math.abs(yg.y - fare.y) < 90) {
-          yg.yon = (yg.x < fare.x) ? -1 : 1;
-        }
-        _yengec_ciz(c, yg, kirmizi);
-      }
-
-      /* KAPLUMBAĞALAR */
-      for (i = 0; i < d.kaplumbaga.length; i += 1) {
-        var kp = d.kaplumbaga[i];
-        kp.x += kp.hiz * kp.yon * s;
-        kp.faz += s * 1.6;
-        if (kp.x < -90) kp.x = d.w + 90;
-        if (kp.x > d.w + 90) kp.x = -90;
-        _kaplumbaga_ciz(c, kp, kp.tur ? yesil : amber, metal);
-      }
-
-      /* BALIKLAR */
-      for (i = 0; i < d.balik.length; i += 1) {
-        var b = d.balik[i];
-        b.x += b.hiz * b.yon * s;
-        b.faz += s * 2;
-        if (fare.var_mi) {
-          var dx = b.x - fare.x, dy = b.y - fare.y;
-          var uz = Math.sqrt(dx * dx + dy * dy);
-          if (uz < 150 && uz > 0.5) b.y += (dy / uz) * (150 - uz) * s * 1.4;
-        }
-        if (b.y < 10) b.y = 10;
-        if (b.y > dip - 10) b.y = dip - 10;
-        if (b.x < -60) b.x = d.w + 60;
-        if (b.x > d.w + 60) b.x = -60;
-        _balik_ciz(c, b, govde);
-      }
-
-      /* KÖPEKBALIĞI */
-      if (!d.kopek) {
-        d.kopek_bekle -= s;
-        if (d.kopek_bekle <= 0) {
-          var sag = Math.random() < 0.5;
-          d.kopek = { x: sag ? -200 : d.w + 200, yon: sag ? 1 : -1,
-                      y: rastgele(d.h * 0.12, d.h * 0.6),
-                      hiz: rastgele(45, 75),
-                      boy: Math.min(150, Math.max(80, d.w * 0.09)) };
-        }
-      } else {
-        d.kopek.x += d.kopek.hiz * d.kopek.yon * s;
-        if (d.kopek.x > d.w + 220 || d.kopek.x < -220) {
-          d.kopek = null;
-          d.kopek_bekle = rastgele(12, 30);
-        } else {
-          _kopek_ciz(c, d.kopek, d.zaman, metal);
-        }
-      }
-
-      /* tıklayınca o noktadan kabarcık yükselir */
-      _dokunuslari_ciz(d, s, function (c2, nk, yas) {
-        c2.beginPath();
-        c2.arc(nk.x + Math.sin(yas * 3 + nk.faz) * 10,
-               nk.y - yas * 70, 2 + yas * 4, 0, 6.2832);
-        c2.strokeStyle = renk("--bag", Math.max(0, 0.6 - yas * 0.4));
-        c2.lineWidth = 1.4;
-        c2.stroke();
-      });
-    },
-
-    /* Tıklayınca en yakın kaplumbağa imlece doğru dönsün: sahnenin
-       "sana baktı" anı. */
-    tiklandi: function (d, x) {
-      if (!d.kaplumbaga) return;
-      for (var i = 0; i < d.kaplumbaga.length; i += 1) {
-        var kp = d.kaplumbaga[i];
-        if (Math.abs(kp.x - x) < 220) kp.yon = (kp.x < x) ? 1 : -1;
-      }
-    },
+  var SAHNE = {}, KURUCU = {};
+  var ALET = {
+    sin: sin, cos: cos, abs: abs, sqrt: sqrt, enk: enk, enb: enb, PI2: PI2,
+    fare: fare, sikistir: sikistir, kar: kar, yum: yum, rast: rast,
+    tohum: tohum, hx: hx, rgb: rgb, karis: karis, ac: ac, koyult: koyult,
+    tema_rengi: tema_rengi, dikey: dikey, yatay: yatay, yuvarlak: yuvarlak,
+    damga: damga, bas: bas, isik: isik, gurultu: gurultu, doku: doku,
+    dokula: dokula, yol: yol, egri: egri, daire: daire, elips: elips,
+    hat: hat, dilimle: dilimle, yakinlik: yakinlik, ingilizce: ingilizce,
   };
+  /* ================= tuval ve döngü ================= */
 
-  function _balik_ciz(c, b, dolgu) {
-    var y = b.y + Math.sin(b.faz) * 3;
-    c.save();
-    c.translate(b.x, y);
-    c.scale(b.yon, 1);
-    c.beginPath();
-    c.moveTo(-b.boy, 0);
-    c.quadraticCurveTo(-b.boy * 0.3, -b.boy * 0.42, b.boy * 0.55, 0);
-    c.quadraticCurveTo(-b.boy * 0.3, b.boy * 0.42, -b.boy, 0);
-    c.closePath();
-    c.fillStyle = dolgu;
-    c.fill();
-    c.beginPath();
-    c.moveTo(-b.boy, 0);
-    c.lineTo(-b.boy * 1.45, -b.boy * 0.3);
-    c.lineTo(-b.boy * 1.45, b.boy * 0.3);
-    c.closePath();
-    c.fill();
-    c.restore();
+  function simdi() {
+    return window.performance && performance.now ? performance.now() : Date.now();
   }
 
-  /** İki tür: `tur` 0 Caretta caretta (iri baş), 1 Chelonia mydas. */
-  function _kaplumbaga_ciz(c, t, kabuk, yuzgec) {
-    var b = t.boy;
-    var carpma = Math.sin(t.faz) * 0.35;     /* yüzgeç çırpışı */
-    c.save();
-    c.translate(t.x, t.y + Math.sin(t.faz * 0.6) * 3);
-    c.scale(t.yon, 1);
-    c.fillStyle = yuzgec;
-    c.save();
-    c.translate(-b * 0.08, -b * 0.3);
-    c.rotate(-0.45 + carpma);
-    c.beginPath(); c.ellipse(-b * 0.2, 0, b * 0.42, b * 0.13, 0, 0, 6.2832);
-    c.fill(); c.restore();
-    c.save();
-    c.translate(-b * 0.08, b * 0.3);
-    c.rotate(0.45 - carpma);
-    c.beginPath(); c.ellipse(-b * 0.2, 0, b * 0.42, b * 0.13, 0, 0, 6.2832);
-    c.fill(); c.restore();
-    /* arka yüzgeçler */
-    c.beginPath();
-    c.ellipse(-b * 0.55, -b * 0.18, b * 0.16, b * 0.08, -0.5, 0, 6.2832);
-    c.ellipse(-b * 0.55, b * 0.18, b * 0.16, b * 0.08, 0.5, 0, 6.2832);
-    c.fill();
-    /* kabuk */
-    c.fillStyle = kabuk;
-    c.beginPath();
-    c.ellipse(0, 0, b * 0.56, b * 0.38, 0, 0, 6.2832);
-    c.fill();
-    /* kabuk levhaları (tür farkı: Caretta'da beş, mydas'ta dört) */
-    c.strokeStyle = yuzgec;
-    c.lineWidth = 1;
-    var levha = t.tur ? 4 : 5;
-    for (var i = 1; i < levha; i += 1) {
-      var lx = -b * 0.45 + (i / levha) * b * 0.9;
-      c.beginPath();
-      c.moveTo(lx, -b * 0.3); c.lineTo(lx, b * 0.3);
-      c.stroke();
-    }
-    /* baş: Caretta'nınki belirgin biçimde daha iri */
-    c.fillStyle = kabuk;
-    c.beginPath();
-    var bas = t.tur ? 0.15 : 0.22;
-    c.ellipse(b * 0.66, 0, b * bas, b * bas * 0.78, 0, 0, 6.2832);
-    c.fill();
-    c.restore();
+  /** Metin sütununu ÖLÇ, sahnenin nereye sığdığına karar ver. */
+  function yerlesim() {
+    var g = document.documentElement.clientWidth || window.innerWidth;
+    var yari = 384;
+    try {
+      var k = document.querySelector(".kutu, .sarmal");
+      var r = k && k.getBoundingClientRect();
+      if (r && r.width > 0) yari = r.width / 2;
+    } catch (e) { /* ölçülemezse 48rem varsayılır */ }
+    return { w: g, yari: yari, bant: g / 2 - yari < 120 };
   }
-
-  function _deniz_yildizi(c, y, dolgu) {
-    c.save();
-    c.translate(y.x, y.y);
-    c.rotate(y.aci);
-    c.fillStyle = dolgu;
-    c.beginPath();
-    for (var i = 0; i < 10; i += 1) {
-      var r = (i % 2 === 0) ? y.r : y.r * 0.42;
-      var a = (i / 10) * 6.2832;
-      var px = Math.cos(a) * r, py = Math.sin(a) * r * 0.75;
-      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-    }
-    c.closePath();
-    c.fill();
-    c.restore();
-  }
-
-  function _kabuk_ciz(c, k, dolgu) {
-    c.save();
-    c.translate(k.x, k.y);
-    c.scale(k.yon, 1);
-    c.fillStyle = dolgu;
-    c.beginPath();
-    c.arc(0, 0, k.r, Math.PI, 0);        /* yelpaze */
-    c.closePath();
-    c.fill();
-    c.strokeStyle = dolgu;
-    c.lineWidth = 0.8;
-    for (var i = 1; i < 4; i += 1) {
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(Math.cos(Math.PI + i * (Math.PI / 4)) * k.r,
-               Math.sin(Math.PI + i * (Math.PI / 4)) * k.r);
-      c.stroke();
-    }
-    c.restore();
-  }
-
-  function _yengec_ciz(c, y, dolgu) {
-    var b = y.boy;
-    c.save();
-    c.translate(y.x, y.y);
-    c.fillStyle = dolgu;
-    c.strokeStyle = dolgu;
-    c.lineWidth = 1.6;
-    /* bacaklar: yürürken oynuyorlar */
-    for (var i = 0; i < 3; i += 1) {
-      var ad = Math.sin(y.faz + i) * b * 0.22;
-      for (var yon = -1; yon <= 1; yon += 2) {
-        c.beginPath();
-        c.moveTo(yon * b * 0.3, 0);
-        c.lineTo(yon * (b * 0.8), b * 0.35 + ad * yon);
-        c.stroke();
-      }
-    }
-    /* kıskaçlar */
-    for (var s2 = -1; s2 <= 1; s2 += 2) {
-      c.beginPath();
-      c.moveTo(s2 * b * 0.35, -b * 0.1);
-      c.lineTo(s2 * b * 0.75, -b * 0.45);
-      c.stroke();
-      c.beginPath();
-      c.arc(s2 * b * 0.8, -b * 0.5, b * 0.16, 0, 6.2832);
-      c.fill();
-    }
-    /* gövde ve gözler */
-    c.beginPath();
-    c.ellipse(0, 0, b * 0.42, b * 0.3, 0, 0, 6.2832);
-    c.fill();
-    c.restore();
-  }
-
-  /** Yana yatmış batık ahşap gemi; güvertesinde açık hazine sandığı. */
-  function _gemi_ciz(c, g, zaman, tahta, altin, kirmizi) {
-    var b = g.boy;
-    c.save();
-    c.translate(g.x, g.y);
-    c.rotate(-0.17);                       /* kuma saplanmış, yatık */
-    c.fillStyle = tahta;
-    /* gövde */
-    c.beginPath();
-    c.moveTo(-b * 0.5, -b * 0.1);
-    c.quadraticCurveTo(-b * 0.42, b * 0.17, 0, b * 0.2);
-    c.quadraticCurveTo(b * 0.42, b * 0.17, b * 0.5, -b * 0.12);
-    c.lineTo(b * 0.42, -b * 0.12);
-    c.quadraticCurveTo(b * 0.1, b * 0.06, -b * 0.42, -b * 0.1);
-    c.closePath();
-    c.fill();
-    /* kaburgalar (kırık tahtalar) */
-    c.strokeStyle = tahta;
-    c.lineWidth = 2;
-    for (var i = -3; i <= 3; i += 1) {
-      c.beginPath();
-      c.moveTo(i * b * 0.12, -b * 0.11);
-      c.lineTo(i * b * 0.12, b * 0.14 - Math.abs(i) * b * 0.015);
-      c.stroke();
-    }
-    /* kırık direk */
-    c.lineWidth = 3.5;
-    c.beginPath();
-    c.moveTo(-b * 0.1, -b * 0.12);
-    c.lineTo(-b * 0.26, -b * 0.56);
-    c.stroke();
-    /* HAZİNE SANDIĞI: geminin içinde, kapağı açık, altın parıldıyor */
-    c.save();
-    c.translate(b * 0.14, -b * 0.03);
-    c.fillStyle = tahta;
-    c.fillRect(-b * 0.1, -b * 0.08, b * 0.2, b * 0.11);
-    c.save();
-    c.translate(-b * 0.1, -b * 0.08);
-    c.rotate(-0.9);                        /* açık kapak */
-    c.fillRect(0, -b * 0.05, b * 0.2, b * 0.05);
-    c.restore();
-    c.fillStyle = altin;
-    var parla = 0.55 + 0.45 * Math.sin(zaman * 1.6);
-    c.globalAlpha = parla;
-    c.beginPath();
-    c.ellipse(0, -b * 0.085, b * 0.085, b * 0.03, 0, 0, 6.2832);
-    c.fill();
-    c.beginPath();
-    c.arc(-b * 0.05, -b * 0.1, b * 0.016, 0, 6.2832);
-    c.arc(b * 0.03, -b * 0.105, b * 0.014, 0, 6.2832);
-    c.fill();
-    c.globalAlpha = 1;
-    c.restore();
-    c.restore();
-  }
-
-  function _kopek_ciz(c, k, zaman, dolgu) {
-    var b = k.boy;
-    c.save();
-    c.translate(k.x, k.y);
-    c.scale(k.yon, 1);
-    c.fillStyle = dolgu;
-    /* gövde */
-    c.beginPath();
-    c.moveTo(-b * 0.55, 0);
-    c.quadraticCurveTo(-b * 0.1, -b * 0.2, b * 0.55, 0);
-    c.quadraticCurveTo(-b * 0.1, b * 0.17, -b * 0.55, 0);
-    c.closePath();
-    c.fill();
-    /* sırt yüzgeci */
-    c.beginPath();
-    c.moveTo(-b * 0.02, -b * 0.13);
-    c.lineTo(b * 0.08, -b * 0.4);
-    c.lineTo(b * 0.2, -b * 0.11);
-    c.closePath();
-    c.fill();
-    /* göğüs yüzgeci */
-    c.beginPath();
-    c.moveTo(b * 0.12, b * 0.1);
-    c.lineTo(b * 0.02, b * 0.3);
-    c.lineTo(b * 0.26, b * 0.11);
-    c.closePath();
-    c.fill();
-    /* kuyruk: yüzerken sallanıyor */
-    var sal = Math.sin(zaman * 4) * b * 0.1;
-    c.beginPath();
-    c.moveTo(-b * 0.5, 0);
-    c.lineTo(-b * 0.78, -b * 0.22 + sal);
-    c.lineTo(-b * 0.68, 0);
-    c.lineTo(-b * 0.78, b * 0.2 + sal);
-    c.closePath();
-    c.fill();
-    c.restore();
-  }
-
-  /** Eski tip denizaltı: kule, lombozlar, dönen pervane. */
-  function _denizalti_ciz(c, z, zaman, metal, isik) {
-    var b = z.boy;
-    c.save();
-    c.translate(z.x, z.y + Math.sin(zaman * 0.7) * 4);
-    c.fillStyle = metal;
-    c.beginPath();
-    c.ellipse(0, 0, b * 0.5, b * 0.15, 0, 0, 6.2832);
-    c.fill();
-    /* kule */
-    c.fillRect(-b * 0.1, -b * 0.3, b * 0.2, b * 0.18);
-    c.fillRect(-b * 0.02, -b * 0.42, b * 0.03, b * 0.13);   /* periskop */
-    /* kuyruk kanatları */
-    c.beginPath();
-    c.moveTo(-b * 0.46, 0);
-    c.lineTo(-b * 0.58, -b * 0.16);
-    c.lineTo(-b * 0.4, -b * 0.04);
-    c.closePath();
-    c.fill();
-    /* pervane */
-    c.strokeStyle = metal;
-    c.lineWidth = 2;
-    var a = zaman * 5;
-    c.beginPath();
-    c.moveTo(-b * 0.52, Math.sin(a) * b * 0.08);
-    c.lineTo(-b * 0.52, -Math.sin(a) * b * 0.08);
-    c.stroke();
-    /* lombozlar */
-    c.fillStyle = isik;
-    for (var i = -2; i <= 2; i += 1) {
-      c.beginPath();
-      c.arc(i * b * 0.13, -b * 0.02, b * 0.022, 0, 6.2832);
-      c.fill();
-    }
-    c.restore();
-  }
-
-  /* ---- YILBAŞI: kar kümesi, çam, ren geyikli kızak, hediye,
-          zencefilli kurabiye (Arat'ın listesi, 25 Aralık) ------------ */
-  SAHNE.yilbasi = {
-    kur: function (d) {
-      var n = sayi(d, 13000, 30, 150);
-      d.kar = [];
-      for (var i = 0; i < n; i += 1) {
-        d.kar.push({
-          x: rastgele(0, d.w), y: rastgele(0, d.h),
-          r: rastgele(1.2, 3.6), hiz: rastgele(18, 46), faz: rastgele(0, 6.3),
-        });
-      }
-      /* Çamlar en altta, bir şerit hâlinde. */
-      d.cam = [];
-      var cam_sayisi = Math.max(3, Math.round(d.w / (d.sade ? 220 : 150)));
-      for (var j = 0; j < cam_sayisi; j += 1) {
-        d.cam.push({ x: (j + 0.5) * (d.w / cam_sayisi) + rastgele(-25, 25),
-                     h: rastgele(70, 150) });
-      }
-      /* KAR KÜMELERİ: sayfanın dibinde yumuşak tepecikler. Sahnenin
-         zeminini bunlar kuruyor; hediyeler ve kurabiye bunların
-         üstünde duruyor, havada asılı kalmıyorlar. */
-      d.kume = [];
-      var k = Math.max(3, Math.round(d.w / 260));
-      for (var m = 0; m < k; m += 1) {
-        d.kume.push({ x: (m + 0.5) * (d.w / k) + rastgele(-40, 40),
-                      gen: rastgele(90, 190), yuk: rastgele(26, 54) });
-      }
-      /* HEDİYELER: kümelerin üstünde, kırmızı kurdeleli kutular. */
-      d.hediye = [];
-      var h = d.sade ? 2 : 4;
-      for (var q = 0; q < h; q += 1) {
-        var ku = d.kume[(q * 2 + 1) % d.kume.length];
-        d.hediye.push({ x: ku.x + rastgele(-30, 30), boy: rastgele(18, 30),
-                        yer: d.h - ku.yuk * 0.55, dusen: 0 });
-      }
-      /* ZENCEFİLLİ KURABİYE: kenarda duruyor ve imleç yaklaşınca el
-         sallıyor. Sahnenin en "canlı" figürü bu. */
-      d.kurabiye = { x: Math.min(110, d.w * 0.09), yer: d.h - 70,
-                     boy: d.sade ? 34 : 46, sallama: 0 };
-      /* REN GEYİKLİ KIZAK: bu sahnenin hatırlanacak anı. Sürekli
-         değil; arada bir gökyüzünü geçiyor. */
-      d.kizak = null;
-      d.kizak_bekle = rastgele(4, 12);
-    },
-    ciz: function (d, s) {
-      var c = cizgi;
-      var i;
-      var beyaz = renk("--yazi", 0.5);
-      var kirmizi = renk("--uyari-kenar", 0.6);   /* Arat: kırmızı eksikti */
-      var altin = renk("--mur", 0.6);
-      var yesil = renk("--iyi-kenar", 0.55);
-      d.zaman = (d.zaman || 0) + s;
-
-      /* çam siluetleri (durağan) */
-      c.fillStyle = yesil;
-      for (var j = 0; j < d.cam.length; j += 1) {
-        var p = d.cam[j];
-        for (var kk = 0; kk < 3; kk += 1) {
-          var yuk = p.h * (1 - kk * 0.26);
-          var taban = d.h - p.h * 0.1 - kk * p.h * 0.26;
-          c.beginPath();
-          c.moveTo(p.x, taban - yuk);
-          c.lineTo(p.x - yuk * 0.42, taban);
-          c.lineTo(p.x + yuk * 0.42, taban);
-          c.closePath();
-          c.fill();
-        }
-      }
-
-      /* kar kümeleri */
-      c.fillStyle = beyaz;
-      for (i = 0; i < d.kume.length; i += 1) {
-        var ku = d.kume[i];
-        c.beginPath();
-        c.ellipse(ku.x, d.h + ku.yuk * 0.35, ku.gen / 2, ku.yuk, 0, 0, 6.2832);
-        c.fill();
-      }
-
-      /* hediyeler */
-      for (i = 0; i < d.hediye.length; i += 1) {
-        var he = d.hediye[i];
-        if (he.dusen > 0) {                 /* tıklayınca düşen hediye */
-          he.dusen -= s * 1.6;
-          if (he.dusen < 0) he.dusen = 0;
-        }
-        _hediye_ciz(c, he.x, he.yer - he.dusen * he.dusen * 420, he.boy,
-                    kirmizi, altin);
-      }
-
-      /* zencefilli kurabiye: imleç yaklaşınca el sallar */
-      var ks = d.kurabiye;
-      var yakin = false;
-      if (fare.var_mi) {
-        var kdx = ks.x - fare.x, kdy = ks.yer - fare.y;
-        yakin = (kdx * kdx + kdy * kdy) < 170 * 170;
-      }
-      ks.sallama += s * (yakin ? 9 : 1.2);
-      _kurabiye_ciz(c, ks, yakin ? Math.sin(ks.sallama) * 0.8 : 0,
-                    renk("--dikkat-kenar", 0.6), beyaz, kirmizi);
-
-      /* ren geyikli kızak */
-      if (!d.kizak) {
-        d.kizak_bekle -= s;
-        if (d.kizak_bekle <= 0) {
-          d.kizak = { x: -260, y: rastgele(d.h * 0.1, d.h * 0.4),
-                      hiz: rastgele(95, 150) };
-        }
-      } else {
-        d.kizak.x += d.kizak.hiz * s;
-        if (d.kizak.x > d.w + 280) {
-          d.kizak = null;
-          d.kizak_bekle = rastgele(10, 26);
-        } else {
-          _kizak_ciz(c, d.kizak, d.zaman, d.sade ? 0.75 : 1,
-                     renk("--soluk", 0.55), kirmizi, altin);
-        }
-      }
-
-      /* kar */
-      for (var mm = 0; mm < d.kar.length; mm += 1) {
-        var t = d.kar[mm];
-        t.y += t.hiz * s;
-        t.faz += s;
-        if (t.y > d.h + 5) { t.y = -5; t.x = rastgele(0, d.w); }
-        var tx = t.x + Math.sin(t.faz) * 12;
-        if (fare.var_mi) {
-          var dx = tx - fare.x, dy = t.y - fare.y;
-          var uz = Math.sqrt(dx * dx + dy * dy);
-          if (uz < 110 && uz > 0.5) t.x += (dx / uz) * (110 - uz) * s * 1.8;
-        }
-        c.beginPath();
-        c.arc(tx, t.y, t.r, 0, 6.2832);
-        c.fillStyle = beyaz;
-        c.fill();
-      }
-
-      /* Tıklayınca: en yakın hediye yukarıdan yeniden düşer. */
-      _dokunuslari_ciz(d, s, function (c2, nk, yas) {
-        for (var q = 0; q < 5; q += 1) {
-          var a = nk.faz + q * 1.3;
-          c2.beginPath();
-          c2.arc(nk.x + Math.cos(a) * yas * 80,
-                 nk.y + Math.sin(a) * yas * 80 + yas * yas * 90, 2.6,
-                 0, 6.2832);
-          c2.fillStyle = renk("--yazi", Math.max(0, 0.6 - yas * 0.45));
-          c2.fill();
-        }
-      });
-    },
-    /* Tıklama sahneye de haber veriliyor: hediyelerden biri zıplasın. */
-    tiklandi: function (d) {
-      if (!d.hediye || !d.hediye.length) return;
-      d.hediye[Math.floor(Math.random() * d.hediye.length)].dusen = 1;
-    },
-  };
-
-  /** Kurdeleli hediye kutusu. */
-  function _hediye_ciz(c, x, y, boy, kurdele, kapak) {
-    var g = boy, h = boy * 0.8;
-    c.fillStyle = kurdele;
-    c.fillRect(x - g / 2, y - h, g, h);              /* kutu */
-    c.fillStyle = kapak;
-    c.fillRect(x - g / 2, y - h - g * 0.12, g, g * 0.16);   /* kapak */
-    c.fillRect(x - g * 0.08, y - h, g * 0.16, h);           /* dikey şerit */
-    /* fiyonk */
-    c.beginPath();
-    c.ellipse(x - g * 0.17, y - h - g * 0.2, g * 0.16, g * 0.1, 0.5, 0, 6.2832);
-    c.ellipse(x + g * 0.17, y - h - g * 0.2, g * 0.16, g * 0.1, -0.5, 0, 6.2832);
-    c.fill();
-  }
-
-  /** Zencefilli kurabiye adam; `egim` el sallarken sıfırdan büyük. */
-  function _kurabiye_ciz(c, k, egim, hamur, seker, dugme) {
-    var b = k.boy;
-    c.save();
-    c.translate(k.x, k.yer);
-    c.rotate(egim * 0.12);
-    c.fillStyle = hamur;
-    c.beginPath(); c.arc(0, -b * 0.78, b * 0.26, 0, 6.2832); c.fill();  /* baş */
-    c.fillRect(-b * 0.22, -b * 0.55, b * 0.44, b * 0.55);               /* gövde */
-    /* kollar: biri sallanıyor */
-    c.save();
-    c.translate(-b * 0.2, -b * 0.45);
-    c.rotate(-0.5 - egim * 0.9);
-    c.fillRect(-b * 0.32, -b * 0.08, b * 0.34, b * 0.16);
-    c.restore();
-    c.save();
-    c.translate(b * 0.2, -b * 0.45);
-    c.rotate(0.5);
-    c.fillRect(0, -b * 0.08, b * 0.34, b * 0.16);
-    c.restore();
-    /* bacaklar */
-    c.fillRect(-b * 0.2, 0, b * 0.16, b * 0.3);
-    c.fillRect(b * 0.04, 0, b * 0.16, b * 0.3);
-    /* şeker süsü ve düğmeler */
-    c.fillStyle = seker;
-    c.fillRect(-b * 0.22, -b * 0.4, b * 0.44, b * 0.05);
-    c.fillStyle = dugme;
-    c.beginPath(); c.arc(0, -b * 0.26, b * 0.05, 0, 6.2832); c.fill();
-    c.beginPath(); c.arc(0, -b * 0.12, b * 0.05, 0, 6.2832); c.fill();
-    c.restore();
-  }
-
-  /** İki ren geyiği + kızak + hediyeler. Kırmızı burun Arat'ın isteği. */
-  function _kizak_ciz(c, z, zaman, olcek, govde, kirmizi, altin) {
-    var b = 34 * olcek;
-    c.save();
-    c.translate(z.x, z.y);
-    /* koşum ipi */
-    c.strokeStyle = govde;
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(-b * 0.2, b * 0.1);
-    c.lineTo(b * 2.6, b * 0.1);
-    c.stroke();
-    /* iki ren geyiği */
-    for (var i = 0; i < 2; i += 1) {
-      var gx = b * (1.5 + i * 1.5);
-      var sicrama = Math.sin(zaman * 6 + i * 1.6) * b * 0.07;
-      c.save();
-      c.translate(gx, sicrama);
-      c.fillStyle = govde;
-      c.beginPath();                                   /* gövde */
-      c.ellipse(0, 0, b * 0.52, b * 0.26, 0, 0, 6.2832);
-      c.fill();
-      c.beginPath();                                   /* boyun ve baş */
-      c.ellipse(b * 0.52, -b * 0.26, b * 0.2, b * 0.14, -0.6, 0, 6.2832);
-      c.fill();
-      c.beginPath();
-      c.ellipse(b * 0.72, -b * 0.42, b * 0.17, b * 0.1, -0.2, 0, 6.2832);
-      c.fill();
-      /* boynuzlar */
-      c.strokeStyle = govde;
-      c.lineWidth = 2 * olcek;
-      c.beginPath();
-      c.moveTo(b * 0.68, -b * 0.52); c.lineTo(b * 0.6, -b * 0.85);
-      c.moveTo(b * 0.6, -b * 0.85); c.lineTo(b * 0.44, -b * 0.78);
-      c.moveTo(b * 0.78, -b * 0.52); c.lineTo(b * 0.86, -b * 0.88);
-      c.moveTo(b * 0.86, -b * 0.88); c.lineTo(b * 1.02, -b * 0.8);
-      c.stroke();
-      /* bacaklar */
-      c.lineWidth = 2.2 * olcek;
-      for (var j = 0; j < 4; j += 1) {
-        var bx = b * (-0.32 + j * 0.24);
-        var ad = Math.sin(zaman * 6 + j * 1.5 + i) * b * 0.16;
-        c.beginPath();
-        c.moveTo(bx, b * 0.2); c.lineTo(bx + ad, b * 0.6);
-        c.stroke();
-      }
-      /* KIRMIZI BURUN (en öndeki geyikte parlıyor) */
-      if (i === 1) {
-        c.beginPath();
-        c.arc(b * 0.88, -b * 0.42, b * 0.085, 0, 6.2832);
-        c.fillStyle = kirmizi;
-        c.fill();
-      }
-      c.restore();
-    }
-    /* kızak */
-    c.fillStyle = kirmizi;
-    c.beginPath();
-    c.moveTo(-b * 0.9, b * 0.1);
-    c.lineTo(-b * 0.9, -b * 0.45);
-    c.lineTo(-b * 0.1, -b * 0.45);
-    c.quadraticCurveTo(b * 0.25, -b * 0.45, b * 0.2, b * 0.1);
-    c.closePath();
-    c.fill();
-    c.strokeStyle = kirmizi;                            /* kızak kayağı */
-    c.lineWidth = 2.4 * olcek;
-    c.beginPath();
-    c.moveTo(-b * 1.0, b * 0.22);
-    c.lineTo(b * 0.3, b * 0.22);
-    c.quadraticCurveTo(b * 0.55, b * 0.22, b * 0.5, b * 0.02);
-    c.stroke();
-    /* kızaktaki hediyeler */
-    c.fillStyle = altin;
-    c.fillRect(-b * 0.78, -b * 0.72, b * 0.3, b * 0.28);
-    c.fillRect(-b * 0.42, -b * 0.66, b * 0.24, b * 0.22);
-    c.restore();
-  }
-
-  /* ---- MOLEKÜLLER: atom-bağ ağı; fare yaklaşınca bağ kurulur ---- */
-  SAHNE.molekul = {
-    kur: function (d) {
-      var n = sayi(d, 26000, 12, 70);
-      d.atom = [];
-      for (var i = 0; i < n; i += 1) {
-        d.atom.push({
-          x: rastgele(0, d.w), y: rastgele(0, d.h),
-          vx: rastgele(-12, 12), vy: rastgele(-12, 12),
-          /* Atomlar artık GÖRÜNÜR boyutta. İlk turda 1.6-3.2 px'lik
-             noktalardı ve Arat sahneyi "sade" buldu; çapı iki katına
-             çıkardım. Sahnenin olayı yine imleç yaklaşınca kurulan
-             bağ, ama atomun kendisi de bir figür artık. */
-          r: rastgele(3, 6.5),
-          /* Bazı atomlar İKİNCİ ELEMENT: farklı renk ve daha iri.
-             Bir molekül şemasının "O" ve "N" atomları gibi. */
-          tur: (i % 7 === 0) ? 1 : 0,
-        });
-      }
-      /* BENZEN HALKASI: imlecin yakınında altıgen bir halka belirip
-         kendini çiziyor. Kimya aracının arka planında kimyanın kendi
-         şekli; sahnenin öne çıkan figürü bu. */
-      d.halka = { x: d.w * 0.5, y: d.h * 0.5, dolgunluk: 0, aci: 0 };
-    },
-    ciz: function (d, s) {
-      var c = cizgi;
-      var i, a;
-      for (i = 0; i < d.atom.length; i += 1) {
-        a = d.atom[i];
-        a.x += a.vx * s;
-        a.y += a.vy * s;
-        if (a.x < 0 || a.x > d.w) { a.vx = -a.vx; a.x = Math.min(Math.max(a.x, 0), d.w); }
-        if (a.y < 0 || a.y > d.h) { a.vy = -a.vy; a.y = Math.min(Math.max(a.y, 0), d.h); }
-      }
-      /* BAĞLAR: iki atom yeterince yakınsa çizgi. Farenin yakınında
-         eşik büyür, yani imleç gezdikçe o bölgede "bağ kurulur". */
-      var temel = d.sade ? 90 : 120;
-      c.lineWidth = 2;                    /* daha kalın bağ çizgisi */
-      for (i = 0; i < d.atom.length; i += 1) {
-        for (var j = i + 1; j < d.atom.length; j += 1) {
-          var b = d.atom[j];
-          a = d.atom[i];
-          var dx = a.x - b.x, dy = a.y - b.y;
-          var uz2 = dx * dx + dy * dy;
-          var esik = temel;
-          if (fare.var_mi) {
-            var ox = (a.x + b.x) / 2 - fare.x, oy = (a.y + b.y) / 2 - fare.y;
-            var fu = Math.sqrt(ox * ox + oy * oy);
-            if (fu < 220) esik = temel + (220 - fu) * 0.45;
-          }
-          if (uz2 < esik * esik) {
-            var uz = Math.sqrt(uz2);
-            c.beginPath();
-            c.moveTo(a.x, a.y);
-            c.lineTo(b.x, b.y);
-            c.strokeStyle = renk("--bag", 0.6 * (1 - uz / esik));
-            c.stroke();
-          }
-        }
-      }
-      var atom_rengi = renk("--mur", 0.6);
-      var ikinci_renk = renk("--bag", 0.6);
-      for (i = 0; i < d.atom.length; i += 1) {
-        a = d.atom[i];
-        c.beginPath();
-        c.arc(a.x, a.y, a.tur ? a.r * 1.5 : a.r, 0, 6.2832);
-        c.fillStyle = a.tur ? ikinci_renk : atom_rengi;
-        c.fill();
-      }
-
-      /* BENZEN HALKASI: fare bir yerde durunca halka oraya kayıyor ve
-         dolgunluğu artıyor; fare gidince sönüyor. */
-      var h = d.halka;
-      if (fare.var_mi) {
-        h.x += (fare.x - h.x) * Math.min(1, s * 1.6);
-        h.y += (fare.y - h.y) * Math.min(1, s * 1.6);
-        h.dolgunluk = Math.min(1, h.dolgunluk + s * 1.1);
-      } else {
-        h.dolgunluk = Math.max(0, h.dolgunluk - s * 1.4);
-      }
-      if (h.dolgunluk > 0.02) {
-        h.aci += s * 0.3;
-        var yari = 46 * (d.sade ? 0.7 : 1);
-        var kose = [];
-        for (i = 0; i < 6; i += 1) {
-          var ac = h.aci + i * (6.2832 / 6);
-          kose.push([h.x + Math.cos(ac) * yari, h.y + Math.sin(ac) * yari]);
-        }
-        var kac = Math.max(1, Math.round(h.dolgunluk * 6));
-        c.strokeStyle = renk("--bag", 0.6 * h.dolgunluk);
-        c.lineWidth = 2.5;
-        for (i = 0; i < kac; i += 1) {
-          var k1 = kose[i], k2 = kose[(i + 1) % 6];
-          c.beginPath();
-          c.moveTo(k1[0], k1[1]);
-          c.lineTo(k2[0], k2[1]);
-          c.stroke();
-          /* çift bağ: altıgenin bir atlamalı kenarları içeriden
-             ikinci bir çizgi alıyor (benzenin gösterimi) */
-          if (i % 2 === 0) {
-            c.beginPath();
-            c.moveTo(k1[0] + (h.x - k1[0]) * 0.18, k1[1] + (h.y - k1[1]) * 0.18);
-            c.lineTo(k2[0] + (h.x - k2[0]) * 0.18, k2[1] + (h.y - k2[1]) * 0.18);
-            c.stroke();
-          }
-        }
-        c.fillStyle = renk("--mur", 0.6 * h.dolgunluk);
-        for (i = 0; i < kac; i += 1) {
-          c.beginPath();
-          c.arc(kose[i][0], kose[i][1], 4.5, 0, 6.2832);
-          c.fill();
-        }
-      }
-      /* tıklayınca genişleyen bir halka (bir "uyarılma") */
-      _dokunuslari_ciz(d, s, function (c2, n, yas) {
-        c2.beginPath();
-        c2.arc(n.x, n.y, 10 + yas * 120, 0, 6.2832);
-        c2.strokeStyle = renk("--mur", Math.max(0, 0.5 - yas * 0.4));
-        c2.lineWidth = 2;
-        c2.stroke();
-      });
-    },
-  };
-
-  /* ---- GECE GÖKYÜZÜ: yıldız, hilal, takımyıldız, kayan yıldız ve
-          TIKLAYINCA GELEN GECE EJDERHASI ---------------------------- */
-  SAHNE.gece = {
-    kur: function (d) {
-      var n = sayi(d, 9000, 50, 220);
-      d.yildiz = [];
-      for (var i = 0; i < n; i += 1) {
-        d.yildiz.push({
-          x: rastgele(0, d.w), y: rastgele(0, d.h),
-          r: rastgele(0.7, 2.2), faz: rastgele(0, 6.3),
-          hiz: rastgele(0.6, 2.2),
-        });
-      }
-      d.ay = { x: d.w - Math.min(150, d.w * 0.17),
-               y: Math.min(140, d.h * 0.19),
-               r: d.sade ? 30 : 46 };
-      d.kayan = null;
-      d.sonraki = rastgele(10, 24);
-      d.ejder = null;        /* yalnızca tıklayınca gelir */
-    },
-
-    ciz: function (d, s) {
-      var c = cizgi;
-      d.zaman = (d.zaman || 0) + s;
-      var yildiz_rengi = renk("--yazi", 1);
-      var i;
-
-      /* YILDIZLAR; imleç yaklaşınca parlarlar */
-      for (i = 0; i < d.yildiz.length; i += 1) {
-        var y = d.yildiz[i];
-        var parla = 0.4 + 0.3 * Math.sin(d.zaman * y.hiz + y.faz);
-        var yakin = false;
-        if (fare.var_mi) {
-          var dx = y.x - fare.x, dy = y.y - fare.y;
-          yakin = (dx * dx + dy * dy) < 120 * 120;
-          if (yakin) parla += 0.4;
-        }
-        c.beginPath();
-        c.arc(y.x, y.y, y.r * (yakin ? 1.6 : 1), 0, 6.2832);
-        c.fillStyle = yildiz_rengi;
-        c.globalAlpha = Math.min(1, Math.max(0, parla));
-        c.fill();
-        c.globalAlpha = 1;
-      }
-
-      /* TAKIMYILDIZ: imlecin çevresindeki yıldızlar birbirine bağlanır.
-         "Gökyüzüne çizgi çiziyorsun" etkisi; fare durunca kayboluyor. */
-      if (fare.var_mi) {
-        var yakinlar = [];
-        for (i = 0; i < d.yildiz.length && yakinlar.length < 7; i += 1) {
-          var z = d.yildiz[i];
-          var ddx = z.x - fare.x, ddy = z.y - fare.y;
-          if (ddx * ddx + ddy * ddy < 160 * 160) yakinlar.push(z);
-        }
-        c.strokeStyle = renk("--bag", 0.5);
-        c.lineWidth = 1;
-        for (i = 1; i < yakinlar.length; i += 1) {
-          c.beginPath();
-          c.moveTo(yakinlar[i - 1].x, yakinlar[i - 1].y);
-          c.lineTo(yakinlar[i].x, yakinlar[i].y);
-          c.stroke();
-        }
-      }
-
-      /* AY: dolu daire çizilip içinden kaydırılmış bir daire SİLİNİYOR
-         (hilal). Tuvalin zemini saydam olduğu için silmek yetiyor. */
-      var ay = d.ay;
-      c.beginPath();
-      c.arc(ay.x, ay.y, ay.r, 0, 6.2832);
-      c.fillStyle = renk("--mur", 0.6);
-      c.fill();
-      c.save();
-      c.globalCompositeOperation = "destination-out";
-      c.beginPath();
-      c.arc(ay.x - ay.r * 0.42, ay.y - ay.r * 0.18, ay.r * 0.92, 0, 6.2832);
-      c.fillStyle = "rgba(0,0,0,1)";
-      c.fill();
-      c.restore();
-
-      /* KAYAN YILDIZ */
-      d.sonraki -= s;
-      if (!d.kayan && d.sonraki <= 0) {
-        _kayan_baslat(d, rastgele(0, d.w * 0.7), rastgele(0, d.h * 0.45));
-      }
-      if (d.kayan) {
-        var k = d.kayan;
-        k.t += s;
-        var kx = k.x + k.vx * k.t, ky = k.y + k.vy * k.t;
-        c.beginPath();
-        c.moveTo(kx, ky);
-        c.lineTo(kx - k.vx * 0.12, ky - k.vy * 0.12);
-        c.strokeStyle = renk("--yazi", Math.max(0, 0.8 - k.t * 0.55));
-        c.lineWidth = 2;
-        c.stroke();
-        if (k.t > 1.4) { d.kayan = null; d.sonraki = rastgele(12, 30); }
-      }
-
-      /* GECE EJDERHASI */
-      if (d.ejder) _ejder_isle(d, s, c);
-    },
-
-    /* Tıklanan yere ejderha gelsin. */
-    tiklandi: function (d, x, y) {
-      /* Zaten uçuyorsa yeni hedefi o alsın: üst üste tıklayınca
-         ejderha çoğalmıyor, sırayla ateş ediyor. */
-      var soldan = x > d.w / 2;
-      d.ejder = {
-        asama: "gelis", t: 0,
-        x: soldan ? -160 : d.w + 160, y: Math.max(40, y - 190),
-        yon: soldan ? 1 : -1,
-        hedef_x: x, hedef_y: y,
-        durak_x: x - (soldan ? 190 : -190), durak_y: Math.max(40, y - 150),
-        top: null, patlama: 0,
-      };
-    },
-  };
-
-  /** Ejderhanın bütün uçuşu: geliş, ateş, gidiş. */
-  function _ejder_isle(d, s, c) {
-    var e = d.ejder;
-    e.t += s;
-    var govde = renk("--yazi", 0.55);        /* gece siluetı */
-    var plazma = renk("--bag", 0.6);
-
-    if (e.asama === "gelis") {
-      /* Hızlı süzülüş: duraklama noktasına 0.55 saniyede varıyor. */
-      var o = Math.min(1, e.t / 0.42);
-      e.x = e.x + (e.durak_x - e.x) * Math.min(1, s * 9.5);
-      e.y = e.y + (e.durak_y - e.y) * Math.min(1, s * 9.5);
-      /* dalış izi: arkasında sönen bir parıltı bırakıyor */
-      c.strokeStyle = renk("--bag", 0.35);
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(e.x - e.yon * 70, e.y + 4);
-      c.lineTo(e.x - e.yon * 18, e.y + 2);
-      c.stroke();
-      if (o >= 1 || Math.abs(e.x - e.durak_x) < 14) {
-        e.asama = "ates";
-        e.t = 0;
-        e.top = { x: e.x + e.yon * 38, y: e.y + 6, t: 0 };
-      }
-    } else if (e.asama === "ates") {
-      var t = e.top;
-      t.t += s;
-      var o2 = Math.min(1, t.t / 0.22);
-      var px = e.x + e.yon * 38 + (e.hedef_x - (e.x + e.yon * 38)) * o2;
-      var py = e.y + 6 + (e.hedef_y - (e.y + 6)) * o2;
-      /* plazma topu: parlak çekirdek + iz */
-      c.strokeStyle = plazma;
-      c.lineWidth = 5;
-      c.beginPath();
-      c.moveTo(px - (e.hedef_x - e.x) * 0.16, py - (e.hedef_y - e.y) * 0.16);
-      c.lineTo(px, py);
-      c.stroke();
-      c.beginPath();
-      c.arc(px, py, 10, 0, 6.2832);
-      c.fillStyle = plazma;
-      c.fill();
-      c.beginPath();                       /* çekirdeğin dış halkası */
-      c.arc(px, py, 16, 0, 6.2832);
-      c.strokeStyle = renk("--mur", 0.5);
-      c.lineWidth = 2;
-      c.stroke();
-      if (o2 >= 1) { e.asama = "gidis"; e.t = 0; e.patlama = 0.001; }
-    } else {
-      /* gidiş: ekrandan çıkana kadar uçuyor */
-      e.x += e.yon * 420 * s;
-      e.y -= 60 * s;
-      if (e.x < -220 || e.x > d.w + 220) { d.ejder = null; return; }
-    }
-
-    /* PATLAMA: hedefte genişleyen halka ve kıvılcımlar */
-    if (e.patlama > 0) {
-      e.patlama += s;
-      var yas = e.patlama;
-      if (yas > 0.7) {
-        e.patlama = 0;
-      } else {
-        c.strokeStyle = renk("--bag", Math.max(0, 0.6 - yas * 0.85));
-        c.lineWidth = 4;
-        c.beginPath();
-        c.arc(e.hedef_x, e.hedef_y, 10 + yas * 210, 0, 6.2832);
-        c.stroke();
-        c.strokeStyle = renk("--mur", Math.max(0, 0.5 - yas * 0.8));
-        c.lineWidth = 2;
-        c.beginPath();                     /* ikinci, geriden gelen halka */
-        c.arc(e.hedef_x, e.hedef_y, Math.max(0, yas - 0.12) * 150, 0, 6.2832);
-        c.stroke();
-        c.fillStyle = renk("--mur", Math.max(0, 0.6 - yas * 0.9));
-        for (var i = 0; i < 14; i += 1) {
-          var a = i * 0.45 + yas;
-          var uz = yas * (150 + (i % 3) * 70);
-          c.beginPath();
-          c.arc(e.hedef_x + Math.cos(a) * uz,
-                e.hedef_y + Math.sin(a) * uz, 3.2, 0, 6.2832);
-          c.fill();
-        }
-      }
-    }
-
-    _ejder_ciz(c, e, d.zaman, govde);
-  }
-
-  /** KENDİ gece ejderhamız: hiçbir filmdeki karakterin kopyası değil,
-      bu sahne için çizilmiş bir siluet. Kanatlar çırpıyor, kuyruk
-      arkada süzülüyor. */
-  function _ejder_ciz(c, e, zaman, dolgu) {
-    var b = 48;
-    var cirp = Math.sin(zaman * 11);
-    c.save();
-    c.translate(e.x, e.y);
-    c.scale(e.yon, 1);
-    c.fillStyle = dolgu;
-    /* kuyruk */
-    c.beginPath();
-    c.moveTo(-b * 0.3, 0);
-    c.quadraticCurveTo(-b * 1.6, cirp * b * 0.12, -b * 2.2, cirp * b * 0.3);
-    c.lineTo(-b * 2.0, cirp * b * 0.3 + b * 0.1);
-    c.quadraticCurveTo(-b * 1.5, b * 0.16, -b * 0.3, b * 0.2);
-    c.closePath();
-    c.fill();
-    /* KUYRUK UCU: iki yelpaze. İçteki koyu, dıştaki KIRMIZI bir zar
-       (Arat kırmızı istedi). İkisi de bütün ve simetrik; bu bizim
-       ejderhamızın kendi kuyruğu, bir filmdeki ejderhanın eksik
-       kuyruğunun ya da takma parçasının taklidi değil. */
-    c.beginPath();
-    c.moveTo(-b * 2.1, cirp * b * 0.3);
-    c.lineTo(-b * 2.7, cirp * b * 0.3 - b * 0.3);
-    c.lineTo(-b * 2.5, cirp * b * 0.3 + b * 0.28);
-    c.closePath();
-    c.fill();
-    c.save();
-    c.fillStyle = renk("--uyari-kenar", 0.6);
-    c.beginPath();
-    c.moveTo(-b * 2.3, cirp * b * 0.3 - b * 0.02);
-    c.quadraticCurveTo(-b * 3.0, cirp * b * 0.3 - b * 0.5,
-                       -b * 3.15, cirp * b * 0.3 - b * 0.06);
-    c.quadraticCurveTo(-b * 3.0, cirp * b * 0.3 + b * 0.42,
-                       -b * 2.3, cirp * b * 0.3 + b * 0.06);
-    c.closePath();
-    c.fill();
-    /* zarın kaburgaları */
-    c.strokeStyle = renk("--uyari-kenar", 0.6);
-    c.lineWidth = 1.4;
-    for (var z = -1; z <= 1; z += 1) {
-      c.beginPath();
-      c.moveTo(-b * 2.32, cirp * b * 0.3);
-      c.lineTo(-b * 3.0, cirp * b * 0.3 + z * b * 0.26);
-      c.stroke();
-    }
-    c.restore();
-    /* gövde */
-    c.beginPath();
-    c.ellipse(0, b * 0.05, b * 0.62, b * 0.3, 0, 0, 6.2832);
-    c.fill();
-    /* boyun ve baş */
-    c.beginPath();
-    c.moveTo(b * 0.4, -b * 0.1);
-    c.quadraticCurveTo(b * 0.95, -b * 0.3, b * 1.15, -b * 0.12);
-    c.quadraticCurveTo(b * 0.9, b * 0.12, b * 0.4, b * 0.2);
-    c.closePath();
-    c.fill();
-    /* kulak/boynuzlar */
-    c.beginPath();
-    c.moveTo(b * 0.95, -b * 0.26);
-    c.lineTo(b * 0.84, -b * 0.62);
-    c.lineTo(b * 1.04, -b * 0.3);
-    c.closePath();
-    c.fill();
-    /* KANATLAR: üstte ve altta, çırpıyorlar */
-    for (var k = -1; k <= 1; k += 2) {
-      c.save();
-      c.rotate(k * (0.5 + cirp * 0.45));
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.quadraticCurveTo(-b * 0.5, -b * 1.5, -b * 1.5, -b * 1.75);
-      c.quadraticCurveTo(-b * 0.9, -b * 0.95, -b * 0.75, -b * 0.3);
-      c.closePath();
-      c.fill();
-      c.restore();
-    }
-    c.restore();
-  }
-
-  function _kayan_baslat(d, x, y) {
-    d.kayan = { x: x, y: y, vx: rastgele(320, 520), vy: rastgele(120, 240),
-                t: 0 };
-  }
-
-  /* ---------------- tıklama sürprizleri (ortak) ---------------- */
-
-  function _dokunuslari_ciz(d, s, cizici) {
-    for (var i = dokunuslar.length - 1; i >= 0; i -= 1) {
-      var n = dokunuslar[i];
-      n.yas += s;
-      if (n.yas > 1.3) { dokunuslar.splice(i, 1); continue; }
-      cizici(cizgi, n, n.yas);
-    }
-  }
-
-  /* ---------------- tuval ve döngü ---------------- */
 
   function tuvali_kur() {
     if (tuval) return;
@@ -1355,45 +336,98 @@
   function tuvali_kaldir() {
     if (!tuval) return;
     if (tuval.parentNode) tuval.parentNode.removeChild(tuval);
-    tuval = null;
-    cizgi = null;
-    durum = null;
+    tuval = null; cizgi = null; durum = null;
+  }
+
+  /** Tuvalin piksel sayısı: ekran keskinliği, ama 3,2 milyon pikselden
+      fazla değil (4K ekranda figür için fazlası boşa pil). */
+  function piksel_ayarla() {
+    var o = enk(window.devicePixelRatio || 1, 2);
+    o = enk(o, sqrt(3.2e6 / (durum.w * durum.h))) * cozunurluk;
+    tuval.width = Math.round(durum.w * o);
+    tuval.height = Math.round(durum.h * o);
+    durum.olcek = o;                    /* sahne kendi dönüşümünü yazacaksa */
+    cizgi.setTransform(o, 0, 0, o, 0, 0);
+    cizgi.lineCap = "round"; cizgi.lineJoin = "round";
   }
 
   function boyutla() {
     if (!tuval) return;
-    var o = Math.min(window.devicePixelRatio || 1, 2);
-    var w = window.innerWidth, h = window.innerHeight;
-    tuval.width = Math.round(w * o);
-    tuval.height = Math.round(h * o);
-    cizgi.setTransform(o, 0, 0, o, 0, 0);
-    durum = { w: w, h: h, sade: sade_kip() };
+    var kok = document.documentElement, y = yerlesim();
+    var h = y.bant ? Math.round(sikistir(170, 260, window.innerHeight * 0.3))
+      : window.innerHeight;
+    if (kok.getAttribute("data-sahne-yer") !== (y.bant ? "bant" : "kenar")) {
+      kok.setAttribute("data-sahne-yer", y.bant ? "bant" : "kenar");
+    }
+    if (kok.style && kok.style.setProperty) {
+      kok.style.setProperty("--sahne-yari", Math.ceil(y.yari) + "px");
+      kok.style.setProperty("--sahne-bant", h + "px");
+    }
+    var eski = durum;
+    durum = {
+      w: y.w, h: h, bant: y.bant, sade: sade_kip(),
+      sol: y.bant ? y.w * 0.46 : y.w / 2 - y.yari,
+      sag: y.bant ? y.w * 0.54 : y.w / 2 + y.yari,
+      kay: eski ? eski.kay : kay_hedef, zaman: eski ? eski.zaman : 20,
+    };
+    durum.kenar = durum.sol;             /* bir yandaki boşluğun eni */
+    durum.o = y.bant ? h / 430
+      : sikistir(0.55, 1.25, enk(durum.kenar / 300, h / 760));
+    piksel_ayarla();
     if (SAHNE[sahne]) SAHNE[sahne].kur(durum);
+  }
+
+  function kaydirma_oku() {
+    var e = document.documentElement;
+    var boy = (e.scrollHeight || 0) - (window.innerHeight || 0);
+    kay_hedef = boy > 40 ? sikistir(0, 1, (window.scrollY || 0) / boy) : 0;
+  }
+
+  function ciz(s) {
+    var d = durum, c = cizgi;
+    d.zaman += s;
+    d.kay = d.bant ? 0 : s ? d.kay + (kay_hedef - d.kay) * enk(1, s * 4) : kay_hedef;
+    fare.sx += ((fare.var_mi ? (fare.x / d.w - 0.5) : 0) - fare.sx) * enk(1, s * 3);
+    fare.sy += ((fare.var_mi ? (fare.y / d.h - 0.5) : 0) - fare.sy) * enk(1, s * 3);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
+    c.clearRect(0, 0, d.w, d.h);
+    SAHNE[sahne].ciz(c, d, s);
+    var son = Math.pow(0.02, s);          /* imleç hızı saniyede söner */
+    fare.vx *= son; fare.vy *= son; fare.hiz *= son;
   }
 
   function kare(zaman) {
     istek = 0;
     if (!tuval || !SAHNE[sahne]) return;
-    /* Saniyede en çok 30 kare: göz farkı görmez, pil görür. */
-    if (zaman - son_kare < 33) { istek = requestAnimationFrame(kare); return; }
-    var s = Math.min((zaman - son_kare) / 1000, 0.05);
-    son_kare = zaman;
-    cizgi.clearRect(0, 0, durum.w, durum.h);
-    SAHNE[sahne].ciz(durum, s);
+    /* Şerit ekrandan çıktıysa çizmenin anlamı yok; kaydırma olayı
+       geri gelince döngüyü yeniden başlatıyor. */
+    if (durum.bant && (window.scrollY || 0) > durum.h + 20) return;
     istek = requestAnimationFrame(kare);
-  }
-
-  function tek_kare() {
-    /* "Hareketi azalt" açıkken: sahne durağan. Bir kare çizilir, biter. */
-    if (!tuval || !SAHNE[sahne]) return;
-    cizgi.clearRect(0, 0, durum.w, durum.h);
-    SAHNE[sahne].ciz(durum, 0);
+    /* Kareler arası 60 ms'yi aşıyorsa (saniyede 16'dan az) ekran kartı
+       geride kalıyor; 250 ms üstü: sekme uyumuş, sayılmaz. */
+    var ara = zaman - son_cagri; son_cagri = zaman;
+    if (ara > 60 && ara < 250) yavas += 1;
+    /* Boşta saniyede en çok 30 kare (33 ms), etkileşimde 60. */
+    if (zaman - son_kare < (zaman - etkin < 2500 && agir < 24 ? 14 : 33)) return;
+    var s = enk((zaman - son_kare) / 1000, 0.05);
+    son_kare = zaman;
+    var t0 = simdi();
+    ciz(s);
+    /* İki ayrı yavaşlık, iki ayrı çare. HESAP uzun sürüyorsa çözünürlük
+       bir şey değiştirmez: kare sayısı 30'da tutulur. EKRAN KARTI geride
+       kalıyorsa (yukarıdaki `ara`) çözünürlük düşer, en çok iki kez. */
+    if (agir < 24) agir = simdi() - t0 > 13 ? agir + 1 : enb(0, agir - 0.4);
+    yavas = enb(0, yavas - 0.4);
+    if (yavas > 24 && cozunurluk > 0.6) {
+      cozunurluk *= 0.75; yavas = 0; piksel_ayarla(); ciz(0);
+    }
   }
 
   function basla() {
     if (istek || !tuval) return;
-    if (azaltilmis()) { tek_kare(); return; }
-    son_kare = performance.now ? performance.now() : Date.now();
+    if (azaltilmis()) { ciz(0); return; }   /* durağan: tek kare, döngü yok */
+    son_kare = simdi();
     istek = requestAnimationFrame(kare);
   }
 
@@ -1401,78 +435,193 @@
     if (istek) { cancelAnimationFrame(istek); istek = 0; }
   }
 
-  /* ---------------- sahneyi temaya göre aç/kapat ---------------- */
+  /* ================= sahne dosyalarını getir ================= */
 
-  function yenile() {
-    var ad = tema();
-    if (!sahnesi_var(ad)) {
-      dur();
-      tuvali_kaldir();
-      sahne = "";
-      document.documentElement.removeAttribute("data-sahne");
-      return;
-    }
-    if (!document.body) return;      /* betik erken geldiyse: DOM beklenir */
-    sahne = ad;
-    /* Yalnizca DEGISINCE yaz. Asagidaki izleyici `data-tema`ya bakiyor,
-       yani bu satir onu normalde tetiklemez; ama her yazma bir DOM
-       degisikligidir ve suzgeci olmayan bir izleyici (baska bir betik,
-       bir tarayici eklentisi) bunu "tema degisti" sanip `yenile`yi
-       yeniden cagirabilir -- sonu olmayan bir dongu. Kosul o dongunun
-       kapisini kapatiyor. Bu, `tests/sahne_deneme.mjs` ilk kez
-       kosturuldugunda ortaya cikti: sahte DOM'un izleyicisinde suzgec
-       yoktu ve betik kendi kendini sonsuz cagirdi. */
-    if (document.documentElement.getAttribute("data-sahne") !== ad) {
-      document.documentElement.setAttribute("data-sahne", ad);
-    }
-    tuvali_kur();
-    boyutla();
-    dur();
-    basla();
+  /* GİZLİLİK: dördü de HERKESE, HER ZAMAN aynı sırayla iniyor; hangi
+     temanın seçili olduğuna BAKILMIYOR. Yalnız seçileni indirmek daha
+     az bayt olurdu, ama o isteğin kendisi seçilen temayı sunucuya
+     söylerdi. Sitenin sözü: "Tema seçimin yalnızca bu tarayıcıda,
+     sunucuya gönderilmez." Bu dosya zaten ertelenmiş yükleniyor, yani
+     sayfanın açılışı beklemiyor.
+     Dosyalar bu betiğin YANINDA duruyor (`docs/` ya da `docs/egfr/`). */
+  var YANIM = "";
+  try {
+    YANIM = (document.currentScript.src || "").replace(/[^/]*$/, "");
+  } catch (e) { /* göreli adres kullanılır */ }
+  function sahneleri_getir() {
+    SAHNELI.forEach(function (ad) {
+      var b = document.createElement("script");
+      b.src = YANIM + "sahne-" + ad + ".js";
+      b.async = false;
+      /* Dosya yoksa (eski bir sayfa kopyası) sayfa SAHNESİZ kalır, tema
+         renkleriyle çalışmaya devam eder. */
+      b.onload = function () { if (tema() === ad) yenile(); };
+      (document.head || document.body).appendChild(b);
+    });
   }
 
-  /* ---------------- olaylar ---------------- */
+  /* ================= sahneyi temaya göre aç/kapat ================= */
+
+  function kapat() {
+    dur(); tuvali_kaldir(); ipucunu_kaldir();
+    sahne = "";
+    document.documentElement.removeAttribute("data-sahne");
+    document.documentElement.removeAttribute("data-sahne-yer");
+  }
+
+  function yenile() {
+    var ad = tema(), kok = document.documentElement;
+    if (!sahnesi_var(ad)) { kapat(); return; }
+    if (!document.body) return;      /* betik erken geldiyse: DOM beklenir */
+    if (!SAHNE[ad] && KURUCU[ad]) SAHNE[ad] = KURUCU[ad](ALET);
+    if (!SAHNE[ad]) {                /* dosyası inince buraya dönülecek */
+      if (sahne) kapat();
+      return;
+    }
+    var degisti = sahne !== ad;
+    sahne = ad;
+    /* Yalnızca DEĞİŞİNCE yaz: süzgeçsiz bir izleyici (tarayıcı eklentisi)
+       her yazmayı "tema değişti" sanıp sonsuz döngü kurabilir. */
+    if (kok.getAttribute("data-sahne") !== ad) kok.setAttribute("data-sahne", ad);
+    dur();
+    kaydirma_oku();
+    if (degisti) { tuvali_kaldir(); cozunurluk = 1; yavas = 0; agir = 0; }
+    tuvali_kur();
+    boyutla();
+    basla();
+    if (degisti && (elle || ad !== ilk_tema)) { elle = true; ipucu_goster(); }
+  }
+
+  function sahnesi_var(ad) { return SAHNELI.indexOf(ad) >= 0; }
+
+  /* İPUCU: sahnenin neye tepki verdiğini kullanıcı bilemez. Tema ELLE
+     seçilince bir cümle belirip kendiliğinden gidiyor; sayfa açılışında
+     çıkmıyor (her seferinde görmek bıktırır). */
+  var IPUCU = {
+    deniz: ["Sayfayı kaydırdıkça dalarsın. Suya ya da bir canlıya tıkla.",
+            "Scroll to dive deeper. Click the water or a creature."],
+    yilbasi: ["Gökyüzüne tıkla: havai fişek. Evlere, ağaca ve kardan adama da.",
+              "Click the sky for fireworks. Try the houses, tree and snowman."],
+    molekul: ["Bir molekülü tut, döndür, fırlat. Boşluğa tıklarsan yenisi kurulur.",
+              "Grab a molecule, spin it, throw it. Click empty space to build one."],
+    gece: ["Yıldızların üstünde gez, takımyıldızlar belirsin. Tıkla: ejderha gelir.",
+           "Move over the stars to reveal constellations. Click to call the dragon."],
+  };
+  var ipucu = null, ipucu_saat = 0, elle = false;
+
+  function ipucunu_kaldir() {
+    if (ipucu_saat) { clearTimeout(ipucu_saat); ipucu_saat = 0; }
+    if (ipucu && ipucu.parentNode) ipucu.parentNode.removeChild(ipucu);
+    ipucu = null;
+  }
+  function ipucu_goster() {
+    ipucunu_kaldir();
+    if (azaltilmis() || !IPUCU[sahne]) return;
+    ipucu = document.createElement("p");
+    ipucu.className = "sahne-ipucu";
+    ipucu.setAttribute("role", "status");
+    ipucu.textContent = IPUCU[sahne][ingilizce() ? 1 : 0];
+    document.body.appendChild(ipucu);
+    ipucu_saat = setTimeout(ipucunu_kaldir, 9000);
+  }
+
+  /* ================= olaylar ================= */
+
+  function canlandir() {
+    etkin = simdi();
+    if (!istek && sahne && tuval && !document.hidden && !azaltilmis()) basla();
+  }
 
   var olcu_bekle = 0;
   window.addEventListener("resize", function () {
     if (olcu_bekle) clearTimeout(olcu_bekle);
     olcu_bekle = setTimeout(function () {
       olcu_bekle = 0;
+      if (!tuval) return;
+      /* Telefonda adres çubuğu gizlenince yalnız yükseklik oynar ve
+         şeridin bundan haberi olması gerekmez. */
+      var y = yerlesim();
+      if (durum && y.bant && durum.bant && y.w === durum.w) return;
       boyutla();
-      if (azaltilmis()) tek_kare();
+      if (azaltilmis()) ciz(0);
     }, 150);
   });
 
   document.addEventListener("visibilitychange", function () {
-    /* Sekme gizliyken hiç kare çizilmez. "Kendi Colab'ında tara"
-       sayfası saatlerce açık kalıyor; arkada dönen bir döngü orada
-       pil ve işlemci yakardı. */
+    /* Sekme gizliyken hiç kare çizilmez: "Kendi Colab'ında tara" sayfası
+       saatlerce açık kalıyor. */
     if (document.hidden) dur();
     else if (sahne) basla();
   });
 
-  window.addEventListener("mousemove", function (o) {
-    fare.x = o.clientX; fare.y = o.clientY; fare.var_mi = true;
+  window.addEventListener("scroll", function () {
+    if (!sahne) return;
+    kaydirma_oku();
+    if (durum && durum.bant && (window.scrollY || 0) > durum.h + 20) return;
+    canlandir();
   }, { passive: true });
 
-  window.addEventListener("mouseout", function () { fare.var_mi = false; });
+  /** Ekran konumunu tuval konumuna çevir (şerit sayfayla kayıyor). */
+  function konum(o) {
+    return { x: o.clientX,
+             y: o.clientY + (durum && durum.bant ? (window.scrollY || 0) : 0) };
+  }
+
+  window.addEventListener("mousemove", function (o) {
+    if (!sahne || !durum) return;
+    var k = konum(o);
+    if (fare.var_mi) {
+      fare.vx = kar(fare.vx, (k.x - fare.x) * 30, 0.35);
+      fare.vy = kar(fare.vy, (k.y - fare.y) * 30, 0.35);
+      fare.hiz = Math.hypot(fare.vx, fare.vy);
+    }
+    fare.x = k.x; fare.y = k.y;
+    fare.var_mi = !durum.bant || k.y < durum.h + 40;
+    if (fare.var_mi) canlandir();
+  }, { passive: true });
+
+  window.addEventListener("mouseout", function (o) {
+    if (!o || !o.relatedTarget) fare.var_mi = false;
+  });
+
+  /* Düğme, bağlantı, form: sayfanın kendi işi. Sahne oraya karışmaz. */
+  function sayfanin_isi(o) {
+    var t = o.target;
+    return !!(t && t.closest && t.closest(
+      "a,button,input,select,textarea,label,summary,table,canvas,[role=tab],.poz-goruntu"));
+  }
+
+  var tutuldu = false, tut_yer = null;
+  window.addEventListener("mousedown", function (o) {
+    tutuldu = false;
+    if (!sahne || !durum || azaltilmis() || o.button || !SAHNE[sahne].tut) return;
+    /* Yalnız metin sütununun DIŞINDA: içeride metin seçmek isteniyor. */
+    var t = o.target, k = konum(o);
+    if (t && t !== document.body && t !== document.documentElement) return;
+    if (SAHNE[sahne].tut(durum, k.x, k.y)) {
+      tutuldu = true; tut_yer = k;
+      if (o.preventDefault) o.preventDefault();
+    }
+  });
+  window.addEventListener("mouseup", function () {
+    if (!tutuldu || !durum || !SAHNE[sahne]) return;
+    SAHNE[sahne].birak(durum);
+    /* Sürükleme bittiğinde gelen tıklama yeni molekül kurmasın. */
+    if (Math.hypot(fare.x - tut_yer.x, fare.y - tut_yer.y) < 6) tutuldu = false;
+  });
 
   window.addEventListener("click", function (o) {
-    if (!sahne || azaltilmis()) return;
-    dokunuslar.push({ x: o.clientX, y: o.clientY, yas: 0,
-                      faz: rastgele(0, 6.3) });
-    if (dokunuslar.length > 6) dokunuslar.shift();
-    /* Sahnenin kendi tıklama karşılığı varsa o da çalışsın: gecede
-       ejderha gelir, denizde kaplumbağalar döner, yılbaşında hediye
-       zıplar. Kancası olmayan sahnede hiçbir şey olmaz. */
-    if (durum && SAHNE[sahne] && SAHNE[sahne].tiklandi) {
-      SAHNE[sahne].tiklandi(durum, o.clientX, o.clientY);
-    }
+    if (!sahne || !durum || azaltilmis() || sayfanin_isi(o)) return;
+    if (tutuldu) { tutuldu = false; return; }
+    var k = konum(o);
+    if (durum.bant && k.y > durum.h) return;
+    canlandir();
+    SAHNE[sahne].tiklandi(durum, k.x, k.y);
   }, { passive: true });
 
   /* Tema değişince sahne de değişsin. `tema.js`e dokunmadan: <html>
-     üstündeki `data-tema` izleniyor. Böylece sahne, temanın eski bir
-     kopyasıyla da (olay yaymayan `tema.js`) çalışır. */
+     üstündeki `data-tema` izleniyor; sahne, temanın eski bir kopyasıyla
+     da çalışır. */
   try {
     new MutationObserver(yenile).observe(document.documentElement,
       { attributes: true, attributeFilter: ["data-tema"] });
@@ -1486,12 +635,23 @@
     else if (mq.addListener) mq.addListener(mqd);
   } catch (e) { /* önemsiz */ }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", yenile);
-  } else {
-    yenile();
-  }
+  window.OnkoSahne = {
+    ekle: function (ad, kurucu) { KURUCU[ad] = kurucu; },
+    SAHNELI: SAHNELI, yenile: yenile, dur: dur, basla: basla,
+    /* yalnız deneme ve ölçüm için: süreyi ileri sar, tek kare çiz */
+    ilerlet: function (sn) {
+      if (!tuval) return;
+      kaydirma_oku();
+      for (var i = 0; i < sn * 30; i += 1) ciz(1 / 30);
+    } };
 
-  window.OnkoSahne = { SAHNELI: SAHNELI, yenile: yenile, dur: dur,
-                       basla: basla };
+  /* İlk açılışta ipucu çıkmaz: kullanıcı temayı şimdi SEÇMEDİ, geçen
+     sefer seçmişti. İlk elle değişiklikten sonra çıkabilir. */
+  var ilk_tema = tema();
+  function ac_sahneyi() { sahneleri_getir(); yenile(); }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ac_sahneyi);
+  } else {
+    ac_sahneyi();
+  }
 })();
