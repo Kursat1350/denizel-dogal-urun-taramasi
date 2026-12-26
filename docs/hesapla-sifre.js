@@ -53,6 +53,10 @@ export function base32_kodla(bayt) {
  *  (U hicbir seye eslenmez: kasitli, cunku rastgele kodda istenmeyen
  *  kelime olusmasin diye alfabeden cikarilmisti.) Tireler ve bosluklar
  *  atilir, kucuk harf buyutulur. */
+
+// A72/2: ceviri yardimcisi. Gerekcesi `dil-metin.js`in basinda
+// yazili (ozetle: dairesel bagimlilik olmasin diye ayri dosyada).
+import { T } from "./dil-metin.js";
 export function base32_duzelt(metin) {
   return String(metin).toUpperCase().replace(/[^0-9A-Z]/g, "")
     .replace(/[IL]/g, "1").replace(/O/g, "0");
@@ -63,8 +67,12 @@ export function base32_coz(metin) {
   if (temiz.length !== ANAHTAR_HANE) {
     // A59/4: eksik mi fazla mi oldugunu soyle. Anahtarin KENDISI yazilmaz.
     const ipucu = temiz.length < ANAHTAR_HANE
-      ? "yapıştırma yarım kalmış olabilir" : "yanına fazladan karakter karışmış olabilir";
-    throw new Error(`Anahtar ${ANAHTAR_HANE} karakter olmalı, ${temiz.length} geldi (${ipucu}).`);
+      ? T("anahtar.yarim", "yapıştırma yarım kalmış olabilir")
+      : T("anahtar.fazla", "yanına fazladan karakter karışmış olabilir");
+    throw new Error(T("anahtar.uzunluk",
+      "Anahtar {olmali} karakter olmalı, {gelen} geldi ({ipucu}).", {
+        olmali: ANAHTAR_HANE, gelen: temiz.length, ipucu: ipucu,
+      }));
   }
   let bit = 0, deger = 0;
   const cikti = [];
@@ -189,16 +197,19 @@ export function eslestirme_duzelt(dize) {
   s = s.slice(bas, son);
   const parca = s.split(".").filter((p) => p.length > 0);
   if (parca.length === 0) {
-    throw new Error("Dize boş geldi: yapıştırma tutmamış olabilir. Sayfadaki " +
-      "\"Colab'ı aç\" düğmesi dizeyi panoya kopyalar.");
+    throw new Error(T("dize.bos",
+      "Dize boş geldi: yapıştırma tutmamış olabilir. Sayfadaki \"Colab'ı "
+      + "aç\" düğmesi dizeyi panoya kopyalar."));
   }
   if (parca.length === 1) {
-    throw new Error("Dizede NOKTA yok. Dize şöyle görünür: KOD.ANAHTAR — 12 " +
-      "karakterlik iş kodu, bir nokta, sonra uzun anahtar.");
+    throw new Error(T("dize.nokta-yok",
+      "Dizede NOKTA yok. Dize şöyle görünür: KOD.ANAHTAR — 12 karakterlik "
+      + "iş kodu, bir nokta, sonra uzun anahtar."));
   }
   if (parca.length > 2) {
-    throw new Error(`Dizede ${parca.length - 1} nokta var, bir tane olmalı. Ya dize ` +
-      "iki kez yapıştırıldı ya da yanına başka bir metin karıştı.");
+    throw new Error(T("dize.cok-nokta",
+      "Dizede {n} nokta var, bir tane olmalı. Ya dize iki kez yapıştırıldı "
+      + "ya da yanına başka bir metin karıştı.", { n: parca.length - 1 }));
   }
   return parca[0] + "." + parca[1];
 }
@@ -207,9 +218,14 @@ export function eslestirme_coz(dize) {
   const parca = eslestirme_duzelt(dize).split(".");
   const kod = base32_duzelt(parca[0]);
   if (kod.length !== 12) {
-    throw new Error(`İş kodu 12 karakter olmalı, ${kod.length} karakter geldi. ` +
-      "Noktadan ÖNCEKİ kısım iş kodudur; " + (kod.length < 12
-        ? "yapıştırma yarım kalmış olabilir." : "yanına fazladan metin karışmış olabilir."));
+    throw new Error(T("dize.kod-uzunluk",
+      "İş kodu 12 karakter olmalı, {gelen} karakter geldi. Noktadan ÖNCEKİ "
+      + "kısım iş kodudur; {ipucu}", {
+        gelen: kod.length,
+        ipucu: kod.length < 12
+          ? T("dize.kod-yarim", "yapıştırma yarım kalmış olabilir.")
+          : T("dize.kod-fazla", "yanına fazladan metin karışmış olabilir."),
+      }));
   }
   return { kod, anahtar: base32_coz(parca[1]) };
 }

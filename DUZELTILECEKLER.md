@@ -267,6 +267,29 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
     saymak, sayfanın kendi durumu hakkında yanlış söz söylemesi olurdu.
     Notta kalanlar: katalog, işçinin cümleleri, paketin kendi taşıdıkları.
   * `tests/test_dil.py` 94 → **98 denetim.**
+- **DÖRDÜNCÜ DİLİM BİTTİ (26 Aralık 2026) — yardımcı dosyaların HEPSİ:**
+  * Sayfanın betikle yazdığı metin artık **323 anahtar**. Bu dilimde altı
+    dosya: `poz-bolum.js` (35), `hesapla-hedef.js` (11),
+    `hesapla-dosya.js` (14), `hesapla-sifre.js` (6), `hesapla-sonuc.js` (3),
+    `hesapla-poz.js` (1).
+  * **`T()` KENDİ DOSYASINA TAŞINDI** (`docs/dil-metin.js`). Yardımcı
+    `hesapla.js`in içindeydi; o dosya bu altısını çağırdığı için onların
+    `hesapla.js`ten alması **dairesel bağımlılık** olurdu. Artık herkes
+    `dil-metin.js`ten alıyor.
+  * **TARAYICI DIŞINDA DA ÇALIŞIYOR.** Yardımcı `window.OnkoDil`e bakıyordu;
+    testler bu modülleri **Node'da** koşturuyor ve orada `window` tanımsız.
+    İki test "window is not defined" ile düştü. Artık `window`ün kendisi de
+    yoklanıyor; `test_dil.py` bunu denetliyor.
+  * **3B BÖLÜMÜ GÖRÜNTÜLEYİCİYİ SIFIRLAMADAN YENİLENİYOR.** `hazirla`yı
+    yeniden çağırmak görüntüyü sıfırlar ve kullanıcının açtığı molekülü
+    kaybettirirdi. Yalnızca notları yeniden yazan `yazilari_yenile`
+    eklendi; dosya listesi bunun için saklanıyor.
+  * **BİR ANAHTARDA TÜRKÇE HARF BİLEREK KALDI.** `paket.satirlar-yok`,
+    sonuç paketindeki alanın ADINI yazıyor (`"satırlar"`). O bir cümle
+    değil, veri dosyasındaki gerçek alan adı; çevirmek okuyucuyu olmayan
+    bir alana yönlendirirdi. Test bunu ayrıcalık olarak biliyor ve
+    gerçekten alan adı taşıdığını doğruluyor.
+  * `tests/test_dil.py` 98 → **108 denetim.**
 - **İKİNCİ TURDA KALANLAR (ölçüldü, tahmin değil):**
   1. **Betiklerin ürettiği metin:** `docs/hesapla.js`te "Ne olacak?"
      kutusu BİTTİ; dosyada ~80 çağrı yeri daha var. Ayrıca
@@ -6829,3 +6852,4 @@ girmez (kural 7).
 - 26 Aralık 2026 — **A72 ikinci tur başladı: "Ne olacak?" kutusu İngilizce.** `hesapla.js`e `T("anahtar", "Türkçesi")` yardımcısı kondu; Türkçesi kodda duruyor ki eksik çeviri metni yok etmesin. Değerler `{ad}` ile giriyor, `${}` ile değil: yoksa cümle parçalara bölünür ve İngilizcede kelime sırası değiştirilemezdi. 31 anahtar çevrildi. Dil değişince kutu `onko-dil` olayında yeniden çiziliyor; ölçüldü, Türkçeye dönünce birebir aynı oluyor. **Sekme kimlikleri (`"Sonuçlar"`, `"Gelişmiş"`) ve adım adı karşılaştırması BİLEREK çevrilmedi** — çevrilselerdi açık sekme kaybolur, rozetler şaşar, süre tahmini çalışmazdı; `test_dil.py` bunu denetliyor. Kutuda kalan iki Türkçe parça katalogdan geliyor (henüz çevrilmedi) ve kapsam notu bunu yazıyor. `test_dil.py` 81 → 91 denetim.
 - 26 Aralık 2026 — **A72 ikinci tur, ikinci dilim: kurulum ve koşum ekranı İngilizce.** `hesapla.js`te anahtara bağlı metin 31 → 107. İki tuzak çıktı ve ikisi de ölçümle bulundu: (1) `DURUM_METNI` dosya yüklenirken bir kez kurulan bir SABİTTİ, çeviriyi oraya koymak dili dondururdu — işleve çevrildi; (2) dil değişince yenilenmesi gereken kutular radyo düğmesi de yaratıyor, yani yeniden kurmak KULLANICININ SEÇİMİNİ sessizce sıfırlardı — "Ek analizler"de seçim kopyalanıp geri konuyor, kapı/ADMET kutusu ise hiç baştan kurulmuyor (çevrilecek tek satır ayrı işleve alındı). Tarayıcıda ölçüldü: kapı seçimi, ADMET kutusu ve ek analiz seçimi dil değişince korundu, Türkçeye dönüş birebir aynı. İngilizcede "1 lines" bozukluğu, sayıyı sona alan bir dizilişle giderildi. İki test daha düzeltildi (yine metnin satıra nasıl bölündüğünü sabitliyorlardı). `test_dil.py` 91 → 94 denetim.
 - 26 Aralık 2026 — **A72 ikinci tur, üçüncü dilim: sonuç ekranı İngilizce.** `hesapla.js`te anahtara bağlı metin 107 → 247; künye tablosunun bütün etiketleri, ek koşum kartı, aday kartları, ADMET özet cümleleri, örnek paket şeridi, ham tablo ve "Nasıl çalışıyor" tablolarının başlıkları çevrildi. **Etiket çevriliyor, DEĞER çevrilmiyor:** künyenin sağ sütunu paketten geliyor ve olduğu gibi duruyor (tarayıcıda ölçüldü). Açılmış paketin dört ekranı da dil değişince yeniden çiziliyor; örnek şeridi için paketin boyutu saklandı, yoksa şerit tek dilde donardı. Kapsam notundan "adım listesi" ve "Ne olacak? kutusu" çıkarıldı: çevrilmiş bir bölümü eksik diye saymak sayfanın kendi durumu hakkında yanlış söz söylemesi olurdu. ALTI test daha düzeltildi; biri gerçek bir test kusuruydu: `test_is_kuyrugu.py` künye penceresini SABİT 4000 karakterle kesiyordu ve işlev uzayınca son satırlar pencerenin dışında kaldı — sayfada hiçbir şey eksik olmadığı hâlde dört denetim düştü. Pencere artık bir sonraki işlev tanımına kadar gidiyor. `test_dil.py` 94 → 98 denetim.
+- 26 Aralık 2026 — **A72 ikinci tur, dördüncü dilim: yardımcı dosyaların hepsi.** `poz-bolum.js`, `hesapla-hedef.js`, `hesapla-dosya.js`, `hesapla-sifre.js`, `hesapla-sonuc.js` ve `hesapla-poz.js` çevrildi; sayfanın betikle yazdığı metin 247 → 323 anahtar. `T()` yardımcısı `docs/dil-metin.js`e taşındı: bu altı dosyayı `hesapla.js` çağırdığı için yardımcıyı ondan almaları dairesel bağımlılık olurdu. Yardımcı artık `window`ün kendisini de yokluyor — testler bu modülleri Node'da koşturuyor ve orada `window` tanımsız; iki test bu yüzden düştü (ölçüldü). 3B bölümü görüntüleyiciyi SIFIRLAMADAN yenileniyor: `hazirla`yı yeniden çağırmak kullanıcının açtığı molekülü kaybettirirdi, onun yerine yalnızca notları yazan `yazilari_yenile` eklendi. Bir anahtarda Türkçe harf bilerek kaldı: `paket.satirlar-yok` veri dosyasındaki alanın adını yazıyor, cümle değil. `test_dil.py` 98 → 108 denetim.

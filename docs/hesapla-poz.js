@@ -18,6 +18,10 @@
  * geçilince çizgiler kalkar ve SEBEBİ yazılır.
  */
 
+// A72/2: ceviri yardimcisi. Gerekcesi `dil-metin.js`in basinda
+// yazili (ozetle: dairesel bagimlilik olmasin diye ayri dosyada).
+import { T } from "./dil-metin.js";
+
 /** Poz dosyasındaki özellik adları (aşama 4 bunları yazıyor). */
 export const OZ_LIGAND = "ligand_id";
 export const OZ_POZ = "pose_index";
@@ -141,7 +145,9 @@ export function rezidu_ayikla(metin) {
 /** Pozun ekranda yazılacak skor metni. Skor yoksa "yok" — boş bırakmak
  *  "skor sıfır" ya da "ölçülmedi" diye okunurdu (kusur 35 ailesi). */
 export function skor_metni(poz) {
-  if (!poz || poz.skor == null) return "Vina skoru: yok (dosyada yazmıyor)";
+  if (!poz || poz.skor == null) {
+    return T("poz.vina-skoru-yok", "Vina skoru: yok (dosyada yazmıyor)");
+  }
   return `Vina skoru: ${poz.skor.toFixed(2)} kcal/mol`;
 }
 

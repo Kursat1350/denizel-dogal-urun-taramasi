@@ -23,6 +23,7 @@
  * ve "neyin neden olmadığı" cümleleri.
  */
 import * as POZ from "./hesapla-poz.js";
+import { T } from "./dil-metin.js";
 
 /** Poz dosyalarının adları — SAYFA TARAFINDA TEK YER. */
 export const POZ_DOSYA = {
@@ -85,8 +86,9 @@ export function hazirla(kaynak) {
     $("poz-not", ek).textContent = (kaynak && kaynak.ozet) || "";
     $("poz-ac", ek).disabled = false;
     $("poz-durum", ek).textContent =
-      "Açınca 3B kütüphanesi (579 kB) ve bu koşumun poz dosyaları iner; " +
-      "hesap senin bilgisayarında yapılır.";
+      $("poz-durum", ek).textContent = T("poz.acinca-iner",
+        "Açınca 3B kütüphanesi (579 kB) ve bu koşumun poz dosyaları iner; "
+        + "hesap senin bilgisayarında yapılır.");
   }
   durustluk_yaz(ek);
 }
@@ -95,6 +97,10 @@ export function hazirla(kaynak) {
 function dosyalari_isle(ek, dosyalar) {
   const d = D(ek);
   if (!d) return;
+  // A72/2: dosya listesi SAKLANIYOR. Notlar dil degisince yeniden
+  // yazilmali, ama yeniden yazmak icin ayni listeye gerek var; yoksa
+  // 3B bolumunun notlari tek dilde donup kalirdi.
+  d.son_dosyalar = dosyalar;
   const metin = (ad) => {
     const x = dosyalar.find((y) => y.ad === ad || y.ad.endsWith("/" + ad));
     return x ? x.metin : null;
@@ -107,8 +113,9 @@ function dosyalari_isle(ek, dosyalar) {
   // En iyi poz dosyasında ligand başına TEK poz var; bunu söylemeden
   // tek poz göstermek "başka poz denenmedi" diye okunurdu.
   if (!top && best) {
-    notlar.push("Bu koşum yalnızca EN İYİ pozu taşıyor (üç pozlu dosya " +
-                "A61/3a'dan sonra üretiliyor): pozlar arasında geçilemez.");
+    notlar.push(T("poz.yalnizca-en-iyi",
+      "Bu koşum yalnızca EN İYİ pozu taşıyor (üç pozlu dosya A61/3a'dan "
+      + "sonra üretiliyor): pozlar arasında geçilemez."));
   }
   d.reseptor = metin(POZ_DOSYA.reseptor);
   d.tablo = sdf ? POZ.poz_tablosu(sdf) : new Map();
@@ -141,30 +148,44 @@ function dosyalari_isle(ek, dosyalar) {
     // HANGİSİNİN eksik olduğu yazılıyor: "dosyalar yok" demek, neyin
     // aranacağını söylemez. İkisi birden eksikse ikisi de yazılıyor.
     const eksik = [];
-    if (!sdf) eksik.push(`poz dosyası (${POZ_DOSYA.top})`);
-    if (!d.reseptor) eksik.push(`reseptör dosyası (${POZ_DOSYA.reseptor})`);
-    notlar.push("Bu koşumda 3B için gereken " + eksik.join(" ve ") +
-                " yok; sebebi bu sayfadaki eksikler satırında yazıyor.");
+    if (!sdf) {
+      eksik.push(T("poz.eksik-poz-dosyasi", "poz dosyası ({ad})",
+        { ad: POZ_DOSYA.top }));
+    }
+    if (!d.reseptor) {
+      eksik.push(T("poz.eksik-reseptor", "reseptör dosyası ({ad})",
+        { ad: POZ_DOSYA.reseptor }));
+    }
+    notlar.push(T("poz.gereken-yok",
+      "Bu koşumda 3B için gereken {liste} yok; sebebi bu sayfadaki "
+      + "eksikler satırında yazıyor.",
+      { liste: eksik.join(T("poz.ve", " ve ")) }));
   } else {
-    notlar.push(`${d.tablo.size} molekülün pozu var.`);
+    notlar.push(T("poz.kac-molekul", "{n} molekülün pozu var.",
+      { n: d.tablo.size }));
     const pozsuz = d.satirlar.filter(
       (r) => !d.tablo.has(String(r.ligand_id))).length;
     if (pozsuz) {
-      notlar.push(`Tablodaki ${pozsuz} molekül YERLEŞTİRİLMEDİ (yerleştirme ` +
-                  "pahalı olduğu için yalnızca kapıdan geçen ilk moleküller " +
-                  "yerleştirilir); onların pozu yok, bu bir hata değil.");
+      notlar.push(T("poz.yerlestirilmedi",
+        "Tablodaki {n} molekül YERLEŞTİRİLMEDİ (yerleştirme pahalı olduğu "
+        + "için yalnızca kapıdan geçen ilk moleküller yerleştirilir); onların "
+        + "pozu yok, bu bir hata değil.", { n: pozsuz }));
     }
     if (!d.kristal) {
-      notlar.push("Kristaldeki gerçek ilaç burada yok: bindirme yapılamaz.");
+      notlar.push(T("poz.kristal-yok",
+        "Kristaldeki gerçek ilaç burada yok: bindirme yapılamaz."));
     }
     if (!d.etkilesim) {
-      notlar.push("Etkileşim dosyası burada yok: çizgiler çizilemez.");
+      notlar.push(T("poz.etkilesim-dosyasi-yok",
+        "Etkileşim dosyası burada yok: çizgiler çizilemez."));
     }
   }
   $("poz-not", ek).textContent = notlar.join(" ");
   $("poz-ac", ek).disabled = !(sdf && d.reseptor);
   $("poz-durum", ek).textContent = (sdf && d.reseptor)
-    ? "3B kütüphanesi (579 kB) bir kez iner; hesap senin bilgisayarında yapılır."
+    ? T("poz.kutuphane-bir-kez",
+        "3B kütüphanesi (579 kB) bir kez iner; hesap senin bilgisayarında "
+        + "yapılır.")
     : "";
   durustluk_yaz(ek);
 }
@@ -181,17 +202,32 @@ function durustluk_yaz(ek) {
   const h = hedefler.find((x) => x.anahtar === k.hedef_anahtari);
   if (h && h.uyari) parcalar.push("⚠ " + h.uyari);
   if (k.hedef_notu) parcalar.push(String(k.hedef_notu));
-  parcalar.push("Pozu Vina hesapladı; skor bir TAHMİNDİR ve moleküller " +
-                "arasında kabaca karşılaştırmak içindir.");
+  parcalar.push(T("poz.vina-tahmin",
+    "Pozu Vina hesapladı; skor bir TAHMİNDİR ve moleküller arasında "
+    + "kabaca karşılaştırmak içindir."));
   if (d && d.etkilesim && d.etkilesim.hangi_poz != null) {
-    parcalar.push(`Etkileşim çizgileri yalnızca ${d.etkilesim.hangi_poz}. ` +
-                  "poz için çıkarıldı (aşama 5 onu inceledi).");
+    parcalar.push(T("poz.etkilesim-hangi-poz",
+      "Etkileşim çizgileri yalnızca {no}. poz için çıkarıldı (aşama 5 onu "
+      + "inceledi).", { no: d.etkilesim.hangi_poz }));
   }
-  parcalar.push("Hidrojenler dosyalarda duruyor, ekranda varsayılan gizli.");
+  parcalar.push(T("poz.hidrojen",
+    "Hidrojenler dosyalarda duruyor, ekranda varsayılan gizli."));
   $("poz-durustluk-ek", ek).textContent = parcalar.join(" ");
 }
 
 /** Bölümü kapat ve belleği bırak. */
+/** Dil degisince NOTLARI yeniden yaz.
+ *
+ * 3B GORUNTULEYICIYE DOKUNMUYOR: `hazirla`yi yeniden cagirmak goruntuyu
+ * sifirlar ve kullanici actigi molekulu kaybederdi. Yalnizca metinler
+ * yeniden yaziliyor; sayilar ayni dosyalardan okunuyor.
+ */
+export function yazilari_yenile(ek) {
+  const d = D(ek);
+  if (!d || !d.son_dosyalar) return;
+  dosyalari_isle(ek, d.son_dosyalar);
+}
+
 export function kapat(ek) {
   ek = ek || "";
   if (!bolum_var(ek)) return;
@@ -223,12 +259,14 @@ export async function ac(kimlik, ek) {
   $("poz-ac", ek).disabled = true;
   try {
     if (!d.yuklendi && d.yukle) {
-      $("poz-durum", ek).textContent = "Poz dosyaları iniyor…";
+      $("poz-durum", ek).textContent = T("poz.dosyalar-iniyor",
+        "Poz dosyaları iniyor…");
       dosyalari_isle(ek, await d.yukle());
       if (!d.reseptor) return;            // sebebi `dosyalari_isle` yazdı
     }
     $("poz-durum", ek).textContent = POZ.kutuphane_hazir()
-      ? "3B hazırlanıyor…" : "3B kütüphanesi indiriliyor (579 kB)…";
+      ? T("poz.hazirlaniyor", "3B hazırlanıyor…")
+      : T("poz.kutuphane-iniyor", "3B kütüphanesi indiriliyor (579 kB)…");
     // SIRA ÖNEMLİ: alan ÖNCE görünür oluyor. Gizli (display:none) bir
     // kutuda kurulan WebGL tuvali 0×0 piksel oluyor ve hiçbir şey
     // görünmüyor — çökmeden, sessizce (bu oturumda ölçüldü).
@@ -237,14 +275,15 @@ export async function ac(kimlik, ek) {
       d.gorunum = await POZ.gorunum_kur($("poz-goruntu", ek), d.reseptor);
     }
     $("poz-durum", ek).textContent = "";
-    $("poz-ac", ek).textContent = "3B görüntüleyiciyi yenile";
+    $("poz-ac", ek).textContent = T("poz.yenile", "3B görüntüleyiciyi yenile");
     const sec = $("poz-ligand", ek);
     if (kimlik && d.tablo.has(kimlik)) sec.value = kimlik;
     await ciz(sec.value, null, ek);
   } catch (e) {
     // Sessiz başarısızlık YOK: neden açılmadığı yazılıyor.
-    $("poz-durum", ek).textContent = "3B açılamadı: " + hata_metni(e) +
-      " — poz dosyaları yerinde duruyor, başka bir programla açılabilir.";
+    $("poz-durum", ek).textContent = T("poz.acilamadi",
+      "3B açılamadı: {hata} — poz dosyaları yerinde duruyor, başka bir "
+      + "programla açılabilir.", { hata: hata_metni(e) });
   } finally {
     $("poz-ac", ek).disabled = false;
   }
@@ -257,7 +296,8 @@ export async function ciz(kimlik, no, ek) {
   if (!d || !d.gorunum) return;
   const liste = d.tablo.get(kimlik);
   if (!liste || !liste.length) {
-    $("poz-bilgi", ek).textContent = `${kimlik} için poz yok.`;
+    $("poz-bilgi", ek).textContent = T("poz.molekul-pozu-yok",
+      "{ad} için poz yok.", { ad: kimlik });
     return;
   }
   const secili = liste.find((x) => x.no === no)
@@ -274,18 +314,22 @@ export async function ciz(kimlik, no, ek) {
   // RENK NE ANLAMA GELİYOR: ekranda iki molekül birden olabiliyor
   // (aday + kristaldeki gerçek ilaç). Hangisinin hangisi olduğunu
   // yazmazsak, bindirmeye bakan kişiyi yanıltır.
-  const bilgi = ["Mavi: adayın pozu."];
+  const bilgi = [T("poz.mavi", "Mavi: adayın pozu.")];
   if ($("poz-kristal", ek).checked) {
     if (d.kristal) {
       POZ.ligand_ekle(g, d.kristal.metin, POZ.RENK.kristal, hidrojen);
-      bilgi.push(`Turuncu: kristaldeki gerçek ilaç (${d.kristal.ad}) — ` +
-                 "deneyle ölçülmüş yapı, tahmin değil.");
+      bilgi.push(T("poz.turuncu",
+        "Turuncu: kristaldeki gerçek ilaç ({ad}) — deneyle ölçülmüş yapı, "
+        + "tahmin değil.", { ad: d.kristal.ad }));
     } else {
-      bilgi.push("Kristaldeki gerçek ilaç burada yok, bindirilemedi.");
+      bilgi.push(T("poz.kristal-bindirilemedi",
+        "Kristaldeki gerçek ilaç burada yok, bindirilemedi."));
     }
   }
   bilgi.push(POZ.skor_metni(secili));
-  if (secili.en_iyi) bilgi.push("Bu, bu molekülün EN İYİ pozu.");
+  if (secili.en_iyi) {
+    bilgi.push(T("poz.en-iyi-poz", "Bu, bu molekülün EN İYİ pozu."));
+  }
   else bilgi.push(`Bu ${secili.no}. poz; en iyisi ` +
                   `${(liste.find((x) => x.en_iyi) || liste[0]).no}. poz.`);
 
@@ -294,28 +338,34 @@ export async function ciz(kimlik, no, ek) {
   const liste_e = etk && etk.ligandlar.get(kimlik);
   if ($("poz-etkilesim", ek).checked || $("poz-rezidu", ek).checked) {
     if (!etk) {
-      bilgi.push("Etkileşim dosyası yok.");
+      bilgi.push(T("poz.etkilesim-yok", "Etkileşim dosyası yok."));
     } else if (!liste_e) {
-      bilgi.push("Bu molekül için etkileşim kaydı yok (PLIP raporu " +
-                 "üretilememiş olabilir).");
+      bilgi.push(T("poz.etkilesim-kaydi-yok",
+        "Bu molekül için etkileşim kaydı yok (PLIP raporu üretilememiş "
+        + "olabilir)."));
     } else if (etk.hangi_poz != null && etk.hangi_poz !== secili.no) {
-      bilgi.push(`Etkileşimler ${etk.hangi_poz}. poz için çıkarıldı, ` +
-                 `ekranda ${secili.no}. poz var: çizgiler GÖSTERİLMİYOR, ` +
-                 "çünkü bu poza ait değiller.");
+      bilgi.push(T("poz.etkilesim-baska-poz",
+        "Etkileşimler {hangi}. poz için çıkarıldı, ekranda {simdiki}. poz "
+        + "var: çizgiler GÖSTERİLMİYOR, çünkü bu poza ait değiller.",
+        { hangi: etk.hangi_poz, simdiki: secili.no }));
     } else {
       if ($("poz-etkilesim", ek).checked) {
         const c = POZ.etkilesim_ciz(g, liste_e);
-        bilgi.push(`${c.cizilen} etkileşim çizildi.`);
+        bilgi.push(T("poz.cizilen", "{n} etkileşim çizildi.",
+          { n: c.cizilen }));
         if (c.koordinatsiz) {
-          bilgi.push(`${c.koordinatsiz} etkileşimin koordinatı dosyada yok, ` +
-                     "o çizgiler çizilemedi.");
+          bilgi.push(T("poz.koordinatsiz",
+            "{n} etkileşimin koordinatı dosyada yok, o çizgiler çizilemedi.",
+            { n: c.koordinatsiz }));
         }
       }
       if ($("poz-rezidu", ek).checked) {
         const r = POZ.rezidu_etiketle(g, liste_e);
-        bilgi.push(`${r.etiketlenen} rezidü adıyla etiketlendi.`);
+        bilgi.push(T("poz.etiketlenen", "{n} rezidü adıyla etiketlendi.",
+          { n: r.etiketlenen }));
         if (r.bulunamayan) {
-          bilgi.push(`${r.bulunamayan} rezidü reseptör dosyasında bulunamadı.`);
+          bilgi.push(T("poz.bulunamayan",
+            "{n} rezidü reseptör dosyasında bulunamadı.", { n: r.bulunamayan }));
         }
       }
     }
@@ -328,7 +378,8 @@ export async function ciz(kimlik, no, ek) {
   g.g.render();
 
   if ($("poz-yuzey", ek).checked) {
-    $("poz-bilgi", ek).textContent = bilgi.join(" ") + " Cep yüzeyi hesaplanıyor…";
+    $("poz-bilgi", ek).textContent = bilgi.join(" ") + " "
+      + T("poz.cep-hesaplaniyor", "Cep yüzeyi hesaplanıyor…");
     // Tarayıcıya BOYAMA FIRSATI ver: yüzey hesabı ana iş parçacığında
     // oluyor ve beklemeden başlatsak "hesaplanıyor" yazısı hiç
     // görünmeden ekran donardı.
@@ -336,11 +387,13 @@ export async function ciz(kimlik, no, ek) {
     const t0 = Date.now();
     try {
       await POZ.yuzey_ciz(g, m);
-      bilgi.push("Cep yüzeyi: ligandın 8 Å yakınındaki reseptör atomları " +
-                 `(${((Date.now() - t0) / 1000).toFixed(1)} sn sürdü; hesap ` +
-                 "senin bilgisayarında yapıldı).");
+      bilgi.push(T("poz.cep-yuzeyi",
+        "Cep yüzeyi: ligandın 8 Å yakınındaki reseptör atomları ({sn} sn "
+        + "sürdü; hesap senin bilgisayarında yapıldı).",
+        { sn: ((Date.now() - t0) / 1000).toFixed(1) }));
     } catch (e) {
-      bilgi.push("Cep yüzeyi çizilemedi: " + hata_metni(e));
+      bilgi.push(T("poz.cep-cizilemedi", "Cep yüzeyi çizilemedi: {hata}",
+        { hata: hata_metni(e) }));
     }
     g.g.render();
   }
@@ -425,9 +478,13 @@ function tam_ekran(ek) {
   const tus = $("poz-tam", ek);
   if (!kutu) return;
   const acik = kutu.classList.toggle("poz-genis");
-  if (tus) tus.textContent = acik ? "Tam ekrandan çık" : "Tam ekran";
+  if (tus) {
+    tus.textContent = acik ? T("poz.tam-ekrandan-cik", "Tam ekrandan çık")
+                           : T("poz.tam-ekran", "Tam ekran");
+  }
   $("poz-durum", ek).textContent = acik
-    ? "Tam ekran: çıkmak için Esc'e bas ya da aynı düğmeye tekrar tıkla."
+    ? T("poz.tam-ekran-notu",
+        "Tam ekran: çıkmak için Esc'e bas ya da aynı düğmeye tekrar tıkla.")
     : "";
   olcuyu_tazele(ek);
 }

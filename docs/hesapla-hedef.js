@@ -1,3 +1,7 @@
+
+// A72/2: ceviri yardimcisi. Gerekcesi `dil-metin.js`in basinda
+// yazili (ozetle: dairesel bagimlilik olmasin diye ayri dosyada).
+import { T } from "./dil-metin.js";
 // OnkoSilico — kendi hedefini ekleme: SAF dogrulama (A57 madde 6 / A27)
 //
 // Bu dosya hesapla.js'ten AYRI, cunku buradaki her sey SAFTIR: DOM yok,
@@ -51,45 +55,60 @@ export function ozel_hedefi_oku(d) {
   const ad = al("ad");
   const chembl = al("chembl_id").toUpperCase();
   const pdb = al("pdb_id");
-  if (!ad) hatalar.push("Kısa ad boş. Bu ad ekranda ve raporlarda görünüyor.");
+  if (!ad) {
+    hatalar.push(T("oh.ad-bos",
+      "Kısa ad boş. Bu ad ekranda ve raporlarda görünüyor."));
+  }
   if (!CHEMBL_KALIBI.test(chembl)) {
-    hatalar.push(`ChEMBL kimliği geçersiz: “${chembl || "(boş)"}”. ` +
-      "CHEMBL ve rakam olmalı (örnek: CHEMBL2147).");
+    hatalar.push(T("oh.chembl-gecersiz",
+      "ChEMBL kimliği geçersiz: “{deger}”. CHEMBL ve rakam olmalı (örnek: "
+      + "CHEMBL2147).", { deger: chembl || T("oh.bos", "(boş)") }));
   }
   if (!PDB_KALIBI.test(pdb)) {
-    hatalar.push(`PDB kimliği geçersiz: “${pdb || "(boş)"}”. ` +
-      "4 karakter ve rakamla başlamalı (örnek: 2O3P).");
+    hatalar.push(T("oh.pdb-gecersiz",
+      "PDB kimliği geçersiz: “{deger}”. 4 karakter ve rakamla başlamalı "
+      + "(örnek: 2O3P).", { deger: pdb || T("oh.bos", "(boş)") }));
   }
   const resname = al("ligand_resname").toUpperCase();
   if (resname && !RESNAME_KALIBI.test(resname)) {
-    hatalar.push(`Ko-kristal ligand kodu geçersiz: “${resname}” ` +
-      "(1-3 karakter; otomatik seçim için boş bırak).");
+    hatalar.push(T("oh.resname-gecersiz",
+      "Ko-kristal ligand kodu geçersiz: “{deger}” (1-3 karakter; otomatik "
+      + "seçim için boş bırak).", { deger: resname }));
   }
   const zincir = al("zincir");
   if (zincir && !ZINCIR_KALIBI.test(zincir)) {
-    hatalar.push(`Zincir geçersiz: “${zincir}” ` +
-      "(tek karakter; otomatik seçim için boş bırak).");
+    hatalar.push(T("oh.zincir-gecersiz",
+      "Zincir geçersiz: “{deger}” (tek karakter; otomatik seçim için boş "
+      + "bırak).", { deger: zincir }));
   }
   const rol = al("gbm_rolu"), kaynak = al("gbm_kaynak");
   if (rol && !kaynak) {
-    hatalar.push("Rol açıklaması yazdın ama kaynağını yazmadın. Kaynağı " +
-      "gösterilmeyen bir cümle raporda literatür gibi görünür. Ya kaynağı yaz " +
-      "ya da rol kutusunu boş bırak.");
+    hatalar.push(T("oh.rol-kaynaksiz",
+      "Rol açıklaması yazdın ama kaynağını yazmadın. Kaynağı gösterilmeyen "
+      + "bir cümle raporda literatür gibi görünür. Ya kaynağı yaz ya da rol "
+      + "kutusunu boş bırak."));
   }
   const refs = al("kontrol_smiles"), refc = al("kontrol_chembl").toUpperCase();
   if (refc && !CHEMBL_KALIBI.test(refc)) {
-    hatalar.push(`Referans ilacın ChEMBL kimliği geçersiz: “${refc}”.`);
+    hatalar.push(T("oh.ref-chembl-gecersiz",
+      "Referans ilacın ChEMBL kimliği geçersiz: “{deger}”.",
+      { deger: refc }));
   }
   if (refc && !refs) {
-    hatalar.push("Referans ilacın kimliğini yazdın ama SMILES'ini yazmadın. " +
-      "Yapısı olmadan kimliği tek başına bir kıyas eşiği üretmez.");
+    hatalar.push(T("oh.ref-smiles-yok",
+      "Referans ilacın kimliğini yazdın ama SMILES'ini yazmadın. Yapısı "
+      + "olmadan kimliği tek başına bir kıyas eşiği üretmez."));
   }
   if (refs && !SMILES_KARAKTER.test(refs)) {
-    hatalar.push("Referans ilacın SMILES'i geçersiz karakter içeriyor. " +
-      "(Molekül olarak okunup okunmadığına işçi RDKit ile bakar.)");
+    hatalar.push(T("oh.ref-smiles-gecersiz",
+      "Referans ilacın SMILES'i geçersiz karakter içeriyor. (Molekül olarak "
+      + "okunup okunmadığına işçi RDKit ile bakar.)"));
   }
   const anahtar = ozel_anahtar(ad, chembl);
-  if (!anahtar) hatalar.push("Kısa addan bir klasör adı üretilemedi; harf ya da rakam kullan.");
+  if (!anahtar) {
+    hatalar.push(T("oh.klasor-adi-yok",
+      "Kısa addan bir klasör adı üretilemedi; harf ya da rakam kullan."));
+  }
   return {
     hatalar, anahtar,
     alanlar: {

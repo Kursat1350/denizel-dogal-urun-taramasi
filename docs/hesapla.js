@@ -9,6 +9,10 @@ import { paketi_ac, tabloyu_coz, EN_COK_SATIR } from "./hesapla-sonuc.js";
 import { ozel_hedefi_oku, secili_hedefi_kur, SMILES_KARAKTER }
   from "./hesapla-hedef.js";
 import * as PB from "./poz-bolum.js";
+// A72/2: ceviri yardimcisi AYRI bir dosyada -- bes yardimci dosya da
+// onu kullaniyor ve `hesapla.js`ten almalari dairesel bagimlilik
+// olurdu. Gerekcesi `dil-metin.js`in basinda yazili.
+import { T } from "./dil-metin.js";
 
 const SUNUCU = sunucu_adresi(location.search);
 // A70: ek kosum GPU'lu defterle kosar. Adres HTML'deki ana defter
@@ -22,31 +26,6 @@ function colab_gpu_bag() {
 const is = new Is(SUNUCU);
 const $ = (id) => document.getElementById(id);
 
-/* ÇEVİRİ (A72 ikinci tur).
- *
- * Bu dosyanın ekrana yazdığı metinler sayfanın HTML'inde durmuyor, burada
- * üretiliyor; `dil.js` onlara ulaşamaz. Bu yüzden her metin bir ANAHTARLA
- * yazılıyor: `T("anahtar", "Türkçesi")`.
- *
- * NEDEN TÜRKÇESİ DE BURADA DURUYOR: karşılığı olmayan bir anahtarda metin
- * SESSİZCE KAYBOLMASIN. Sözlükte yoksa Türkçesi görünür ve yanında
- * "(Türkçe)" yazar -- yani eksik çeviri boş bir kutu değil, görünür bir
- * eksiklik olur.
- *
- * DEĞERLER `{ad}` ile giriyor, `${}` ile değil: `${}` metni derleme
- * sırasında birleştirir, o zaman çevirmen için tek parça cümle kalmaz ve
- * İngilizcede kelime sırası değiştirilemezdi.
- */
-function T(anahtar, tr, degerler) {
-  let s = (window.OnkoDil && window.OnkoDil.metin)
-    ? window.OnkoDil.metin(anahtar, tr) : tr;
-  if (degerler) {
-    for (const k of Object.keys(degerler)) {
-      s = s.split("{" + k + "}").join(String(degerler[k]));
-    }
-  }
-  return s;
-}
 const EN_COK_MOLEKUL = 1000;
 const YOKLAMA_MS = 15000;     // 15 sn: Worker'in gunluk 100 bin istek butcesini yemesin
 const YOKLAMA_EN_COK_MS = 120000;  // hicbir sey degismiyorsa 2 dakikaya kadar yavasla
@@ -3021,6 +3000,7 @@ document.addEventListener("onko-dil", () => {
   } catch (e) { /* paket acik degilse onemsiz */ }
   try { if (paket && paket.veri) adaylari_ciz(); }
   catch (e) { /* paket acik degilse onemsiz */ }
+  try { PB.yazilari_yenile(); } catch (e) { /* 3B bolumu yoksa onemsiz */ }
   try {
     if (ornek_acik && paket) {
       ornek_serit_yaz(paket.veri && paket.veri.kunye, ornek_bayt);

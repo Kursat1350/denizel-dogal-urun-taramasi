@@ -75,6 +75,10 @@ export const EN_COK_FIGUR = 50;
 export const EN_COK_CIZIM = 30;
 
 /** Baytlari metne cevir. Bozuk bayt varsa COKMEZ, gorunur hale gelir. */
+
+// A72/2: ceviri yardimcisi. Gerekcesi `dil-metin.js`in basinda
+// yazili (ozetle: dairesel bagimlilik olmasin diye ayri dosyada).
+import { T } from "./dil-metin.js";
 function metin(bayt) {
   return new TextDecoder("utf-8", { fatal: false }).decode(bayt);
 }
@@ -100,20 +104,25 @@ export async function paketi_ac(bayt) {
   let veri = null;
   const vg = bul(VERI_YOLU);
   if (!vg) {
-    eksikler.push(`Pakette ${VERI_YOLU} yok: aday tablosu ve künye ` +
-                  "gösterilemiyor. (Aşama 7 koşmamış olabilir; aşama " +
-                  "günlükleri paketin logs/ klasöründe.)");
+    eksikler.push(T("paket.veri-yok",
+      "Pakette {yol} yok: aday tablosu ve künye gösterilemiyor. (Aşama 7 "
+      + "koşmamış olabilir; aşama günlükleri paketin logs/ klasöründe.)",
+      { yol: VERI_YOLU }));
   } else {
     try {
       veri = JSON.parse(metin(await zip_ver(bayt, vg)));
     } catch (e) {
       // Bozuk JSON'u SESSIZCE yutmuyoruz: sayisi belli olmayan bir tablo
       // gostermektense sebebini yazmak dogru.
-      eksikler.push(`${VERI_YOLU} okunamadı (${e.message}); aday tablosu yok.`);
+      eksikler.push(T("paket.veri-okunamadi",
+        "{yol} okunamadı ({hata}); aday tablosu yok.",
+        { yol: VERI_YOLU, hata: e.message }));
     }
   }
   if (veri && !Array.isArray(veri.satirlar)) {
-    eksikler.push(`${VERI_YOLU} içinde "satırlar" listesi yok; tablo çizilemiyor.`);
+    eksikler.push(T("paket.satirlar-yok",
+      "{yol} içinde \"satırlar\" listesi yok; tablo çizilemiyor.",
+      { yol: VERI_YOLU }));
     veri = null;
   }
 

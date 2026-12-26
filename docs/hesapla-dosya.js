@@ -67,14 +67,19 @@ function ayirac_sec(ilk_satir) {
 
 export function csv_oku(metin) {
   const satirlar = metin.split(/\r?\n/).filter((s) => s.trim() !== "");
-  if (!satirlar.length) return { kayitlar: [], not: "Dosya boş." };
+  if (!satirlar.length) {
+    return { kayitlar: [], not: T("csv.bos", "Dosya boş.") };
+  }
   const ayirac = ayirac_sec(satirlar[0]);
   const basliklar = csv_satiri(satirlar[0], ayirac);
   const si = alan_bul(basliklar, SMILES_ALAN);
   if (si < 0) {
-    return { kayitlar: [], not:
-      `Bu dosyada SMILES sütunu bulunamadı. Bulunan sütunlar: ${basliklar.join(", ")}. ` +
-      `Sütun başlığı şunlardan biri olmalı: ${SMILES_ALAN.join(", ")}.` };
+    return { kayitlar: [],
+      not: T("csv.smiles-sutunu-yok",
+        "Bu dosyada SMILES sütunu bulunamadı. Bulunan sütunlar: {bulunan}. "
+        + "Sütun başlığı şunlardan biri olmalı: {olmali}.", {
+          bulunan: basliklar.join(", "), olmali: SMILES_ALAN.join(", "),
+        }) };
   }
   const ai = alan_bul(basliklar, AD_ALAN);
   const kayitlar = [];
@@ -84,8 +89,12 @@ export function csv_oku(metin) {
     if (!smiles) continue;
     kayitlar.push({ smiles, ad: ai >= 0 ? (p[ai] || "").trim() : "" });
   }
-  const not = `${basliklar[si]} sütunu okundu` +
-    (ai >= 0 ? `, adlar ${basliklar[ai]} sütunundan alındı.` : ", ad sütunu yoktu.");
+  const not = T("csv.sutun-okundu", "{ad} sütunu okundu",
+    { ad: basliklar[si] })
+    + (ai >= 0
+      ? T("csv.ad-sutunu", ", adlar {ad} sütunundan alındı.",
+          { ad: basliklar[ai] })
+      : T("csv.ad-sutunu-yok", ", ad sütunu yoktu."));
   return { kayitlar, not };
 }
 
@@ -120,13 +129,18 @@ export function sdf_oku(metin) {
   }
   if (!kayitlar.length) {
     return { kayitlar: [], not: alan_gorundu
-      ? "Bu SDF'te veri alanları var ama hiçbirinde SMILES yok. Bu sayfa SDF'in " +
-        "atom bloğunu okuyamaz (RDKit gerekir, tarayıcıda yok), yalnızca hazır " +
-        "SMILES alanını okur. Dosyayı CSV'ye çevirip SMILES sütunuyla yükle."
-      : "Bu SDF'te hiç veri alanı yok — yalnızca atom blokları var. Bu sayfa atom " +
-        "bloğunu okuyamaz (RDKit gerekir, tarayıcıda yok). Dosyayı CSV'ye çevir." };
+      ? T("sdf.alan-var-smiles-yok",
+          "Bu SDF'te veri alanları var ama hiçbirinde SMILES yok. Bu sayfa "
+          + "SDF'in atom bloğunu okuyamaz (RDKit gerekir, tarayıcıda yok), "
+          + "yalnızca hazır SMILES alanını okur. Dosyayı CSV'ye çevirip "
+          + "SMILES sütunuyla yükle.")
+        : T("sdf.alan-yok",
+            "Bu SDF'te hiç veri alanı yok — yalnızca atom blokları var. Bu "
+            + "sayfa atom bloğunu okuyamaz (RDKit gerekir, tarayıcıda yok). "
+            + "Dosyayı CSV'ye çevir.") };
   }
-  return { kayitlar, not: `${kayitlar.length} kayıtta SMILES alanı bulundu.` };
+  return { kayitlar, not: T("sdf.bulundu",
+    "{n} kayıtta SMILES alanı bulundu.", { n: kayitlar.length }) };
 }
 
 // --- duz liste (.smi / .txt) ----------------------------------------------
@@ -138,14 +152,16 @@ export function smi_oku(metin) {
     const p = s.split(/[\s\t]+/);
     kayitlar.push({ smiles: p[0], ad: p.slice(1).join(" ") });
   }
-  return { kayitlar, not: "Her satırın ilk sütunu SMILES sayıldı." };
+  return { kayitlar, not: T("smi.ilk-sutun",
+    "Her satırın ilk sütunu SMILES sayıldı.") };
 }
 
 // --- sikistirma ------------------------------------------------------------
 async function akisi_coz(bayt, bicim) {
   if (typeof DecompressionStream !== "function") {
-    throw new Error("Bu tarayıcı sıkıştırılmış dosya açamıyor (DecompressionStream yok). " +
-                    "Dosyayı kendin açıp yükle.");
+    throw new Error(T("zip.tarayici-acamiyor",
+      "Bu tarayıcı sıkıştırılmış dosya açamıyor (DecompressionStream yok). "
+      + "Dosyayı kendin açıp yükle."));
   }
   const akis = new Blob([bayt]).stream().pipeThrough(new DecompressionStream(bicim));
   return new Uint8Array(await new Response(akis).arrayBuffer());
@@ -167,13 +183,20 @@ async function akisi_coz(bayt, bicim) {
  * boyuta bakmak yeterli degildi -- sikistirilmis 1 MB, acilinca yuzlerce
  * MB olabilir (zip bombasi).
  */
+
+// A72/2: ceviri yardimcisi. Gerekcesi `dil-metin.js`in basinda
+// yazili (ozetle: dairesel bagimlilik olmasin diye ayri dosyada).
+import { T } from "./dil-metin.js";
 export function zip_dizini(bayt) {
   const g = new DataView(bayt.buffer, bayt.byteOffset, bayt.byteLength);
   let eocd = -1;
   for (let i = bayt.length - 22; i >= 0 && i >= bayt.length - 22 - 65535; i--) {
     if (g.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error("ZIP dosyasının sonu bulunamadı; dosya bozuk olabilir.");
+  if (eocd < 0) {
+    throw new Error(T("zip.sonu-yok",
+      "ZIP dosyasının sonu bulunamadı; dosya bozuk olabilir."));
+  }
   const adet = g.getUint16(eocd + 10, true);
   let yer = g.getUint32(eocd + 16, true);
   const girdiler = [];
@@ -207,7 +230,11 @@ export async function zip_ver(bayt, e) {
   let icerik;
   if (e.yontem === 0) icerik = ham;
   else if (e.yontem === 8) icerik = await akisi_coz(ham, "deflate-raw");
-  else throw new Error(`ZIP'teki "${e.ad}" bilinmeyen bir yöntemle sıkıştırılmış (${e.yontem}).`);
+  else {
+    throw new Error(T("zip.bilinmeyen-yontem",
+      "ZIP'teki \"{ad}\" bilinmeyen bir yöntemle sıkıştırılmış "
+      + "({yontem}).", { ad: e.ad, yontem: e.yontem }));
+  }
   if (/\.gz$/i.test(e.ad)) icerik = await akisi_coz(icerik, "gzip");
   return icerik;
 }
@@ -218,8 +245,9 @@ async function zip_ac(bayt) {
     !e.ad.endsWith("/") && !e.ad.startsWith("__MACOSX/") &&
     /\.(smi|txt|csv|tsv|sdf|gz)$/i.test(e.ad));
   if (!uygun.length) {
-    throw new Error("ZIP içinde okunabilir bir molekül dosyası yok. İçindekiler: " +
-                    girdiler.map((e) => e.ad).join(", "));
+    throw new Error(T("zip.molekul-dosyasi-yok",
+      "ZIP içinde okunabilir bir molekül dosyası yok. İçindekiler: {liste}",
+      { liste: girdiler.map((x) => x.ad).join(", ") }));
   }
   const e = uygun[0];
   return { ad: e.ad.replace(/\.gz$/i, ""), bayt: await zip_ver(bayt, e),
@@ -230,8 +258,11 @@ async function zip_ac(bayt) {
 /** Dosyayi oku, "SMILES ad" satirlarina cevir. Doner: {metin, not, sayi}. */
 export async function dosyayi_oku(dosya) {
   if (dosya.size > EN_BUYUK_DOSYA) {
-    throw new Error(`Dosya ${Math.round(dosya.size / 1048576)} MB; üst sınır ` +
-                    `${EN_BUYUK_DOSYA / 1048576} MB.`);
+    throw new Error(T("dosya.cok-buyuk",
+      "Dosya {mb} MB; üst sınır {ust} MB.", {
+        mb: Math.round(dosya.size / 1048576),
+        ust: EN_BUYUK_DOSYA / 1048576,
+      }));
   }
   let bayt = new Uint8Array(await dosya.arrayBuffer());
   let ad = dosya.name;
@@ -239,12 +270,14 @@ export async function dosyayi_oku(dosya) {
   if (/\.zip$/i.test(ad)) {
     const z = await zip_ac(bayt);
     bayt = z.bayt; ad = z.ad;
-    onek = `ZIP içinden "${z.ad}" okundu` +
-      (z.cokluk > 1 ? ` (${z.cokluk} uygun dosyadan ilki). ` : ". ");
+    onek = T("zip.icinden-okundu", "ZIP içinden \"{ad}\" okundu", { ad: z.ad })
+      + (z.cokluk > 1
+        ? T("zip.ilki", " ({n} uygun dosyadan ilki). ", { n: z.cokluk })
+        : ". ");
   } else if (/\.gz$/i.test(ad)) {
     bayt = await akisi_coz(bayt, "gzip");
     ad = ad.replace(/\.gz$/i, "");
-    onek = "Sıkıştırma açıldı. ";
+    onek = T("gz.acildi", "Sıkıştırma açıldı. ");
   }
   const metin = new TextDecoder("utf-8", { fatal: false }).decode(bayt);
   let sonuc;
@@ -256,7 +289,7 @@ export async function dosyayi_oku(dosya) {
     if (/^\$\$\$\$\s*$/m.test(metin)) sonuc = sdf_oku(metin);
     else if (alan_bul(csv_satiri(metin.split(/\r?\n/)[0] || "", ayirac_sec(metin.split(/\r?\n/)[0] || "")), SMILES_ALAN) >= 0) sonuc = csv_oku(metin);
     else sonuc = smi_oku(metin);
-    onek += "Uzantı tanınmadı, içeriğe bakıldı. ";
+    onek += T("dosya.uzanti-taninmadi", "Uzantı tanınmadı, içeriğe bakıldı. ");
   }
   const satir = sonuc.kayitlar.map((k) => (k.ad ? `${k.smiles} ${k.ad}` : k.smiles));
   return { metin: satir.join("\n"), sayi: satir.length, not: onek + sonuc.not };

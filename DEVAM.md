@@ -7580,3 +7580,42 @@ kesiyordu (aradığı `function tabloyu_ciz` sınırı dosyada hiç yok, yedek y
 kaldı ve sayfada hiçbir şey eksik olmadığı hâlde dört denetim düştü.
 Pencere artık bir sonraki işlev tanımına kadar gidiyor.
 `test_dil.py` 94 → **98 denetim.**
+
+### 2.82 A72 ikinci tur, dördüncü dilim: yardımcı dosyalar (26 Aralık 2026)
+
+Altı dosya çevrildi: `poz-bolum.js` (35 metin), `hesapla-hedef.js` (11),
+`hesapla-dosya.js` (14), `hesapla-sifre.js` (6), `hesapla-sonuc.js` (3),
+`hesapla-poz.js` (1). Sayfanın betikle yazdığı metin **323 anahtar**.
+
+**`T()` KENDİ DOSYASINA TAŞINDI** — `docs/dil-metin.js`. Yardımcı
+`hesapla.js`in içindeydi. Ama `hesapla.js` bu altı dosyayı çağırıyor; onlar
+yardımcıyı `hesapla.js`ten alsaydı **dairesel bağımlılık** olurdu (A alır
+B'yi, B alır A'yı). Kendi dosyasında duruyor: herkes oradan alıyor, kimse
+kimseyi beklemiyor.
+
+**TARAYICI DIŞINDA DA ÇALIŞIYOR.** Yardımcı doğrudan `window.OnkoDil`e
+bakıyordu. Testler bu modülleri **Node'da** çalıştırıyor ve orada `window`
+TANIMSIZDIR: `test_is_kuyrugu.py`in iki denemesi "window is not defined" ile
+düştü. Artık `typeof window !== "undefined"` ile `window`ün kendisi de
+yoklanıyor. `test_dil.py` bunu denetliyor, yani aynı tuzağa ikinci kez
+düşülmez.
+
+**3B BÖLÜMÜ GÖRÜNTÜLEYİCİYİ SIFIRLAMADAN YENİLENİYOR.** Notları `hazirla`
+yazıyor, ama onu yeniden çağırmak 3B görüntüyü sıfırlar ve kullanıcının
+açtığı molekülü kaybettirirdi. Yalnızca notları yeniden yazan
+`yazilari_yenile` eklendi; bunun için işlenen dosya listesi saklanıyor.
+Aynı ilke ikinci dilimdeki "Ek analizler" kutusunda da geçerliydi: orada
+seçim kopyalanıp geri konuyor.
+
+**BİR ANAHTARDA TÜRKÇE HARF BİLEREK KALDI.** `paket.satirlar-yok`, sonuç
+paketindeki alanın ADINI yazıyor: `"satırlar"`. O bir cümle değil, veri
+dosyasındaki gerçek alan adı. Çevirseydik okuyucu pakette olmayan bir alanı
+arardı. `test_dil.py` bu anahtarı ayrıcalık olarak biliyor ve gerçekten o
+alan adını taşıdığını ayrıca doğruluyor — ayrıcalık sessiz bir boşluk
+olmasın diye.
+
+**YAMA YÖNTEMİ DEĞİŞTİ.** Metin bloklarını elle hizalamaya çalışmak sürekli
+kırıldı (dosyada 4 boşluk, yamada 6). Satır temelli bir yama yardımcısı
+yazıldı: benzersiz bir çapa satırını bulup ifadenin parantezleri kapanana
+kadarki satırları değiştiriyor, yeni metni dosyanın KENDİ girintisine göre
+hizalıyor. `test_dil.py` 98 → **108 denetim.**

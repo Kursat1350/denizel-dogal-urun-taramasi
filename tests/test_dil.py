@@ -96,7 +96,14 @@ def kutu_yerleri(deger):
 #  * betiğin ÜRETTİĞİ metinler (`hesapla.js` içindeki `T(...)` çağrıları).
 # İkisini ayırmazsak "fazla anahtar" denetimi betik anahtarlarını yanlışlıkla
 # fazlalık sayar.
-H_JS = (KOK / "docs" / "hesapla.js").read_text(encoding="utf-8")
+# A72/2 dorduncu dilim: metin yazan dosya ARTIK BIR TANE DEGIL. Yardimci
+# dosyalar da `T()` kullaniyor; yalnizca `hesapla.js`e baksaydik onlarin
+# anahtarlari "sahipsiz ceviri" sayilirdi.
+BETIK_DOSYALARI = ("hesapla.js", "poz-bolum.js", "hesapla-hedef.js",
+                   "hesapla-dosya.js", "hesapla-sifre.js",
+                   "hesapla-sonuc.js", "hesapla-poz.js")
+H_JS = "\n".join((KOK / "docs" / d).read_text(encoding="utf-8")
+                 for d in BETIK_DOSYALARI)
 # Yorumları ÇIKAR: yardımcının açıklamasında örnek olarak
 # `T("anahtar", "Türkçesi")` yazıyor; o bir çağrı değil.
 _kod = re.sub(r"/\*.*?\*/", "", H_JS, flags=re.S)
@@ -131,8 +138,18 @@ ko("kutu koruyan anahtar VAR (denetim boşa çalışmıyor)",
 # ===========================================================================
 baslik("3) İNGİLİZCE SÖZLÜK TEMİZ Mİ")
 _tr_harf = set("çğışÇĞİŞ")
-_turkceli = [k for k, v in EN.items() if any(c in _tr_harf for c in duz(v))]
-ko("İngilizcede Türkçe harf kalmamış", not _turkceli, str(_turkceli[:5]))
+# Bir anahtarda Türkçe harf KALMAK ZORUNDA: `paket.satirlar-yok` sonuç
+# paketindeki alanın ADINI yazıyor ("satırlar"). O bir cümle değil, veri
+# dosyasındaki gerçek alan adı; çevirmek okuyucuyu olmayan bir alana
+# yönlendirirdi.
+VERI_ADI_TASIYAN = {"paket.satirlar-yok"}
+_turkceli = [k for k, v in EN.items()
+             if k not in VERI_ADI_TASIYAN
+             and any(c in _tr_harf for c in duz(v))]
+ko("İngilizcede Türkçe harf kalmamış (veri alan adları hariç)",
+   not _turkceli, str(_turkceli[:5]))
+ko("ayrıcalıklı anahtar gerçekten alan adı taşıyor",
+   all('"satırlar"' in EN[k] for k in VERI_ADI_TASIYAN if k in EN))
 _varlik = [k for k, v in EN.items()
            if re.search(r"&[a-zA-Z]+;|&#\d+;", duz(v))]
 ko("ham HTML varlığı yok (textContent harfi harfine gösterirdi)",
@@ -320,9 +337,29 @@ ko("form kutuları korunuyor", "KONTROL_ETIKET" in URETICI)
 baslik("17) BETIGIN URETTIGI METIN (A72 ikinci tur)")
 # `hesapla.js`in ekrana yazdigi metinler sayfanin HTML'inde durmuyor, yani
 # `dil.js` onlara ulasamaz. Her biri `T("anahtar", "Turkcesi")` ile yaziliyor.
-ko("T() yardimcisi var", "function T(anahtar, tr, degerler)" in H_JS)
+# A72/2 dorduncu dilim: `T()` ARTIK kendi dosyasinda. Yardimci dosyalar
+# da onu kullaniyor; `hesapla.js`ten almalari DAIRESEL bagimlilik olurdu.
+T_JS = (KOK / "docs" / "dil-metin.js").read_text(encoding="utf-8")
+ko("T() yardimcisi kendi dosyasinda",
+   "export function T(anahtar, tr, degerler)" in T_JS)
+ko("T() hesapla.js'te KALMAMIS (tek kaynak)",
+   "function T(anahtar, tr, degerler)"
+   not in (KOK / "docs" / "hesapla.js").read_text(encoding="utf-8"))
 ko("Turkcesi de kodda duruyor (eksik ceviri metni YOK ETMESIN)",
-   "SESSİZCE KAYBOLMASIN" in H_JS)
+   "SESSİZCE KAYBOLMASIN" in T_JS)
+# Bu dosyayi alan moduller TESTLERDE Node'da kosuyor; orada `window`
+# TANIMSIZDIR. Yalnizca `window.OnkoDil` diye bakmak testleri
+# "window is not defined" ile dusururdu (olculdu).
+ko("T() tarayici DISINDA da calisiyor",
+   'typeof window !== "undefined"' in T_JS)
+# Metin yazan her dosya yardimciyi ALMALI; almazsa `T` tanimsiz olur ve
+# o dosyanin ekranlari calismaz.
+for _d in BETIK_DOSYALARI:
+    _icerik = (KOK / "docs" / _d).read_text(encoding="utf-8")
+    if 'T("' not in _icerik:
+        continue
+    ko(f"  {_d} ceviri yardimcisini aliyor",
+       'from "./dil-metin.js"' in _icerik)
 ko("dil degisince yeniden ciziliyor",
    'addEventListener("onko-dil"' in H_JS and "ne_olacak_yenile()" in H_JS)
 
