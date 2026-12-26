@@ -7712,3 +7712,21 @@ düşüyordu.
 **Molekül verisi.** Altı yapının atom sayısı ve her atomun bağ sayısı testte
 formülle karşılaştırılıyor. Marizomib etiketi glioblastomda sağkalımı
 uzatmadığını da yazıyor (DOI 10.1093/neuonc/noae053).
+
+### 2.85 A80: YENİ LOGO, SEDEFLİ KABUK (26 Aralık 2026)
+
+2.78'deki A73 çiziminin YERİNE geçer; oradaki "neden betik, neden başlığın
+önünde" açıklamaları geçerli. Seçim ve ayrıntı `DUZELTILECEKLER.md` A80'de.
+
+**Şekli değiştirmek için:** `src/simge_ciz.py` düzenlenir, sonra
+`py -3 src/simge_ciz.py --resim`. Bu komut `docs/simge.js`in yalnız çizim
+bölümünü, `docs/simge.svg`yi, beş hedef klasöründeki kopyaları,
+`favicon.ico`yu ve `apple-touch-icon.png`yi yeniler. Üretilen dosyalar elle
+düzeltilirse `tests/test_simge.py` düşer.
+
+**Rengi değiştirmek için:** `docs/temalar.css`teki `--simge-*` satırları.
+Açık ve koyu temanınki değişirse `simge_ciz.py`deki `ACIK` / `KOYU` da
+değişmeli: sekme simgesi sayfanın renklerini göremiyor (test karşılaştırıyor).
+
+**Yeni tema eklerken** altı `--simge-*` değişkeni de verilmeli; kabuğun dış
+çizgisi zeminden en az 3 kat ayrılmalı.

@@ -59,6 +59,10 @@
   --bilgi-kenar: #c9dcf1;
   --tuval: #11161c;         /* 3B penceresinin içi (hep koyu) */
   --susleme: none;          /* temaya özel süs şeridi (yılbaşında var) */
+  /* LOGO (A80): sedefli kabuk. 1 ortadaki altıgen, 5 en dış oda;
+     `docs/simge.js` aradaki tonları bunlardan karıştırıyor. */
+  --simge-1: #ff8a5c; --simge-2: #f2557a; --simge-3: #6a55c8;
+  --simge-4: #1c7fb0; --simge-5: #0d4a7a; --simge-kenar: #0b3b63;
 }
 
 /* ---------- CİHAZ KOYU DİYORSA (tema seçilmemişken) --------------- */
@@ -75,6 +79,8 @@
     --dikkat-zemin: #2c2610; --dikkat-yazi: #f3e3a0; --dikkat-kenar: #8a6d00;
     --iyi-zemin: #14240f; --iyi-yazi: #bfe3bc; --iyi-kenar: #2c6b2f;
     --bilgi-zemin: #1a2740; --bilgi-yazi: #cfe0f7; --bilgi-kenar: #2b3f63;
+    --simge-1: #ffb27a; --simge-2: #ff7d95; --simge-3: #a48bff;
+    --simge-4: #58b7f2; --simge-5: #3a7fd0; --simge-kenar: #a6c5ea;
   }
 }
 
@@ -94,6 +100,8 @@
   --dikkat-zemin: #2c2610; --dikkat-yazi: #f3e3a0; --dikkat-kenar: #8a6d00;
   --iyi-zemin: #14240f; --iyi-yazi: #bfe3bc; --iyi-kenar: #2c6b2f;
   --bilgi-zemin: #1a2740; --bilgi-yazi: #cfe0f7; --bilgi-kenar: #2b3f63;
+  --simge-1: #ffb27a; --simge-2: #ff7d95; --simge-3: #a48bff;
+  --simge-4: #58b7f2; --simge-5: #3a7fd0; --simge-kenar: #a6c5ea;
 }
 
 /* ---------- DENİZ (projenin kendi rengi: denizel doğal ürünler) ---- */
@@ -109,6 +117,8 @@
   --dikkat-zemin: #33280d; --dikkat-yazi: #f7e3a8; --dikkat-kenar: #9c7a12;
   --iyi-zemin: #0e2e22; --iyi-yazi: #b6ead1; --iyi-kenar: #2f8a63;
   --bilgi-zemin: #0d3344; --bilgi-yazi: #c7e8f5; --bilgi-kenar: #245e75;
+  --simge-1: #ffb08a; --simge-2: #ff7f8e; --simge-3: #5fd3d0;
+  --simge-4: #2bb3c0; --simge-5: #1c7f9c; --simge-kenar: #99c5d2;
 }
 
 /* ---------- YILBAŞI (mevsimlik; kullanıcı seçer, kendiliğinden gelmez) */
@@ -124,6 +134,8 @@
   --dikkat-zemin: #332a0e; --dikkat-yazi: #f7e2a6; --dikkat-kenar: #a07c16;
   --iyi-zemin: #10301f; --iyi-yazi: #b7e9c6; --iyi-kenar: #2f8a4c;
   --bilgi-zemin: #14303a; --bilgi-yazi: #c8e6f0; --bilgi-kenar: #2a5e6e;
+  --simge-1: #ffd76a; --simge-2: #ef5b4c; --simge-3: #f2a24a;
+  --simge-4: #5fb56a; --simge-5: #1f8050; --simge-kenar: #f0c45a;
   --susleme: linear-gradient(90deg, #b8352c 0 33%, #2f8a4c 33% 66%,
                                     #f0c45a 66% 100%);
 }
@@ -141,6 +153,8 @@
   --dikkat-zemin: #2b2612; --dikkat-yazi: #f5e3a6; --dikkat-kenar: #9c7a16;
   --iyi-zemin: #112b1d; --iyi-yazi: #b4e8c6; --iyi-kenar: #2f8a56;
   --bilgi-zemin: #15243c; --bilgi-yazi: #c9dcf6; --bilgi-kenar: #2b4268;
+  --simge-1: #ffb27a; --simge-2: #ff7fb0; --simge-3: #a98cff;
+  --simge-4: #6f9cff; --simge-5: #4f6fe0; --simge-kenar: #cbb9ff;
 }
 
 /* ---------- GECE GÖKYÜZÜ (yıldız, ay, kayan yıldız) --------------- */
@@ -156,6 +170,8 @@
   --dikkat-zemin: #2e2712; --dikkat-yazi: #f6e2a4; --dikkat-kenar: #9c7c1c;
   --iyi-zemin: #122d22; --iyi-yazi: #b6e8cd; --iyi-kenar: #2f8a63;
   --bilgi-zemin: #152a4a; --bilgi-yazi: #cbdcf8; --bilgi-kenar: #2b4270;
+  --simge-1: #ffd98a; --simge-2: #ff9f8a; --simge-3: #b08cff;
+  --simge-4: #7fa0ff; --simge-5: #4f6fd6; --simge-kenar: #ffd98a;
 }
 
 /* ---------- YÜKSEK KARŞITLIK (az gören gözler için) ---------------- */
@@ -171,6 +187,8 @@
   --dikkat-zemin: #000000; --dikkat-yazi: #ffe600; --dikkat-kenar: #ffe600;
   --iyi-zemin: #000000; --iyi-yazi: #7cff9c; --iyi-kenar: #35d65c;
   --bilgi-zemin: #000000; --bilgi-yazi: #9cdcff; --bilgi-kenar: #66d9ff;
+  --simge-1: #ffe600; --simge-2: #ffffff; --simge-3: #ffe600;
+  --simge-4: #66d9ff; --simge-5: #66d9ff; --simge-kenar: #ffffff;
 }
 
 /* ---------- süs şeridi (yalnızca temanın verdiği yerde görünür) ---- */
@@ -333,4 +351,24 @@ body::before {
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     border-radius: .6rem .6rem 0 0;
   }
+}
+
+/* ---------- LOGO (A80; docs/simge.js çiziyor) --------------------- */
+/* Başlığın yanında durur. Başlığın İÇİNE giremez (dil değişince
+   silinirdi), o yüzden yana yaslanıyor; başlık ve alt satırı dışındaki
+   her şey altından başlar. */
+#onko-isaret { float: left; margin: 0 1rem .6rem 0; line-height: 0; }
+#onko-isaret ~ :not(h1):not(.alt) { clear: left; }
+/* Ana sayfada iki alt satır var; aradaki boşluk ikincisini logonun
+   altına düşürüyordu. */
+#onko-isaret + h1 + .alt + .alt { margin-top: -1.8rem; }
+@media (max-width: 30rem) { #onko-isaret svg { width: 60px; height: 60px; } }
+/* Üstüne gelince odalar içten dışa sırayla parlar: tek dalga, bir kez. */
+#onko-isaret:hover .onko-isik {
+  animation: onko-isik .6s ease-out both;
+  animation-delay: calc(var(--sira) * 45ms);
+}
+@keyframes onko-isik { 30% { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) {
+  #onko-isaret:hover .onko-isik { animation: none; }
 }

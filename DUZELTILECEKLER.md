@@ -321,6 +321,7 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 ### A73. SİTEYE LOGO VE SEKME SİMGESİ (FAVICON) — ARAT İSTEDİ, KOD OTURUMUNDA YAPILACAK — ORTA
 
+- **26 ARALIK: LOGO DEĞİŞTİ, A80'e bak.** Aşağıdaki çizim (iki çizgilik spiral) artık kullanılmıyor; nereye ve neden konduğunu anlatan kısımlar geçerli.
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` (logo yönü), bitince `ui-design-review:review` ve `design:accessibility-review` (tema renkleriyle uyum, karşıtlık). Araç listede yoksa Arat'a söyle.
 - **Logo için ek araç (Arat 19:54):** `SVG Logo & Icon Maker` eklendi (beceri adı `pagespool-svg-export:svg-export`). Yalnız SVG'yi PNG/PDF/EPS'ye çevirirken ve çizim SVG'sinin Inkscape'te siyah/yazısız çıkmasını önlerken kullanılır; logonun kendisi hâlâ `frontend-design` ile ve ORİJİNAL çizilir. Siteye asıl konan dosya SVG kaynağıdır. Dışarıdaki bir servis (uzak MCP) çalıştığı için siteye girmeyecek hiçbir gizli veri gönderilmez; yalnız logo çizimi gider. Günlük ücretsiz koşum sınırı küçüktür (beceri "günde iki" diyor), bu yüzden dışa aktarma sona bırakılır.
 - **KAPANDI — LOGO "B" OLDU (Arat, 25 Aralık, kod oturumu).** Arat önce üç geometrik taslağı (A altıgen+dalga, B kabuk+altıgen, C tarama halkası) beğenmedi ve maskotu bal porsuğu yaptı. Kod oturumunda üç bal porsuğu denemesi çizildi, Arat onları da beğenmedi. Sonra bu oturumun B taslağı ile düz oturumun `A73_LOGO_TASLAK.svg` porsuğu **yan yana gösterildi** ve Arat **"B işareti"** dedi. **Logo = deniz kabuğu spirali + ortasında altıgen çekirdek.** Maskot yine bal porsuğu ama logo değil; porsuk taslağı kökte duruyor, başka yerde kullanılabilir.
@@ -3850,6 +3851,34 @@ düzenin bozulmadığı ölçülsün.
 
 ## B. KAPANANLAR
 
+### A80. YENİ LOGO: SEDEFLİ KABUK — KAPANDI (26 Aralık 2026) — ORTA
+
+- **Arat'ın isteği (26 Aralık):** A73'ün logosunda da "aynı durumu yaşadım"
+  (yeterince detaylı ve güzel değil) dedi. "Deniz kabuğu + altıgen" fikri
+  korunup dört yeni çizim gösterildi (A sedefli kabuk, B kristal kabuk,
+  C atom sarmalı, D canlı notilus). **Arat: "Sedefli kabuk olsun."**
+- **Yapılan:** logo artık ortadan kesilmiş bir notilus; odaları içten dışa
+  renk değiştiriyor, ağzı sedefli, ortasında altıgen. A73'ün iki çizgilik
+  işareti kalktı.
+  1. **Tek kaynak `src/simge_ciz.py`.** Başlıktaki logo (`docs/simge.js`)
+     ile sekmedeki küçük logo (`docs/simge.svg`) aynı betikten çıkıyor.
+     Şekil değişecekse orası değişir, `--resim` ile çalıştırılır.
+  2. **Yedi temanın her birinin kendi logo renkleri var**
+     (`temalar.css`, `--simge-1..5` ve `--simge-kenar`).
+  3. Logo başlığın üstünde değil **yanında**, 44 yerine 76 piksel
+     (telefonda 60). Üstüne gelince odalar içten dışa bir kez parlıyor;
+     hareketi azalt diyen kullanıcıda parlamıyor.
+  4. **Bulunan eski kusur kapandı:** yayındaki beş sonuç sayfasında logo da
+     sekme simgesi de YOKTU. Şablon yüklüyordu ama sayfalar şablondan önce
+     üretilmişti. İki satır eklendi, kopyalar kondu.
+  5. A73'ten kalan PNG yedeği yapıldı: `docs/favicon.ico` (16, 32, 48) ve
+     `docs/apple-touch-icon.png` (iPhone ana ekranı).
+- **Testler:** `tests/test_simge.py` 37 → 70 denetim. İki dosya her koşumda
+  yeniden üretilip bayt bayt karşılaştırılıyor.
+- **Ölçülmeyen:** Safari, Firefox ve gerçek bir iPhone. Sekme simgesinin
+  sekme şeridinde göründüğü gözle doğrulanmadı.
+- **Bağlantılı:** A73, A78.
+
 ### A78. FİGÜRLÜ TEMALAR BAŞTAN ÇİZİLDİ — KAPANDI (26 Aralık 2026) — ORTA
 
 - **Arat'ın isteği (26 Aralık):** temaları "yeterince detaylı güzel ve
@@ -6921,3 +6950,4 @@ girmez (kural 7).
 - 26 Aralık 2026 — **A72 ikinci tur, dördüncü dilim: yardımcı dosyaların hepsi.** `poz-bolum.js`, `hesapla-hedef.js`, `hesapla-dosya.js`, `hesapla-sifre.js`, `hesapla-sonuc.js` ve `hesapla-poz.js` çevrildi; sayfanın betikle yazdığı metin 247 → 323 anahtar. `T()` yardımcısı `docs/dil-metin.js`e taşındı: bu altı dosyayı `hesapla.js` çağırdığı için yardımcıyı ondan almaları dairesel bağımlılık olurdu. Yardımcı artık `window`ün kendisini de yokluyor — testler bu modülleri Node'da koşturuyor ve orada `window` tanımsız; iki test bu yüzden düştü (ölçüldü). 3B bölümü görüntüleyiciyi SIFIRLAMADAN yenileniyor: `hazirla`yı yeniden çağırmak kullanıcının açtığı molekülü kaybettirirdi, onun yerine yalnızca notları yazan `yazilari_yenile` eklendi. Bir anahtarda Türkçe harf bilerek kaldı: `paket.satirlar-yok` veri dosyasındaki alanın adını yazıyor, cümle değil. `test_dil.py` 98 → 108 denetim.
 - 26 Aralık 2026 — **A72 dördüncü tur: kapak, sonuç sayfaları ve işçi mesajları İngilizce; çeviri işi bitti, Arat'ın gözden geçirmesi bekleniyor.** Önceki oturum kataloğu bitirip durdu, bu oturum kalanını yaptı. **Üretilen sayfalar:** yeni `src/sayfa_dili.py` kapağın ve beş sonuç sayfasının metnini kendiliğinden anahtarlıyor; anahtar metinden hesaplanıyor (yerinden değil), sayılar `{0}`, `{1}` olup `data-dil-s`te saklanıyor, yani 21 bileşik de 30 bileşik de tek çeviriyle gidiyor. Aynı özet işlevi `dil.js`te de var: betiğin yazdığı tablo hücreleri (ADMET uyarıları, "ölçülmedi", sayaç) tarayıcıda metinden çevriliyor. İngilizceler `src/sayfa_ingilizce.py`de (yaklaşık 230 metin + kalıptan üretilen 54 ADMET hücresi); sözlük `docs/dil-en-sayfa.js` (491 anahtar). **Tarayıcıda ölçüldü:** İngilizce kipte kapakta ve EGFR sonuç sayfasında ekranda Türkçe metin kalmadı, bağlantılar yerinde, sekme adları değişiyor, onay kutusu aynı öge kalıyor, Türkçeye dönüş çalışıyor, konsolda hata yok. **Ölçümle bulunup düzeltilen dört kusur:** künyenin İLK satırı anahtarsız kalıyordu (iç içe `div` aramasında dış eşleşme içtekini yutuyordu); renkli bir `span`ın içindeki bağlantı İngilizcede kaybolacaktı; yayındaki sonuç sayfalarındaki `sekme.js` A72'den eskiydi ve İngilizce sekme adını tanımıyordu (artık kopyalanıyor); harfsiz Türkçe ("YAPILMADI", "Aday") Türkçe harf aramasından kaçıyordu. Lisans paragrafı yeniden dizildi: CC bağlantısı kalın yazının dışına alındı, yoksa İngilizcede bağlantı düşerdi (metin aynı). **İşçi mesajları:** işçiye DOKUNULMADI. Yeni `src/isci_dili.py` işçinin kaynak kodundan 77 cümle kalıbını çıkarıyor, İngilizceleri `src/isci_ingilizce.py`de; sayfa gelen Türkçe cümleyi kalıpla eşleştirip değişken parçaları İngilizceye aynen koyuyor. Böylece eski işçi defteri ve eski sonuç paketleri de çevriliyor; işçide bir cümle değişirse yanlış çeviri yapışmaz, cümle Türkçe kalır ve test düşer. Kapsam notundan "katalog" ve "işçi cümleleri" çıkarıldı. **Testler:** yeni `tests/test_sayfa_dili.py` (38 denetim; Python ile tarayıcının aynı anahtarı hesapladığını Node ile sınıyor). `test_lisans.py` yayındaki sayfayı üreteçle birebir karşılaştırırken artık çeviri özniteliklerini çıkarıyor (metin aynı); `test_dil.py` kapsam denetimi güncellendi (143 denetim). `test_asama7.py`deki üç birebir arama da aynı şekilde öznitelikleri çıkararak arıyor. Tam paket: 42 paket, 4746 denetim, hepsi geçti.
 - 26 Aralık 2026 — **A78 KAPANDI: dört figürlü tema baştan çizildi.** Arat eski hâlini yeterince detaylı, güzel ve etkileşimli bulmadı. Her sahne kendi dosyasına ayrıldı (`docs/sahne-<ad>.js`), motor `docs/sahneler.js`te kaldı. **Gizlilik kararı:** dört dosya da herkese iniyor, çünkü yalnız seçileni indirmek temayı sunucuya söylerdi. Metin sütunu artık ölçülüyor; yer yoksa sahne metnin arkasında değil sayfanın üstünde duruyor. Moleküller ilk hâlinde bu bilgisayarda 15 kareye düşüyordu, ölçülüp düzeltildi. `test_sahne.py` 241, `sahne_deneme.mjs` 90 denetim. **A79 açıldı** (telefonda sayfa yana taşıyor; eski kusur).
+- 26 Aralık 2026 — **A80 KAPANDI: yeni logo sedefli kabuk.** Arat dört çizim arasından seçti. Başlık ve sekme logosu tek betikten üretiliyor (`src/simge_ciz.py`), renkleri temayla değişiyor, başlığın yanında duruyor. Yolda bulunan kusur da kapandı: yayındaki beş sonuç sayfasında hiç logo yoktu. `favicon.ico` ve iPhone simgesi eklendi. `test_simge.py` 37 → 70 denetim.
