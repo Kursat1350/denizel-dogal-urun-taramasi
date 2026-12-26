@@ -40,7 +40,13 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
 
 ## Arat'ın kararları (kısa)
 
-- Amaç: glioblastoma için çalışan bir araç. Başka hastalık niyeti yok.
+- Amaç (Arat, 26 Aralık): denizel kaynaklı moleküllerin TÜM kanserlerde ilaç olarak
+  kullanımı için in silico hesaplama aracı; denizel olmayan moleküller ve kanser dışı
+  hastalıklar için hesaplama isteyen kullanıcılar da mağdur edilmek istenmiyor. **İlk hedef
+  beyin kanseri (glioblastoma; kan-beyin bariyeri kapısı yüzünden) ve ÖNCE o düzgün
+  yapılacak, sonra diğerlerine geçilecek.** Yani "başka hastalık niyeti yok" DEĞİL, sıra
+  var. Bugünkü işler glioblastomayı sağlamlaştırmak; diğer hastalıklara ne zaman geçileceği
+  Arat'ın kararıdır.
 - Arat dahil herkes aynı deneyimi yaşar (dış kullanıcı gibi düşün).
 - Çok hedefli ölçüm isteğe bağlıdır (pahalı), varsayılan kapalı.
 - Arat yazılımcı değil: değişiklikleri sade Türkçeyle, hiçbir kısmı
