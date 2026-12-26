@@ -253,5 +253,16 @@ _kilavuz = [a for a, _ in _ym.SEKME_KILAVUZU]
 ko("kilavuzdaki adlar sekme adlariyla ayni", _kilavuz == _sira7[:5],
    f"kilavuz={_kilavuz} sekme={_sira7[:5]}")
 
+# A79: telefonda sayfa yana kayiyordu (375 pikselde 425 olculdu).
+print("\nTelefonda yana tasma (A79)")
+ko("acilir liste satiri dar ekranda daralabiliyor",
+   re.search(r"\.satir select \{[^}]*min-width:0;[^}]*max-width:100%",
+             oku("docs/hesapla.html")) is not None)
+for _y in ["src/07_yayinla.py", "docs/index.html"] + [
+        f"docs/{h}/sonuc.html" for h in ("ache", "egfr", "maob", "met", "vegfr2")]:
+    ko(f"{_y}: grafik izgarasi ekrandan genis olamiyor",
+       "minmax(min(330px, 100%), 1fr)" in oku(_y)
+       and "minmax(330px" not in oku(_y))
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

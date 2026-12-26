@@ -3814,17 +3814,6 @@ Yapılacak: gövdede `px` yerine `rem` (örneğin `font-size: 1rem`) ve
 ürettiği sayfalarda da aynısı. Düzeltmeden sonra 200% yakınlaştırmada
 düzenin bozulmadığı ölçülsün.
 
-### A79. Telefonda `hesapla.html` yana taşıyor: seçim kutusu satırı dar ekrana sığmıyor — DÜŞÜK
-
-- **Durum:** AÇIK (26 Aralık 2026, kod oturumu, A78 yapılırken ölçüldü).
-- **Bulgu:** 375 px genişliğinde bir telefonda sayfanın genişliği 425 px
-  çıkıyor, yani sayfa parmakla yana kayıyor. Taşan öge bir `SELECT`
-  (açılır liste). Sahne kapalıyken de oluyor; A78'in getirdiği bir şey değil.
-- **Muhtemel sebep (denenmedi):** `.satir select { flex:1 1 14rem; width:auto; }`;
-  esnek kutunun en küçük genişliği içindeki en uzun seçenek kadar.
-- **Yapılacak:** `min-width:0; max-width:100%` denensin, 375 ve 320 px'te
-  sayfa genişliği ekran genişliğine eşit mi ölçülsün.
-
 ### A75. Sütun ve dosya adları hâlâ "chemprop" diyor — DÜŞÜK, ARAT KARAR VERECEK
 
 - **Durum:** AÇIK (25 Aralık 2026, kod oturumu, A70 yapılırken ölçüldü).
@@ -3850,6 +3839,18 @@ düzenin bozulmadığı ölçülsün.
 - **Bağlantılı:** A70, A5, A48.
 
 ## B. KAPANANLAR
+
+### A79. Telefonda sayfa yana taşıyordu — KAPANDI (26 Aralık 2026) — DÜŞÜK
+
+- **Ölçülen sebep:** `hesapla.html`de örnek seçme listesi (`#ornek`), içindeki
+  en uzun seçenek kadar yer istiyordu: 375 ve 320 px ekranda sayfa 425 px.
+  Liste artık ekrana göre daralıyor (`min-width:0; max-width:100%`).
+- **Yolda bulunan:** 320 px'te sonuç sayfalarının "Grafikler" sekmesi de
+  350 px'e taşıyordu (ızgara en az 330 px istiyordu). Şablon, ana sayfa ve
+  beş sonuç sayfası düzeltildi.
+- **Denetim:** 375 ve 320 px'te üç sayfanın bütün sekmeleri başsız Chrome'da
+  ölçüldü; `tests/test_tema.py`ye sekiz denetim eklendi. Gerçek telefonda
+  denenmedi.
 
 ### A80. YENİ LOGO: SEDEFLİ KABUK — KAPANDI (26 Aralık 2026) — ORTA
 
@@ -6951,3 +6952,4 @@ girmez (kural 7).
 - 26 Aralık 2026 — **A72 dördüncü tur: kapak, sonuç sayfaları ve işçi mesajları İngilizce; çeviri işi bitti, Arat'ın gözden geçirmesi bekleniyor.** Önceki oturum kataloğu bitirip durdu, bu oturum kalanını yaptı. **Üretilen sayfalar:** yeni `src/sayfa_dili.py` kapağın ve beş sonuç sayfasının metnini kendiliğinden anahtarlıyor; anahtar metinden hesaplanıyor (yerinden değil), sayılar `{0}`, `{1}` olup `data-dil-s`te saklanıyor, yani 21 bileşik de 30 bileşik de tek çeviriyle gidiyor. Aynı özet işlevi `dil.js`te de var: betiğin yazdığı tablo hücreleri (ADMET uyarıları, "ölçülmedi", sayaç) tarayıcıda metinden çevriliyor. İngilizceler `src/sayfa_ingilizce.py`de (yaklaşık 230 metin + kalıptan üretilen 54 ADMET hücresi); sözlük `docs/dil-en-sayfa.js` (491 anahtar). **Tarayıcıda ölçüldü:** İngilizce kipte kapakta ve EGFR sonuç sayfasında ekranda Türkçe metin kalmadı, bağlantılar yerinde, sekme adları değişiyor, onay kutusu aynı öge kalıyor, Türkçeye dönüş çalışıyor, konsolda hata yok. **Ölçümle bulunup düzeltilen dört kusur:** künyenin İLK satırı anahtarsız kalıyordu (iç içe `div` aramasında dış eşleşme içtekini yutuyordu); renkli bir `span`ın içindeki bağlantı İngilizcede kaybolacaktı; yayındaki sonuç sayfalarındaki `sekme.js` A72'den eskiydi ve İngilizce sekme adını tanımıyordu (artık kopyalanıyor); harfsiz Türkçe ("YAPILMADI", "Aday") Türkçe harf aramasından kaçıyordu. Lisans paragrafı yeniden dizildi: CC bağlantısı kalın yazının dışına alındı, yoksa İngilizcede bağlantı düşerdi (metin aynı). **İşçi mesajları:** işçiye DOKUNULMADI. Yeni `src/isci_dili.py` işçinin kaynak kodundan 77 cümle kalıbını çıkarıyor, İngilizceleri `src/isci_ingilizce.py`de; sayfa gelen Türkçe cümleyi kalıpla eşleştirip değişken parçaları İngilizceye aynen koyuyor. Böylece eski işçi defteri ve eski sonuç paketleri de çevriliyor; işçide bir cümle değişirse yanlış çeviri yapışmaz, cümle Türkçe kalır ve test düşer. Kapsam notundan "katalog" ve "işçi cümleleri" çıkarıldı. **Testler:** yeni `tests/test_sayfa_dili.py` (38 denetim; Python ile tarayıcının aynı anahtarı hesapladığını Node ile sınıyor). `test_lisans.py` yayındaki sayfayı üreteçle birebir karşılaştırırken artık çeviri özniteliklerini çıkarıyor (metin aynı); `test_dil.py` kapsam denetimi güncellendi (143 denetim). `test_asama7.py`deki üç birebir arama da aynı şekilde öznitelikleri çıkararak arıyor. Tam paket: 42 paket, 4746 denetim, hepsi geçti.
 - 26 Aralık 2026 — **A78 KAPANDI: dört figürlü tema baştan çizildi.** Arat eski hâlini yeterince detaylı, güzel ve etkileşimli bulmadı. Her sahne kendi dosyasına ayrıldı (`docs/sahne-<ad>.js`), motor `docs/sahneler.js`te kaldı. **Gizlilik kararı:** dört dosya da herkese iniyor, çünkü yalnız seçileni indirmek temayı sunucuya söylerdi. Metin sütunu artık ölçülüyor; yer yoksa sahne metnin arkasında değil sayfanın üstünde duruyor. Moleküller ilk hâlinde bu bilgisayarda 15 kareye düşüyordu, ölçülüp düzeltildi. `test_sahne.py` 241, `sahne_deneme.mjs` 90 denetim. **A79 açıldı** (telefonda sayfa yana taşıyor; eski kusur).
 - 26 Aralık 2026 — **A80 KAPANDI: yeni logo sedefli kabuk.** Arat dört çizim arasından seçti. Başlık ve sekme logosu tek betikten üretiliyor (`src/simge_ciz.py`), renkleri temayla değişiyor, başlığın yanında duruyor. Yolda bulunan kusur da kapandı: yayındaki beş sonuç sayfasında hiç logo yoktu. `favicon.ico` ve iPhone simgesi eklendi. `test_simge.py` 37 → 70 denetim.
+- 26 Aralık 2026 — **A79 KAPANDI: telefonda sayfa artık yana kaymıyor.** Örnek listesi ve 320 px'te grafikler taşıyordu; ikisi de düzeltildi.
