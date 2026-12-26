@@ -7619,3 +7619,64 @@ kırıldı (dosyada 4 boşluk, yamada 6). Satır temelli bir yama yardımcısı
 yazıldı: benzersiz bir çapa satırını bulup ifadenin parantezleri kapanana
 kadarki satırları değiştiriyor, yeni metni dosyanın KENDİ girintisine göre
 hizalıyor. `test_dil.py` 98 → **108 denetim.**
+
+### 2.83 A72 dördüncü tur: kapak, sonuç sayfaları, işçi mesajları (26 Aralık 2026)
+
+**Çeviri işi bitti.** Sitenin dört metin kaynağının dördü de İngilizce.
+Madde Arat İngilizceyi gözden geçirene kadar açık.
+
+**ÜRETİLEN SAYFALAR (`src/sayfa_dili.py`).** Kapak (`docs/index.html`) ve
+beş sonuç sayfası (`docs/<hedef>/sonuc.html`) Python'un ürettiği sayfalar;
+elle `data-dil` yazmak her üretimde kaybolurdu. Bu yüzden üretici yazarken
+sayfayı kendiliğinden anahtarlıyor (`anahtarla_guvenli`; hata olursa sayfa
+anahtarsız ama sağlam çıkar).
+- Anahtar METİNDEN hesaplanıyor (FNV-1a, ileri ve geri, "s." + 16 harf),
+  yerinden değil: sayfanın düzeni değişse de çeviri yerinde kalır.
+- Sayılar `{0}`, `{1}` olup `data-dil-s="21|0.31"` içinde saklanıyor; 21
+  bileşik de 30 bileşik de tek çeviriyle gider. CYP3A4 gibi adların içindeki
+  sayılara dokunulmuyor; CHEMBL203 ve `Erlotinib_control` tümüyle tutucuya
+  gidiyor.
+- Künye satırı (`<b>etiket</b>değer`) iki anahtara, " · " ile birleşmiş
+  ADMET uyarıları tek tek parçalara bölünüyor (yoksa her birleşim ayrı
+  çeviri isterdi).
+- Bağlantılar ve sınıflı `span`lar KORUNUYOR (`data-dil-koru`): `dil.js`
+  metni yazarken onları yerinde bırakıyor.
+- İki kez koşmak aynı sonucu veriyor; kapak her üretimde yayındaki
+  anahtarlı sayfaları yeniden okuduğu için bu şart.
+
+Aynı anahtar işlevi `dil.js`te de var (`OnkoDil.deger`): betiğin tarayıcıda
+yazdığı tablo hücreleri (ADMET uyarıları, "ölçülmedi", "21 / 21 bileşik")
+metinden çevriliyor; tablo `onko-dil` olayında yeniden çiziliyor. Python ile
+tarayıcının AYNI anahtarı hesapladığını `test_sayfa_dili.py` Node ile
+sınıyor: ayrışsalar sayfadaki her metin "(Türkçe)" görünürdü ve hiçbir
+Python testi bunu fark etmezdi.
+
+İngilizceler `src/sayfa_ingilizce.py`de (`CEVIRI` + `DEGERLER`; 54 ADMET
+hücresi dokuz uç nokta × üç düzey × iki biçim kalıbından üretiliyor). Katalog
+cümleleri `katalog_ingilizce`den kendiliğinden geliyor. Sözlük:
+`docs/dil-en-sayfa.js`, 491 anahtar, ORTAK dosyalarda ve her hedef
+klasöründe kopyası var.
+
+**İŞÇİ MESAJLARI (`src/isci_dili.py`, `src/isci_ingilizce.py`).** İşçiye
+DOKUNULMADI. Kalıplar işçinin kaynak kodundan Python'un sözdizimi ağacıyla
+(`ast`) çıkarılıyor: `bildir(...)`, `uyarilar.append(...)`, `raise
+ValueError(...)` — 77 kalıp. Sayfa gelen Türkçe cümleyi kalıpla eşleştirip
+değişken parçaları İngilizceye aynen koyuyor (`OnkoDil.isci`). Üç faydası:
+sunucuya giden veri biçimi değişmedi; eski işçi defteri ve eski paketler de
+çevriliyor; işçide bir cümle değişirse YANLIŞ çeviri yapışmaz, cümle Türkçe
+kalır ve test düşer.
+
+**YENİ METİN EKLENİNCE:**
+`py -3 -X utf8 src/sayfa_dili.py --eksik docs/index.html docs/*/sonuc.html`
+çevirisi olmayanı listeler → İngilizcesi `src/sayfa_ingilizce.py`ye →
+`--yaz`, `--sayfaya docs/*/sonuc.html`, kapak yeniden üretilir. İşçi için
+`py -3 -X utf8 src/isci_dili.py --eksik` → `src/isci_ingilizce.py`.
+
+**HÂLÂ TÜRKÇE (sayfanın kapsam notunda yazılı):** bir sonuç paketinin
+kendi taşıdığı değerler; sayfanın tanımadığı bir işçi cümlesi (yeni ya da
+kırpılmış). Sözlükte olmayan bir hedefin koşumunda tablo değerleri de Türkçe
+kalır, "(Türkçe)" işareti olmadan (veri değeri).
+
+**TARAYICIDA ÖLÇÜLDÜ:** kapakta ve EGFR sonuç sayfasında İngilizce kipte
+ekranda Türkçe metin kalmadı (harfsiz Türkçe kelimeler de arandı), bağlantı
+ve onay kutusu yerinde, Türkçeye dönüş çalışıyor, konsolda hata yok.

@@ -226,7 +226,7 @@ ko("çevrilmeyen parçalar TEK TEK sayılıyor", "KAPSAM_DISI" in DIL_JS)
 # A72/2: "step list" ve "What will happen?" ARTIK cevrildi, bu yuzden
 # kapsam notundan cikti. Notun dogru olmasi demek, cevrilmemis olani
 # saymasi demek -- cevrilmisi saymaya devam etseydi not YANLIS olurdu.
-for _p in ("target catalogue", "worker", "result package"):
+for _p in ("worker sentence this page does not know", "result package"):
     ko(f"  kapsam dışı yazılı: {_p}", _p in DIL_JS)
 ko("kutu yalnızca İngilizce kipte görünüyor",
    'if (dil !== "en")' in DIL_JS)
@@ -412,8 +412,12 @@ ko("kapsam notu 'Ne olacak?' kutusunu ARTIK eksik saymiyor",
    "What will happen?" not in DIL_JS)
 ko("kapsam notu adim listesini ARTIK eksik saymiyor",
    "the step list and the stage descriptions" not in DIL_JS)
-ko("kapsam notu KATALOGU hala eksik sayiyor (dogru)",
-   "target catalogue" in DIL_JS)
+# A72/4: katalog (ucuncu tur) ve isci cumleleri ARTIK cevriliyor.
+_kapsam = DIL_JS.split("var KAPSAM_DISI = [")[1].split("];")[0]
+ko("kapsam notu KATALOGU artik eksik saymiyor",
+   "target catalogue" not in _kapsam)
+ko("kapsam notu isci cumlelerini artik eksik saymiyor",
+   "progress and warning sentences" not in _kapsam)
 
 # Acilmis PAKETIN ekranlari da dil degisince yeniden ciziliyor; ikisi de
 # once bosaltip bastan yaziyor, yani bir SECIM tasimiyorlar.

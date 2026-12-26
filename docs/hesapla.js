@@ -12,7 +12,7 @@ import * as PB from "./poz-bolum.js";
 // A72/2: ceviri yardimcisi AYRI bir dosyada -- bes yardimci dosya da
 // onu kullaniyor ve `hesapla.js`ten almalari dairesel bagimlilik
 // olurdu. Gerekcesi `dil-metin.js`in basinda yazili.
-import { T } from "./dil-metin.js";
+import { T, ISCI } from "./dil-metin.js";
 
 const SUNUCU = sunucu_adresi(location.search);
 // A70: ek kosum GPU'lu defterle kosar. Adres HTML'deki ana defter
@@ -1481,7 +1481,7 @@ async function yokla() {
     $("ilerleme-mesaj").textContent = p
       ? (p.asama != null
           ? T("ilerleme.asama-onek", "Aşama {no}: ", { no: p.asama }) : "")
-        + (p.mesaj || "")
+        + ISCI(p.mesaj || "")
       : (k.ilerleme_hatasi
           ? T("ilerleme.cozulemedi", "İlerleme çözülemedi: {hata}",
               { hata: k.ilerleme_hatasi })
@@ -1965,7 +1965,7 @@ async function sonucu_goster() {
       }
       $("sonuc-not").textContent = Array.isArray(o.uyarilar) && o.uyarilar.length
         ? T("sonuc.isci-uyarilari", "İşçinin uyarıları: {liste}",
-            { liste: o.uyarilar.join(" · ") })
+            { liste: o.uyarilar.map(ISCI).join(" · ") })
         : "";
     } else {
       $("sonuc-not").textContent = T("sonuc.ozet-yok",

@@ -38,3 +38,19 @@ export function T(anahtar, tr, degerler) {
   }
   return s;
 }
+
+/** BETİĞİN YAZDIĞI DEĞERİ çevir (A72/4): katalogdan ya da koşum
+ * kaydından gelen bir cümle. Anahtarı yok; `dil.js` metinden buluyor,
+ * karşılığı yoksa metni AYNEN döndürüyor. Node'da (testler) ve dil
+ * betiği yoksa da metni aynen döndürür.
+ */
+export function DEGER(metin) {
+  const d = (typeof window !== "undefined") ? window.OnkoDil : null;
+  return (d && d.deger) ? d.deger(metin) : metin;
+}
+
+/** İŞÇİNİN gönderdiği cümleyi çevir (A72/4; bkz. `dil.js: isci`). */
+export function ISCI(metin) {
+  const d = (typeof window !== "undefined") ? window.OnkoDil : null;
+  return (d && d.isci) ? d.isci(metin) : metin;
+}

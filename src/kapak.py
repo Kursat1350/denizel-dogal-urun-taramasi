@@ -37,6 +37,7 @@ if str(SRC) not in sys.path:
 import config  # noqa: E402
 import hedefler as H  # noqa: E402
 import sonuc_gorunumu as SG  # noqa: E402
+import sayfa_dili as SD  # noqa: E402
 
 CSS = """
 /* A62: RENK YOK. Butun renkler `docs/temalar.css`ten geliyor; bu sayfa
@@ -228,6 +229,12 @@ if (location.protocol === "file:") {
       katalog,
     });
   }
+  // A72/4: dil degisince 3B bolumlerinin yazilari secili dilde.
+  document.addEventListener("onko-dil", () => {
+    for (const anahtar of Object.keys(POZ_HARITA)) {
+      PB.yazilari_yenile("--" + anahtar);
+    }
+  });
 }
 """
 
@@ -337,7 +344,10 @@ const durum = {};   // hedef -> {siraAnahtar, siraYon}
 
 function bicim(deger, ondalik) {
   if (deger === null || deger === undefined || deger === '') return '\\u2014';
-  if (ondalik === null || typeof deger !== 'number') return String(deger);
+  // A72/4: metin degerler (ADMET notu, yan hedef durumu) secili dilde.
+  if (ondalik === null || typeof deger !== 'number')
+    return (window.OnkoDil && OnkoDil.deger) ? OnkoDil.deger(String(deger))
+                                             : String(deger);
   return deger.toFixed(ondalik);
 }
 
@@ -368,7 +378,9 @@ function ciz(anahtar, satirlar) {
   });
   govde.appendChild(parca);
   const sayiEl = el(anahtar, 'sayi');
-  if (sayiEl) sayiEl.textContent = satirlar.length + ' / ' + veri.n + ' bileşik';
+  const yazi = satirlar.length + ' / ' + veri.n + ' bileşik';
+  if (sayiEl) sayiEl.textContent = (window.OnkoDil && OnkoDil.deger)
+    ? OnkoDil.deger(yazi) : yazi;
 }
 
 function suzgecli(anahtar) {
@@ -441,6 +453,9 @@ window.addEventListener('hashchange', () => {
 // hedeflerin tablosu BOS cikiyordu. Kagitta bos tablo, hic tablo
 // olmamasindan kotudur. Maliyeti yok: bes hedefte toplam ~90 satir.
 Object.keys(VERILER).forEach(anahtar => ciz(anahtar, suzgecli(anahtar)));
+// A72/4: dil degisince tablo hucreleri secili dilde yeniden yaziliyor.
+document.addEventListener('onko-dil', () =>
+  Object.keys(VERILER).forEach(anahtar => ciz(anahtar, suzgecli(anahtar))));
 
 // Acilista: adreste hedef varsa o, yoksa ilk hedef. Eski adresler
 // (`/egfr/`) buraya `#egfr` olarak yonlendiriliyor; yani eski bir bag
@@ -848,6 +863,12 @@ sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır
 <script src="simge.js"></script>
 <script src="sekme.js" defer></script>
 <script src="sahneler.js" defer></script>
+<!-- A72: ikinci dil. `dil-en.js` sitenin ortak sozlugu (3B goruntuleyici
+     de oradan okuyor), `dil-en-sayfa.js` bu URETILEN sayfanin Ingilizcesi
+     (src/sayfa_ingilizce.py'den uretilir), `dil.js` dil secicisi. -->
+<script src="dil-en.js"></script>
+<script src="dil-en-sayfa.js"></script>
+<script src="dil.js"></script>
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <style>{CSS}{ek_stil}</style>
 </head>
@@ -890,10 +911,10 @@ doğrulama yerine geçmez.
 {sayfa_sonu}</p>
 <p>Biyoaktivite verisi ChEMBL'den alınmıştır (CC BY-SA 3.0; türetilmiş
 veriyi yeniden yayınlarken atıf ve aynı lisans koşulu geçerlidir).</p>
-<p><strong>Ligand kütüphanesi CMNPD'dendir ve CMNPD verisi
+<p><strong>Ligand kütüphanesi CMNPD'dendir: atıf zorunlu, türetilen veri aynı
+lisansla verilmeli ve <u>ticari kullanım yasaktır</u>.</strong> CMNPD verisi
 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
-ile verilmektedir: atıf zorunlu, türetilen veri aynı lisansla verilmeli ve
-<u>ticari kullanım yasaktır</u>.</strong> Bu sayfadaki ve alt sayfalardaki
+ile verilmektedir. Bu sayfadaki ve alt sayfalardaki
 CMNPD kimlikleri ve SMILES'lar bu koşula tabidir. Atıf: Lyu ve ark.,
 <em>Nucleic Acids Research</em> 49(D1):D509–D515 (2021),
 <a href="https://doi.org/10.1093/nar/gkaa763">doi:10.1093/nar/gkaa763</a>.
@@ -1123,9 +1144,10 @@ def main() -> None:
                 eksik.append((b["anahtar"], str(exc)))
 
     cikti.mkdir(parents=True, exist_ok=True)
-    (cikti / "index.html").write_text(
-        kapak_html(kosumlar, alan, paketler, colab_bagini_bul(paketler)),
-                                      encoding="utf-8", newline="\n")
+    sayfa = kapak_html(kosumlar, alan, paketler, colab_bagini_bul(paketler))
+    # A72: Turkce bloklara dil anahtari (`src/sayfa_dili.py`).
+    sayfa = SD.anahtarla_guvenli(sayfa)
+    (cikti / "index.html").write_text(sayfa, encoding="utf-8", newline="\n")
     boyut = (cikti / "index.html").stat().st_size / 1000
     print(f"  [ok] {cikti / 'index.html'}  ({len(kosumlar)} hedef, "
           f"{len(paketler)} sonuc govdesi, {boyut:.0f} kB)")

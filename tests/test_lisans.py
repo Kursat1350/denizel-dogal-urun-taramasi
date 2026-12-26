@@ -213,8 +213,15 @@ print("\n== 5) YAYINLANAN sayfa ureticle AYNI mi (A48 kazasi) ==")
 docs = KOK / "docs"
 sonuclar = sorted(docs.glob("*/sonuc.html"))
 ok("yayinlanmis sonuc sayfasi bulundu", len(sonuclar) > 0, f"{len(sonuclar)} sayfa")
+def dil_izsiz(metin):
+    """A72/4: yayındaki sayfaya çeviri anahtarı (`data-dil="s.…"`,
+    `data-dil-s`, `data-dil-koru`) ekleniyor; metin AYNI kalıyor. Birebir
+    karşılaştırma bu öznitelikler çıkarılarak yapılıyor."""
+    return re.sub(r' data-dil(?:-s|-koru)?="[^"]*"', "", metin)
+
+
 for yol in sonuclar:
-    s = oku(yol)
+    s = dil_izsiz(oku(yol))
     ad = yol.parent.name
     # ASIL DENETIM: uretecin metni sayfada BIREBIR duruyor mu. Sablon
     # cekilemediyse bu denetim ATLANMAZ, basarisiz olur.
@@ -228,7 +235,7 @@ for yol in sonuclar:
 kapak_html = docs / "index.html"
 ok("kapak sayfasi yayinlanmis", kapak_html.exists())
 if kapak_html.exists():
-    k = oku(kapak_html)
+    k = dil_izsiz(oku(kapak_html))
     ok("kapak sayfasi CC BY-NC-SA 4.0 yaziyor", "CC BY-NC-SA 4.0" in k)
     ok("kapak sayfasi ticari yasagi yaziyor", "ticari kullanım yasaktır" in k)
     ok("kapak sayfasi CMNPD atfini (DOI) yaziyor",

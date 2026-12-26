@@ -118,6 +118,9 @@ def plan(gecici: Path):
         ("test_dil.py", [str(KOK)],
          "ikinci dil (Ingilizce): iki sozluk esit mi, eksik ceviri "
          "sessizce Turkce gosteriliyor mu, dil adrese yaziliyor mu"),
+        ("test_sayfa_dili.py", [str(KOK)],
+         "uretilen sayfalarin ve isci mesajlarinin Ingilizcesi: anahtar "
+         "Python ile tarayicida ayni mi, her metnin cevirisi var mi"),
         ("test_model_motoru.py", [str(KOK)],
          "asama 3: chemprop gercekten cagriliyor mu, yedege dusme sebebi"),
         ("test_tek_sayfa.py", [str(KOK)],

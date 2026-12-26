@@ -22,6 +22,13 @@ KOK.mkdir(parents=True, exist_ok=True)
 gecti = basarisiz = 0
 
 
+def dil_izsiz(metin):
+    """A72/4: üretici sayfaya çeviri anahtarı (`data-dil="s.…"`,
+    `data-dil-s`, `data-dil-koru`) ekliyor; metin aynı. Birebir aramalar
+    bu öznitelikler çıkarılarak yapılıyor."""
+    return re.sub(r' data-dil(?:-s|-koru)?="[^"]*"', "", metin)
+
+
 def ko(ad, kosul, ek=""):
     global gecti, basarisiz
     if kosul:
@@ -277,7 +284,7 @@ if idx.exists():
     # isaretlemesi bozulmamali. (Veri JSON'a gidiyor; burada aranan sey
     # kunye/baslik kaciriminin calistigi.)
     ko("kunye/baslik kacirimi var (ciplak <b> enjekte edilmemis)",
-       "<b>Hedef</b>" in html)
+       "<b>Hedef</b>" in dil_izsiz(html))
     # </script> tuzagi: gomulu JSON script'i erken KAPATMAMALI
     gomulu = re.search(r'id="veri">(.*?)</script>', html, re.S)
     ko("gomulu JSON script'i erken kapatmiyor", gomulu is not None)
@@ -551,7 +558,7 @@ def _yayinla(*bayraklar, ortam=None):
 rk = _yayinla("--colab-depo", "kullanici/depo")
 ko("serit ile 07_yayinla rc=0", rk.returncode == 0,
    (rk.stdout[-500:] + rk.stderr[-500:]))
-hk = idx.read_text(encoding="utf-8")
+hk = dil_izsiz(idx.read_text(encoding="utf-8"))
 ko("serit sayfada", 'class="kolab"' in hk)
 ko("serit dogru URL'yi tasiyor", f'href="{baglanti}"' in hk,
    str(re.findall(r'href="https://colab[^"]*"', hk))[:160])
@@ -1387,7 +1394,7 @@ ko("veri.json satiri kendi cizimini gosteriyor",
 ko("kunye kac cizim uretildigini tasiyor",
    _vd["kunye"].get("cizim_sayisi") == len(_svgler),
    str(_vd["kunye"].get("cizim_sayisi")))
-_h7 = idx.read_text(encoding="utf-8")
+_h7 = dil_izsiz(idx.read_text(encoding="utf-8"))
 _k7 = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
 ko("sayfada ilk adaylar bolumu var", 'class="kartlar"' in _h7
    and "İlk adaylar" in _h7)

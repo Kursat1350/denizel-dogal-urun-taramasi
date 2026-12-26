@@ -1296,6 +1296,12 @@ SAYFA = """<!DOCTYPE html>
 <script src="simge.js"></script>
 <script src="sekme.js" defer></script>
 <script src="sahneler.js" defer></script>
+<!-- A72: ikinci dil. `dil-en.js` sitenin ortak sozlugu (3B goruntuleyici
+     de oradan okuyor), `dil-en-sayfa.js` bu URETILEN sayfanin Ingilizcesi
+     (src/sayfa_ingilizce.py'den uretilir), `dil.js` dil secicisi. -->
+<script src="dil-en.js"></script>
+<script src="dil-en-sayfa.js"></script>
+<script src="dil.js"></script>
 <style>
   /* RENK YOK: butun renkler `temalar.css`ten geliyor (A62). Burada
      bir renk yazarsak o renk temalarla birlikte DEGISMEZ ve koyu kipte
@@ -1510,10 +1516,11 @@ SAYFA = """<!DOCTYPE html>
        Hesaplamalı tahmin, deneysel doğrulama yoktur.</p>
     <p>Biyoaktivite verisi ChEMBL'den alınmıştır (CC BY-SA 3.0; türetilmiş
        veriyi yeniden yayınlarken atıf ve aynı lisans koşulu geçerlidir).</p>
-    <p><strong>Ligand kütüphanesi CMNPD'dendir ve CMNPD verisi
+    <p><strong>Ligand kütüphanesi CMNPD'dendir: atıf zorunlu, türetilen
+       veri aynı lisansla verilmeli ve <u>ticari kullanım yasaktır</u>.</strong>
+       CMNPD verisi
        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
-       ile verilmektedir: atıf zorunlu, türetilen veri aynı lisansla
-       verilmeli ve <u>ticari kullanım yasaktır</u>.</strong>
+       ile verilmektedir.
        Bu sayfadaki CMNPD kimlikleri ve SMILES'lar bu koşula tabidir.
        Atıf: Lyu ve ark., <em>Nucleic Acids Research</em> 49(D1):D509–D515
        (2021), <a href="https://doi.org/10.1093/nar/gkaa763">doi:10.1093/nar/gkaa763</a>.
@@ -1532,7 +1539,10 @@ let siraAnahtar = null, siraYon = 1;
 
 function bicim(deger, ondalik) {
   if (deger === null || deger === undefined || deger === '') return '\\u2014';
-  if (ondalik === null || typeof deger !== 'number') return String(deger);
+  // A72/4: metin degerler (ADMET notu, yan hedef durumu) secili dilde.
+  if (ondalik === null || typeof deger !== 'number')
+    return (window.OnkoDil && OnkoDil.deger) ? OnkoDil.deger(String(deger))
+                                             : String(deger);
   return deger.toFixed(ondalik);
 }
 
@@ -1560,7 +1570,8 @@ function ciz(satirlar) {
     parca.appendChild(tr);
   });
   govde.appendChild(parca);
-  sayiEl.textContent = satirlar.length + ' / ' + VERI.n + ' bileşik';
+  const yazi = satirlar.length + ' / ' + VERI.n + ' bileşik';
+  sayiEl.textContent = (window.OnkoDil && OnkoDil.deger) ? OnkoDil.deger(yazi) : yazi;
 }
 
 function suzgecli() {
@@ -1599,6 +1610,8 @@ document.querySelectorAll('#tablo th').forEach(th => {
   });
 });
 ciz(suzgecli());
+// A72/4: dil degisince tablo hucreleri yeniden yaziliyor.
+document.addEventListener('onko-dil', () => ciz(suzgecli()));
 </script>
 </body>
 </html>
@@ -2262,8 +2275,11 @@ def figur_blogu(cikti: Path, fig_kaynak: Path) -> str:
 # sayfasi katalogdan gelen cumleleri (hedefin uyarisi, kapi gerekcesi)
 # gosteriyor. Kopyalanmazsa diskten acilan zip'te o cumleler Turkce
 # kalirdi -- sayfanin geri kalani Ingilizceyken.
+# A72/4: `dil-en-sayfa.js` bu sonuc sayfasinin KENDI Ingilizcesi
+# (`src/sayfa_dili.py --yaz` uretir); sayfa onu `<head>`de yukluyor.
 ORTAK_DOSYALAR = ("temalar.css", "tema.js", "sekme.js",
-                  "dil.js", "dil-en.js", "dil-en-katalog.js", "sahneler.js",
+                  "dil.js", "dil-en.js", "dil-en-katalog.js",
+                  "dil-en-sayfa.js", "sahneler.js",
                   "simge.js", "simge.svg")
 # 3B goruntuleyicinin dosyalari. Yayin yerlesiminde (`docs/<hedef>/`)
 # bunlar bir ust klasorde zaten var ve KOPYALANMIYOR; kopyalansalardi
@@ -2431,6 +2447,8 @@ if (location.protocol === "file:") {
     ozet: __OZET__,
     satirlar: VERI_3B.satirlar, kunye: VERI_3B.kunye || {}, katalog,
   });
+  // A72/4: dil degisince 3B bolumunun yazilari secili dilde.
+  document.addEventListener("onko-dil", () => PB.yazilari_yenile(""));
 }
 </script>""".replace("__ADLAR__", adlar)
              .replace("__MODUL__", modul_yolu)
@@ -2882,6 +2900,11 @@ def main() -> None:
     # degismis gosterir (kusur 15'in ayni ailesi; 18 Aralik 2026'da bes
     # hedefin sitesi Windows'ta yeniden uretilince tam bu oldu ve
     # tests/satir_sonu_denetimi.py yakaladi).
+    # A72: Turkce bloklara dil anahtari (`src/sayfa_dili.py`). Anahtar
+    # metinden turuyor, yani sayilari farkli bir koşumun sayfasi da
+    # ayni ceviriyi buluyor.
+    import sayfa_dili as SD
+    sayfa = SD.anahtarla_guvenli(sayfa)
     with open(cikti / "index.html", "w", encoding="utf-8", newline="\n") as f:
         f.write(sayfa)
     C.check("index.html", f"{len(sayfa)/1000:.1f} kB")

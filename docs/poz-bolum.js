@@ -23,7 +23,7 @@
  * ve "neyin neden olmadığı" cümleleri.
  */
 import * as POZ from "./hesapla-poz.js";
-import { T } from "./dil-metin.js";
+import { T, DEGER } from "./dil-metin.js";
 
 /** Poz dosyalarının adları — SAYFA TARAFINDA TEK YER. */
 export const POZ_DOSYA = {
@@ -75,6 +75,7 @@ export function hazirla(kaynak) {
     satirlar: (kaynak && kaynak.satirlar) || [],
     kunye: (kaynak && kaynak.kunye) || {},
     katalog: (kaynak && kaynak.katalog) || null,
+    ozet: (kaynak && kaynak.ozet) || "",
     tablo: new Map(), reseptor: null, kristal: null, etkilesim: null,
     gorunum: null, kimlik: null, poz_no: null, yuklendi: false,
   });
@@ -83,7 +84,7 @@ export function hazirla(kaynak) {
   } else {
     // Dosyalar henüz inmedi: ne olduğunu ÖZET cümlesi söylüyor. Boş
     // bırakmak "poz yok" diye okunurdu (kusur 35 ailesi).
-    $("poz-not", ek).textContent = (kaynak && kaynak.ozet) || "";
+    $("poz-not", ek).textContent = DEGER((kaynak && kaynak.ozet) || "");
     $("poz-ac", ek).disabled = false;
     $("poz-durum", ek).textContent =
       $("poz-durum", ek).textContent = T("poz.acinca-iner",
@@ -200,8 +201,10 @@ function durustluk_yaz(ek) {
   // hedefin durumu değişince burası sessizce yanlış kalırdı.
   const hedefler = (d && d.katalog && d.katalog.hedefler) || [];
   const h = hedefler.find((x) => x.anahtar === k.hedef_anahtari);
-  if (h && h.uyari) parcalar.push("⚠ " + h.uyari);
-  if (k.hedef_notu) parcalar.push(String(k.hedef_notu));
+  // A72/4: katalogdan ve kunyeden gelen cumleler DEGER: `deger()` onlari
+  // metinden bulup ceviriyor, karsiligi yoksa aynen birakiyor.
+  if (h && h.uyari) parcalar.push("⚠ " + DEGER(h.uyari));
+  if (k.hedef_notu) parcalar.push(DEGER(String(k.hedef_notu)));
   parcalar.push(T("poz.vina-tahmin",
     "Pozu Vina hesapladı; skor bir TAHMİNDİR ve moleküller arasında "
     + "kabaca karşılaştırmak içindir."));
@@ -224,8 +227,20 @@ function durustluk_yaz(ek) {
  */
 export function yazilari_yenile(ek) {
   const d = D(ek);
-  if (!d || !d.son_dosyalar) return;
-  dosyalari_isle(ek, d.son_dosyalar);
+  if (!d) return;
+  if (d.son_dosyalar) {
+    dosyalari_isle(ek, d.son_dosyalar);
+    return;
+  }
+  // A72/4: dosyalar HENÜZ İNMEDİYSE de açılıştaki üç yazı yenileniyor
+  // (özet, "açınca iner", dürüstlük kutusu). Önce erken dönülüyordu ve
+  // yayındaki sayfada bu yazılar dil değişince Türkçe kalıyordu.
+  if (d.gorunum || d.yuklendi) return;
+  $("poz-not", ek).textContent = DEGER(d.ozet || "");
+  $("poz-durum", ek).textContent = T("poz.acinca-iner",
+    "Açınca 3B kütüphanesi (579 kB) ve bu koşumun poz dosyaları iner; "
+    + "hesap senin bilgisayarında yapılır.");
+  durustluk_yaz(ek);
 }
 
 export function kapat(ek) {
