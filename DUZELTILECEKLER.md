@@ -3795,6 +3795,18 @@ Colab'da koşması.
   konduğu ölçülüyor.
 - **AÇIK KALAN, ARAT'TA:** yayındaki beş hedefin sonuçları bu değişiklikten
   ÖNCEKİ kapıyla koştu. Yeniden koşturup yayınlamak Arat'a kalıyor.
+- **YAYINA NOT KONDU (26 Aralık, Arat istedi):** o beş sayfa ve ana sayfa
+  artık üstte, sayılardan önce, dikkat kutusunda şunu yazıyor: sonuçlar
+  26 Aralık'tan önceki kapıyla koştu, o gün Veber makaledeki hâline
+  getirildi, ölçülen etki 109 molekül, aşağıdaki sayılar o 109 molekül
+  elenmişken üretildi. **Not ŞABLONDA YOK ve olmamalı:** yeni koşumlar
+  zaten yeni kapıyla koşuyor, notun orada anlamı kalmaz — sayfa yeniden
+  yayınlanınca kendiliğinden kaybolur. Sebebi HTML yorumunda yazılı.
+  İngilizcesi `src/sayfa_ingilizce.py`de; anahtar `s.a720e0036398adc3`,
+  sözlükler `src/sayfa_dili.py --yaz` ile yeniden üretildi. ÖLÇÜLDÜ
+  (yerel sunucu, gerçek tarayıcı): not altı sayfada da görünüyor, ana
+  sayfada bir kez (beş hedefin hepsi için), dil düğmesi İngilizceye
+  çevirince metin İngilizce geliyor, yana taşma 0.
 
 ### A76. Yayındaki sonuç sayfalarında İngilizce düğmesi yoktu — KAPANDI (26 Aralık 2026) — ORTA
 
@@ -5940,6 +5952,13 @@ verdiği geçici yolların hiçbirinin proje içinde olmaması. Tam paket:
 **29 süit, 2 808 kontrol, 0 başarısız.**
 
 ## C. KAYIT
+
+- **26 Aralık 2026 (kod oturumu, yayına A64 notu):** Arat "not ekle" dedi.
+  Yayındaki beş sonuç sayfasına ve ana sayfaya, sayıların üstüne, bu
+  sonuçların eski (daha sıkı) Veber kapısıyla koştuğunu söyleyen dikkat
+  kutusu kondu; İngilizcesi de eklendi ve gerçek tarayıcıda iki dilde
+  ölçüldü. Not bilerek şablona konmadı (yeni koşumlarda doğru olmaz).
+  Tam paket: 42 süit, 4 935 denetim, hepsi geçti.
 
 - **26 Aralık 2026 (kod oturumu, A77 + A64 + A75):** Arat çeviriyi (A72)
   gözden geçirip onayladı. **A77 kapandı:** yazı boyutları `px`ten `rem`e

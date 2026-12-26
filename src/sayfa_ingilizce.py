@@ -220,6 +220,13 @@ CEVIRI = {
         "Liver injury (DILI): borderline (probability {0})",
     "Kartlarda \"Yan hedef taraması: ölçülmedi\" yazıyorsa bu, o molekülün yan etkisi olmadığı anlamına GELMEZ; o ölçüm bu koşumda yapılmadı demektir.":
         "If a card says \"Off-target screen: not measured\", that does NOT mean the molecule has no side effect; it means that measurement was not made in this run.",
+    # A64 NOTU (26 Aralik 2026). Bu cumle SABLONDA (src/07_yayinla.py) YOK:
+    # yalnizca YAYINDAKI, eski Veber kapisiyla kosmus bes sayfada duruyor
+    # ve sayfa yeniden yayinlaninca kaybolur. Cevirisi yine de burada
+    # olmak ZORUNDA, yoksa o sayfalarda Ingilizce dugmesine basan
+    # kullanici cevirisiz Turkce bir paragraf gorur.
+    "Bu sayfadaki sonuçlar **{0} Aralık {1}'dan önceki eleme kapısıyla** koştu. O gün Veber kuralı özgün makaledeki hâline getirildi: kutupsal yüzey şartının yanına makalenin \"ya da\" dalı (hidrojen bağı verici + alıcı sayısı) eklendi, yani kapı bir miktar gevşedi. Ölçüldü: kütüphanenin tamamında bu dal **{2} molekülü** geri getiriyor. Aşağıdaki sayılar o {3} molekül **elenmişken** üretildi; tarama yeniden koşulup yayınlandığında güncellenecek.":
+        "The results on this page were produced with **the pre-screening gate as it stood before {0} December {1}**. On that day the Veber rule was restored to its original published form: alongside the polar-surface-area condition, the paper's \"or\" branch (the hydrogen-bond donor + acceptor count) was added, so the gate loosened somewhat. Measured: across the whole library that branch brings back **{2} molecules**. The numbers below were produced with those {3} molecules **eliminated**; they will be updated when the screen is re-run and republished.",
     "Kendi molekülünle dene":
         "Try it with your own molecule",
     "Konsensüs Z":

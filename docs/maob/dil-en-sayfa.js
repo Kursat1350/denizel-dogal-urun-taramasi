@@ -359,6 +359,21 @@ window.OnkoDilENSayfa = {
 "s.6e9c4d2f8bbfe417": "This project DOES NOT USE a graph neural network (D-MPNN / Chemprop): stage {0} runs with Random Forest. This is a DECISION taken on {1} December {2} — in runs after that date chemprop is not tried at all, so there is no such thing as \"falling back\" either.",
 "s.3d705977372b52af": "This page is a RESEARCH PROTOTYPE. It is not medical advice and cannot be used for clinical or treatment decisions.",
 "s.3c80453f4496759f": "What is on this page",
+"s.a720e0036398adc3": [
+"The results on this page were produced with ",
+{
+"b": "the pre-screening gate as it stood before {0} December {1}"
+},
+". On that day the Veber rule was restored to its original published form: alongside the polar-surface-area condition, the paper's \"or\" branch (the hydrogen-bond donor + acceptor count) was added, so the gate loosened somewhat. Measured: across the whole library that branch brings back ",
+{
+"b": "{2} molecules"
+},
+". The numbers below were produced with those {3} molecules ",
+{
+"b": "eliminated"
+},
+"; they will be updated when the screen is re-run and republished."
+],
 "s.07ffdc364604d774": "The placements found are re-scored with a second method, and the points at which the molecule holds on to the protein are extracted. This step needs a graphics card; without one it is skipped and that is written plainly.",
 "s.5b437eff5d0ccaaf": "Every choice here changes the run's result; if you leave the defaults, the tool runs as it is today, with the recommended settings.",
 "s.a82298639ccddb03": "All the scores are brought onto a common scale and a single ranking is produced. Several scores are used together, against the chance of one method being wrong.",
@@ -563,6 +578,7 @@ window.OnkoDilENSayfa = {
 "s.a7b295eb2189f8cb": "Screen your own molecule ▷",
 "s.12a834e46528a504": "The co-crystal ligand is sorafenib (BAX), type-II (DFG-out) binding mode. The type-II pocket is open only in this conformation; results are conditional on this structure. AXITINIB is used as the reference drug (an approved VEGFR2 inhibitor, also type-II); so the reference is NOT the co-crystal ligand ITSELF. Axitinib is docked into this structure and used as the comparison threshold.",
 "s.b6148fdf675dcf3f": "Consensus Z",
+"s.c53af3895f105d5d": "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: aktivite_tahmini(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
 "s.dbbad9fdc630c581": "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: chemprop_pred(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
 "s.ee4d19143706f93c": "Run platform",
 "s.81506d7bb1eee163": "Run date",
