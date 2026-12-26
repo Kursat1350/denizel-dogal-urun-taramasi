@@ -416,6 +416,8 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     p = clf.predict_proba(X[te])[:, 1]
     pred = (p >= 0.5).astype(int)
     celiski = _celiski_olc(X, y, te)
+    import admet_modelleri as _AM
+    _smi = data["smiles"].astype(str).tolist()
     card = {
         "kart_surumu": int(config.BBB_KART_SURUMU),
         "source": source,
@@ -438,6 +440,16 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "celiski_once": celiski_once,
         "celiski_cozumu": _coz,
         "celiski": celiski,
+        # A67 (27 Aralik 2026): yakinlik esiginin OLCULMUS karsiligi.
+        # Sayfa "0,30'un alti egitim kimyasinin disinda sayilir ve bu sinir
+        # uydurulmadi, olculdu" diyordu, ama dayanak olarak yalnizca egitim
+        # setinin kendi ici yakinligini gosteriyordu. Bu alan esigin HATAYA
+        # karsilik geldigini (ya da gelmedigini) her kosumda olcuyor.
+        # Hesabi yapan islev ADMET tarafiyla AYNI (iki yere yazilsaydi biri
+        # degisince ikisi farkli sey olcerdi); esik de oradan geliyor.
+        "uygulanabilirlik_esigi_tanimoto": _AM.UZAK_TANIMOTO,
+        "uygulanabilirlik_basarisi": _AM.esik_basarisi(
+            [_smi[i] for i in tr], [_smi[i] for i in te], y[te], p),
         "warning": (None if len(data) >= config.BBB_MIN_TRAIN_ROWS else
                     f"egitim seti kucuk ({len(data)} molekul) - model zayif"),
     }
@@ -447,6 +459,21 @@ def train_bbb_model(force: bool = False) -> Tuple[Any, Dict[str, Any]]:
             ok=card["test_roc_auc"] >= 0.70)
     C.check("BBB test dengeli dogruluk", card["test_balanced_accuracy"])
     C.check("BBB test MCC", card["test_mcc"])
+    # A67: esigin iki yanindaki basari YAN YANA. Tek bir ROC-AUC sayisi,
+    # modelin tanimadigi kimyada da o kadar iyi oldugu izlenimini verir.
+    _ub = card.get("uygulanabilirlik_basarisi") or {}
+    _alt = (_ub.get("esik_alti") or {}).get("roc_auc")
+    _ust = (_ub.get("esik_ustu") or {}).get("roc_auc")
+    if _alt is not None and _ust is not None:
+        C.check("BBB ROC-AUC: egitim kimyasinin DISINDA / icinde",
+                f"{_alt} / {_ust} (yakinlik esigi {_AM.UZAK_TANIMOTO})",
+                ok=_alt <= _ust)
+    else:
+        C.check("BBB esik alti/ustu ROC-AUC",
+                "olculemedi: "
+                + str((_ub.get("esik_alti") or {}).get("sebep")
+                      or (_ub.get("esik_ustu") or {}).get("sebep")
+                      or _ub.get("durum") or "sebep yazilmadi"))
     C.check("BBB ayni girdiye ZIT etiket tasiyan molekul",
             f"{celiski['n_celiskili_molekul']} / {len(data)} "
             f"(%{celiski['yuzde_celiskili']})")

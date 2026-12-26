@@ -7845,3 +7845,74 @@ kuralının onaltılık kimlikleri de kapsaması gerekir; o değişiklik
 `docs/dil.js`i de ilgilendirdiği (ikisi aynı anahtarı hesaplamak zorunda) ve
 var olan bir çeviri satırının anahtarını değiştireceği ölçüldüğü için karar
 Arat'a bırakıldı.
+### 2.88 A67: "SINIRI BİZ UYDURMADIK, ÖLÇTÜK"İN DAYANAĞI SAYFADA (27 Aralık 2026)
+
+**Sorun neydi.** Her ADMET ve BBB etiketinin yanında bir **yakınlık** sayısı
+var: molekülün, modelin eğitim setindeki en benzer moleküle Tanimoto
+benzerliği. 0,30'un altı "modelin eğitim kimyasının dışında" sayılıyor ve
+sayfa bunun için "bu sınır uydurulmadı, **ölçüldü**" diyordu. Ama dayanak
+olarak yalnızca **eğitim setinin kendi içindeki** yakınlık ortancasını
+(0,75–0,84) gösteriyordu. O sayı eşiğin **nerede durduğunu** anlatır; eşiğin
+**hataya karşılık geldiğini** anlatmaz. 25 Aralık'ta gerçek ölçüm yapılmıştı
+(`olcumler/y7_cikti/`: on uç noktanın onunda da eşiğin altında ROC-AUC daha
+düşük, ortalama düşüş 0,161, en keskini P-gp 0,897 → 0,536) ama o sayılar
+hiçbir sayfada yazmıyordu — ölçülmüş bir şeyin ölçüldüğü söylenmiyordu.
+
+**ROC-AUC nedir, kısaca.** Modelin iki molekülü — biri gerçekten riskli, öteki
+değil — doğru sırada dizme olasılığı. 1,0 kusursuz, **0,5 yazı tura kadar**.
+Bir uç noktada 0,5'e yaklaşan sayı, o moleküller için etiketin **hiçbir bilgi
+taşımadığı** anlamına gelir.
+
+**Ne yapıldı.** `admet_modelleri.esik_basarisi()` yeni. Sınav (test)
+kümesindeki her molekülün **eğitim katlamasına** en yakın komşusu bulunuyor,
+moleküller eşiğin altında ve üstünde diye ikiye ayrılıyor, ROC-AUC iki yanda
+**ayrı** hesaplanıyor. Eşik gerçekten hatanın sınırındaysa alttaki sayı
+üstekinden düşük çıkıyor.
+
+- **Fazladan iş yok.** Hesap eğitimin kendi içinde yapılıyor: sınav kümesi,
+  etiketleri ve olasılıkları zaten elde. Modeli diskten yükleyip yeniden
+  çalıştırmak gerekmiyor.
+- **Neden yalnızca eğitim katlaması.** Dosyadaki bütün moleküllere
+  bakılsaydı her sınav molekülü **kendini** bulurdu, yakınlık 1,0 çıkardı ve
+  ölçüm hiçbir şey ölçmezdi. Teste bu durumu gösteren bir denetim kondu.
+- **Hesap tek yerde.** BBB kartı da aynı işlevi çağırıyor, kendi kopyasını
+  yazmıyor; eşik de oradan geliyor. İki yere yazılsaydı biri değişince ikisi
+  farklı şey ölçerdi.
+- **Sayı uydurulmuyor.** Bir yanda 10'dan az molekül kalırsa ya da o yan tek
+  sınıflıysa ROC-AUC **tanımsızdır**: `None` yazılıyor ve **sebebi** de
+  yazılıyor ("eşiğin bu yanında 10'dan az molekül var" / "tek sınıflı").
+
+**Kart sürümleri 3 → 4 (ADMET ve BBB).** Eski kart sessizce kullanılmaz:
+uyarı basılıp model yeniden eğitilir. **Yeniden eğitim veriyi tekrar
+indirmez** (veri seti diskte önbellekli) ve tohum sabit olduğu için **aynı
+modeli** yeniden üretir — yani yayındaki sayılar değişmez, yalnızca kart
+zenginleşir. Önbellek parmak izi `AM.KART_SURUMU`'nu okuduğu için orada elle
+değiştirilecek bir sayı yok.
+
+**Nerede görünüyor.**
+- **Yayın sayfalarında** (aşama 7): "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI" paragrafı —
+  her uç noktanın eşik altı / üstü ROC-AUC'si, kaç uç noktada düştüğü ve
+  0,5'in ne demek olduğu.
+- **`hesapla` sayfasında:** künye tablosunda "Yakınlık eşiğinin ölçülmüş
+  karşılığı" satırı. Sayılar **kullanıcının kendi koşumunun** kartlarından;
+  `hesapla.js` içinde hiçbir sayı yazmıyor.
+- **İkisi de kayıtta yoksa** "bu koşumun kaydında yazmıyor" diyor (kural 7).
+
+**Doğrulandı.** P-gp uç noktası baştan eğitilip işlev koşturuldu; ölçüm
+betiğinin sayılarıyla **birebir** aynı çıktı: eşik altı 0,5364 (32 molekül),
+eşik üstü 0,8968 (263 molekül), tam test ROC-AUC 0,8846.
+
+**Projenin kendi denetimi metnimi yakaladı.** `tests/test_is_kuyrugu.py`,
+`hesapla` sayfasında "ROC-AUC" sözcüğünden hemen sonra rakam gelmesini
+yasaklıyor; sebebi, sayfaya sabit yazılmış bir başarı sayısının başka bir
+kütüphaneyle eğitilmiş modelin başarısını bugünkü koşuma mal etmesi.
+Benim cümlemdeki "ROC-AUC 0,5" bir ölçüm değil, "yazı tura" seviyesinin
+tanımıydı — ama denetim bunu ayırt edemez. Denetimi gevşetmek yerine cümle
+"0,5'lik bir ROC-AUC" diye yeniden kuruldu: anlam aynı, kural duruyor.
+
+**Bilinen sınır (yeni değil).** Çeviri anahtarının içinde uç nokta **adları**
+düz metin geçiyor; yer tutucu olan yalnızca sayılar. Kullanıcı bir kısım uç
+noktayı kapatırsa (A69) anahtar başka olur ve cümle İngilizce sayfada Türkçe
+kalır. Hemen üstündeki "SINIR — BU KÜTÜPHANE..." cümlesi 25 Aralık'tan beri
+aynı biçimde çalışıyor; düzeltmesi `docs/dil.js`i de ilgilendirdiği için
+A83'teki açık soruyla aynı aileye bırakıldı.

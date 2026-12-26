@@ -780,6 +780,38 @@ def onceki_siralama_blogu() -> str:
         '</details>')
 
 
+def _esik_basarisi_metni(kartlar: Dict[str, Any],
+                         adlar: Dict[str, str]) -> Any:
+    """A67: "0,30 sinirini biz uydurmadik" iddiasinin OLCULMUS dayanagi.
+
+    SORUN NEYDI (25 Aralik 2026, yayin denetimi Y7). Sayfa "0,30'un alti
+    egitim kimyasinin disinda sayilir ve bu sinir uydurulmadi, olculdu"
+    diyordu, ama dayanak olarak YALNIZCA egitim setinin kendi ici yakinligini
+    gosteriyordu. O sayi esigin NEREDE durdugunu anlatir, esigin HATAYA
+    karsilik geldigini anlatmaz. Okuyan kisi uyarinin bir olcume mi yoksa bir
+    tahmine mi dayandigini goremiyordu.
+
+    SAYILAR BU KOSUMUN KENDI MODEL KARTLARINDAN. Sabit yazilmiyorlar: egitim
+    verisi degisirse bu sayilar da degisir. Kartta yoksa cumle KURULMUYOR --
+    cagiran yer "bu kosumun kaydinda yazmiyor" diyor (kural 7).
+    """
+    parcalar, dusen, toplam = [], 0, 0
+    for ad in sorted(kartlar):
+        _ub = (kartlar.get(ad) or {}).get("uygulanabilirlik_basarisi") or {}
+        _alt = (_ub.get("esik_alti") or {}).get("roc_auc")
+        _ust = (_ub.get("esik_ustu") or {}).get("roc_auc")
+        if _alt is None or _ust is None:
+            continue
+        toplam += 1
+        if _alt < _ust:
+            dusen += 1
+        _kisa = str(adlar.get(ad, ad)).split(" (")[0]
+        parcalar.append(f"{_kisa}: {_alt:.3f} / {_ust:.3f}")
+    if not parcalar:
+        return ""
+    return (f"{dusen} / {toplam}", "; ".join(parcalar))
+
+
 def yontem_metni(k: Dict[str, Any]) -> List[str]:
     """Koşumun gerçeğine göre yazılan yöntem/sınır listesi."""
     # A70 — ÖLÇÜLEN YALAN DÜZELTİLDİ. Burada "D-MPNN (Chemprop) ön
@@ -1197,6 +1229,33 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
                 "yakınlık ortancası 0,75–0,84'tür). Gerçek karar deneyle "
                 "verilir: hERG için patch-clamp, P-gp için hücresel "
                 "taşıma testi.")
+            # A67 (27 Aralik 2026): "olculdu" demek yetmiyordu -- ESIGIN
+            # KARSILIGI da yazmali. Asagidaki sayilar bu kosumun kendi model
+            # kartlarindan; kartta yoksa cumle "yazmiyor" diyor (kural 7).
+            _eb = _esik_basarisi_metni(_et_kart, _adlar)
+            if _eb:
+                satirlar.append(
+                    "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — 0,30 sınırının gerçekten "
+                    "hataya karşılık geldiği bu koşumda ölçüldü. Her uç "
+                    "noktanın sınav kümesi, eğitim setine yakınlığına göre "
+                    "ikiye ayrıldı ve başarı iki yanda AYRI hesaplandı. "
+                    f"Sonuç (eşiğin altındaki ROC-AUC / üstündeki): {_eb[1]}. "
+                    f"Ölçülebilen uç noktaların {_eb[0]} kadarında eşiğin "
+                    "altında başarı DAHA DÜŞÜK çıktı. Yani uyarı bir tahmin "
+                    "değil: model, tanımadığı kimyada gerçekten daha kötü "
+                    "ayırt ediyor. 0,5'lik bir ROC-AUC \"yazı tura kadar\" "
+                    "demektir; bir uç noktada o değere yaklaşan sayı, o "
+                    "moleküller için etiketin bilgi taşımadığı anlamına "
+                    "gelir.")
+            else:
+                satirlar.append(
+                    "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — 0,30 sınırının hataya "
+                    "karşılık gelip gelmediği bu koşumun kaydında YAZMIYOR: "
+                    "model kartları eşiğin iki yanındaki başarıyı ayrı "
+                    "taşımıyor: bu alan bu koşumdan sonra eklendi. "
+                    "Sınırın kendisi geçerli, ama bu "
+                    "sayfadan doğrulanamıyor; doğru söz \"bu koşumda "
+                    "bakılmadı\"dır.")
     if str(k.get("konsensus_durumu")).upper() == "HESAPLANAMAZ":
         satirlar.append(
             "SINIR — Konsensüs (göreli Z) skoru bu koşuda HESAPLANAMADI. "

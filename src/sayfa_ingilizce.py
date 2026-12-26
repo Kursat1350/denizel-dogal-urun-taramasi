@@ -502,6 +502,21 @@ CEVIRI = {
         "The poses of this run were not checked for stereochemistry: the "
         "check was added after this run, and older runs do not carry it. "
         "\"Not checked\" and \"checked, clean\" are different things.",
+
+    # ---------------------------------------------------------------
+    # A67 (27 Aralik 2026): yakinlik esiginin OLCULMUS karsiligi.
+    # NOT: anahtarin icinde uc nokta ADLARI duz metin olarak geciyor;
+    # yer tutucu olan yalnizca SAYILAR. Bu, hemen yukarisindaki
+    # "SINIR -- BU KUTUPHANE..." cumlesinin de calisma bicimi: anahtar
+    # on uc noktanin hepsi kosunca bu. Kullanici bir kismini kapatirsa
+    # (A69) anahtar baska olur ve cumle Ingilizce sayfada Turkce kalir.
+    # Bu, bu cumleye ozgu bir kusur degil, mekanizmanin kendi siniri;
+    # duzeltmesi `sayfa_dili.SAYI`yi degil, uc nokta adlarini da yer
+    # tutucu yapmayi gerektirir ve `docs/dil.js`i de ilgilendirir.
+    "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — {0} sınırının gerçekten hataya karşılık geldiği bu koşumda ölçüldü. Her uç noktanın sınav kümesi, eğitim setine yakınlığına göre ikiye ayrıldı ve başarı iki yanda AYRI hesaplandı. Sonuç (eşiğin altındaki ROC-AUC / üstündeki): Mutasyon riski: {1} / {2}; CYP1A2 inhibisyonu: {3} / {4}; CYP2C19 inhibisyonu: {5} / {6}; CYP2C9 inhibisyonu: {7} / {8}; CYP2D6 inhibisyonu: {9} / {10}; CYP3A4 inhibisyonu: {11} / {12}; Karaciğer hasarı: {13} / {14}; hERG: {15} / {16}; P-gp: {17} / {18}. Ölçülebilen uç noktaların {19} / {20} kadarında eşiğin altında başarı DAHA DÜŞÜK çıktı. Yani uyarı bir tahmin değil: model, tanımadığı kimyada gerçekten daha kötü ayırt ediyor. {21}'lik bir ROC-AUC \"yazı tura kadar\" demektir; bir uç noktada o değere yaklaşan sayı, o moleküller için etiketin bilgi taşımadığı anlamına gelir.":
+        "WHAT THE THRESHOLD ACTUALLY MEANS, MEASURED — whether the {0} limit really corresponds to error was measured in this run. Each endpoint's test set was split in two by its similarity to the training set, and performance was computed SEPARATELY on each side. Result (ROC-AUC below the threshold / above it): Mutagenicity risk: {1} / {2}; CYP1A2 inhibition: {3} / {4}; CYP2C19 inhibition: {5} / {6}; CYP2C9 inhibition: {7} / {8}; CYP2D6 inhibition: {9} / {10}; CYP3A4 inhibition: {11} / {12}; Liver injury: {13} / {14}; hERG: {15} / {16}; P-gp: {17} / {18}. In {19} of the {20} endpoints that could be measured, performance below the threshold was LOWER. So the warning is not a guess: on chemistry it has not seen, the model really does discriminate worse. A ROC-AUC of {21} means \"no better than a coin toss\"; a figure approaching that value at an endpoint means the label carries no information for those molecules.",
+    "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — {0} sınırının hataya karşılık gelip gelmediği bu koşumun kaydında YAZMIYOR: model kartları eşiğin iki yanındaki başarıyı ayrı taşımıyor: bu alan bu koşumdan sonra eklendi. Sınırın kendisi geçerli, ama bu sayfadan doğrulanamıyor; doğru söz \"bu koşumda bakılmadı\"dır.":
+        "WHAT THE THRESHOLD ACTUALLY MEANS, MEASURED — whether the {0} limit corresponds to error IS NOT RECORDED for this run: the model cards do not carry performance on the two sides of the threshold separately, because that field was added after this run. The limit itself still holds, but it cannot be verified from this page; the honest word is \"not looked at in this run\".",
 }
 
 

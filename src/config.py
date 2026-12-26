@@ -618,7 +618,10 @@ BBB_MIN_TRAIN_ROWS = 500
 #   3 = celiskili gruplar COZULDU (A53): cogunlugu olanda azinlik yeniden
 #       etiketlendi, berabere kalanlar dusuruldu. MODELIN KENDISI degisti,
 #       yani yalnizca kart degil egitim de yenilenmek zorunda.
-BBB_KART_SURUMU = 3
+# 4 (27 Aralik 2026, A67): karta "esik alti / ustu test ROC-AUC"
+# eklendi. Eski kart sessizce kullanilmaz; model yeniden egitilir
+# (veri diskte onbellekli, tohum sabit -- ayni model yeniden ciker).
+BBB_KART_SURUMU = 4
 
 # ---------------------------------------------------------------------------
 # ADMET ETİKET MODELLERİ — P-gp (A22) ve hERG (A23)

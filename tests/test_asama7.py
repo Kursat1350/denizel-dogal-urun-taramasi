@@ -1600,5 +1600,53 @@ for _metin in ("Rastgelelik tohumu", "Kodun çalışma ağacı",
                "commit'lenmemiş değişiklik vardı", "temizdi"):
     ko(f"A83 cevirisi var: {_metin[:34]}", _metin in _sz)
 
+
+# ---------------------------------------------------------------------------
+# A67 (27 Aralik 2026): uygulanabilirlik esiginin OLCULMUS karsiligi
+#
+# Sayfa "bu sinir uydurulmadi, olculdu" diyordu ama dayanak olarak yalnizca
+# egitim setinin kendi ici yakinligini gosteriyordu. Asagidakiler cumlenin
+# KOSUMUN KENDI kartlarindan kuruldugunu, sayinin uydurulmadigini ve
+# kayit yoksa "yazmiyor" dendigini sinar.
+# ---------------------------------------------------------------------------
+print("\n--- A67: esigin olculmus karsiligi ---")
+
+_adlar67 = y7._admet_uzun_adlar()
+_kart67 = {ad: {"uygulanabilirlik_basarisi": {
+    "esik_alti": {"roc_auc": 0.5364}, "esik_ustu": {"roc_auc": 0.8968}}}
+    for ad in sorted(_adlar67)}
+_eb67 = y7._esik_basarisi_metni(_kart67, _adlar67)
+ko("kartlar olcumu tasiyinca cumlenin parcalari uretiliyor",
+   bool(_eb67) and len(_eb67) == 2, str(_eb67)[:60])
+ko("kac uc noktanin kacinda dustugu sayiliyor",
+   _eb67[0] == f"{len(_adlar67)} / {len(_adlar67)}", str(_eb67[0]))
+ko("her uc nokta kendi iki sayisiyla yaziliyor",
+   _eb67[1].count("0.536 / 0.897") == len(_adlar67), _eb67[1][:60])
+
+# DUSMEYEN uc nokta "dusenler" sayisina GIRMEMELI: olcum ne diyorsa o.
+_kart67b = dict(_kart67)
+_ilk = sorted(_adlar67)[0]
+_kart67b[_ilk] = {"uygulanabilirlik_basarisi": {
+    "esik_alti": {"roc_auc": 0.95}, "esik_ustu": {"roc_auc": 0.90}}}
+_eb67b = y7._esik_basarisi_metni(_kart67b, _adlar67)
+ko("esigin altinda DUSMEYEN uc nokta ayri sayiliyor (sayi yuvarlanmiyor)",
+   _eb67b[0] == f"{len(_adlar67) - 1} / {len(_adlar67)}", str(_eb67b[0]))
+
+# OLCULEMEYEN uc nokta ne "dusen" ne "dusmeyen": hic sayilmamali.
+_kart67c = {_ilk: {"uygulanabilirlik_basarisi": {
+    "esik_alti": {"roc_auc": None, "sebep": "10'dan az"},
+    "esik_ustu": {"roc_auc": 0.9}}}}
+ko("olculemeyen uc nokta hic sayilmiyor ('bakilmadi' ile 'dustu' ayri)",
+   y7._esik_basarisi_metni(_kart67c, _adlar67) == "",
+   str(y7._esik_basarisi_metni(_kart67c, _adlar67)))
+ko("kart hic yoksa cumle KURULMUYOR (uydurma sayi cikmiyor)",
+   y7._esik_basarisi_metni({}, _adlar67) == "")
+
+for _metin in ("EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — {0} sınırının gerçekten",
+               "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — {0} sınırının hataya karşılık "
+               "gelip gelmediği"):
+    ko(f"A67 cevirisi var: {_metin[-30:]}",
+       any(_a.startswith(_metin) for _a in _sz))
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

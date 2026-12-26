@@ -152,7 +152,12 @@ EN_AZ_SATIR = 500
 #   1 = ilk surum (ortulu; kartinda bu alan OLMAYAN her kart 1 sayilir)
 #   2 = ROC-AUC %95 guven araligi eklendi (23 Aralik 2026)
 #   3 = kart metinleri Turkcelestirildi (A48, 23 Aralik 2026)
-KART_SURUMU = 3
+# 4 (27 Aralik 2026, A67): karta "esik alti / ustu test ROC-AUC" eklendi.
+# Surum artinca eski kart SESSIZCE kullanilmaz, uyari basilip model yeniden
+# egitilir. Yeniden egitim VERIYI TEKRAR INDIRMEZ (veri seti diskte onbellekli)
+# ve tohum sabit (config.RANDOM_SEED), yani ayni modeli yeniden uretir --
+# yayindaki sayilar degismez, yalnizca kart zenginlesir.
+KART_SURUMU = 4
 
 # Uc noktanin verisi NEREDEN geliyor. Iki tur var:
 #
@@ -795,6 +800,7 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     clf.fit(X[tr], y[tr])
     p = clf.predict_proba(X[te])[:, 1]
     tahmin_sinif = (p >= 0.5).astype(int)
+    _smi = df['smiles'].astype(str).tolist()
 
     kart = {
         "kart_surumu": KART_SURUMU,
@@ -855,6 +861,13 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
         "uygulanabilirlik_esigi_tanimoto": UZAK_TANIMOTO,
         "egitim_ici_en_yakin_komsu_ortanca": _egitim_ici_benzerlik(
             df["smiles"].astype(str).tolist()),
+        # A67 (27 Aralik 2026): esigin OLCULMUS karsiligi. Asagidaki
+        # "uygulanabilirlik_notu" esigin ne demek oldugunu anlatiyordu ama
+        # esigin HATAYA karsilik geldigini gosteren sayi hicbir yerde
+        # yazmiyordu. Fazladan model isi yok: sinav kumesi, etiketleri ve
+        # olasiliklari zaten elde.
+        "uygulanabilirlik_basarisi": esik_basarisi(
+            [_smi[i] for i in tr], [_smi[i] for i in te], y[te], p),
         "uygulanabilirlik_notu": (
             "Tahmin edilen her molekül için eğitim setindeki en yakın "
             "komşunun Tanimoto benzerliği hesaplanır. Yukarıdaki "
@@ -881,6 +894,22 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
     C.check(f"{h['kisa']} test dengeli dogruluk",
             kart["test_balanced_accuracy"])
     C.check(f"{h['kisa']} test MCC", kart["test_mcc"])
+    # A67: esigin iki yanindaki basari YAN YANA basiliyor. Tek bir ROC-AUC
+    # sayisi, modelin tanimadigi kimyada da o kadar iyi oldugu izlenimini
+    # verir; asil soru bu iki sayinin arasindaki fark.
+    _ub = kart.get("uygulanabilirlik_basarisi") or {}
+    _alt = (_ub.get("esik_alti") or {}).get("roc_auc")
+    _ust = (_ub.get("esik_ustu") or {}).get("roc_auc")
+    if _alt is not None and _ust is not None:
+        C.check(f"{h['kisa']} ROC-AUC: egitim kimyasinin DISINDA / icinde",
+                f"{_alt} / {_ust} (yakinlik esigi {UZAK_TANIMOTO})",
+                ok=_alt <= _ust)
+    else:
+        C.check(f"{h['kisa']} esik alti/ustu ROC-AUC",
+                "olculemedi: "
+                + str((_ub.get("esik_alti") or {}).get("sebep")
+                      or (_ub.get("esik_ustu") or {}).get("sebep")
+                      or _ub.get("durum") or "sebep yazilmadi"))
     return clf, kart
 
 
@@ -913,6 +942,90 @@ def egit(ad: str, force: bool = False) -> Tuple[Any, Dict[str, Any]]:
 # kutuphanenin %90'indan fazlasi 0.30'un altinda kaliyor.
 # ---------------------------------------------------------------------------
 UZAK_TANIMOTO = 0.30
+
+
+def esik_basarisi(egitim_smiles, test_smiles, y_test, olasilik,
+                  esik: float = UZAK_TANIMOTO) -> Dict[str, Any]:
+    """A67: uygulanabilirlik esiginin OLCULMUS karsiligi.
+
+    SORUN NEYDI. Sayfa "en yakin komsu Tanimoto 0,30'un altinda -- bu tahmin
+    modelin egitim kimyasinin DISINDA" diyordu ve "bu sinir uydurulmadi,
+    olculdu" diye ekliyordu, ama dayanak olarak YALNIZCA egitim setinin kendi
+    ici yakinligini gosteriyordu. Okuyan kisi esigin gercekten HATAYA karsilik
+    gelip gelmedigini goremiyordu. Bu islev o karsiligi her kosumda olcuyor.
+
+    NE OLCULUYOR. Sinav (test) kumesindeki her molekulun EGITIM kumesine en
+    yakin komsusunun Tanimoto'su bulunur; molekuller esigin altinda ve ustunde
+    diye ikiye ayrilir ve ROC-AUC iki grupta AYRI hesaplanir. Esik gercekten
+    hatanin sinirina denk geliyorsa alttaki sayi ustekinden dusuk cikar.
+
+    NEDEN EGITIM YALNIZCA `egitim_smiles`. Dosyadaki butun molekullere
+    bakilsaydi her sinav molekulu KENDINI bulurdu ve yakinlik 1,0 cikardi;
+    boyle bir olcum hicbir sey olcmez (olcum betigi de bu notu tasiyor).
+
+    SAYI UYDURULMAZ. Bir yanda 10'dan az molekul kalirsa ya da o yan tek
+    sinifliysa ROC-AUC TANIMSIZDIR: None yazilir ve SEBEBI de yazilir --
+    "bakilmadi" ile "bakildi, sonuc su" ayri seylerdir.
+
+    25 Aralik 2026'da yayin denetimi Y7 icin bir kez olculmustu
+    (`olcumler/y7_cikti/`): on uc noktanin ONUNDA da esigin altinda ROC-AUC
+    daha dusuk cikti, ortalama dusus 0,161; en keskini P-gp'de 0,897 -> 0,536.
+    O olcum diskteki modelleri yukleyerek yapilmisti; buradaki ayni hesap
+    egitimin kendi icinde, fazladan model isi olmadan yapiliyor.
+
+    DOGRULANDI (27 Aralik 2026): P-gp ucu nokta bastan egitilip bu islev
+    kosturuldu ve olcum betiginin sayilariyla BIREBIR ayni cikti --
+    esik alti 0,5364 (32 molekul), esik ustu 0,8968 (263 molekul), tam test
+    ROC-AUC 0,8846. Yani iki yol ayni seyi olcuyor. (Diskteki modeller bu
+    makinenin scikit-learn surumuyle acilamadigi icin karsilastirma yeniden
+    egitimle yapildi; tohum sabit oldugu icin model ayni cikiyor.)
+    """
+    import numpy as np
+    from rdkit import DataStructs
+    from sklearn.metrics import (accuracy_score, balanced_accuracy_score,
+                                 roc_auc_score)
+
+    e_liste = [str(s) for s in egitim_smiles]
+    s_liste = [str(s) for s in test_smiles]
+    y_t = np.asarray(y_test)
+    olas = np.asarray(olasilik, dtype=float)
+    sonuc: Dict[str, Any] = {
+        "esik": float(esik),
+        "n_egitim": len(e_liste),
+        "n_test": len(s_liste),
+    }
+    e_izler, _ = _parmak_izleri(e_liste)
+    s_izler, gecerli = _parmak_izleri(s_liste)
+    if not e_izler or not s_izler:
+        sonuc["durum"] = "parmak izi uretilemedi"
+        return sonuc
+    yak = np.full(len(s_liste), np.nan)
+    for iz, i in zip(s_izler, gecerli):
+        yak[i] = max(DataStructs.BulkTanimotoSimilarity(iz, e_izler))
+    sonuc["test_yakinlik_ortanca"] = round(float(np.nanmedian(yak)), 3)
+    for ad, maske in (("esik_alti", yak < esik), ("esik_ustu", yak >= esik)):
+        n = int(maske.sum())
+        kayit: Dict[str, Any] = {"n": n}
+        if n and len(y_t) == len(maske):
+            tahmin_sinif = (olas[maske] >= 0.5)
+            kayit["dogruluk"] = round(
+                float(accuracy_score(y_t[maske], tahmin_sinif)), 4)
+            if n >= 10 and len(set(y_t[maske].tolist())) >= 2:
+                kayit["roc_auc"] = round(
+                    float(roc_auc_score(y_t[maske], olas[maske])), 4)
+                kayit["dengeli_dogruluk"] = round(
+                    float(balanced_accuracy_score(y_t[maske], tahmin_sinif)), 4)
+            else:
+                kayit["roc_auc"] = None
+                kayit["sebep"] = (
+                    "esigin bu yaninda 10'dan az molekul var"
+                    if n < 10 else
+                    "esigin bu yani tek sinifli (ROC-AUC tanimsiz)")
+        else:
+            kayit["roc_auc"] = None
+            kayit["sebep"] = "esigin bu yaninda molekul yok"
+        sonuc[ad] = kayit
+    return sonuc
 
 
 def _parmak_izleri(smiles_listesi):

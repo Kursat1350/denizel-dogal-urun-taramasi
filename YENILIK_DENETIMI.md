@@ -221,7 +221,14 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
   arttı mı?" sorusunun artık **ölçülmüş** cevabı var; E2 iddiası
   savunulabilir hâle geldi. Kalan iş kod tarafında: bu sayılar **sitede
   yazmıyor** (`DUZELTILECEKLER.md` A67).
-- **Durum:** ÖLÇÜLDÜ. Açık kalan: sayıların kullanıcıya gösterilmesi (A67).
+- **Durum:** ÖLÇÜLDÜ, SAYILAR ARTIK SAYFADA (27 Aralık 2026). A67 kapandı:
+  ölçüm artık bir kerelik değil, **her koşumda** yapılıyor
+  (`admet_modelleri.esik_basarisi()`), sonucu model kartına ve oradan
+  künyeye giriyor; yayın sayfasında "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI" paragrafı,
+  `hesapla` künyesinde bir satır olarak görünüyor. Kayıtta yoksa ikisi de
+  "bu koşumun kaydında yazmıyor" diyor. Yani E2 iddiası artık **sayfadan
+  doğrulanabilir**: hakem sayıyı belgede değil, sonucun kendi künyesinde
+  buluyor.
 
 ### Y8. Hangi dergi, hangi iddia — YÜKSEK (karar Arat'ta)
 - **Soru:** Yayının tek cümlelik iddiası ne?
@@ -504,8 +511,11 @@ altında ROC-AUC daha düşük; ortalama düşüş 0,161; en uç örnek P-gp
 Yani "bu molekül eğitim kimyasının dışında" uyarısı, ölçülmüş bir hata
 artışına karşılık geliyor — alanın ADMET-AI'a yönelttiği eleştirinin
 (uygulanabilirlik alanı gözlenen hataya kalibre değil) bizde cevabı var.
-Ölçüm: `olcumler/y7_cikti/`. **Kalan iş:** bu sayılar sitede yazmıyor
-(`DUZELTILECEKLER.md` A67); yayında yazılırsa iddia tam olur.
+Ölçüm: `olcumler/y7_cikti/`. **KALAN İŞ BİTTİ (27 Aralık 2026, A67):** bu
+sayılar artık sitede yazıyor ve bir kerelik ölçüm olmaktan çıktı — her koşum
+kendi modellerinin eşik altı / üstü ROC-AUC'sini ölçüp model kartına yazıyor,
+sayfa da onu okuyor. İddia tam: "uygulanabilirlik alanımız gözlenen hataya
+kalibre" cümlesinin dayanağı her sonucun kendi künyesinde duruyor.
 
 ### E3. "Bakılmadı" ile "bakıldı ve temiz" ayrımı — güçlü
 Kusur 24 ve 31'le gelen `yan_hedef_durum` (`olculmedi`, `kismen_olculdu`,

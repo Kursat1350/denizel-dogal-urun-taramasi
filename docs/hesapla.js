@@ -2013,6 +2013,26 @@ function kunyeyi_ciz(k) {
   const t = $("kunye-tablo");
   tabloyu_bosalt(t);
   const bk = k.bbb_kart || {};
+  // A67: esigin OLCULMUS karsiligi. Sayilar KOSUMUN KENDI model
+  // kartlarindan (`k.bbb_kart`, `k.admet_etiket_kartlari`); bu dosyada
+  // hicbir sayi yazmiyor. Kartta yoksa satir "bu kosumda bakilmadi" diyor
+  // -- bos birakmak "sonuc yok" diye okunurdu.
+  const esik_basari = (() => {
+    const kartlar = Object.assign({}, k.admet_etiket_kartlari || {});
+    if (bk && bk.uygulanabilirlik_basarisi) kartlar.bbb = bk;
+    const parca = [];
+    let dusen = 0, toplam = 0;
+    for (const ad of Object.keys(kartlar).sort()) {
+      const ub = (kartlar[ad] || {}).uygulanabilirlik_basarisi || {};
+      const alt = (ub.esik_alti || {}).roc_auc;
+      const ust = (ub.esik_ustu || {}).roc_auc;
+      if (alt == null || ust == null) continue;
+      toplam += 1;
+      if (alt < ust) dusen += 1;
+      parca.push(`${ad}: ${alt} / ${ust}`);
+    }
+    return toplam ? { metin: parca.join("; "), dusen, toplam } : null;
+  })();
   const satirlar = [
     [T("kunye.hedef", "Hedef"), k.hedef],
     // "Tarih" demiyoruz: bu, SONUC SAYFASININ uretildigi an (asama 7
@@ -2093,6 +2113,30 @@ function kunyeyi_ciz(k) {
             esik: bk.threshold ?? "?",
           })
       : T("kunye.bbb-yok", "künye yok — doğru söz 'bilinmiyor'dur")],
+    // A67: "yakinlik esigi 0,30" bir sayi; bu satir o sayinin NE DEMEK
+    // oldugunu soyluyor. Esigin iki yaninda basari ayri olculuyor: altta
+    // dusuk cikiyorsa esik gercekten hatanin sinirinda duruyor demektir.
+    [T("kunye.esik-basarisi",
+       "Yakınlık eşiğinin ölçülmüş karşılığı (eğitim kimyasının DIŞINDA / "
+       + "içinde ROC-AUC)"),
+      esik_basari
+        ? T("kunye.esik-basarisi-deger",
+            // NOT: "ROC-AUC" sozcugunden HEMEN SONRA rakam gelmemeli.
+            // `test_is_kuyrugu.py` bunu sinirliyor, cunku sayfaya sabit
+            // yazilmis bir basari sayisi, baska bir kutuphaneyle egitilmis
+            // modelin basarisini bugunku kosuma mal eder. Buradaki 0,5 bir
+            // olcum DEGIL, "yazi tura" seviyesinin tanimi -- ama denetim
+            // bunu ayirt edemez, o yuzden cumle oyle kuruluyor ki yanlis
+            // alarm da olmuyor, kural da esnetilmiyor.
+            "{metin} — ölçülebilen {toplam} uç noktanın {dusen} tanesinde "
+            + "eşiğin altında başarı DAHA DÜŞÜK (0,5'lik bir ROC-AUC “yazı "
+            + "tura kadar” demektir)",
+            { metin: esik_basari.metin, toplam: esik_basari.toplam,
+              dusen: esik_basari.dusen })
+        : T("kunye.esik-basarisi-yok",
+            "bu koşumun kaydında yazmıyor — model kartları eşiğin iki "
+            + "yanındaki başarıyı ayrı taşımıyor (bu alan 27 Aralık "
+            + "2026'da eklendi)")],
     [T("kunye.ligand-kaynagi", "Ligand kaynağı"), k.ligand_kaynagi],
     // Kosumun nerede yapildigi: YALNIZCA kosumun kendi asama ozetlerinden
     // geliyor. Bilinmiyorsa "bilinmiyor" yaziyor -- bos birakmak "sonuc

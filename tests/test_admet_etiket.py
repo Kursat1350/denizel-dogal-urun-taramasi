@@ -614,6 +614,146 @@ ok("onbellekte elle yazilmis kart surumu sayisi KALMADI",
    and '"kart_surumu": 2' not in _OB_KAYNAK)
 
 
+# ===========================================================================
+# == L) A67: UYGULANABILIRLIK ESIGININ OLCULMUS KARSILIGI ==
+#
+# Sayfa "0,30'un alti egitim kimyasinin disinda sayilir ve bu sinir
+# uydurulmadi, OLCULDU" diyordu, ama dayanak olarak yalnizca egitim setinin
+# kendi ici yakinligini gosteriyordu -- o sayi esigin NEREDE durdugunu
+# anlatir, esigin HATAYA karsilik geldigini anlatmaz. Asagidaki denetimler
+# (1) olcumun yapildigini, (2) sayinin UYDURULMADIGINI, (3) ayni hesabin iki
+# yerde ayri yazilmadigini ve (4) kayitta yoksa sayfanin "yazmiyor"
+# dedigini sinar.
+# ===========================================================================
+print("\n== L) A67: ESIGIN OLCULMUS KARSILIGI ==")
+
+ok("admet_modelleri'nde esik_basarisi() var",
+   "def esik_basarisi(" in AM_KAYNAK)
+ok("kart surumu A67 icin artirildi (eski kart sessizce kullanilmaz)",
+   "KART_SURUMU = 4" in AM_KAYNAK)
+ok("egit() olcumu KARTA yaziyor",
+   '"uygulanabilirlik_basarisi": esik_basarisi(' in AM_KAYNAK)
+ok("egit() esigin iki yanini KONSOLA yan yana basiyor",
+   "egitim kimyasinin DISINDA / icinde" in AM_KAYNAK)
+
+# Hesap IKI YERDE AYRI YAZILMASIN: BBB tarafi ayni islevi cagirmali.
+_B2 = (KOK / "src" / "02_bbb_admet.py").read_text(encoding="utf-8")
+ok("BBB karti AYNI islevi cagiriyor (kendi kopyasini yazmiyor)",
+   "_AM.esik_basarisi(" in _B2 and "def esik_basarisi(" not in _B2)
+ok("BBB karti olcumu tasiyor",
+   '"uygulanabilirlik_basarisi": _AM.esik_basarisi(' in _B2)
+_CFG = (KOK / "src" / "config.py").read_text(encoding="utf-8")
+ok("BBB kart surumu de artirildi",
+   "BBB_KART_SURUMU = 4" in _CFG)
+ok("BBB esigi ADMET tarafindan geliyor (sabit 0.30 yazilmamis)",
+   '"uygulanabilirlik_esigi_tanimoto": _AM.UZAK_TANIMOTO' in _B2)
+
+# --- Islevin KENDISI: gercek molekullerle ---
+try:
+    import numpy as _np
+    import admet_modelleri as _AM2
+
+    # Egitim: benzen turevleri. Sinav: 12 benzen turevi (YAKIN) + 12
+    # alifatik poliol (UZAK). Esigin iki yanina da 10'dan cok molekul
+    # dussun ki ROC-AUC tanimli olsun.
+    _egitim = ["c1ccccc1" + k for k in
+               ("C", "CC", "CCC", "O", "N", "Cl", "Br", "F", "CO", "CN",
+                "CCO", "CCN", "C(C)C", "OC", "NC")]
+    _yakin = ["c1ccccc1" + k for k in
+              ("CCCC", "CCCCC", "CCO", "CCN", "COC", "CNC", "CCl", "CBr",
+               "CF", "C(O)C", "C(N)C", "CCCO")]
+    _uzak = ["OCC(O)CO", "OCC(O)C(O)CO", "OCC(O)C(O)C(O)CO",
+             "OCCCCO", "OCCCCCO", "OCCCCCCO", "NCCCCN", "NCCCCCN",
+             "OCCOCCO", "OCCOCCOCCO", "CC(O)CC(O)C", "CC(N)CC(N)C"]
+    _test = _yakin + _uzak
+    _y = _np.array([1, 0] * 12)
+    # YAKIN yarida olasiliklar etiketi tam siraliyor (ROC-AUC 1,0);
+    # UZAK yarida hepsi ayni, yani hicbir bilgi tasimiyor (ROC-AUC 0,5).
+    # ROC-AUC SIRALAMA olcer, buyukluk degil: ilk denemede uzak yariya
+    # 0,55/0,45 vermistim ve o da TAM siraliyordu, yani iki yan da 1,0
+    # cikmisti -- testin kurgusu yanlisti, kod degil.
+    _p = _np.array([0.9, 0.1] * 6 + [0.5] * 12)
+    _g = _AM2.esik_basarisi(_egitim, _test, _y, _p)
+
+    ok("esik_basarisi() esigi kartina yaziyor",
+       _g.get("esik") == _AM2.UZAK_TANIMOTO, str(_g.get("esik")))
+    ok("esik iki yani da ayri sayiyor",
+       (_g["esik_alti"]["n"] + _g["esik_ustu"]["n"]) == len(_test),
+       f"{_g['esik_alti']['n']} + {_g['esik_ustu']['n']} != {len(_test)}")
+    ok("uzak molekuller esigin ALTINDA sayildi",
+       _g["esik_alti"]["n"] >= 10, str(_g["esik_alti"]["n"]))
+    ok("yakin molekuller esigin USTUNDE sayildi",
+       _g["esik_ustu"]["n"] >= 10, str(_g["esik_ustu"]["n"]))
+    # Olasiliklar ustte ayirt edici, altta neredeyse rastgele secildi:
+    # olcum bu farki gormeli.
+    ok("esigin ustunde basari daha yuksek olcusuldu (kurulan ornekte)",
+       (_g["esik_ustu"].get("roc_auc") or 0)
+       > (_g["esik_alti"].get("roc_auc") or 1),
+       f"alt={_g['esik_alti'].get('roc_auc')} "
+       f"ust={_g['esik_ustu'].get('roc_auc')}")
+    ok("bilgi tasimayan yanda ROC-AUC 0,5 cikiyor (yazi tura)",
+       _g["esik_alti"].get("roc_auc") == 0.5,
+       str(_g["esik_alti"].get("roc_auc")))
+    ok("iki yanda da ROC-AUC gercek sayi (None degil)",
+       _g["esik_alti"].get("roc_auc") is not None
+       and _g["esik_ustu"].get("roc_auc") is not None)
+
+    # SAYI UYDURULMUYOR: bir yanda 10'dan az molekul kalirsa ROC-AUC None
+    # ve SEBEBI yazili olmali. "Bakilmadi" ile "bakildi, sonuc su" ayri.
+    _az = _AM2.esik_basarisi(_egitim, _yakin[:3] + _uzak[:3],
+                             _np.array([1, 0, 1, 0, 1, 0]),
+                             _np.array([0.9, 0.1, 0.8, 0.2, 0.7, 0.3]))
+    ok("10'dan az molekulde ROC-AUC UYDURULMUYOR",
+       _az["esik_alti"].get("roc_auc") is None
+       and _az["esik_ustu"].get("roc_auc") is None)
+    ok("uydurulmayan sayinin SEBEBI yazili",
+       "10'dan az" in str(_az["esik_alti"].get("sebep")),
+       str(_az["esik_alti"].get("sebep")))
+
+    # Tek sinifli yan: ROC-AUC tanimsiz, sebebi ayri yazilmali.
+    _tek = _AM2.esik_basarisi(_egitim, _uzak + _yakin,
+                              _np.array([0] * 12 + [1] * 12),
+                              _np.array([0.4] * 12 + [0.6] * 12))
+    ok("tek sinifli yanda sebep 'tek sinifli' diyor",
+       "tek sinifli" in str(_tek["esik_alti"].get("sebep")),
+       str(_tek["esik_alti"].get("sebep")))
+
+    # Egitim SMILES'i sinav molekulunu icermemeli: icerirse her molekul
+    # kendini bulur ve yakinlik 1,0 cikar, olcum hicbir sey olcmez.
+    _kendi = _AM2.esik_basarisi(_uzak, _uzak, _np.array([1, 0] * 6),
+                               _np.array([0.9, 0.1] * 6))
+    ok("molekul kendi egitim setindeyse yakinlik 1,0 cikiyor (olcumun "
+       "neden sadece egitim katlamasiyla yapildigini gosterir)",
+       _kendi.get("test_yakinlik_ortanca") == 1.0,
+       str(_kendi.get("test_yakinlik_ortanca")))
+except Exception as _exc:  # noqa: BLE001
+    ok("A67 islev denetimleri kosabildi", False, f"{type(_exc).__name__}: {_exc}")
+
+# --- SAYFADA GORUNUYOR MU ---
+_Y7 = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
+ok("asama 7 cumleyi KOSUMUN kartlarindan kuruyor",
+   "_esik_basarisi_metni(_et_kart, _adlar)" in _Y7)
+ok("asama 7 sayfada 'esigin olculmus karsiligi' diyor",
+   "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI" in _Y7)
+ok("kayitta yoksa asama 7 'yazmiyor' diyor (uydurmuyor)",
+   "bu koşumun kaydında YAZMIYOR" in _Y7)
+ok("asama 7 ROC-AUC 0,5'in ne demek oldugunu da yaziyor",
+   "yazı tura kadar" in _Y7)
+
+_HJ = (KOK / "docs" / "hesapla.js").read_text(encoding="utf-8")
+ok("hesapla sayfasi olcumu KOSUMUN kartlarindan okuyor",
+   "uygulanabilirlik_basarisi" in _HJ
+   and "k.admet_etiket_kartlari" in _HJ)
+ok("hesapla sayfasinda sabit yazilmis ROC-AUC sayisi yok",
+   "0.536" not in _HJ and "0,536" not in _HJ)
+ok("hesapla sayfasi kayit yoksa 'bu kosumun kaydinda yazmiyor' diyor",
+   "kunye.esik-basarisi-yok" in _HJ)
+_EN = (KOK / "docs" / "dil-en.js").read_text(encoding="utf-8")
+for _k in ("kunye.esik-basarisi", "kunye.esik-basarisi-deger",
+           "kunye.esik-basarisi-yok"):
+    ok(f"hesapla satirinin Ingilizcesi var: {_k}", f'"{_k}":' in _EN)
+
+
 print(f"\nGECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))
 sys.exit(0 if KALAN == 0 else 1)
