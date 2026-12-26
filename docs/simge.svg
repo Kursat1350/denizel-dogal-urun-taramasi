@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="OnkoSilico">
+<title>OnkoSilico</title>
+<style>
+  /* Sekme simgesi SAYFANIN temasini goremez: tarayici bu dosyayi tek
+     basina yukluyor, sayfanin CSS degiskenleri burada yok. Bu yuzden
+     renk, ISLETIM SISTEMININ acik/koyu ayarina gore secilir -- sekme
+     seridinin zemini de ona gore degisiyor. Sayfadaki baslik isareti
+     (simge.js) ise temayi izliyor; ikisi ayri ayri dogru olsun diye
+     boyle. */
+  svg { color: #1f4e79; }
+  @media (prefers-color-scheme: dark) { svg { color: #8ab4f8; } }
+</style>
+<g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M29 16 A13 13 0 0 1 16 29 A12 12 0 0 1 4 17 A10 10 0 0 1 14 7 A8 8 0 0 1 22 15"/>
+<path d="M16 11.5 L19.9 13.75 L19.9 18.25 L16 20.5 L12.1 18.25 L12.1 13.75 Z"/>
+</g>
+</svg>

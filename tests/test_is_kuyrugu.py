@@ -369,9 +369,21 @@ ok("ZIP okuyucu TEK: sonuc modulu dosya modulunden aliyor (A48 dersi)",
 _csp = [l for l in _hh.split("\n") if "Content-Security-Policy" in l]
 ok("CSP satiri bulundu", len(_csp) == 1, str(len(_csp)))
 if _csp:
-    ok("CSP grafikler icin img-src blob: veriyor", "img-src blob:" in _csp[0])
-    ok("CSP disaridan resim ADRESINE izin VERMIYOR (yalnizca blob:)",
-       "img-src blob:;" in _csp[0] or "img-src blob:\"" in _csp[0], _csp[0][:200])
+    # A73'te img-src'e 'self' eklendi: sekme simgesi (`simge.svg`) sayfanin
+    # KENDI dosyasi ve 'self' olmadan tarayici onu ENGELLIYORDU (olculdu).
+    # Bu denetimlerin NIYETI "disaridan resim gelmesin"; 'self' disarisi
+    # degil. Onceki yazilislari CSP dizesini harfi harfine sabitliyordu,
+    # yani niyeti degil BICIMI olcuyordu.
+    _img = re.search(r"img-src ([^;]*);", _csp[0])
+    ok("CSP grafikler icin blob: veriyor",
+       bool(_img) and "blob:" in _img.group(1))
+    ok("CSP sayfanin KENDI simgesine izin veriyor ('self')",
+       bool(_img) and "'self'" in _img.group(1),
+       _img.group(1) if _img else "")
+    ok("CSP disaridan resim ADRESINE izin VERMIYOR",
+       bool(_img) and not any(x in _img.group(1)
+                              for x in ("http", "*", "data:")),
+       _img.group(1) if _img else "")
     ok("CSP cerceveye (frame-src) izin VERMIYOR",
        "frame-src" not in _csp[0] and "child-src" not in _csp[0])
     ok("CSP hala disaridan BETIK almiyor",

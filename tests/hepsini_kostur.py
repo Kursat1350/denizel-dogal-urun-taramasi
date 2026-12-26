@@ -112,6 +112,9 @@ def plan(gecici: Path):
         ("test_sahne.py", [str(KOK)],
          "tema sahneleri (A74): figur katmani gercekten cizilyor mu, "
          "hareket azaltilinca duruyor mu, yayindaki kopyalar taze mi"),
+        ("test_simge.py", [str(KOK)],
+         "logo (A73): sekme simgesi ve baslik isareti, dort kaynakta da "
+         "bagli mi, rengi temayi mi izliyor"),
         ("test_dil.py", [str(KOK)],
          "ikinci dil (Ingilizce): iki sozluk esit mi, eksik ceviri "
          "sessizce Turkce gosteriliyor mu, dil adrese yaziliyor mu"),

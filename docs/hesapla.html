@@ -8,8 +8,13 @@
      betik, CDN, satir ici betik yok) ve yalnizca OnkoSilico sunucusuna ya da
      yerel adrese baglanir. Sifreleme anahtari bu sayfada duruyor; bu yuzden
      sayfaya baska bir kaynaktan kod girememesi onemli. -->
-<!-- img-src blob: — A57/4. Sonuc paketindeki grafikler (PNG) blob: URL
-     olarak gosteriliyor; `default-src 'none'` onlari da engelliyordu.
+<!-- img-src 'self' blob: — A57/4 ve A73. Sonuc paketindeki grafikler (PNG)
+     blob: URL olarak gosteriliyor; `default-src 'none'` onlari da
+     engelliyordu. 'self' ise A73'te eklendi: sekme simgesi (`simge.svg`)
+     sayfanin KENDI dosyasi ve 'self' olmadan tarayici onu ENGELLIYORDU
+     (olculdu, tahmin degil: konsolda "violates ... img-src blob:").
+     'self' yalnizca bu sitenin kendi adresini aciyor -- disaridan resim
+     hala yuklenemez.
      `blob:` yalnizca BU sayfanin kendi urettigi baytlardir, disaridan
      adres degil: bir resim adresi uzerinden veri sizdirilamaz. `data:`
      BILEREK verilmedi, gerek yok. `frame-src` de verilmedi: paketten
@@ -21,8 +26,9 @@
      goruldu). Bu bir GEVSEME DEGIL: 'unsafe-inline' zaten daha
      genis bir izin; eklenen sey yalnizca AYNI SITEDEN gelen bir
      dosya. Disaridan (CDN) hicbir sey inmiyor. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob:; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://onkosilico-devam.onkosilico.workers.dev http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
 <title>OnkoSilico — kendi Colab'ında tara (önizleme)</title>
+<link rel="icon" href="simge.svg" type="image/svg+xml">
 <!-- A62: renkler ve sekmeler sitenin ORTAK dosyalarindan geliyor; ayni
      dosyalari yayindaki sayfalar da kullaniyor (tek kaynak, A48).
      Betikler KLASIK (modul degil) ve SITENIN KENDI dosyalari: CSP
@@ -39,6 +45,7 @@
      sozlugu bulamaz ve her metni "eksik" sayardi. -->
 <script src="dil-en.js"></script>
 <script src="dil.js"></script>
+<script src="simge.js"></script>
 <script src="sekme.js" defer></script>
 <!-- A74: tema sahneleri (figür katmanı). ERTELENMIŞ yükleniyor:
      renk hemen lazım ama figür bekleyebilir; sayfanın açılışı

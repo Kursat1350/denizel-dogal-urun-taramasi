@@ -7405,3 +7405,57 @@ uyarısı ve kopyalanabilir özet. Arat sahneleri burada deneyip karar verdi.
 `DUZELTILECEKLER.md`ye yazıldı: **A76** (yayındaki beş örnek sayfa
 `dil.js` yüklemiyor, İngilizce düğmesi çıkmıyor) ve **A77** (gövde yazı
 tipi 16 px'e çivili; tarayıcının yazı boyutu ayarı yok sayılıyor).
+
+### 2.78 A73: siteye logo ve sekme simgesi (25 Aralık 2026)
+
+**Arat'ın kararı: "B işareti."** Önce üç geometrik taslak gösterdim (altıgen
++ dalga, kabuk + altıgen, tarama halkası); Arat üçünü de beğenmedi ("çok
+basitler, düz çizgilerden oluşuyorlar") ve maskotu bal porsuğu yaptı. Üç bal
+porsuğu denemesi çizdim, onları da beğenmedi. Sonunda B taslağı ile düz
+oturumda çizilmiş porsuk taslağını (`A73_LOGO_TASLAK.svg`) yan yana görüp
+B'yi seçti. **Logo = deniz kabuğu spirali + ortasında altıgen çekirdek.**
+Maskot yine bal porsuğu ama logo değil.
+
+**İki dosya, çünkü iki ayrı yer.** `docs/simge.svg` sekme simgesi:
+tarayıcı onu **tek başına** yüklüyor, sayfanın tema değişkenlerini göremiyor,
+bu yüzden rengini işletim sisteminin açık/koyu ayarından alıyor.
+`docs/simge.js` ise sayfadaki başlık işareti: orada sayfanın değişkenleri
+var, o yüzden `--mur`'u kullanıyor. Tek dosya yapılsaydı biri yanlış renkte
+kalırdı.
+
+**Betik, çünkü dört yer.** İşaret dört sayfa kaynağında görünüyor
+(`docs/hesapla.html`, `docs/index.html`, `src/kapak.py`,
+`src/07_yayinla.py`). Dördüne elle kopyalansaydı işaret değişince dördünü
+birden düzeltmek gerekirdi ve biri unutulurdu (A48).
+
+**İşaret başlığın İÇİNE değil ÖNÜNE konuyor.** `dil.js` çeviri yaparken
+başlığın metnini baştan yazıyor. İşaret başlığın içinde olsaydı dil
+değiştiğinde **silinirdi**. Önüne konunca çeviri ona hiç dokunmuyor.
+
+**Renk ölçüldü.** Yedi temanın hepsinde (Açık, Koyu, Deniz, Yılbaşı,
+Moleküller, Gece gökyüzü, Yüksek karşıtlık) işaret ayrı renk alıyor ve
+zeminle çakışmıyor. `simge.js` içinde hiç ham renk yok; olsaydı altı temada
+yanlış dururdu.
+
+**Ölçülen bir engel kapandı.** Sayfanın güvenlik kuralı `img-src blob:`
+diyordu: sayfa kendi dosyasından bile resim yükleyemiyordu ve tarayıcı
+simgeyi **engelliyordu** (konsolda `violates ... img-src blob:`). `'self'`
+eklendi — yalnızca bu sitenin kendi adresi açıldı, dışarıdan resim hâlâ
+yüklenemez.
+
+**Çevrimdışı.** `simge.js` ve `simge.svg` `ORTAK_DOSYALAR`a eklendi;
+eklenmeseydi indirilen sonuç zip'i diskten açılınca simge kayıp olurdu.
+
+**KALAN, DÜRÜSTÇE:** SVG sekme simgesinin tarayıcıda **gerçekten çizildiği
+ölçülmedi.** Dosyanın sayfadan erişilebildiği ölçüldü (HTTP 200, güvenlik
+kuralı engellemiyor), ama önizleme penceresi sekme şeridini göstermiyor.
+Safari eski sürümlerde SVG simgeyi desteklemiyor ve PNG yedeği üretilmedi.
+Bu yüzden A73 "simge görünüyor" diye yazılmıyor.
+
+**İki oturum aynı anda.** Bu iş yapılırken başka bir oturum aynı klasörde
+A74'ü yapıyordu. `62f2f29` commit'i bu işin bir kısmını kendi içine aldı
+(`kapak.py`, `07_yayinla.py`, `index.html`) ama `simge.js` ile `simge.svg`
+dışarıda kaldı; o commit'te depo bir an için kırıktı — kaynaklar var olmayan
+dosyaları çağırıyordu. Bu commit onu kapatıyor.
+
+`tests/test_simge.py` **yeni: 37 denetim.**

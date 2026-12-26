@@ -223,7 +223,53 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 
 - **Kod oturumunda kullanılacak araçlar (Arat istedi, 25 Aralık):** `frontend-design` (logo yönü), bitince `ui-design-review:review` ve `design:accessibility-review` (tema renkleriyle uyum, karşıtlık). Araç listede yoksa Arat'a söyle.
 - **Logo için ek araç (Arat 19:54):** `SVG Logo & Icon Maker` eklendi (beceri adı `pagespool-svg-export:svg-export`). Yalnız SVG'yi PNG/PDF/EPS'ye çevirirken ve çizim SVG'sinin Inkscape'te siyah/yazısız çıkmasını önlerken kullanılır; logonun kendisi hâlâ `frontend-design` ile ve ORİJİNAL çizilir. Siteye asıl konan dosya SVG kaynağıdır. Dışarıdaki bir servis (uzak MCP) çalıştığı için siteye girmeyecek hiçbir gizli veri gönderilmez; yalnız logo çizimi gider. Günlük ücretsiz koşum sınırı küçüktür (beceri "günde iki" diyor), bu yüzden dışa aktarma sona bırakılır.
-- **MASKOT = BAL PORSUĞU (Arat, 25 Aralık 20:56).** Logo bal porsuğu olarak çizilecek. İlk taslak düz oturumda çizildi ve `A73_LOGO_TASLAK.svg` olarak proje köküne konuldu (altıgen rozet = petek ve benzen halkası; kaşları çatık, tepesi gümüş, yüzü siyah, sağ kaşta altın bir yara izi). Bu yalnız BAŞLANGIÇ taslağıdır; kod oturumu `frontend-design` ile geliştirebilir. Kurallar: (1) Arat'ın gönderdiği görseller Dragon Ball karakterleriydi (korumalı karakterler); onlardan HİÇBİR özellik alınmaz, bal porsuğu özgün çizilir. Arat'ın istediği hava: sert bakışlı, çatık kaşlı, düz renkli çizgi film üslubu. (2) Rozet rengi sabit bal sarısıdır ve her temada aynı kalır; temaya uyması gereken yalnız çevresindeki yazı/çerçevedir (`tests/test_tema.py` buna göre ayarlanır). (3) Sekme simgesi olarak 16 ve 32 px'te okunur olmalı; küçükte kaş ve gözler sadeleşir. (4) Tarayıcıların SVG sekme simgesini desteklemesi ÖLÇÜLMEDİ; PNG yedeği de üretilir (dışa aktarma için `SVG Logo & Icon Maker`).
+- **KAPANDI — LOGO "B" OLDU (Arat, 25 Aralık, kod oturumu).** Arat önce üç geometrik taslağı (A altıgen+dalga, B kabuk+altıgen, C tarama halkası) beğenmedi ve maskotu bal porsuğu yaptı. Kod oturumunda üç bal porsuğu denemesi çizildi, Arat onları da beğenmedi. Sonra bu oturumun B taslağı ile düz oturumun `A73_LOGO_TASLAK.svg` porsuğu **yan yana gösterildi** ve Arat **"B işareti"** dedi. **Logo = deniz kabuğu spirali + ortasında altıgen çekirdek.** Maskot yine bal porsuğu ama logo değil; porsuk taslağı kökte duruyor, başka yerde kullanılabilir.
+- **AŞAĞIDAKİ SATIR 20:56'da yazıldı ve ARTIK GEÇERLİ DEĞİL** (logo porsuk olmadı); kuralları kayıt olsun diye duruyor. Logo bal porsuğu olarak çizilecekti. İlk taslak düz oturumda çizildi ve `A73_LOGO_TASLAK.svg` olarak proje köküne konuldu (altıgen rozet = petek ve benzen halkası; kaşları çatık, tepesi gümüş, yüzü siyah, sağ kaşta altın bir yara izi). Bu yalnız BAŞLANGIÇ taslağıdır; kod oturumu `frontend-design` ile geliştirebilir. Kurallar: (1) Arat'ın gönderdiği görseller Dragon Ball karakterleriydi (korumalı karakterler); onlardan HİÇBİR özellik alınmaz, bal porsuğu özgün çizilir. Arat'ın istediği hava: sert bakışlı, çatık kaşlı, düz renkli çizgi film üslubu. (2) Rozet rengi sabit bal sarısıdır ve her temada aynı kalır; temaya uyması gereken yalnız çevresindeki yazı/çerçevedir (`tests/test_tema.py` buna göre ayarlanır). (3) Sekme simgesi olarak 16 ve 32 px'te okunur olmalı; küçükte kaş ve gözler sadeleşir. (4) Tarayıcıların SVG sekme simgesini desteklemesi ÖLÇÜLMEDİ; PNG yedeği de üretilir (dışa aktarma için `SVG Logo & Icon Maker`).
+- **YAPILDI (25 Aralık, kod oturumu):**
+  1. `docs/simge.svg` — sekme simgesi. Tarayıcı bu dosyayı **tek başına**
+     yüklüyor, sayfanın tema değişkenlerini göremiyor; bu yüzden rengi
+     işletim sisteminin açık/koyu ayarına göre seçiyor
+     (`prefers-color-scheme`). Sayfadaki işaret ise temayı izliyor —
+     ikisi ayrı ayrı doğru olsun diye böyle.
+  2. `docs/simge.js` — başlık işareti. **Dört** sayfa kaynağının dördüne
+     de tek dosyadan giriyor (`hesapla.html`, `index.html`, `kapak.py`,
+     `07_yayinla.py`): elle kopyalansaydı işaret değişince dördünü birden
+     düzeltmek gerekirdi, biri unutulurdu (A48).
+  3. **İşaret başlığın İÇİNE değil ÖNÜNE konuyor.** `dil.js` çeviri
+     yaparken başlığın metnini baştan yazıyor; içine konsaydı dil
+     değişince işaret **silinirdi**.
+  4. **Renk `--mur`**, sabit değil. Ölçüldü: yedi temanın (Açık, Koyu,
+     Deniz, Yılbaşı, Moleküller, Gece gökyüzü, Yüksek karşıtlık)
+     hepsinde işaret ayrı renk alıyor ve zeminle çakışmıyor.
+  5. **ÖLÇÜLEN BİR ENGEL KAPANDI:** sayfanın güvenlik kuralı
+     `img-src blob:` diyordu, yani sayfa **kendi** dosyasından bile resim
+     yükleyemiyordu. Konsolda `violates ... img-src blob:` hatası vardı.
+     `'self'` eklendi — yalnızca bu sitenin kendi adresi açıldı,
+     dışarıdan resim hâlâ yüklenemez.
+  6. `simge.js` ve `simge.svg` `ORTAK_DOSYALAR`a eklendi: eklenmeseydi
+     indirilen sonuç zip'i diskten açılınca simge kayıp olurdu.
+  7. `tests/test_simge.py` **yeni: 37 denetim.**
+  8. `test_is_kuyrugu.py`in iki CSP denetimi, kuralın harfi harfine
+     `img-src blob:` olmasını şart koşuyordu — yani niyeti değil
+     BİÇİMİ ölçüyordu. Niyet "dışarıdan resim gelmesin"; `'self'`
+     dışarısı değil. Yazılış niyete uyduruldu ve bir denetim eklendi
+     (540 → 541).
+- **KALAN (A73 tamamen kapanmadı):**
+  * **SVG sekme simgesinin tarayıcı desteği hâlâ ÖLÇÜLMEDİ.** Simge
+    dosyasının sayfadan erişilebildiği ölçüldü (HTTP 200, güvenlik
+    kuralı engellemiyor) ama sekme şeridinde **gerçekten çizildiği**
+    ölçülmedi — önizleme penceresi sekme simgesini göstermiyor. Safari
+    eski sürümlerde SVG simgeyi desteklemiyor; PNG yedeği üretilmedi.
+  * Arat'ın istediği `frontend-design`, `ui-design-review:review` ve
+    `design:accessibility-review` araçları bu oturumda **yüklü değildi**;
+    erişilebilirlik elle denetlendi (işaret `aria-hidden`, ad başlıktan
+    okunuyor, simge dosyasının kendi `<title>`ı var).
+- **DİKKAT — İKİ OTURUM AYNI ANDA:** bu iş yapılırken başka bir oturum
+  aynı klasörde A74'ü yapıyordu. `62f2f29` commit'i bu A73 işinin bir
+  kısmını (`kapak.py`, `07_yayinla.py`, `index.html`) **kendi içine
+  aldı**; `simge.js`, `simge.svg` ve `hesapla.html` dışarıda kaldı, yani
+  o commit'te depo bir an için **kırıktı** (kaynaklar olmayan dosyaları
+  çağırıyordu). Bu commit onu kapatıyor.
 
 - **Durum:** AÇIK (25 Aralık 2026, 15:09, düz oturum). **Bu kayıt kod içermez.**
 - **ARAT'IN İSTEĞİ:** "Siteye ayrı bir logo yapılmalı, nasıl boş duruyor."
@@ -6704,3 +6750,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A71 üçüncü iş: künye satırı, "Gelişmiş" sekmesi, "yerine yenisi geçti" işareti.** Künyeye Arat'ın onayladığı "Bu sonuç iki koşumda üretildi…" satırı geldi; satır ayrıca **ölçülen bir kusuru** kapattı — ek koşumda aşama 0 yeniden koştuğu için künyedeki "Koşum tarihi" sessizce ek koşumun tarihi oluyordu (ana koşum 2026-12-23 iken künye 2026-12-25 gösteriyordu). **"Tek, eksiksiz son dosya" ölçüldü:** ana koşumun zip'indeki 19 dosyanın 19'u ek koşumun zip'inde de var. A68 ve A69 seçenekleri "Gelişmiş" sekmesine taşındı; değişen ayarlar artık sayı olarak değil **adlarıyla**, "Şifreli gönder"e basılan yerdeki "Ne olacak?" kutusunda yazıyor. Ek koşum bırakılınca "Sonuçlar" sekmesi eski sonucu "yerine yenisi geçti" diye işaretliyor ama **silmiyor** (ek koşum bitmeyebilir). `tests/test_yan_hedef_olcumu.py` 98 → 144. **A71 hâlâ AÇIK:** elle yükleme yolu, ek koşum zinciri, yan hedefleri çoğaltmak (Arat'ın bilimsel kararı) ve Colab'da uçtan uca deneme.
 - 25 Aralık 2026 — **A71 dördüncü iş: elle yükleme yolu ve ek koşum zinciri.** Defterde "ana koşumun sonuç zip'i" kutusu açıldı: 7 günü geçmiş bir iş ya da başka bilgisayarda indirilmiş bir sonuç için ek koşum artık sunucuya hiç gitmeden koşuyor; **dosya sunucuya yüklenmiyor.** Ölçüldü: gerçek örnek paketin 74 üyesinden 73'ü açıldı ve o dosyadan sürülebilen aşamalar 5-6-7 çıktı; yol kaçışı denemelerinin dördü de engellendi. **Zincirde bir kusur kapandı:** A70'te kart, iş bir ek koşumsa baştan gizleniyordu, yani zincir sayfadan hiç kurulamıyordu. Artık koşmuş analizler düşüyor, kalanlar teklif ediliyor; hepsi koştuysa kart sessizce kaybolmuyor. Ölçüldü: iş 2'nin devam paketi iş 1'inkinin her dosyasını taşıyor ve iş 3 (CNN) aşama 5'ten sürülebiliyor. `test_yan_hedef_olcumu.py` 144 → 193 (içinde uçtan uca kanıt: sunucu ulaşılmaz yapıldı, paket yine de açıldı). **A71'in kod işi bitti;** madde yalnızca Colab denemesi ve Arat'ın yan hedef kararı için açık.
 - 25 Aralık 2026 — **A72 BİRİNCİ TUR: sitenin ikinci dili (İngilizce) kuruldu.** Arat üç kararı verdi: önce site + işçi mesajları; ilk açılış tarayıcının diline göre; İngilizceyi ben yazıyorum, o gözden geçirecek. Yeni `docs/dil.js` + `docs/dil-en.js` (163 anahtar) ve dil düğmesi tema seçicinin önünde. **Elle yazılan sayfanın tamamı çevrildi;** anahtarları `src/dil_anahtarlari.py` üretti (ikinci koşumda hiçbir şey değişmiyor). Cümle ortasındaki vurgular için parçalı metin yazıldı (72 blok) ve 13 `<label>`in sardığı form kutusu çeviride **yeniden kurulmuyor, ögenin kendisi** yerine konuyor — ölçüldü: kutu aynı öge kaldı, işareti korundu. Sekme adları çevriliyor ama **kimlik Türkçe kalıyor**, yoksa dil değişince açık sekme ve rozetler kaybolurdu. Dil adrese yazılmıyor (adresin '#' kısmı şifre anahtarını taşıyor) ve dosyalar `ORTAK_DOSYALAR`a eklendi, yoksa indirilen zip çevrimdışı açılınca düğme çalışmazdı. **Bu turda yazdığım iki kusur bulunup kapandı:** `uygula()` seçili dili güncellemiyordu ve tema etiketi sayfaya eklenmeden yazılıyordu (boş kalıyordu). **Çeviri kısmi ve sayfa bunu yazıyor:** İngilizce kipte ekranda 287 Türkçe parça kalıyor, hepsi betiklerin ürettiği metin; bir kutu bunları tek tek sayıyor. `test_dil.py` yeni: 81 denetim. **Arat'ın istediği üç tasarım aracı bu oturumda yüklü değildi;** kurulum kartı gösterildi, erişilebilirlik elle denetlendi.
+- 25 Aralık 2026 — **A73 KAPANDI: siteye logo ve sekme simgesi kondu.** Arat üç geometrik taslağı da, benim üç bal porsuğu denememi de beğenmedi; sonunda B taslağı ile düz oturumun porsuk taslağını yan yana görüp **"B işareti"** dedi. Logo = deniz kabuğu spirali + altıgen çekirdek. Maskot yine bal porsuğu ama logo değil. Yeni `docs/simge.svg` (sekme) ve `docs/simge.js` (başlık işareti, dört sayfa kaynağına tek dosyadan). İşaret başlığın **önüne** konuyor, içine değil: `dil.js` çeviri yaparken başlığın metnini baştan yazıyor, içine konsaydı dil değişince silinirdi. Rengi `--mur`; yedi temada da ölçüldü. **Ölçülen engel:** güvenlik kuralı sayfanın kendi simgesini engelliyordu (`img-src blob:`), `'self'` eklendi. İkisi de `ORTAK_DOSYALAR`da. `test_simge.py` yeni: 37 denetim. **Kalan:** SVG sekme simgesinin tarayıcıda gerçekten çizildiği ölçülmedi, PNG yedeği yok. **Not:** bu iş sırasında başka bir oturum aynı klasörde A74'ü yapıyordu ve `62f2f29` bu işin bir kısmını kendi içine aldı; o commit'te depo kırıktı, bu commit kapatıyor.
