@@ -764,6 +764,11 @@ def main() -> None:
             "gnina_binary": ("ATLANDI" if gnina_atlandi_sebep
                              else str(gnina_available() or "YOK")),
             "gnina_cnn_scoring": config.GNINA_CNN_SCORING,
+            # A83 (26 Aralik 2026): GNINA'nin SURUMU. Kunyede yalnizca yol
+            # vardi; ayni yolda baska bir surum durabilir. Surumu, araci
+            # gercekten kullanan asama yaziyor (bkz. common.arac_surumu).
+            "gnina_surum": (C.arac_surumu("gnina") if gnina_ok
+                            else "KOSMADI"),
             "n_rescored": int(merged["gnina_CNNscore"].notna().sum()),
             "cnn_score_mean": (None if not gnina_ok
                                else float(merged["gnina_CNNscore"].mean())),
@@ -977,6 +982,10 @@ def main() -> None:
         "gnina_binary": ("ATLANDI" if gnina_atlandi_sebep
                          else str(gnina_available() or "YOK")),
         "gnina_cnn_scoring": config.GNINA_CNN_SCORING,
+        # A83 (26 Aralik 2026): GNINA'nin SURUMU. Kunyede yalnizca yol
+        # vardi; ayni yolda baska bir surum durabilir. Surumu, araci
+        # gercekten kullanan asama yaziyor (bkz. common.arac_surumu).
+        "gnina_surum": (C.arac_surumu("gnina") if gnina_ok else "KOSMADI"),
         "n_rescored": int(merged["gnina_CNNscore"].notna().sum()),
         "cnn_score_mean": None if not gnina_ok else float(merged["gnina_CNNscore"].mean()),
         "cnn_affinity_max": None if not gnina_ok else float(merged["gnina_CNNaffinity"].max()),

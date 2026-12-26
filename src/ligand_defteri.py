@@ -203,6 +203,43 @@ def _sdf_kimlikleri(yol: Path) -> Set[str]:
     return {b for b in bulunan if b}
 
 
+def _metin_ya_da(deger: Any, varsayilan: str) -> str:
+    """Bos/NaN hucreyi varsayilana cevirir.
+
+    KUSUR (26 Aralik 2026, kendi testim yakaladi): `deger or varsayilan`
+    YETMIYOR. Pandas bos hucreyi NaN okur ve NaN Python'da DOGRU sayilir,
+    yani `NaN or "bakilmadi"` NaN doner. Sonuc: sutunu olmayan eski bir
+    kosumda "bakilmadi" yerine bos hucre kaliyordu -- yani "bakilmadi" ile
+    "bakildi, temiz" ayrimi tam da korumak istedigim yerde kayboluyordu.
+    """
+    if deger is None:
+        return varsayilan
+    try:
+        if pd.isna(deger):
+            return varsayilan
+    except (TypeError, ValueError):
+        pass
+    metin = str(deger).strip()
+    return metin if metin else varsayilan
+
+
+def _stereo_alanlari(sk: Dict[str, Any],
+                     smiles: Optional[str]) -> Dict[str, Any]:
+    """A81: stereo sayilari + okunabilir not. Kaynak: once boru hattinin
+    kendi sutunlari, yoksa SMILES'tan yeniden hesap."""
+    deger: Dict[str, Any] = {}
+    eksik = False
+    for k in C.STEREO_ALANLARI:
+        if k in sk and pd.notna(sk[k]):
+            deger[k] = sk[k]
+        else:
+            eksik = True
+    if eksik:
+        deger = dict(C.stereo_durumu(smiles))
+    deger["stereo_notu"] = C.stereo_notu(deger)
+    return deger
+
+
 def _zaman_asimi_kimlikleri() -> Tuple[Set[str], Set[str]]:
     """(3B zaman aşımı, yerleştirme zaman aşımı) kimlikleri — özet
     JSON'lardan. Bu listeler aşamalar tarafından zaten yazılıyor."""
@@ -321,8 +358,25 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
                   "aktivite_tahmini", "pass_mode"):
             if k in sk:
                 kayit[k] = sk[k]
+        # A81 (26 Aralik 2026): belirtilmemis stereo merkezi molekul BASINA.
+        # Boru hattinin kendi sutunlari varsa onlar kullanilir (yeniden
+        # hesaplamak ayni sayiyi iki yerden uretmek olurdu); YOKSA -- yani
+        # bu tablo 26 Aralik'tan onceki bir kosumdan kaldiysa -- defter
+        # sayiyi SMILES'tan kendisi cikarir, cunku defterin isi "bu ligana
+        # ne oldu" sorusunu her kosumda cevaplayabilmek.
+        kayit.update(_stereo_alanlari(sk, kayit.get("smiles")))
 
         d = dock_bilgi.get(lid)
+        # A81: poz stereosu, ligandin YERLESTIRME KAYDI varsa yazilir --
+        # durumundan bagimsiz. (Kendi kusurum: once yalnizca "raporda yok"
+        # dalinda yaziyordum, yani ilk-10'a GIREN ligandlarin, yani
+        # kullanicinin en cok baktiklarinin poz stereosu gorunmuyordu.)
+        if d is not None:
+            kayit["poz_stereo"] = _metin_ya_da(d.get("poz_stereo"),
+                                               "bakilmadi")
+            _pn = _metin_ya_da(d.get("poz_stereo_not"), "")
+            if _pn:
+                kayit["poz_stereo_not"] = _pn
         if lid in k_nihai:
             kayit["durum"] = "tamam"
         elif d is not None:
@@ -364,9 +418,16 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
     defter["durdugu_asama"] = defter["durum"].map(DURUM_ASAMA).fillna("?")
     defter["yerlestirildi"] = defter["durum"].isin(
         ["tamam", "yerlestirildi_raporda_yok"])
+    # A81: poz stereosu sutununda BOS HUCRE kalmaz. Uc ayri cevap var ve
+    # ucu de ayri yazilir: hic yerlestirilmedi / yerlestirildi ama o kosum
+    # stereoya bakmadi (26 Aralik 2026 oncesi) / bakildi, sonucu su.
+    if "poz_stereo" in defter.columns:
+        defter["poz_stereo"] = defter["poz_stereo"].fillna("yerlestirilmedi")
 
     on = ["ligand_id", "durum", "durdugu_asama", "yerlestirildi",
-          "vina_affinity", "aktivite_tahmini", "aciklama"]
+          "vina_affinity", "aktivite_tahmini", "aciklama",
+          # A81: stereo notu kullanicinin GORECEGI yerde dursun.
+          "stereo_notu", "poz_stereo"]
     sira = [c for c in on if c in defter.columns] + \
            [c for c in defter.columns if c not in on]
     defter = defter[sira]
@@ -390,6 +451,17 @@ def defter_olustur() -> Tuple[pd.DataFrame, Dict[str, Any]]:
             (defter["durum"] == "standartlastirilamadi").sum()),
         "durum_dagilimi": {k: int(v) for k, v in
                            defter["durum"].value_counts().items()},
+        # A81 (26 Aralik 2026): kac ligandda belirtilmemis stereo var.
+        # ELEME DEGIL, etiket; sayinin kendisi kosumun kunyesine giriyor.
+        "stereo_belirsiz_ligand": int((
+            (pd.to_numeric(defter.get("stereo_merkez_belirsiz"),
+                           errors="coerce").fillna(0) > 0)
+            | (pd.to_numeric(defter.get("stereo_bag_belirsiz"),
+                             errors="coerce").fillna(0) > 0)
+        ).sum()) if "stereo_merkez_belirsiz" in defter.columns else None,
+        "poz_stereo_dagilimi": ({k: int(v) for k, v in
+                                 defter["poz_stereo"].value_counts().items()}
+                                if "poz_stereo" in defter.columns else {}),
         "uyarilar": uyarilar,
     }
     return defter, ozet

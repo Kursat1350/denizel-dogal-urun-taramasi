@@ -1544,5 +1544,61 @@ ko("goruntu kutusunun olcusu var (0x0 tuval gorunmez olurdu)",
 ko("olcu kurali SINIFA bagli (kimlige degil)",
    'id="poz-goruntu" class="poz-goruntu"' in _k7 and "#poz-goruntu" not in _k7)
 
+# ===========================================================================
+# A83 (26 Aralik 2026): MAKINE OKUNUR KUNYENIN EKSIK ALANLARI
+# ===========================================================================
+print("\n--- A83: kunyede tohum, girdi ozeti, depo surumu, atif ---")
+
+ko("kunye tohumlari KOSUMUN ozetinden okuyor (config'ten DEGIL)",
+   '"tohumlar": {' in _y7_kaynak and 's4.get("seed")' in _y7_kaynak
+   and 'config.VINA_SEED' not in _y7_kaynak.split('"tohumlar"')[1][:400],
+   "config'in bugunku tohumunu yazmak, tohumu degistirilmis bir kosumu "
+   "yanlis anlatirdi")
+ko("kunye girdi kutuphanesinin ozetini (sha256) tasiyor",
+   '"girdi_kunyesi": {' in _y7_kaynak
+   and 'cmnpd.get("input_sha256_16")' in _y7_kaynak)
+ko("kunye kodun git surumunu tasiyor",
+   '"depo_surumu":' in _y7_kaynak and 's6.get("_depo")' in _y7_kaynak)
+ko("atif metni KASITLI olarak bos (Y8 kararina bagli)",
+   '"atif_metni": None' in _y7_kaynak and "Y8 kararina bagli" in _y7_kaynak)
+ko("gnina ve obabel surumleri kunyede okunuyor",
+   's4.get("obabel_surum")' in _y7_kaynak
+   and 's5.get("gnina_surum")' in _y7_kaynak)
+
+# Insan okunur satirlar
+ko("tohum satiri degisken adlariyla yaziliyor",
+   y7._tohum_metni({"tohumlar": {"random_seed": 42, "vina_seed": 7}})
+   == "random_seed=42 · vina_seed=7")
+ko("tohum kayitli degilse satir HIC cikmiyor",
+   y7._tohum_metni({}) is None
+   and y7._tohum_metni({"tohumlar": {}}) is None)
+ko("tek tohum kayitliysa yalnizca o yaziliyor",
+   y7._tohum_metni({"tohumlar": {"vina_seed": 7}}) == "vina_seed=7")
+ko("calisma agaci kirliyse SOYLENIYOR",
+   y7._calisma_agaci_metni({"depo_surumu": {"commit": "abc1234",
+                                            "kirli": True}})
+   == "commit'lenmemiş değişiklik vardı")
+ko("calisma agaci temizse AYRI cumle",
+   y7._calisma_agaci_metni({"depo_surumu": {"commit": "abc1234",
+                                            "kirli": False}}) == "temizdi")
+ko("commit bilinmiyorsa calisma agaci satiri cikmiyor",
+   y7._calisma_agaci_metni({"depo_surumu": {}}) is None
+   and y7._calisma_agaci_metni({}) is None)
+ko("kirlilik bilinmiyorsa uydurulmuyor",
+   y7._calisma_agaci_metni({"depo_surumu": {"commit": "abc1234",
+                                            "kirli": None}}) is None)
+
+# Ceviri: yeni etiketlerin ve degerlerin Ingilizcesi VAR MI
+import sys as _sys  # noqa: E402
+
+_sys.path.insert(0, str(SRC))
+import sayfa_dili as _SD  # noqa: E402
+
+_sz = _SD.sozluk()
+for _metin in ("Rastgelelik tohumu", "Kodun çalışma ağacı",
+               "random_seed={0} · vina_seed={1}",
+               "commit'lenmemiş değişiklik vardı", "temizdi"):
+    ko(f"A83 cevirisi var: {_metin[:34]}", _metin in _sz)
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

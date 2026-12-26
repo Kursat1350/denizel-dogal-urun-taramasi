@@ -122,8 +122,105 @@ def package_versions() -> Dict[str, str]:
             out[name] = "YOK"
     for exe in ("vina", "gnina", "obabel"):
         p = find_binary(exe, required=False)
+        # Eski anahtar DEGISMEDI (yol): arayuz ve kurulum onu okuyor.
         out[exe] = str(p) if p else "YOK"
     return out
+
+
+# --- A83 (26 Aralik 2026): dis araclarin SURUMU ----------------------------
+# Bulunan bosluk: `package_versions` python paketlerinin surumunu yaziyordu
+# ama vina/gnina/obabel icin yalnizca DOSYA YOLUNU. Yol yeniden
+# uretilebilirlik icin yetmez: ayni yolda baska bir surum durabilir.
+#
+# Surum sorusu `package_versions` icinde SORULMUYOR, cunku o her
+# `write_summary` cagrisinda kosuyor ve her seferinde uc alt surec acmak
+# (ozellikle gnina, CUDA'yi yukledigi icin) asamalari yavaslatirdi. Bunun
+# yerine araci GERCEKTEN KULLANAN asama kendi ozetine yaziyor: vina ve
+# obabel asama 4, gnina asama 5. Boylece kunye, sayfayi URETEN makinenin
+# degil KOSUMUN araclarini anlatir (ayni tuzaga "platform" alaninda
+# dusulmustu, bkz. 07_yayinla.koken_bilgisi).
+_ARAC_SURUM: Dict[str, str] = {}
+
+
+def arac_surumu(exe: str, timeout: int = 120) -> str:
+    """Dis aracin surum satiri. Bulunamazsa "YOK", okunamazsa "bilinmiyor".
+
+    Bayrak zinciri 00_setup.py'deki sondanin aynisi: once --version, sonra
+    -V (OpenBabel bunu kullaniyor), sonra --help; ve rc == 0 SARTI var.
+    O sart orada bir hatayi yakalamisti: gnina baglayici hatasini stderr'e
+    yazip rc != 0 donuyordu ve o hata satiri SURUM diye kaydediliyordu.
+
+    DURUSTCE: bu islevin kendisi `git --version` ile dogrulandi (mekanizma
+    calisiyor). vina/gnina/obabel ile DOGRULANMADI, cunku bu makinede
+    ucu de kurulu degil. Araci gercekten kuran bir kosumda cikan deger
+    kunyede gorunur; okunamazsa alan "bilinmiyor" der, uydurmaz.
+    """
+    if exe in _ARAC_SURUM:
+        return _ARAC_SURUM[exe]
+    p = find_binary(exe, required=False)
+    if p is None:
+        _ARAC_SURUM[exe] = "YOK"
+        return _ARAC_SURUM[exe]
+    sonuc = "bilinmiyor"
+    for bayrak in ("--version", "-V", "--help"):
+        try:
+            proc = subprocess.run([str(p), bayrak], capture_output=True,
+                                  text=True, timeout=timeout, errors="replace")
+        except Exception:  # noqa: BLE001
+            continue
+        metin = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+        ilk = metin.splitlines()[0][:120] if metin else ""
+        if proc.returncode == 0 and ilk:
+            sonuc = ilk
+            break
+    _ARAC_SURUM[exe] = sonuc
+    return sonuc
+
+
+_DEPO_SURUMU: Optional[Dict[str, Any]] = None
+
+
+def depo_surumu() -> Dict[str, Any]:
+    """Kodun git surumu: hangi commit, calisma agaci temiz mi.
+
+    NEDEN KUNYEDE OLMALI (A83): "bu sonuc hangi kodla uretildi" sorusunun
+    tek kesin cevabi commit kimligidir. Surum numarasi yok, etiket de her
+    zaman yok; commit her zaman var.
+
+    KODUN kendi klasorunde sorulur (`src/`in ustu), kosum verisinin
+    klasorunde degil: ikisi ayri yerde olabilir (ONKO_ROOT). Git yoksa ya
+    da klasor bir depo degilse (zip indirilmis kurulum) alanlar None olur
+    ve "bilinmiyor" denir -- yanlis bir commit yazmaktansa.
+    """
+    global _DEPO_SURUMU
+    if _DEPO_SURUMU is not None:
+        return _DEPO_SURUMU
+    kod_koku = Path(__file__).resolve().parent.parent
+    bilgi: Dict[str, Any] = {"commit": None, "kirli": None, "kaynak": None}
+    try:
+        proc = subprocess.run(["git", "-C", str(kod_koku), "rev-parse",
+                               "--short", "HEAD"],
+                              capture_output=True, text=True, timeout=30,
+                              errors="replace")
+        if proc.returncode == 0 and (proc.stdout or "").strip():
+            bilgi["commit"] = proc.stdout.strip().splitlines()[0]
+            bilgi["kaynak"] = "git"
+            durum = subprocess.run(["git", "-C", str(kod_koku), "status",
+                                    "--porcelain"],
+                                   capture_output=True, text=True, timeout=60,
+                                   errors="replace")
+            if durum.returncode == 0:
+                # Izlenmeyen dosyalar kirli SAYILMAZ: kosum ciktilari ve
+                # girdi kutuphanesi depoda degil, her kosumda "kirli"
+                # yazmak bilgi tasimazdi. Sayilan sey IZLENEN dosyalarda
+                # commit'lenmemis degisiklik olmasi.
+                satirlar = [s for s in durum.stdout.splitlines()
+                            if s.strip() and not s.startswith("??")]
+                bilgi["kirli"] = bool(satirlar)
+    except Exception:  # noqa: BLE001
+        pass
+    _DEPO_SURUMU = bilgi
+    return bilgi
 
 
 def write_summary(stage: str, payload: Dict[str, Any]) -> Path:
@@ -134,6 +231,9 @@ def write_summary(stage: str, payload: Dict[str, Any]) -> Path:
     payload["_timestamp"] = time.strftime("%Y-%m-%d %H:%M:%S")
     payload["_seed"] = config.RANDOM_SEED
     payload.setdefault("_versions", package_versions())
+    # A83 (26 Aralik 2026): "bu sonuc hangi kodla uretildi" sorusu her
+    # ozette cevaplaniyor. Tek bir git cagrisi, surec basina onbellekli.
+    payload.setdefault("_depo", depo_surumu())
     path = config.LOG_DIR / f"{stage}_summary.json"
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str),
                     encoding="utf-8")
@@ -1250,6 +1350,9 @@ def descriptors(smiles: str) -> Optional[Dict[str, float]]:
         "StereoCenters": int(rdMolDescriptors.CalcNumAtomStereoCenters(mol))
         if _can_count_stereo(mol) else -1,
     }
+    # A81 (26 Aralik 2026): belirtilmemis stereo ogeleri molekul BASINA
+    # gorunur oluyor. ELEMEZ, yalnizca etiketler. Ayrinti: stereo_durumu().
+    d.update(_stereo_say(mol))
     # Ghose ve Muegge kurallari icin gereken sayimlar (bkz. src/filtreler.py).
     # DIKKAT: Ghose'un olcutu "number of atoms", yani HIDROJEN DAHIL tum
     # atomlar. `GetNumHeavyAtoms` ile karistirmak kurali sistematik olarak
@@ -1273,6 +1376,115 @@ def _can_count_stereo(mol) -> bool:
         return True
     except Exception:
         return False
+
+
+# ---------------------------------------------------------------------------
+# A81 (26 Aralik 2026) — STEREO GORUNURLUGU
+# ---------------------------------------------------------------------------
+
+STEREO_ALANLARI = ("stereo_merkez_toplam", "stereo_merkez_belirsiz",
+                   "stereo_bag_toplam", "stereo_bag_belirsiz")
+
+
+def _stereo_say(mol) -> Dict[str, int]:
+    """Bir RDKit molekulunde stereo ogelerini sayar (okunamazsa hepsi -1).
+
+    -1 "bakilamadi" demektir, 0 "bakildi, temiz" demektir. Ikisi AYRI
+    yazilir (YENILIK_DENETIMI.md E3 ilkesi): "bakilmadi" ile "bakildi,
+    bir sey yok" ayni sey degildir ve ayni sayiya sikistirilmaz.
+    """
+    from rdkit import Chem
+
+    bos = {k: -1 for k in STEREO_ALANLARI}
+    if mol is None:
+        return bos
+    try:
+        ogeler = Chem.FindPotentialStereo(mol)
+    except Exception:  # noqa: BLE001
+        return bos
+    a_t = a_b = b_t = b_b = 0
+    for oge in ogeler:
+        tur = str(oge.type)
+        belirtilmis = str(oge.specified) == "Specified"
+        if tur.startswith("Atom"):
+            a_t += 1
+            if not belirtilmis:
+                a_b += 1
+        elif tur.startswith("Bond"):
+            b_t += 1
+            if not belirtilmis:
+                b_b += 1
+    return {"stereo_merkez_toplam": int(a_t),
+            "stereo_merkez_belirsiz": int(a_b),
+            "stereo_bag_toplam": int(b_t),
+            "stereo_bag_belirsiz": int(b_b)}
+
+
+def stereo_durumu(smiles: Optional[str]) -> Dict[str, int]:
+    """SMILES'taki stereo ogelerini sayar: kac tane var, kaci BELIRTILMEMIS.
+
+    NEDEN VAR (A81, 26 Aralik 2026). Denizel dogal urunler stereo merkez
+    bakimindan zengin. Bir SMILES'ta merkez BELIRTILMEMISSE 3B konformer
+    uretimi (`embed_molecule`, `enforceChirality = True`) o merkez icin
+    kendiliginden bir yon secer; molekul, hicbir etiket tasimadan, KEYFI
+    bir stereoizomer olarak yerlestirilir. Kural 7 "hicbir molekul
+    sessizce kaybolmaz/kazanmaz" dedigi icin bu sayi molekul BASINA
+    yaziliyor. Bu bir KAPI DEGIL, bir ETIKETTIR: hicbir molekul bu yuzden
+    elenmez.
+
+    OLCULDU (26 Aralik 2026, 4206 standartlastirilmis molekul,
+    `egfr/_yedek_tam_4206/interim/cmnpd_standardized.csv`):
+      * 1319 molekulde (%31,36) en az bir belirtilmemis stereo ogesi var
+      * 3693 atom merkezi belirtilmemis (toplam 21657 merkezin icinden)
+      * 51 cift bag (E/Z) belirtilmemis (toplam 4154 bagin icinden)
+      * 261 molekulde hic stereo ogesi yok
+    Yani bu kucuk bir kose durumu degil, kutuphanenin ucte biri.
+
+    Donen sozluk (SMILES okunamazsa her alan -1 = "bakilamadi"):
+      stereo_merkez_toplam   -- olasi atom stereo merkezi (belirtilmis + degil)
+      stereo_merkez_belirsiz -- bunlardan BELIRTILMEMIS olanlar
+      stereo_bag_toplam      -- olasi cift bag (E/Z) stereosu
+      stereo_bag_belirsiz    -- bunlardan BELIRTILMEMIS olanlar
+
+    `Chem.FindPotentialStereo` kullaniliyor, cunku atomu da bagi da TEK
+    cagrida veriyor (eski `CalcNumUnspecifiedAtomStereoCenters` yalnizca
+    atoma bakiyor, E/Z'yi hic gormuyor). Atom tarafinda ikisi 4206
+    molekulun 4206'sinda birebir ayni cikti (olculdu). TOPLAM sayida
+    `CalcNumAtomStereoCenters` 3 molekulde sifir diyor (CMNPD19627,
+    CMNPD19628, CMNPD14674 -- simetrik disulfur makrosiklikleri), bu
+    yuzden "ikisi ayni sey" diye yazmiyorum; burada FindPotentialStereo
+    esas aliniyor.
+    """
+    from rdkit import Chem
+
+    if not smiles or not isinstance(smiles, str):
+        return {k: -1 for k in STEREO_ALANLARI}
+    return _stereo_say(Chem.MolFromSmiles(smiles.strip()))
+
+
+def stereo_notu(d: Optional[Dict[str, Any]]) -> str:
+    """Sayilari kullanicinin okuyacagi tek cumleye cevirir."""
+    if not d:
+        return "stereo: bakilmadi"
+    try:
+        a_t = int(d.get("stereo_merkez_toplam", -1))
+        a_b = int(d.get("stereo_merkez_belirsiz", -1))
+        b_t = int(d.get("stereo_bag_toplam", -1))
+        b_b = int(d.get("stereo_bag_belirsiz", -1))
+    except (TypeError, ValueError):
+        return "stereo: bakilmadi"
+    if a_b < 0 or a_t < 0:
+        return "stereo: bakilmadi"
+    if a_t == 0 and b_t == 0:
+        return "stereo merkezi yok"
+    if a_b == 0 and b_b <= 0:
+        return f"stereo tam belirtilmis ({a_t} merkez, {b_t} cift bag)"
+    parcalar = []
+    if a_b > 0:
+        parcalar.append(f"{a_b}/{a_t} merkez")
+    if b_b > 0:
+        parcalar.append(f"{b_b}/{b_t} cift bag")
+    return "stereo BELIRSIZ: " + ", ".join(parcalar)
 
 
 def _qed(mol) -> float:
@@ -2367,6 +2579,123 @@ def pdbqt_to_rdkit(path: Path, template_smiles: Optional[str] = None,
         warn(f"{path.name}: {n_bad}/{len(out)} poz RDKit'e cevrilemedi "
              f"(liste hizasi korundu, bu pozlar None)")
     return out
+
+
+# --- A81 (26 Aralik 2026): pozun stereosu girdiyle ayni mi? -----------------
+#
+# NEDEN VAR. Vina ligandin kovalent yapisini degistirmez; ama poz diske
+# PDBQT olarak yazilip geri okunurken yol uzun: SDF -> (Meeko/OpenBabel)
+# -> PDBQT -> (Meeko/OpenBabel) -> RDKit. PDBQT'de stereo BAYRAGI YOKTUR,
+# yalnizca koordinat vardir; stereo geri okunurken 3B koordinatlardan
+# yeniden cikarilir. Bu yolda bir yerde kiralite donerse, molekul girdide
+# istenenin AYNASI olarak siralanir ve bunu kimse gormez. Kural 7: hicbir
+# sey sessizce olmaz.
+#
+# OLCULDU (26 Aralik 2026, bes yayin kosumunun pozlari):
+#   docking_poses_best.sdf  -> 104 poz: 83 korundu, 21 girdide belirtilmemis,
+#                              0 degisti, 0 bakilamadi
+#   docking_poses_top3.sdf  -> 312 poz: 249 korundu, 63 girdide belirtilmemis,
+#                              0 degisti, 0 bakilamadi
+# Yani bugunku kurulumda yol stereoyu KORUYOR. Denetim bir onarim degil,
+# bir NOBETCI: sessizce bozulursa haber versin diye duruyor.
+
+STEREO_POZ_DURUMLARI = ("korundu", "degisti", "girdide_belirtilmemis",
+                        "bakilamadi", "bakilmadi")
+
+
+def _belirtilmis_stereo(mol) -> Tuple[Dict[int, str], Dict[Tuple[int, int], str]]:
+    """Yalnizca BELIRTILMIS stereo: {atom_idx: 'R'/'S'}, {(i,j): 'STEREOE'...}.
+
+    Belirtilmemis merkezler KASITLI olarak disarida: sablonda belirtilmemis
+    bir merkez icin poz zaten kendiliginden bir yon secmistir, onu
+    "degisti" saymak yanlis alarm olurdu. O eksiklik ayri bir yerde
+    (stereo_durumu) sayiliyor.
+    """
+    from rdkit import Chem
+
+    Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
+    atomlar: Dict[int, str] = {}
+    baglar: Dict[Tuple[int, int], str] = {}
+    for a in mol.GetAtoms():
+        if a.HasProp("_CIPCode"):
+            atomlar[a.GetIdx()] = a.GetProp("_CIPCode")
+    belirli_bag = (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ,
+                   Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS)
+    for b in mol.GetBonds():
+        if b.GetStereo() in belirli_bag:
+            baglar[(b.GetBeginAtomIdx(), b.GetEndAtomIdx())] = str(b.GetStereo())
+    return atomlar, baglar
+
+
+def poz_stereo_denetimi(poz: Optional[Any], template_smiles: Optional[str],
+                        en_fazla_eslesme: int = 64) -> Tuple[str, str]:
+    """Pozun stereosu girdi SMILES'indakiyle ayni mi? (durum, aciklama).
+
+    Durumlar:
+      korundu                -- sablonda belirtilmis her merkez pozda da ayni
+      degisti                -- en az biri farkli (poz isaretlenir)
+      girdide_belirtilmemis  -- sablonda karsilastirilacak stereo yok
+      bakilamadi             -- poz/sablon okunamadi ya da grafikler eslesmedi
+
+    Simetrik molekullerde altyapi eslesmesi birden cok olabilir; o zaman
+    HERHANGI biri stereoyu koruyorsa "korundu" denir. Bu bilerek
+    TEMKINLI yon: "degisti" ancak hicbir eslesme korumadiginda yazilir,
+    yani yanlis alarm vermemeye calisir.
+    """
+    from rdkit import Chem
+
+    if poz is None or not template_smiles:
+        return "bakilamadi", "poz ya da sablon SMILES yok"
+    sablon = Chem.MolFromSmiles(str(template_smiles))
+    if sablon is None:
+        return "bakilamadi", "sablon SMILES okunamadi"
+    try:
+        p = Chem.RemoveHs(Chem.Mol(poz))
+    except Exception:  # noqa: BLE001
+        p = Chem.Mol(poz)
+    if p.GetNumConformers() == 0:
+        return "bakilamadi", "pozda 3B konformer yok"
+    try:
+        # PDBQT stereo BAYRAGI tasimaz: tek dogru kaynak koordinatlardir.
+        Chem.AssignStereochemistryFrom3D(p)
+    except Exception as exc:  # noqa: BLE001
+        return "bakilamadi", f"3B'den stereo okunamadi: {type(exc).__name__}"
+
+    s_atom, s_bag = _belirtilmis_stereo(sablon)
+    if not s_atom and not s_bag:
+        return "girdide_belirtilmemis", "sablonda belirtilmis stereo yok"
+    p_atom, _ = _belirtilmis_stereo(p)
+
+    try:
+        eslesmeler = p.GetSubstructMatches(sablon, uniquify=False,
+                                           useChirality=False,
+                                           maxMatches=int(en_fazla_eslesme))
+    except Exception as exc:  # noqa: BLE001
+        return "bakilamadi", f"altyapi eslesmesi yapilamadi: {type(exc).__name__}"
+    if not eslesmeler:
+        return "bakilamadi", "poz ile sablon grafikleri eslesmedi"
+
+    en_iyi: Optional[Tuple[int, int, int]] = None
+    for es in eslesmeler:
+        kotu_atom = sum(1 for i, kod in s_atom.items()
+                        if p_atom.get(es[i]) != kod)
+        kotu_bag = 0
+        for (i, j), st in s_bag.items():
+            b = p.GetBondBetweenAtoms(es[i], es[j])
+            if b is None or str(b.GetStereo()) != st:
+                kotu_bag += 1
+        toplam = kotu_atom + kotu_bag
+        if en_iyi is None or toplam < en_iyi[0]:
+            en_iyi = (toplam, kotu_atom, kotu_bag)
+        if toplam == 0:
+            break
+    assert en_iyi is not None
+    toplam, kotu_atom, kotu_bag = en_iyi
+    if toplam == 0:
+        return "korundu", (f"{len(s_atom)} merkez + {len(s_bag)} cift bag "
+                           "girdideki gibi")
+    return "degisti", (f"{kotu_atom}/{len(s_atom)} merkez ve "
+                       f"{kotu_bag}/{len(s_bag)} cift bag girdiden FARKLI")
 
 
 def symmetry_rmsd(probe, ref) -> float:

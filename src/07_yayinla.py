@@ -627,6 +627,18 @@ def koken_bilgisi() -> Dict[str, Any]:
         "zaman_asimi_n": _maliyet.get("n_timeout"),
         "zaman_asimi_idler": _maliyet.get("timeout_ids") or [],
         "vina_surum": s4.get("vina_version") or config.VINA_VERSION,
+        # --- A83 (26 Aralik 2026): DIS ARACLARIN SURUMU -------------------
+        # Bulunan bosluk: `common.package_versions()` python paketlerinin
+        # surumunu yaziyordu, ama vina/gnina/obabel icin yalnizca DOSYA
+        # YOLUNU; kunyede de yalnizca Vina'nin surumu vardi. Yol yeniden
+        # uretilebilirlik icin yetmez. Surumu, araci GERCEKTEN KULLANAN
+        # asama kendi ozetine yaziyor (obabel -> asama 4, gnina -> asama
+        # 5); burada yalnizca OKUNUYOR. Eski bir kosumda alan yoksa None
+        # kalir ve sayfa "kayitli degil" der -- bugunku makinenin surumunu
+        # yazmak, o kosumu YANLIS anlatmak olurdu (ayni tuzaga "platform"
+        # alaninda dusulmustu).
+        "obabel_surum": s4.get("obabel_surum"),
+        "gnina_surum": s5.get("gnina_surum"),
         "vina_exhaustiveness": s4.get("exhaustiveness",
                                       config.VINA_EXHAUSTIVENESS),
         "gnina_kullanildi": gnina_kullanildi,
@@ -658,6 +670,41 @@ def koken_bilgisi() -> Dict[str, Any]:
                "olabilir, oradan gelen sayılar bu koşumu anlatmayabilir")
             if damgasiz else None),
         "anahtar_kalintilar": config.kilit_rezidular(),
+        # --- A83 (26 Aralik 2026): TOHUMLAR --------------------------------
+        # Rastgelelik tohumu zaten her asama ozetine yaziliyordu
+        # (`common.write_summary` -> `_seed`), Vina'nin tohumu da asama
+        # 4'un ozetinde duruyordu; kunyede IKISI DE YOKTU. Tohumsuz bir
+        # kunye "ayni sonucu nasil tekrar alirim" sorusunu cevaplayamaz.
+        # Deger KOSUMUN kendi ozetinden okunuyor; yoksa None -- bugunku
+        # config'in tohumunu yazmak, tohumu degistirilmis bir kosumu
+        # yanlis anlatirdi.
+        "tohumlar": {
+            "random_seed": (s6.get("_seed") if s6.get("_seed") is not None
+                            else s4.get("_seed")),
+            "vina_seed": s4.get("seed"),
+        },
+        # --- A83: GIRDI KUTUPHANESININ KUNYESI -----------------------------
+        # Bu alanlar asama 1'in ozetinde ZATEN vardi (dosya adi, boyut,
+        # sha256'nin ilk 16 hanesi); eksik olan, kunyenin onlari
+        # OKUMAMASIYDI. "CMNPD" demek yetmez: hangi dosya, hangi surum?
+        # Ozet bu alanlari tasimiyorsa (eski kosum) None kalir.
+        "girdi_kunyesi": {
+            "dosya": cmnpd.get("input_file"),
+            "bayt": cmnpd.get("input_bytes"),
+            "sha256_16": cmnpd.get("input_sha256_16"),
+            "molekul": cmnpd.get("n_molecules"),
+        },
+        # --- A83: KODUN GIT SURUMU -----------------------------------------
+        # "Bu sonuc hangi kodla uretildi" sorusunun tek kesin cevabi.
+        # KOSUMUN ozetinden okunuyor (`_depo`), sayfayi ureten makinenin
+        # bugunku deposundan DEGIL. Eski kosumlarda alan yok -> None.
+        "depo_surumu": (s6.get("_depo") or s4.get("_depo")
+                        or s1.get("_depo") or {}),
+        # --- A83: ATIF METNI ------------------------------------------------
+        # KASITLI OLARAK YOK. Atif metni makale cikinca anlamli olur ve
+        # Y8 kararina bagli; simdi yazmak, olmayan bir yayina atif
+        # uydurmak olurdu.
+        "atif_metni": None,
     }
 
 
@@ -1928,6 +1975,48 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
                          f'<b>{gecti}</b> ligandın hepsi kuralı geçti, '
                          f'güvenlik ağı hiç çalışmadı.{_esik_c}</p>')
 
+    # --- A81 (26 Aralik 2026): STEREO ETIKETI, KAPI DEGIL ----------------
+    # Denizel dogal urunler stereo merkez bakimindan zengin. Bir SMILES'ta
+    # merkez BELIRTILMEMISSE 3B yapi uretilirken yon kendiliginden secilir;
+    # molekul keyfi bir stereoizomer olarak yerlestirilmis olur. Bu sayfada
+    # yazmasinin sebebi kural 7: hicbir sey molekul basina gorunmeden
+    # olmaz. Hicbir ligand bu yuzden ELENMEZ.
+    stereo_blok = ""
+    if "stereo_merkez_belirsiz" in d.columns:
+        _mb = pd.to_numeric(d["stereo_merkez_belirsiz"],
+                            errors="coerce").fillna(0)
+        _bb = pd.to_numeric(d.get("stereo_bag_belirsiz"),
+                            errors="coerce").fillna(0) \
+            if "stereo_bag_belirsiz" in d.columns else _mb * 0
+        n_belirsiz = int(((_mb > 0) | (_bb > 0)).sum())
+        stereo_blok = (
+            f'<p class="capa"><b>Stereo.</b> Girdideki <b>{n}</b> ligandın '
+            f'<b>{n_belirsiz}</b> tanesinde en az bir stereo merkezi ya da '
+            f'çift bağ geometrisi <b>belirtilmemiş</b>. Böyle bir merkez '
+            f'için 3B yapı üretilirken yön kendiliğinden seçilir, yani '
+            f'molekül keyfî bir stereoizomer olarak yerleştirilmiş olur. '
+            f'Bu bir eleme sebebi <b>değildir</b>, bir etikettir: hiçbir '
+            f'ligand bu yüzden atılmadı. Her ligandın kendi sayısı '
+            f'defterin <code>stereo_notu</code> sütununda yazılıdır.</p>')
+        if "poz_stereo" in d.columns:
+            _pz = d["poz_stereo"].astype(str)
+            _korundu = int((_pz == "korundu").sum())
+            _degisti = int((_pz == "degisti").sum())
+            if _korundu or _degisti:
+                stereo_blok += (
+                    f'<p class="capa">Yerleştirilen pozlarda girdinin '
+                    f'belirtilmiş stereosu <b>{_korundu}</b> pozda korundu, '
+                    f'<b>{_degisti}</b> pozda değişti. Stereosu değişen poz '
+                    f'atılmaz, <code>poz_stereo</code> sütununda '
+                    f'işaretlenir.</p>')
+            else:
+                stereo_blok += (
+                    '<p class="capa">Bu koşumun pozlarında stereo '
+                    'denetimi yapılmadı: denetim bu koşumdan sonra '
+                    'eklendi, daha eski koşumlar onu taşımıyor. '
+                    '"Bakılmadı" ile "bakıldı, temiz" ayrı '
+                    'şeylerdir.</p>')
+
     # SAYILAR OKUYANIN GORDUGUYLE UYUSMALI (25 Aralik 2026). Eski cumle
     # "n_tamam tanesi raporda, kalani rapora girmedi" diyordu; oysa
     # "yerlestirildi_raporda_yok" dedigi molekuller sayfanin siralama
@@ -1947,7 +2036,7 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
 
     if kalan.empty:
         return ("<h2>Her ligandın akıbeti</h2>" + degismez_uyari + ozet + capa +
-                secim_blok + kapi_blok +
+                secim_blok + kapi_blok + stereo_blok +
                 '<p class="defter-ozet">Girdideki bütün ligandlar '
                 'yerleştirildi.</p>')
 
@@ -1979,7 +2068,7 @@ def defter_blogu(kunye: Optional[Dict[str, Any]] = None,
                 + "".join(tam) + '</tbody></table></div></details>')
 
     return ("<h2>Her ligandın akıbeti</h2>" + degismez_uyari + ozet + capa +
-            secim_blok + kapi_blok + sebep_tablo + tam_blok)
+            secim_blok + kapi_blok + stereo_blok + sebep_tablo + tam_blok)
 
 
 def _cizim_dosya_adi(sira: int, ligand_id: Any) -> str:
@@ -2626,6 +2715,20 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
         ("Yerleştirme zaman sınırı", zaman_asimi_metni(k)),
         ("Vina", (f"{k.get('vina_surum')} · exhaustiveness "
                   f"{k.get('vina_exhaustiveness')}")),
+        # --- A83 (26 Aralik 2026) -----------------------------------------
+        # BURADA YALNIZCA cevirisi KARARLI satirlar var. Sebep (A72):
+        # kunye satirinin DEGERI de ceviri anahtari aliyor ve anahtar
+        # metnin kendisinden hesaplaniyor. Degerinde kosuma gore degisen
+        # bir METIN (dosya adi, commit kimligi, sha256, araclarin surum
+        # cumlesi) olan bir satir, her kosumda BASKA bir anahtar uretir;
+        # sozlukte karsiligi olamaz ve Ingilizce sayfada Turkce kalirdi.
+        # Bu yuzden o alanlar MAKINE OKUNUR kunyede (`site/veri.json`)
+        # duruyor -- A83'un istedigi de zaten oydu. Sayfada gostermek
+        # icin "tanitici" kuralinin (bkz. sayfa_dili.SAYI) onaltilik
+        # kimlikleri de kapsamasi gerekir; o degisiklik dil.js'i de
+        # ilgilendirdigi icin karar Arat'a birakildi (DUZELTILECEKLER A83).
+        ("Rastgelelik tohumu", _tohum_metni(k)),
+        ("Kodun çalışma ağacı", _calisma_agaci_metni(k)),
         ("Redocking RMSD", redock),
         ("CNN yeniden skorlama",
          "uygulandı" if k["gnina_kullanildi"] else "YAPILMADI"),
@@ -2658,6 +2761,40 @@ def kunye_blogu(k: Dict[str, Any]) -> str:
     ]
     return "".join(f"<div><b>{_kacir(ad)}</b>{_kacir(deger)}</div>"
                    for ad, deger in alanlar if deger not in (None, ""))
+
+
+def _tohum_metni(k: Dict[str, Any]) -> Optional[str]:
+    """A83: koşumun tohumları. Hiçbiri kayıtlı değilse satır çıkmaz."""
+    # Degerler, config'teki DEGISKEN ADLARIYLA yaziliyor: hem iki dilde
+    # ayni, hem de okuyan kisi ayni sonucu almak icin neyi ayarlayacagini
+    # dogrudan goruyor.
+    th = k.get("tohumlar") or {}
+    parcalar = []
+    if th.get("random_seed") is not None:
+        parcalar.append(f"random_seed={th['random_seed']}")
+    if th.get("vina_seed") is not None:
+        parcalar.append(f"vina_seed={th['vina_seed']}")
+    return " · ".join(parcalar) if parcalar else None
+
+
+def _calisma_agaci_metni(k: Dict[str, Any]) -> Optional[str]:
+    """A83: koşum sırasında kodda commit'lenmemiş değişiklik var mıydı?
+
+    AYRI bir satır, çünkü cevabı SABİT iki Türkçe cümleden biri; commit
+    kimliğiyle aynı hücrede olsaydı çevirinin anahtarı her commit'te
+    değişirdi ve hiçbiri çevrilemezdi (A72).
+
+    "Temiz" ile "değişiklik vardı" ayrı yazılıyor: ikincisi, commit
+    kimliğinin o koşumu TAM OLARAK anlatmadığı anlamına gelir.
+    """
+    d = k.get("depo_surumu") or {}
+    if not d.get("commit"):
+        return None
+    if d.get("kirli") is True:
+        return "commit'lenmemiş değişiklik vardı"
+    if d.get("kirli") is False:
+        return "temizdi"
+    return None
 
 
 # Alan adi bicimi. Nokta ile ayrilmis en az iki etiket; her etiket harf

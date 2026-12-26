@@ -40,7 +40,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -853,7 +853,7 @@ def docking_cost_report(jobs: List[Dict[str, Any]], exhaustiveness: int,
     return bilgi
 
 
-def export_best_poses(res: pd.DataFrame, out_sdf: Path) -> Dict[str, int]:
+def export_best_poses(res: pd.DataFrame, out_sdf: Path) -> Dict[str, Any]:
     """
     Her ligandın EN İYİ SKORLU pozunu (Vina MODEL 1) SDF'e yazar.
 
@@ -863,11 +863,18 @@ def export_best_poses(res: pd.DataFrame, out_sdf: Path) -> Dict[str, int]:
     "en iyi poz" diye kaydediliyordu. Aşama 5 ve 6 bu yanlış eşleşme üzerine
     kuruluydu. Artık yalnızca MODEL 1 çevrilir (max_poses=1) ve çevrilemezse
     ligand atlanıp sayılır — sessiz kayma yok.
+
+    A81 (26 Aralık 2026): yazılan her poz, girdideki stereoyu koruyup
+    korumadığı bakımından DENETLENİR ve sonucu hem SDF'in kendi alanlarına
+    hem de dönen sözlüğe yazılır. Denetim pozu ELEMEZ; değişmişse işaretler
+    ve konsola uyarı basar, çünkü böyle bir pozun sıralamaya sessizce
+    girmesi kural 7'ye aykırı olurdu.
     """
     from rdkit import Chem
 
     writer = Chem.SDWriter(str(out_sdf))
     n, n_fail = 0, 0
+    stereo: Dict[str, Tuple[str, str]] = {}
     for row in res.itertuples(index=False):
         if row.status != "ok" or not row.pose_pdbqt:
             continue
@@ -882,15 +889,24 @@ def export_best_poses(res: pd.DataFrame, out_sdf: Path) -> Dict[str, int]:
         if mol is None:
             n_fail += 1
             continue
+        # A81: denetim YAZILAN molekulun kendisi uzerinde yapilir.
+        st_durum, st_not = C.poz_stereo_denetimi(mol, row.smiles)
+        stereo[str(row.ligand_id)] = (st_durum, st_not)
+        if st_durum == "degisti":
+            C.warn(f"{row.ligand_id}: POZUN STEREOSU GIRDIDEN FARKLI "
+                   f"({st_not}). Poz atilmadi, ISARETLENDI: "
+                   "docking_results.csv -> poz_stereo.")
         mol.SetProp("_Name", str(row.ligand_id))
         mol.SetProp("ligand_id", str(row.ligand_id))
         mol.SetProp("smiles", str(row.smiles))
         mol.SetProp("vina_affinity", f"{row.vina_affinity:.3f}")
         mol.SetProp("pose_index", "1")
+        mol.SetProp("poz_stereo", st_durum)
+        mol.SetProp("poz_stereo_not", st_not)
         writer.write(mol)
         n += 1
     writer.close()
-    return {"written": n, "failed": n_fail}
+    return {"written": n, "failed": n_fail, "stereo": stereo}
 
 
 def plot_affinities(res: pd.DataFrame) -> None:
@@ -1176,6 +1192,29 @@ def main() -> None:
         raise RuntimeError("docking_poses_best.sdf bos — Asama 5 calistirilamaz. "
                            "obabel/meeko kurulumunu kontrol et.")
 
+    # --- A81 (26 Aralik 2026): poz stereosu molekul BASINA tabloya ---------
+    # docking_results.csv yukarida BIR KEZ yazildi, cunku "hic ligand dock
+    # edilemedi" hatasi kullaniciyi o dosyaya yonlendiriyor; dosya o hatadan
+    # ONCE diskte olmali. Pozlar ancak o kontrolden sonra uretildigi icin
+    # stereo sutunlari burada ekleniyor ve dosya ayni adla YENIDEN yaziliyor.
+    _st: Dict[str, Tuple[str, str]] = pose_info.get("stereo", {})
+    _yok = ("bakilmadi", "en iyi poz yazilmadi (yerlestirilmedi ya da "
+            "poz RDKit'e cevrilemedi)")
+    _anahtar = res["ligand_id"].astype(str)
+    res["poz_stereo"] = [_st.get(k, _yok)[0] for k in _anahtar]
+    res["poz_stereo_not"] = [_st.get(k, _yok)[1] for k in _anahtar]
+    res.to_csv(out_csv, index=False)
+    _dagilim: Dict[str, int] = {}
+    for _d, _ in _st.values():
+        _dagilim[_d] = _dagilim.get(_d, 0) + 1
+    C.check("pozun stereosu girdideki gibi", _dagilim.get("korundu", 0))
+    C.check("girdide belirtilmis stereo yoktu",
+            _dagilim.get("girdide_belirtilmemis", 0))
+    C.check("POZUN STEREOSU DEGISTI", _dagilim.get("degisti", 0),
+            ok=_dagilim.get("degisti", 0) == 0)
+    if _dagilim.get("bakilamadi", 0):
+        C.check("stereo denetimi yapilamadi", _dagilim["bakilamadi"], ok=None)
+
     # A61/3a: sitedeki 3B goruntuleyici icin ligand basina birkac poz.
     # En iyi poz zaten yukaridaki dosyada; bu dosya "baska nereye
     # oturabilirdi" sorusunu da gosteriyor ve en iyisini ISARETLIYOR.
@@ -1202,6 +1241,8 @@ def main() -> None:
         "n_failed": int((res["status"] != "ok").sum()),
         "n_best_poses_written": int(pose_info["written"]),
         "n_best_poses_unconvertible": int(pose_info["failed"]),
+        # A81: "bakilmadi" ile "bakildi, temiz" AYRI sayilir (E3 ilkesi).
+        "poz_stereo_dagilimi": _dagilim,
         "n_site_poses": int(top_bilgi["yazilan"]),
         "n_site_poses_skipped": int(top_bilgi["atlanan"]),
         "site_poses_per_ligand": int(config.SITE_POZ_SAYISI),
@@ -1215,6 +1256,10 @@ def main() -> None:
         else float(ok[ok["ligand_id"] == kontrol_ad]["vina_affinity"].iloc[0]),
         "exhaustiveness": exh,
         "seed": config.VINA_SEED,
+        # A83 (26 Aralik 2026): OpenBabel'in SURUMU. Ligand ve poz
+        # donusumlerini bu asama obabel ile yapiyor (meeko yoksa yedek
+        # yol), yani surumu bu kosumun kunyesine ait.
+        "obabel_surum": C.arac_surumu("obabel"),
         "outputs": {"results_csv": str(out_csv), "poses_sdf": str(best_sdf)},
     })
     C.banner("ASAMA 4 TAMAM — siradaki: python src/05_rescoring.py")

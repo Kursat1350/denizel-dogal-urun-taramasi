@@ -409,6 +409,124 @@ ok("atilan satirlar ozet JSON'a yaziliyor",
    "dosyadan satir silip soylememek iz birakmaz")
 
 # ===========================================================================
+# [7] A81 (26 Aralik 2026): STEREO GORUNURLUGU
+# ===========================================================================
+print("\n[7] A81: stereo sayimi ve poz stereo denetimi")
+
+from rdkit import Chem as _Chem  # noqa: E402
+from rdkit.Chem import AllChem as _AllChem  # noqa: E402
+
+_d = C.stereo_durumu("CC(O)C(N)/C=C/C")
+ok("belirsiz ATOM merkezi sayiliyor", _d["stereo_merkez_belirsiz"] == 2,
+   f"iki merkez de belirtilmemis -> {_d['stereo_merkez_belirsiz']}")
+ok("belirtilmis E/Z bagi belirsiz SAYILMIYOR",
+   _d["stereo_bag_toplam"] == 1 and _d["stereo_bag_belirsiz"] == 0)
+_d2 = C.stereo_durumu("C[C@H](O)CC")
+ok("tam belirtilmis molekulde belirsiz 0", _d2["stereo_merkez_belirsiz"] == 0)
+_d3 = C.stereo_durumu("c1ccccc1")
+ok("stereo ogesi olmayan molekulde toplam 0",
+   _d3["stereo_merkez_toplam"] == 0 and _d3["stereo_bag_toplam"] == 0)
+_d4 = C.stereo_durumu("bozuk((")
+ok("okunamayan SMILES -1 ('bakilamadi') diyor, 0 DEMIYOR",
+   all(_d4[k] == -1 for k in C.STEREO_ALANLARI),
+   "0 'bakildi, temiz' demek; ikisi ayri (E3)")
+_d5 = C.stereo_durumu(None)
+ok("SMILES yoksa da -1", _d5["stereo_merkez_belirsiz"] == -1)
+
+ok("'bakilmadi' ile 'temiz' ayri cumle",
+   C.stereo_notu(None) == "stereo: bakilmadi"
+   and C.stereo_notu(_d4) == "stereo: bakilmadi"
+   and C.stereo_notu(_d2).startswith("stereo tam belirtilmis")
+   and C.stereo_notu(_d).startswith("stereo BELIRSIZ"))
+ok("stereo ogesi olmayan molekule 'merkezi yok' deniyor",
+   C.stereo_notu(_d3) == "stereo merkezi yok")
+
+# descriptors() stereo alanlarini TASIYOR mu (etiket boru hattina giriyor mu)
+_desc = C.descriptors("C[C@H](O)C(N)C")
+ok("descriptors() stereo alanlarini yaziyor",
+   all(k in _desc for k in C.STEREO_ALANLARI),
+   "etiket asama 1-3 tablolarina bu yoldan giriyor")
+ok("descriptors() belirsiz merkezi dogru sayiyor",
+   _desc["stereo_merkez_belirsiz"] == 1)
+
+# --- poz stereo denetimi: 3B molekul uretip karsilastir ---------------------
+def _uc_boyutlu(smiles: str):
+    m = _Chem.AddHs(_Chem.MolFromSmiles(smiles))
+    p = _AllChem.ETKDGv3()
+    p.randomSeed = 42
+    if _AllChem.EmbedMolecule(m, p) != 0:
+        return None
+    return _Chem.RemoveHs(m)
+
+
+_SAB = "C[C@H](O)[C@@H](N)CC"
+_poz = _uc_boyutlu(_SAB)
+ok("deneme icin 3B molekul uretildi", _poz is not None)
+if _poz is not None:
+    _durum, _not = C.poz_stereo_denetimi(_poz, _SAB)
+    ok("girdiyle AYNI stereolu poz 'korundu' diyor", _durum == "korundu",
+       f"{_durum}: {_not}")
+    # Ayna goruntusu: ayni grafik, TERS stereo -> degismis sayilmali
+    _ayna = "C[C@@H](O)[C@H](N)CC"
+    _durum2, _not2 = C.poz_stereo_denetimi(_poz, _ayna)
+    ok("ters stereolu sablonda 'degisti' diyor", _durum2 == "degisti",
+       f"{_durum2}: {_not2}")
+    _durum3, _not3 = C.poz_stereo_denetimi(_poz, "CC(O)C(N)CC")
+    ok("sablonda stereo belirtilmemisse 'girdide_belirtilmemis'",
+       _durum3 == "girdide_belirtilmemis", f"{_durum3}: {_not3}")
+    # Grafikleri eslesmeyen ama stereo TASIYAN sablon -> "bakilamadi".
+    _durum4, _ = C.poz_stereo_denetimi(_poz, "C[C@H](O)c1ccccc1")
+    ok("grafikler eslesmiyorsa 'bakilamadi' (sessizce 'korundu' DEMIYOR)",
+       _durum4 == "bakilamadi", _durum4)
+    # Stereo TASIMAYAN sablonda karsilastirilacak bir sey yoktur; grafik
+    # eslesmese bile dogru cevap "girdide belirtilmemis"tir, cunku denetimin
+    # sorusu "girdide BELIRTILMIS stereo korundu mu". Bu kisa yol bilerek
+    # boyle: olmayan bir karsilastirmaya "yapilamadi" demek yaniltirdi.
+    _durum4b, _ = C.poz_stereo_denetimi(_poz, "c1ccccc1")
+    ok("stereosuz sablonda kisa yol 'girdide_belirtilmemis'",
+       _durum4b == "girdide_belirtilmemis", _durum4b)
+_durum5, _ = C.poz_stereo_denetimi(None, _SAB)
+ok("poz yoksa 'bakilamadi'", _durum5 == "bakilamadi")
+_duz = _Chem.MolFromSmiles(_SAB)
+_durum6, _ = C.poz_stereo_denetimi(_duz, _SAB)
+ok("3B konformeri olmayan molekulde 'bakilamadi'", _durum6 == "bakilamadi",
+   "stereo 3B koordinatlardan okunuyor; konformersiz karar verilemez")
+
+_DOCK_KAYNAK = (KOK / "src" / "04_docking.py").read_text(encoding="utf-8")
+ok("asama 4 pozu denetliyor", "poz_stereo_denetimi(mol, row.smiles)"
+   in _DOCK_KAYNAK)
+ok("asama 4 sonucu docking_results.csv'ye sutun olarak yaziyor",
+   'res["poz_stereo"]' in _DOCK_KAYNAK and 'res.to_csv(out_csv' in _DOCK_KAYNAK)
+ok("stereosu degisen poz ATILMIYOR, isaretleniyor",
+   "Poz atilmadi, ISARETLENDI" in _DOCK_KAYNAK)
+ok("asama 4 ozeti poz stereo dagilimini kaydediyor",
+   '"poz_stereo_dagilimi"' in _DOCK_KAYNAK)
+_POZ_KAYNAK = (KOK / "src" / "poz_ciktilari.py").read_text(encoding="utf-8")
+ok("site pozlari da poz basina denetleniyor",
+   "poz_stereo_denetimi(" in _POZ_KAYNAK and '"poz_stereo"' in _POZ_KAYNAK)
+
+# ===========================================================================
+# [8] A83 (26 Aralik 2026): KUNYE — arac ve depo surumu
+# ===========================================================================
+print("\n[8] A83: arac surumu ve depo surumu")
+
+ok("arac_surumu bulunmayan arac icin YOK diyor",
+   C.arac_surumu("kesinlikle-olmayan-arac-xyz") == "YOK")
+_dp = C.depo_surumu()
+ok("depo_surumu sozluk donduruyor ve anahtarlari sabit",
+   set(_dp) == {"commit", "kirli", "kaynak"}, str(_dp))
+ok("depo_surumu git yoksa commit=None (uydurmuyor)",
+   _dp["commit"] is None or isinstance(_dp["commit"], str))
+_ozet_kaynak = (KOK / "src" / "common.py").read_text(encoding="utf-8")
+ok("her ozete depo surumu damgalaniyor",
+   'payload.setdefault("_depo", depo_surumu())' in _ozet_kaynak)
+_R5 = (KOK / "src" / "05_rescoring.py").read_text(encoding="utf-8")
+ok("gnina surumu, GNINA'yi kullanan asamada yaziliyor",
+   '"gnina_surum"' in _R5 and 'C.arac_surumu("gnina")' in _R5)
+ok("obabel surumu, obabel'i kullanan asamada yaziliyor",
+   '"obabel_surum": C.arac_surumu("obabel")' in _DOCK_KAYNAK)
+
+# ===========================================================================
 print("\n" + "=" * 70)
 print(f"GECEN: {GECEN}   KALAN: {KALAN}")
 print("SONUC: " + ("GECTI" if KALAN == 0 else "BASARISIZ"))

@@ -7736,3 +7736,112 @@ değişmeli: sekme simgesi sayfanın renklerini göremiyor (test karşılaştır
 
 **Yeni tema eklerken** altı `--simge-*` değişkeni de verilmeli; kabuğun dış
 çizgisi zeminden en az 3 kat ayrılmalı.
+### 2.86 A81: STEREO ARTIK GÖRÜNÜYOR (26 Aralık 2026)
+
+**Sorun neydi.** Denizel doğal ürünler stereo merkez bakımından zengin. Bir
+SMILES'ta merkez **belirtilmemişse** 3B konformer üretimi (`embed_molecule`,
+`enforceChirality = True`) o merkez için kendiliğinden bir yön seçer; molekül,
+hiçbir etiket taşımadan, **keyfî bir stereoizomer** olarak yerleştirilir.
+Kodda bunu sayan ya da pozun girdi stereosunu koruyup korumadığını denetleyen
+bir yer yoktu.
+
+**Önce ölçüldü** (`olcumler/a81_stereo_sayimi.py`, 4206 standartlaştırılmış
+molekül): **1319 molekülde (%31,36)** en az bir belirtilmemiş stereo ögesi
+var — 21657 atom merkezinin 3693'ü, 4154 çift bağın 51'i. 261 molekülde hiç
+stereo ögesi yok. Yani bu bir köşe durumu değil, kütüphanenin üçte biri;
+madde etiket düzeyinde kapanmadı, iş yapıldı.
+
+**Ne yapıldı (üçü de ETİKET, hiçbiri KAPI DEĞİL).**
+1. `common.stereo_durumu()` / `_stereo_say()`: molekül başına dört sayı
+   (atom merkezi toplam/belirsiz, çift bağ toplam/belirsiz). `descriptors()`
+   bunları yazıyor, yani etiket aşama 1-3 tablolarına oradan giriyor.
+   Okunamayan SMILES'ta değerler **-1**, yani "bakılamadı"; **0** ise
+   "bakıldı, temiz". İkisi ayrı yazılıyor (`YENILIK_DENETIMI.md` E3).
+2. Ligand defteri: `stereo_notu` sütunu ("stereo BELİRSİZ: 2/5 merkez" gibi)
+   ve sayılar. Boru hattının kendi sütunları varsa onlar kullanılıyor, yoksa
+   defter SMILES'tan kendisi hesaplıyor — eski koşumların defteri de
+   cevap verebilsin diye.
+3. `common.poz_stereo_denetimi()`: yerleştirme pozunun stereosu, girdide
+   **belirtilmiş** merkezler bakımından karşılaştırılıyor. PDBQT stereo
+   bayrağı taşımaz, stereo 3B koordinatlardan yeniden çıkarılır; bu yüzden
+   SDF → PDBQT → RDKit yolunda kiralite dönebilir. Aşama 4 en iyi pozu,
+   `poz_ciktilari.py` sitedeki her pozu denetliyor; sonuç
+   `docking_results.csv`de `poz_stereo` sütunu ve SDF alanı olarak duruyor.
+   Stereosu değişen poz **atılmaz**, işaretlenir ve konsola uyarı basılır.
+
+**Poz denetimi de ölçüldü:** beş yayın koşumunun pozlarında
+`docking_poses_best.sdf` 104 poz (83 korundu, 21 girdide belirtilmemiş) ve
+`docking_poses_top3.sdf` 312 poz (249 korundu, 63 girdide belirtilmemiş);
+**0 poz değişti, 0 poz bakılamadı**. Yani bugünkü kurulumda yol stereoyu
+koruyor — denetim bir onarım değil, sessizce bozulursa haber verecek bir
+nöbetçi.
+
+**Temkinli yön:** simetrik moleküllerde alt yapı eşleşmesi birden çok
+olabilir; herhangi biri stereoyu koruyorsa "korundu" denir. "Değişti" ancak
+hiçbir eşleşme korumadığında yazılır, yani denetim yanlış alarm vermemeye
+çalışır.
+
+**Sayfada:** "Her ligandın akıbeti" bölümünde bir paragraf kaç ligandda
+belirtilmemiş stereo olduğunu ve bunun **eleme sebebi olmadığını** yazıyor;
+poz denetimi koşmuşsa korunan/değişen poz sayısını da. Koşmamışsa bunu açıkça
+söylüyor ("bakılmadı" ile "bakıldı, temiz" ayrı). Üç cümlenin de İngilizcesi
+`src/sayfa_ingilizce.py`de.
+
+**Arat'a kalan tek karar:** belirsiz stereolu moleküle birden çok izomer
+koşulsun mu (süre katlanır; A20 mantığıyla isteğe bağlı olmalı).
+`DUZELTILECEKLER.md` A81.
+
+### 2.87 A83: KÜNYEDE TOHUM, GİRDİ ÖZETİ VE KODUN SÜRÜMÜ (26 Aralık 2026)
+
+**Künye alan alan tarandı** (`site/veri.json`, `koken_bilgisi()`):
+
+| İstenen | Durum (tarama öncesi) |
+|---|---|
+| Vina sürümü | VARDI (aşama 4 özetinden) |
+| GNINA sürümü | YOKTU |
+| OpenBabel sürümü | YOKTU |
+| Tohumlar (seed) | Künyede YOKTU — ama her aşama özetinde `_seed` olarak duruyordu |
+| Girdi kütüphanesinin özeti (sha256) | Künyede YOKTU — ama aşama 1 özetinde dosya adı, boyut ve sha256'nın ilk 16 hanesi duruyordu |
+| Deponun git sürümü | HİÇBİR YERDE YOKTU |
+| Atıf metni | YOK — kasıtlı, Y8 kararına bağlı |
+
+**Yapılan.**
+* `common.arac_surumu()`: dış aracın sürüm satırı. Bayrak zinciri
+  `00_setup.py`dekinin aynısı (`--version`, `-V`, `--help`) ve **rc == 0
+  şartı** var — o şart orada gerçek bir hatayı yakalamıştı (GNINA'nın
+  bağlayıcı hatası "sürüm" diye kaydediliyordu). Sürüm sorusu
+  `package_versions()` içinde sorulmuyor: o her özet yazımında koşuyor ve
+  her seferinde üç alt süreç açmak aşamaları yavaşlatırdı. Bunun yerine
+  aracı **gerçekten kullanan** aşama kendi özetine yazıyor: obabel → aşama 4,
+  gnina → aşama 5. Böylece künye, sayfayı üreten makinenin değil **koşumun**
+  araçlarını anlatıyor (aynı tuzağa "Koşum platformu" alanında düşülmüştü,
+  bkz. 2.68).
+* `common.depo_surumu()`: kodun git commit'i ve çalışma ağacının temiz olup
+  olmadığı. `write_summary` her özete `_depo` olarak basıyor (süreç başına
+  tek git çağrısı, önbellekli). İzlenmeyen dosyalar kirli sayılmıyor: koşum
+  çıktıları ve girdi kütüphanesi depoda değil, her koşumda "kirli" yazmak
+  bilgi taşımazdı.
+* Künyeye eklenen alanlar: `tohumlar`, `girdi_kunyesi`, `depo_surumu`,
+  `obabel_surum`, `gnina_surum`, `atif_metni` (kasıtlı `None`). Hepsi
+  **koşumun kendi özetlerinden** okunuyor; eski bir koşumda alan yoksa
+  `None` kalıyor.
+
+**DÜRÜSTÇE: doğrulanmayan kısım.** `arac_surumu()`nun mekanizması `git
+--version` ile doğrulandı (çalışıyor), ama **vina/gnina/obabel ile
+doğrulanmadı**, çünkü bu makinede üçü de kurulu değil (`bin/` altındaki iki
+dosya Linux ikilisi). Kurulu olmayan araçta "YOK", çalıştırılamayan araçta
+"bilinmiyor" döndüğü ölçüldü; gerçek sürüm satırı ancak araçların kurulu
+olduğu bir koşumda görülecek.
+
+**Sayfadaki insan okunur künyeye yalnızca iki satır eklendi**
+("Rastgelelik tohumu", "Kodun çalışma ağacı"). Sebebi A72: künye satırının
+**değeri de** çeviri anahtarı alıyor ve anahtar metnin kendisinden
+hesaplanıyor. Değerinde koşuma göre değişen bir **metin** olan bir satır
+(dosya adı, commit kimliği, sha256, araçların sürüm cümlesi) her koşumda
+başka bir anahtar üretir; sözlükte karşılığı olamaz ve İngilizce sayfada
+Türkçe kalırdı. Bu alanlar makine okunur künyede duruyor — A83'ün istediği
+de zaten oydu. Sayfada göstermek için `sayfa_dili.SAYI` "tanıtıcı"
+kuralının onaltılık kimlikleri de kapsaması gerekir; o değişiklik
+`docs/dil.js`i de ilgilendirdiği (ikisi aynı anahtarı hesaplamak zorunda) ve
+var olan bir çeviri satırının anahtarını değiştireceği ölçüldüğü için karar
+Arat'a bırakıldı.

@@ -592,6 +592,7 @@ künye. **Neden biz:** bizde künye **sitede** duruyor (A44 ile BBB künyesi,
 A22 ile ADMET kartları), ama koşumun yanında tek dosya yok. Yeniden
 üretilebilirlik iddiamız varsa bu dosya iddianın kendisi olur.
 **26 Aralık DÜZELTMESİ → `DUZELTILECEKLER.md` A83 açıldı. Öncelik ORTA'dan DÜŞÜK'e indi.** Yukarıdaki "koşumun yanında tek dosya yok" satırı aşırıydı: `site/veri.json` zaten makine okunur bir künye taşıyor (`koken_bilgisi()`). Doğrulanmış tek boşluk: `vina`, `gnina`, `obabel` için yalnızca dosya yolu kaydediliyor, sürüm değil. Kalan alanlar kod oturumunda taranacak.
+**26 Aralık, KOD YAZILDI (kod oturumu).** Künye alan alan tarandı. Tohumlar ve girdi dosyasının sha256'sı aslında aşama özetlerinde kayıtlıymış, künye onları OKUMUYORMUŞ — bağlandı. Gerçekten eksik olan ikisi eklendi: araç sürümleri (`common.arac_surumu`; gnina → aşama 5, obabel → aşama 4) ve kodun git sürümü (`common.depo_surumu`, her özete `_depo` damgası). Atıf metni Y8'e bağlı, kasıtlı yapılmadı. **Doğrulanmadı:** sürüm sondası vina/gnina/obabel ile denenemedi (bu makinede kurulu değiller). Ayrıntı `DUZELTILECEKLER.md` A83.
 
 ### F7. Protein esnekliği (ensemble docking) — ORTA
 **Kimde:** DockM8 (tek ve küme kipi). **Ne:** tek statik yapı yerine birden çok
@@ -608,6 +609,7 @@ stereo merkez taşıyor). Morgan parmak izi stereoizomerleri ayırt edemiyor —
 A44'teki %97,09 tavanı bulgusu tam bu yüzden çıkmıştı. Kenetleme tarafında aynı
 riski denetlemiyoruz.
 **26 Aralık durumu → `DUZELTILECEKLER.md` A81 açıldı (kod oturumunda yapılacak).** Kodda baktığım yerlerde belirtilmemiş stereo merkezini sayan ya da pozun girdi stereosunu koruyup korumadığını denetleyen bir yer bulamadım. Kaç molekülü etkilediği ÖLÇÜLMEDİ; ilk adım o sayım.
+**26 Aralık, ÖLÇÜLDÜ VE KOD YAZILDI (kod oturumu).** 4206 standartlaştırılmış molekülün **1319'unda (%31,36)** en az bir belirtilmemiş stereo ögesi var (3693 atom merkezi, 51 çift bağ). Molekül başına stereo sayısı, ligand defterinde `stereo_notu` sütunu ve pozun girdi stereosunu denetleyen `poz_stereo_denetimi` kondu; hepsi ETİKET, hiçbiri kapı. Poz denetimi de ölçüldü: beş yayın koşumunun 104 + 312 pozunda **0 poz değişti** — yani dönüşüm yolu stereoyu koruyor, denetim bir nöbetçi. **Bu madde artık "bizde yok" değil "bizde var";** kalan tek şey Arat'ın çoklu izomer kararı. Ölçüm betiği: `olcumler/a81_stereo_sayimi.py`.
 
 ### F9. Kalibre edilmiş uygulanabilirlik — ORTA
 **Kimde:** kimsede tam değil; alanın kendi eleştirisi (bkz. Y7). **Ne:**

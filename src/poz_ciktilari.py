@@ -219,6 +219,19 @@ def top_pozlari_yaz(satirlar, cikti: Path, en_cok: int) -> Dict[str, int]:
                     mol.SetProp("vina_affinity", "")
                 if satir.get("smiles"):
                     mol.SetProp("smiles", str(satir["smiles"]))
+                # A81 (26 Aralik 2026): her poz, girdinin stereosunu koruyup
+                # korumadigi bakimindan AYRI AYRI denetlenir. Burasi en iyi
+                # pozla yetinmiyor, cunku sitedeki 3B goruntuleyici bu
+                # dosyadaki her pozu gosteriyor; "ikinci poz" de kullaniciya
+                # bir sey iddia ediyor. Poz ELENMEZ, yalnizca isaretlenir.
+                st_durum, st_not = C.poz_stereo_denetimi(
+                    mol, satir.get("smiles"))
+                mol.SetProp("poz_stereo", st_durum)
+                mol.SetProp("poz_stereo_not", st_not)
+                if st_durum == "degisti":
+                    C.warn(f"{satir['ligand_id']} poz{i + 1}: pozun stereosu "
+                           f"girdiden FARKLI ({st_not}); poz atilmadi, "
+                           "SDF'te poz_stereo alaniyla isaretlendi.")
                 yazici.write(mol)
                 yazilan += 1
     finally:

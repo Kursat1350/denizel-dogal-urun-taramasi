@@ -456,6 +456,52 @@ CEVIRI = {
     # Hedef tablosunun sütun başlığı (aday sayısı).
     "Aday":
         "Candidates",
+    # --- A83 (26 Aralık 2026): künyenin yeni satırları ---------------------
+    # Bu etiketler `src/07_yayinla.py`deki künye tablosunda üretiliyor.
+    # "Rastgelelik tohumu" ve "Kodun sürümü" gibi etiketler burada YAZILI
+    # OLMAK ZORUNDA: `sayfa_dili._turkce` bir metni ya sözlükte bulduğu
+    # için ya da Türkçeye özgü harf taşıdığı için Türkçe sayıyor;
+    # "Rastgelelik tohumu" ikisini de sağlamıyordu, yani sözlüğe
+    # yazılmasaydı İngilizce sayfada Türkçe kalırdı.
+    "Rastgelelik tohumu":
+        "Random seed",
+    # Satirin DEGERI de anahtar aliyor. Burada degisken olan yalnizca
+    # SAYILAR, onlar da yer tutucuya dondugu icin anahtar her kosumda ayni
+    # kaliyor; karsilik Ingilizcede de aynidir (degisken adlari cevrilmez).
+    "random_seed={0} · vina_seed={1}":
+        "random_seed={0} · vina_seed={1}",
+    "random_seed={0}":
+        "random_seed={0}",
+    "vina_seed={0}":
+        "vina_seed={0}",
+    "Kodun çalışma ağacı":
+        "Code working tree",
+    "commit'lenmemiş değişiklik vardı":
+        "there were uncommitted changes",
+    "temizdi":
+        "was clean",
+    # --- A81 (26 Aralık 2026): stereo etiketi ------------------------------
+    # Bu üç cümle "Her ligandın akıbeti" bölümünde, `src/07_yayinla.py`
+    # içindeki `stereo_blok`ta üretiliyor. Çevirileri BURADA olmak
+    # zorunda: yoksa İngilizce düğmesine basan kişi çevrilmemiş bir
+    # Türkçe paragraf görür (A75'te tam bu olmuştu).
+    "**Stereo.** Girdideki **{0}** ligandın **{1}** tanesinde en az bir stereo merkezi ya da çift bağ geometrisi **belirtilmemiş**. Böyle bir merkez için 3B yapı üretilirken yön kendiliğinden seçilir, yani molekül keyfî bir stereoizomer olarak yerleştirilmiş olur. Bu bir eleme sebebi **değildir**, bir etikettir: hiçbir ligand bu yüzden atılmadı. Her ligandın kendi sayısı defterin `stereo_notu` sütununda yazılıdır.":
+        "**Stereochemistry.** Of the **{0}** ligands in the input, **{1}** "
+        "have at least one stereocentre or double-bond geometry left "
+        "**unspecified**. For such a centre the 3D structure generator picks "
+        "a configuration on its own, so the molecule is docked as an "
+        "arbitrary stereoisomer. This is **not** a reason for exclusion, it "
+        "is a label: no ligand was dropped because of it. Each ligand's own "
+        "count is in the ledger's `stereo_notu` column.",
+    "Yerleştirilen pozlarda girdinin belirtilmiş stereosu **{0}** pozda korundu, **{1}** pozda değişti. Stereosu değişen poz atılmaz, `poz_stereo` sütununda işaretlenir.":
+        "Among the docked poses, the stereochemistry specified in the input "
+        "was preserved in **{0}** poses and changed in **{1}**. A pose whose "
+        "stereochemistry changed is not discarded; it is flagged in the "
+        "`poz_stereo` column.",
+    "Bu koşumun pozlarında stereo denetimi yapılmadı: denetim bu koşumdan sonra eklendi, daha eski koşumlar onu taşımıyor. \"Bakılmadı\" ile \"bakıldı, temiz\" ayrı şeylerdir.":
+        "The poses of this run were not checked for stereochemistry: the "
+        "check was added after this run, and older runs do not carry it. "
+        "\"Not checked\" and \"checked, clean\" are different things.",
 }
 
 

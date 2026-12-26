@@ -511,5 +511,79 @@ ok("tamamlama calismadiginda da kullaniciya SOYLENIYOR",
 ok("ozet JSON tamamlama sayisini kaydediyor",
    '"n_tamamlama"' in _k2 and '"tamamlama_esigi"' in _k2)
 
+# ========================================================================
+# A81 (26 Aralik 2026): DEFTERDE STEREO ETIKETI
+# ========================================================================
+print("\n--- A81: stereo etiketi defterde (elemez, bilgi verir) ---")
+
+# Bir onceki bolumun yapay kosumunun uzerine, stereosu BILINEN SMILES'lerle
+# yeni bir kucuk kosum kur. S1'in iki merkezi de belirtilmemis, S2'ninki
+# belirtilmis, S3'un hic stereo ogesi yok.
+_SM = {"S1": "CC(O)C(N)CC",          # iki merkez de BELIRTILMEMIS
+       "S2": "C[C@H](O)[C@@H](N)CC",  # ikisi de belirtilmis
+       "S3": "c1ccccc1"}              # stereo ogesi yok
+yaz("cmnpd_standardized.csv", "cmnpd_id,source_name,smiles",
+    [f"{k},ad_{k},{v}" for k, v in _SM.items()])
+yaz("bbb_filtered_cmnpd.csv", "cmnpd_id,source_name,smiles",
+    [f"{k},ad_{k},{v}" for k, v in _SM.items()])
+(config.INTERIM_DIR / "bbb_filtered_cmnpd.sdf").write_text(
+    "".join(f"{x}\n     RDKit          3D\n\nM  END\n"
+            f">  <cmnpd_id>  (1) \n{x}\n\n$$$$\n" for x in _SM),
+    encoding="utf-8")
+yaz("dl_selected_candidates.csv", "cmnpd_id,source_name,smiles",
+    [f"{k},ad_{k},{v}" for k, v in _SM.items()])
+# S1 yerlestirildi ve pozunun stereosu DENETLENDI; S2 yerlestirildi ama o
+# kosum denetim tasimiyordu (eski kosum); S3 hic yerlestirilmedi.
+yaz("docking_results.csv",
+    "ligand_id,smiles,vina_affinity,status,error,seconds,poz_stereo,"
+    "poz_stereo_not",
+    [f"S1,{_SM['S1']},-8.1,ok,,120,girdide_belirtilmemis,sablonda yok",
+     f"S2,{_SM['S2']},-7.0,ok,,100,,"], dizin=config.RESULTS_DIR)
+yaz("top10_lead_candidates.csv", "ligand_id,smiles,vina_affinity",
+    [f"S1,{_SM['S1']},-8.1"], dizin=config.RESULTS_DIR)
+(config.LOG_DIR / "04_docking_summary.json").write_text(
+    json.dumps({"docking_cost": {"timeout_ids": []}}), encoding="utf-8")
+
+_ds, _os = LD.defter_olustur()
+_not = dict(zip(_ds["ligand_id"].astype(str), _ds["stereo_notu"]))
+_bel = dict(zip(_ds["ligand_id"].astype(str),
+                _ds["stereo_merkez_belirsiz"]))
+ok("defterde stereo_notu sutunu var", "stereo_notu" in _ds.columns)
+ok("belirtilmemis merkez sayiliyor", int(_bel.get("S1", -9)) == 2,
+   f"S1 -> {_bel.get('S1')}")
+ok("belirtilmis stereolu molekulde belirsiz 0", int(_bel.get("S2", -9)) == 0)
+ok("S1 notu 'BELIRSIZ' diyor",
+   str(_not.get("S1", "")).startswith("stereo BELIRSIZ"), _not.get("S1"))
+ok("S2 notu 'tam belirtilmis' diyor",
+   str(_not.get("S2", "")).startswith("stereo tam belirtilmis"),
+   _not.get("S2"))
+ok("S3 notu 'merkezi yok' diyor", _not.get("S3") == "stereo merkezi yok",
+   _not.get("S3"))
+ok("stereo ELEMIYOR: uc ligandin ucu de defterde",
+   len(_ds) == 3 and LD.dogrula(_ds, 3) == [], str(LD.dogrula(_ds, 3)))
+
+_pz = dict(zip(_ds["ligand_id"].astype(str), _ds["poz_stereo"]))
+ok("denetlenmis poz kendi sonucunu tasiyor",
+   _pz.get("S1") == "girdide_belirtilmemis", _pz.get("S1"))
+ok("sutunu olmayan eski kosum 'bakilmadi' diyor, 'temiz' DEMIYOR",
+   _pz.get("S2") == "bakilmadi", _pz.get("S2"))
+ok("hic yerlestirilmeyen ligand 'yerlestirilmedi' diyor",
+   _pz.get("S3") == "yerlestirilmedi", _pz.get("S3"))
+ok("poz_stereo sutununda BOS hucre yok",
+   _ds["poz_stereo"].notna().all() and (_ds["poz_stereo"] != "").all())
+ok("ozet belirsiz stereolu ligand sayisini yaziyor",
+   _os.get("stereo_belirsiz_ligand") == 1,
+   str(_os.get("stereo_belirsiz_ligand")))
+ok("ozet poz stereo dagilimini yaziyor",
+   isinstance(_os.get("poz_stereo_dagilimi"), dict)
+   and sum(_os["poz_stereo_dagilimi"].values()) == 3,
+   str(_os.get("poz_stereo_dagilimi")))
+
+_k7 = (SRC / "07_yayinla.py").read_text(encoding="utf-8")
+ok("sayfa stereoyu 'eleme degil etiket' diye yaziyor",
+   "bir eleme sebebi <b>değildir</b>, bir etikettir" in _k7)
+ok("sayfa stereo blogunu defter bolumune koyuyor",
+   "stereo_blok" in _k7 and "kapi_blok + stereo_blok" in _k7)
+
 print(f"\n  GECEN: {GECEN}   KALAN: {KALAN}")
 sys.exit(0 if KALAN == 0 else 1)

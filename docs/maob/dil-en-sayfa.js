@@ -216,6 +216,32 @@ window.OnkoDilENSayfa = {
 },
 ". Relative scores in the ranking lose their meaning with few ligands; this comparison in kcal/mol holds in every run."
 ],
+"s.77f0210f62d20207": [
+{
+"b": "Stereochemistry."
+},
+" Of the ",
+{
+"b": "{0}"
+},
+" ligands in the input, ",
+{
+"b": "{1}"
+},
+" have at least one stereocentre or double-bond geometry left ",
+{
+"b": "unspecified"
+},
+". For such a centre the 3D structure generator picks a configuration on its own, so the molecule is docked as an arbitrary stereoisomer. This is ",
+{
+"b": "not"
+},
+" a reason for exclusion, it is a label: no ligand was dropped because of it. Each ligand's own count is in the ledger's ",
+{
+"k": "stereo_notu"
+},
+" column."
+],
 "s.c3635d14e8c6fcce": [
 {
 "b": "NEW — it has worked end to end once."
@@ -354,6 +380,7 @@ window.OnkoDilENSayfa = {
 },
 " — they do not show how it sits in the protein; the docking pose is a separate thing and is not on this page."
 ],
+"s.941938ef846a958f": "The poses of this run were not checked for stereochemistry: the check was added after this run, and older runs do not carry it. \"Not checked\" and \"checked, clean\" are different things.",
 "s.0d2785478fc6a4c7": "This run's {0} pose files are published ({1} kB): poses, pocket box, receptor, crystal reference ligand and interaction list. They download when you open the viewer; you can keep reading the page without waiting.",
 "s.a8e485b14daa2459": "Download this pose as SDF",
 "s.6e9c4d2f8bbfe417": "This project DOES NOT USE a graph neural network (D-MPNN / Chemprop): stage {0} runs with Random Forest. This is a DECISION taken on {1} December {2} — in runs after that date chemprop is not tried at all, so there is no such thing as \"falling back\" either.",
@@ -577,6 +604,7 @@ window.OnkoDilENSayfa = {
 "s.9c07883bf4e35ce3": "Try it with your own molecule",
 "s.a7b295eb2189f8cb": "Screen your own molecule ▷",
 "s.12a834e46528a504": "The co-crystal ligand is sorafenib (BAX), type-II (DFG-out) binding mode. The type-II pocket is open only in this conformation; results are conditional on this structure. AXITINIB is used as the reference drug (an approved VEGFR2 inhibitor, also type-II); so the reference is NOT the co-crystal ligand ITSELF. Axitinib is docked into this structure and used as the comparison threshold.",
+"s.a00c6f8bbdaea3f3": "Code working tree",
 "s.b6148fdf675dcf3f": "Consensus Z",
 "s.c53af3895f105d5d": "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: aktivite_tahmini(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
 "s.dbbad9fdc630c581": "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: chemprop_pred(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
@@ -643,6 +671,7 @@ window.OnkoDilENSayfa = {
 "s.bfc9edf443770bf0": "Protocol validation: redocking of the co-crystal ligand RMSD = {0} Å (threshold {1} Å) → PASSED. This shows the docking setup can reproduce the known pose.",
 "s.1814fbedd1848a51": "QED (quantitative estimate of drug-likeness)",
 "s.07f7a28d8708f729": "Random Forest (on Morgan fingerprints)",
+"s.62017dd44d01593e": "Random seed",
 "s.0c6ba585afc563b5": "Redocking RMSD",
 "s.d8ad1723defca0ab": "Reference threshold: {0} (clinical reference drug, {1}) = -{2} kcal/mol. {3} / {4} of the marine candidates bind ABOVE this threshold (more negative affinity). The “Difference from reference” column in the table is the candidate's difference from the threshold: negative = better than the reference. Rows above the threshold are marked with ★.",
 "s.e712ffb3f5e9f3b3": "Reference drug threshold",
@@ -712,6 +741,21 @@ window.OnkoDilENSayfa = {
 "s.c1b94e1c6c4e4654": "Re-scoring the poses",
 "s.fb809a002cc809e8": "Docked, but did not make the final ranking table.",
 "s.29fdf6f6833cd7d2": "Docked",
+"s.31c859e50724e6f1": [
+"Among the docked poses, the stereochemistry specified in the input was preserved in ",
+{
+"b": "{0}"
+},
+" poses and changed in ",
+{
+"b": "{1}"
+},
+". A pose whose stereochemistry changed is not discarded; it is flagged in the ",
+{
+"k": "poz_stereo"
+},
+" column."
+],
 "s.0d74e81a7f5c5f3e": "Docking",
 "s.97bc6601b6f6d441": "Docking is the longest step, so the run gets markedly longer. Not being eliminated does not mean 'suitable': the question the gate asks is simply never asked.",
 "s.bbfa92fb8860b0bb": "Docking time limit",
@@ -725,6 +769,7 @@ window.OnkoDilENSayfa = {
 "s.c67d9df28e001aac": "not in this run's record; today's default {0} s — {1} ligand exceeded it and was NOT DOCKED (CMNPD15870); it is in the ledger with its reason and did not enter stages {2}-{3}",
 "s.19a056f1ca2694d9": "c-MET",
 "s.85feeac7d47c11af": "c-MET is a receptor sitting in the glioblastoma cell's OWN membrane; to have an effect a molecule has to get behind the barrier, which is why the barrier gate is on. LIMIT: the reference drug crizotinib's own brain penetration is also limited (see the target's note), so the threshold is affected by that limit too.",
+"s.1e4c8f058dc971c1": "there were uncommitted changes",
 "s.9099ea7c514ec15e": "de Gooijer et al. {0}, Mol Pharm {1}({2}):{3}-{4}, doi:{5}/acs.molpharmaceut.8b00742; Staniszewska et al. {6}, Clin Cancer Res {7}({8}):{9}-{10}, doi:{11}/{12}-{13}.CCR-{14}-{15} (both on PubMed)",
 "s.22d4ece135653b41": "structures that look falsely 'active' in experiments (interfering dyes, chelators, reactives)",
 "s.d860109358ae582b": "natural-product likeness: how much the molecule looks like a 'natural product' (roughly between -{0} and +{1})",
@@ -768,6 +813,8 @@ window.OnkoDilENSayfa = {
 "s.842514c6e79e111e": "machine-learning ranking (Random Forest)",
 "s.1d339ae1af344659": "pre-screening gate and ADMET descriptors",
 "s.b9b6af80136268fe": "plip",
+"s.dc2a43d9389d068d": "random_seed={0}",
+"s.bca3369adc46951a": "random_seed={0} · vina_seed={1}",
 "s.9f8a6175a81c0865": "unwanted chemical groups that are reactive, unstable or linked to toxicity ({0} patterns)",
 "s.f0ad66d6c906a108": "redocking check + docking (THE LONGEST STEP)",
 "s.ee135b1db6863329": "reference drug (not a candidate)",
@@ -777,8 +824,10 @@ window.OnkoDilENSayfa = {
 "s.540ecbfde3825e45": "suitable as a score, not as a threshold (with a threshold of {0}, {1}% of the library would remain)",
 "s.2ac29a218df55a69": "result page",
 "s.2f326051cc86e921": "borderline",
+"s.b98a67c197c50c69": "was clean",
 "s.8307dad6dd25cb3e": "no warning",
 "s.0d4dca970b3e55b7": "data preparation (ChEMBL training data + the molecules)",
+"s.f004fd24205c7bd4": "vina_seed={0}",
 "s.46b8c0de6bfc36d2": "none",
 "s.378a23d9a3d21549": "{0}",
 "s.e14f3764450da214": "{0} / {1} compounds",
