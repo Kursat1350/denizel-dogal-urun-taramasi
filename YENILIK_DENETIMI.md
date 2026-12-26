@@ -271,6 +271,23 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
   İngilizce gerekirse buradan çevrilecek.
 - **Durum:** taslak hazır. Açık kalan: makale dili/dergi (Y8).
 
+### Y11. Konumlandırma: Schrödinger gibi büyük araçların yanında hangi dar alanda öne çıkacağız — YÜKSEK (karar Arat'ta)
+- **Soru (Arat, 26 Aralık):** Schrödinger gibi yaptığımız şeylerin çoğunu zaten yapan dev araçların yanında kendimize nasıl yer buluruz? Kullanıcıya bizi tercih etmesi için hangi sebepleri veririz?
+- **Cevabın özü:** Schrödinger'le doğruluk ya da kapsam yarışına girilmez; o yarış kaybedilir (Glide, FEP+, Desmond onların evi). Kazanılacak yer, onların oynamadığı dar bir oyun: **"Denizden izole ettiğim bir molekül var; glioblastomaya karşı denemeye değer mi, ve bu cevaba ne kadar güvenebilirim?"** Dört ayak: (1) tek bir kullanıcı ve onun tek işi (yayımlanmamış izolatı olan doğal ürün kimyacısı; E5'in şifreli kuyruğu burada gerçek bir sebep, çünkü yayımlanmamış yapı sunucuda okunmuyor); (2) glioblastoma biyolojisinin kurulum olarak değil VERİ olarak içeride olması (A19 rolleri: ana / eşlik eden telafi / yan etki; kapı gerekçesi E1); (3) dürüstlük bir özellik olarak: uygulanabilirlik hataya kalibre (E2, Y7), "bakılmadı / bakıldı temiz" (E3), kayıp muhasebesi (E7), referans ilaçla kıyas (E4); (4) açık, ücretsiz, tekrarlanabilir sonuç sayfaları. Önerilen vaat cümlesi: **"güvenini ölçen ve söyleyen tarama aracı."**
+- **Bulgular (aramada baktıklarım; tam metin OKUNMADI, yalnız arama özetleri):**
+  - Schrödinger akademiye lab, bölüm ve kurum lisansı sunuyor; Maestro Viewer akademiye ücretsiz; akademik araştırmacılara web üzerinden FEP+ ve GPU erişimi var. Birçok üniversitenin kurum lisansı var (örnekler: Emory, Stanford). Yani **maliyet tek başına ana argüman olamaz**: gerçek engel uzmanlık, kurulum ve "hangi filtre, hangi hedef" kararı. Bir üçüncü taraf özeti akademik fiyatın yılda 7.500 dolardan başladığını yazıyor; Schrödinger fiyatı kendisi yayımlamıyor, o sayıya yaslanılmaz.
+  - Denizel ürün × Schrödinger işi bugün **her makalede elle kuruluyor**: örnek, CMNPD'den 47.450 bileşiğin CDK5'e karşı Glide ve Desmond ile taranması (PMC10608970). Yerine geçeceğimiz şey Schrödinger değil, "her lab boru hattını yeniden kuruyor" adımı.
+  - **Çok hedefli, BBB-farkındalıklı glioblastoma taraması fikri yeni değil:** EGFR/PI3Kp110β için QSAR + yapısal tarama + ADMET yapan bir çalışma var (Cancers 2022, PMC9317902), ve AD, GBM, ALS, PD'ye karşı denizel bileşik taraması yapan bir çalışma var (Mol Biotechnol 2022, doi 10.1007/s12033-022-00629-3). Ama ikisi de **araç değil, tek seferlik çalışma**; rol farkındalığı ve açık sonuç sayfası yok. ("aradığım yerlerde bulamadım", "kimse yapmamış" değil.)
+  - **Telafi (bypass) mantığı literatürde sağlam:** GBM'de EGFR inhibisyonuna MET kazanımıyla direnç (Jun 2012, Oncogene, doi 10.1038/onc.2011.474); MET inhibitörüne dirençli GBM'de mTOR, FGFR1, EGFR, STAT3, COX-2'nin değişmesi (PMC6335175); EGFR ve MET'e direncin FGFR-SPRY2 yoluyla aşılması (Cell Rep 2020, doi 10.1016/j.celrep.2020.02.014). Bu, A19'daki rol tasarımını destekliyor. **Katalog boşluğu:** FGFR1 (ve IGF1R) bu çalışmalarda öne çıkıyor ama 14 hedeflik katalogda yok (doğrulanacak).
+  - DOI'ler kaynak sayfalarından alındı, Crossref ile doğrulanmadı.
+- **Açık kararlar (Arat):**
+  1. Hedef kullanıcı "izolatı olan doğal ürün kimyacısı" mı?
+  2. Vaat cümlesi bu mu?
+  3. İnandırıcılık için önce hangisi: **Y1** (geriye dönük zenginleştirme, kod işi, ucuz) mu, **Y5** (bir laboratuvarla birkaç molekülü deneysel sınatma) mı? İkisi birden de olabilir; Y5 olmadan araç "dürüst ama sınanmamış" kalır.
+  4. FGFR1 ve IGF1R kataloğa girsin mi? (kod oturumu, ayrı madde)
+  5. Büyük araçların evi olan işler (MD, FEP, MM/GBSA: F10, F11) ertelensin mi?
+- **Durum:** karar bekliyor.
+
 ---
 
 ## B. KAPANANLAR
@@ -282,6 +299,7 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
 ## C. KAYIT
 
 
+- **26 Aralık 2026 (düz oturum).** Arat konumlandırma sorusunu sordu: büyük araçların yanında nasıl öne çıkarız? Cevap Y11'e yazıldı (dar alan, güven ölçümü, izolatı olan kimyacı; Schrödinger'le doğruluk yarışı yok). Aramada akademik Schrödinger erişiminin sanıldığından kolay olduğu görüldü, yani maliyet ana argüman değil. Kod yazılmadı; beş karar Arat'ta.
 - **26 Aralık 2026 (düz oturum).** F2, F6 ve F8 koda karşı okundu ve deftere taşındı (`DUZELTILECEKLER.md` A82, A83, A81). **İki düzeltme:** (1) F6'daki "koşumun yanında tek dosya yok" YANLIŞTI; `site/veri.json` zaten makine okunur künye, madde ORTA'dan DÜŞÜK'e indi. (2) F2'de "Vina + GNINA iki ayak" demiştim; konsensüsteki üç yerleştirme bileşeninden ikisi aynı GNINA ağından, ve "LinF9'u da taşıyor" iddiası doğrulanmadı. Kod yazılmadı.
 - **25 Aralık 2026 (kod oturumu).** Y2 beş koşumda ölçüldü ve **iddia
   doğrulanmadı**: "8,2 kat zenginleşme" yalnızca 10 Aralık koşumundaydı;
