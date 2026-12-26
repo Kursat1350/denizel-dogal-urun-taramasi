@@ -375,9 +375,22 @@ ok("'kiyaslanamaz' sozu kapi secenegine YAZILMAMIS",
    "uyarinin 3. maddesinde ve sayfanin tek cumlesinde duruyor")
 ok("kapi kutusu metinleri kayittan okuyor",
    "_k.ne_yapar" in K_JS and "kapi_sec_kaydi" in K_JS)
+# A72/2: metin artik `T("anahtar", ...)` ile yaziliyor, yani satir
+# kirilimlari degisti. Bu denetim eskiden iki satirin YAN YANA yazilisini
+# sabitliyordu -- niyeti degil BICIMI olcuyordu. Niyet: etiketler
+# KAPALIYKEN kutu "hesaplanir" DEMEMELI, "KAPATILDI" demeli.
+_kapali_anahtar = '"neolacak.kayipsiz-kapali"'
+_acik_anahtar = '"neolacak.kayipsiz"'
+ok("etiketler kapaliyken AYRI bir metin yaziliyor",
+   _kapali_anahtar in K_JS and _acik_anahtar in K_JS)
+# Pencere O CAGRININ sonunda kesiliyor: sabit uzunluk alsaydik komsu
+# `else` dalina tasardi ve oradaki "hesaplanır" bu denetimi yaniltirdi
+# (olculdu).
+_i = K_JS.find(_kapali_anahtar)
+_son = K_JS.find('"));', _i) if _i >= 0 else -1
+_kapali_metin = K_JS[_i:_son] if (_i >= 0 and _son > _i) else ""
 ok("etiketler kapaliyken 'hesaplanir' denmiyor",
-   'if (t_secim && !t_secim.ilac_benzerligi) {\n    parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** bu koşumda '
-   in K_JS)
+   "KAPATILDI" in _kapali_metin and "hesaplanır" not in _kapali_metin)
 ok("etiket adlari kutuya elle yazilmiyor",
    "testler_kaydi.ilac_benzerligi_etiketleri.map" in K_JS)
 

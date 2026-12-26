@@ -24,6 +24,16 @@
  *   b = <strong>, i = <em>, k = <code>, x = sayfadaki form kutusunun
  *   KENDİSİ (kopyası değil; `dil.js` açıklıyor).
  */
+/* A72 IKINCI TUR -- `hesapla.js`in URETTIGI metinler de burada.
+ * Onlar sayfanin HTML'inde durmuyor, betik yaziyor; anahtarlar
+ * `hesapla.js` icindeki `T(...)` cagrilariyla ayni. `{ad}` ile yazilan
+ * yerlere sayi/isim giriyor: Ingilizcede kelime sirasi degisebilsin diye
+ * cumle TEK PARCA duruyor.
+ *
+ * BU DOSYA YALNIZCA VERIDIR: icinde yorum DISINDA kod yok ve nesnenin
+ * ICINDE yorum yok -- `tests/test_dil.py` sozlugu JSON olarak okuyor,
+ * nesne icine konan bir yorum o okumayi bozar (olculdu).
+ */
 window.OnkoDilEN = {
  "ek-analiz.p-1": [
   "The most commonly used options are in the ",
@@ -775,5 +785,36 @@ window.OnkoDilEN = {
   ". A sentence with no source shown looks like literature in the report. You may leave both empty; the report then says “added by the user, no sourced justification entered”."
  ],
  "tara.summary-1": "Add a receptor that is not on the list",
- "tara.summary-2": "More (determined automatically if left empty)"
+ "tara.summary-2": "More (determined automatically if left empty)",
+ "sure.olcum-yok": "**Estimated time:** not measured, so we do not state one.",
+ "sure.aralik-disi": "**Estimated time:** the range you chose does not cover step **{no}. {ad}**. That step is the only one we have a measurement for; the other steps have never been timed, so we give no number. The run will be shorter than a run with docking, but we do not know how much shorter.",
+ "sure.prova-olculmedi": "**Estimated time:** how long docking takes on the rehearsal (fast) setting has **never been measured**, so we give no number. The only measurement we have is for the full setting. A rehearsal is shorter than a full run, but we do not know how much shorter.",
+ "sure.tahmin": "**Estimated time:** the docking step may take {metin} ({gecen} molecules × {sn} s per ligand). The other steps come on top of that. **This number was measured on a different machine** — {olcum} The machine Colab gives you may be faster or slower.",
+ "neolacak.molekul-yok": "**You have not entered any molecules yet.** Once you do, this box will say how many molecules the run uses, which gate applies and roughly how long it will take.",
+ "neolacak.kapi-elle": "**You changed the pre-screening gate BY HAND:** {ad} (the catalogue's gate for this target will not be applied).{ek} The rankings of two runs made with different gates **cannot be compared with each other**.",
+ "neolacak.sinir": "**Limit:** {s}",
+ "neolacak.basla-elle": "**The run will start BY HAND from step {adim}:** {atlanan}If the output of those steps is not in this working tree, the run is rejected **before it starts** and you are told which file is missing.",
+ "neolacak.atlanan": "{liste} will NOT RUN in this run. ",
+ "neolacak.bitir-elle": "**The run will stop after step {adim}:** {kalan} will not run at all. **No result page will be produced** (the last step writes it); the package you get carries the raw tables.",
+ "neolacak.admet-kapali": "**ADMET measurements you switched off:** {liste}. At these endpoints the result does **not say “no warning”, it says “not looked at”**; the ranking does not change, this information is simply absent from the table.",
+ "neolacak.ilac-benzerligi-kapali": "**Drug-likeness labels are off:** Ghose, Muegge, PAINS, Brenk, NIH, SA and NP will not be computed. None of them eliminated anything anyway; in the table these labels will read **“SWITCHED OFF”**.",
+ "neolacak.kapi-yok": "**Which gate will run:** NONE — you switched the gate off. {ne}{sinir}",
+ "neolacak.kapi-yok-varsayilan": "No molecule is eliminated in pre-screening; not having been eliminated does not mean “suitable”.",
+ "neolacak.kapi-bbb": "**Which gate will run:** the blood-brain barrier gate. Because **{hedef}** is a brain-related target, molecules will be checked for whether they can cross the blood-brain barrier; those that cannot are eliminated. In the measured library roughly **{oran}%** of molecules pass this gate.",
+ "neolacak.kapi-ilac": "**Which gate will run:** the drug-likeness gate (Lipinski + Veber). For **{hedef}** the blood-brain barrier filter is NOT APPLIED — a molecule that does not reach the brain is not faulty for this target. Instead, similarity to orally taken drugs is sought; in the measured library **{lip}%** pass Lipinski and **{veb}%** pass Veber.",
+ "neolacak.kapi-neden": "**Why this gate:** {g}",
+ "neolacak.kapi-kaynak": "**Source:** {k}",
+ "neolacak.sayim-kapisiz": "**How many molecules you start with:** {n}. Because the gate is off, **all {n} molecules** go into docking; none are dropped in pre-screening.",
+ "neolacak.sayim": "**How many molecules you start with:** {n}. Going by the measured rate, roughly **{gecen}** pass the gate and **{elenen}** are eliminated here. This is an **estimate**: your molecules may behave differently from the measured library. **All** molecules that pass the gate are docked — no top slice is taken on this path, because what is wanted here is a check, not elimination.",
+ "neolacak.kayipsiz-kapali": "**Measurements that lose no molecule:** **SWITCHED OFF** in this run — the labels listed above will not be computed. Their being off eliminates no molecule; those columns in the result table will simply read **“SWITCHED OFF”**.",
+ "neolacak.kayipsiz": "**Measurements that lose no molecule:** {liste} are computed for every molecule but **eliminate nothing**: they appear only as labels in the result table, and the decision is yours.",
+ "neolacak.kayipsiz-liste": "{e} and QED",
+ "neolacak.kayipsiz-varsayilan": "PAINS, Brenk, QED, synthetic accessibility and natural-product likeness",
+ "neolacak.ilk-indirme": "**Download on the first run:** the programs and data files needed are downloaded to Colab for the first time as **several gigabytes**, which can take a long time depending on your connection. If the Colab session closes, this download is done **from the start** again: the session is not permanent.",
+ "neolacak.colab-garanti": "**What free Colab does not guarantee:** session length, the machine you get and the graphics card are not guaranteed; Google can close the session at any moment. If it closes, the job is **left unfinished**, and running the notebook again runs the job **from the start** — there is no resuming where it left off. Do not close the tab, do not let your computer sleep.",
+ "neolacak.yan-hedef": "**Side-target screening:** you selected {n} extra targets. {kisa} The details are in the “3. Side-target screening” box above.",
+ "neolacak.yan-hedef-kisa": "The candidates will be docked directly into these targets.",
+ "neolacak.yan-hedef-kapali": "**Side-target screening is OFF.** This **does not mean “no side effects”**: side effects will not be looked at at all, and the result page will say so.",
+ "neolacak.ek-analiz-degisen": "**{n} settings on the “Extra analyses” tab differ from the defaults:** {liste}.",
+ "neolacak.gelismis-degisen": "**{n} settings on the “Advanced” tab differ from the defaults:** {liste}."
 };

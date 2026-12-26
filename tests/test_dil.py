@@ -91,16 +91,32 @@ def kutu_yerleri(deger):
     return [p["x"] for p in deger if isinstance(p, dict) and "x" in p]
 
 
+# A72 ikinci tur: sözlükte artık İKİ KAYNAKTAN anahtar var.
+#  * sayfanın HTML'inden gelenler (`ceviri/dil-kaynak.json`),
+#  * betiğin ÜRETTİĞİ metinler (`hesapla.js` içindeki `T(...)` çağrıları).
+# İkisini ayırmazsak "fazla anahtar" denetimi betik anahtarlarını yanlışlıkla
+# fazlalık sayar.
+H_JS = (KOK / "docs" / "hesapla.js").read_text(encoding="utf-8")
+# Yorumları ÇIKAR: yardımcının açıklamasında örnek olarak
+# `T("anahtar", "Türkçesi")` yazıyor; o bir çağrı değil.
+_kod = re.sub(r"/\*.*?\*/", "", H_JS, flags=re.S)
+_kod = "\n".join(l for l in _kod.split("\n")
+                 if not l.lstrip().startswith("//"))
+BETIK_ANAHTAR = set(re.findall(r'T\(\s*"([^"]+)"', _kod))
+
 # ===========================================================================
 baslik("1) İKİ SÖZLÜK BİREBİR EŞLEŞİYOR MU")
 ko("Türkçe kaynak okundu", len(KAYNAK) > 100, f"{len(KAYNAK)} anahtar")
 ko("İngilizce sözlük okundu", len(EN) > 100, f"{len(EN)} anahtar")
-_eksik = sorted(set(KAYNAK) - set(EN))
-_fazla = sorted(set(EN) - set(KAYNAK))
+_tumu = set(KAYNAK) | BETIK_ANAHTAR
+_eksik = sorted(_tumu - set(EN))
+_fazla = sorted(set(EN) - _tumu)
 ko("İngilizcede EKSİK anahtar yok", not _eksik, str(_eksik[:5]))
-ko("İngilizcede FAZLA anahtar yok", not _fazla, str(_fazla[:5]))
-ko("anahtar sayıları eşit", len(KAYNAK) == len(EN),
-   f"TR {len(KAYNAK)} / EN {len(EN)}")
+ko("İngilizcede FAZLA anahtar yok (sahipsiz çeviri)",
+   not _fazla, str(_fazla[:5]))
+ko("anahtar sayıları eşit", len(_tumu) == len(EN),
+   f"sayfa {len(KAYNAK)} + betik {len(BETIK_ANAHTAR)} = {len(_tumu)} "
+   f"/ EN {len(EN)}")
 
 # ===========================================================================
 baslik("2) FORM KUTULARI iki dilde AYNI YERDE")
@@ -242,8 +258,10 @@ ko("sayfadaki anahtar sayısı kaynakla aynı", _anahtarli == len(KAYNAK),
 _sayfadaki = set(re.findall(r'data-dil="([^"]+)"', SAYFA))
 ko("sayfadaki her anahtar sözlükte var",
    not (_sayfadaki - set(EN)), str(sorted(_sayfadaki - set(EN))[:5]))
-ko("sözlükteki her anahtar sayfada var",
-   not (set(EN) - _sayfadaki), str(sorted(set(EN) - _sayfadaki)[:5]))
+# Betik anahtarlari sayfanin HTML'inde DURMAZ: onlari `hesapla.js` yaziyor.
+_sahipsiz = sorted(set(EN) - _sayfadaki - BETIK_ANAHTAR)
+ko("sözlükteki her anahtarın bir sahibi var (sayfa ya da betik)",
+   not _sahipsiz, str(_sahipsiz[:5]))
 
 # ===========================================================================
 baslik("13) SEKME ADLARI: görünen ad çevriliyor, KİMLİK Türkçe kalıyor")
@@ -296,6 +314,43 @@ ko("anahtar metinden türetilmiyor (metin değişince kaymasın)",
 ko("form kutuları korunuyor", "KONTROL_ETIKET" in URETICI)
 
 # ===========================================================================
+baslik("17) BETIGIN URETTIGI METIN (A72 ikinci tur)")
+# `hesapla.js`in ekrana yazdigi metinler sayfanin HTML'inde durmuyor, yani
+# `dil.js` onlara ulasamaz. Her biri `T("anahtar", "Turkcesi")` ile yaziliyor.
+ko("T() yardimcisi var", "function T(anahtar, tr, degerler)" in H_JS)
+ko("Turkcesi de kodda duruyor (eksik ceviri metni YOK ETMESIN)",
+   "SESSİZCE KAYBOLMASIN" in H_JS)
+ko("dil degisince yeniden ciziliyor",
+   'addEventListener("onko-dil"' in H_JS and "ne_olacak_yenile()" in H_JS)
+
+_t_anahtar = BETIK_ANAHTAR
+ko("T() cagrilari bulundu", len(_t_anahtar) >= 25, str(len(_t_anahtar)))
+_eksik_en = sorted(k for k in _t_anahtar if k not in EN)
+ko("her T() anahtarinin INGILIZCESI var", not _eksik_en,
+   ", ".join(_eksik_en[:5]) if _eksik_en else "eksik yok")
+
+# `{ad}` yerleri: Ingilizcede olup kodda hic gecmeyen bir yer tutucu,
+# ekranda HAM `{ad}` olarak gorunurdu.
+_kotu = []
+for _k in sorted(_t_anahtar):
+    for _y in set(re.findall(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}", EN.get(_k, ""))):
+        if ("{" + _y + "}") not in _kod:
+            _kotu.append(_k + " -> {" + _y + "}")
+ko("Ingilizcedeki her {yer-tutucu} kodda da var",
+   not _kotu, ", ".join(_kotu[:4]) if _kotu else "hepsi eslesiyor")
+
+# Sekme KIMLIGI cevrilmemeli: cevrilseydi dil degisince acik sekme
+# kaybolur, rozet baska bir ada yazilirdi.
+for _kimlik in ('"Sonuçlar"', '"Gelişmiş"'):
+    ko(f"sekme kimligi {_kimlik} T() ile SARILMAMIS",
+       f"T({_kimlik}" not in H_JS)
+# Adim adi KARSILASTIRMASI da cevrilmemeli.
+ko("adim adi karsilastirmasi cevrilmemis",
+   'String(x.kisa) === "Yerleştirme"' in H_JS)
+
+ko("kapsam notu 'Ne olacak?' kutusunu ARTIK eksik saymiyor",
+   "What will happen?" in DIL_JS and "box is translated" in DIL_JS)
+
 print("\n" + "=" * 70)
 print(f"  GECEN: {gecti}   KALAN: {basarisiz}")
 print("  SONUC: " + ("GECTI" if basarisiz == 0 else "BASARISIZ"))

@@ -278,8 +278,12 @@ ok("UYGULANACAK aralik anlatiliyor, secilen degil",
    "function adim_uygulanacak()" in K_JS
    and "const a_secim = adim_uygulanacak();" in K_JS,
    "ters aralik yok sayilacaksa kutu 'kosmayacak' DEMEMELI")
+# A72/2: cumle `T()` ile sarildi, "adımını kapsamıyor" iki satira
+# bolundu. Denetimin niyeti "aralik disinda kalan adim icin AYRI bir
+# cumle var"; anahtar o cumlenin kimligi, satir kirilimi degil.
 ok("sure tahmini araliga gore",
-   "seçtiğin aralık" in K_JS and "adımını kapsamıyor" in K_JS)
+   '"sure.aralik-disi"' in K_JS and "seçtiğin aralık" in K_JS
+   and "kapsamıyor" in K_JS)
 ok("yerlestirme disinda SAYI UYDURULMUYOR",
    "süresi hiç ölçülmedi, bu yüzden sayı " in K_JS,
    "oteki adimlarin suresi olculmedi")

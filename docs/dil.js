@@ -305,8 +305,9 @@
   var KAPSAM_DISI = [
     "the step list and the stage descriptions",
     "the target catalogue, the gates and the filter tables",
-    "the \u201cWhat will happen?\u201d box",
     "the progress and warning sentences the worker sends from Colab",
+    "most of the messages this page writes while you set the run up "
+    + "(the \u201cWhat will happen?\u201d box is translated)",
   ];
 
   function kapsam_notunu_yenile(dil) {

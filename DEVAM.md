@@ -7459,3 +7459,42 @@ dışarıda kaldı; o commit'te depo bir an için kırıktı — kaynaklar var o
 dosyaları çağırıyordu. Bu commit onu kapatıyor.
 
 `tests/test_simge.py` **yeni: 37 denetim.**
+
+### 2.79 A72 ikinci tur, ilk dilim: "Ne olacak?" kutusu (26 Aralık 2026)
+
+**Sorun.** `dil.js` sayfanın HTML'indeki metinleri çeviriyor. Ama sayfanın en
+çok okunan metinlerinin bir kısmı HTML'de durmuyor: `hesapla.js` onları
+çalışırken üretiyor. `dil.js` onlara ulaşamaz.
+
+**Çözüm.** `hesapla.js`e `T("anahtar", "Türkçesi")` yardımcısı kondu.
+Türkçesi KODDA duruyor — karşılığı olmayan bir anahtarda metin sessizce
+kaybolmasın; Türkçesi görünsün ve yanında "(Türkçe)" yazsın. Yani eksik
+çeviri boş bir kutu değil, görünür bir eksiklik olur.
+
+**Değerler `{ad}` ile giriyor, `${}` ile değil.** `${}` cümleyi derleme
+sırasında parçalara böler; o zaman çevirmene tek parça cümle kalmaz ve
+İngilizcede kelime sırası değiştirilemezdi. `T()` yer tutucuları sonradan
+dolduruyor.
+
+**Dil değişince yeniden çiziliyor.** Betiğin yazdığı metinler dil
+değiştiğinde eski dilde kalırdı. `onko-dil` olayında `ne_olacak_yenile()`
+çağrılıyor; o işlev kutuyu önce boşaltıp baştan yazdığı için ikinci kez
+çağrılması güvenli. Ölçüldü: İngilizceye geçip Türkçeye dönünce kutu birebir
+aynı.
+
+**BİLEREK ÇEVRİLMEYENLER.** `"Sonuçlar"` ve `"Gelişmiş"` sekmenin görünen adı
+değil KİMLİĞİ; `String(x.kisa) === "Yerleştirme"` ise bir karşılaştırma.
+Çevrilselerdi dil değişince açık sekme kaybolur, rozetler başka bir ada
+yazılır ve süre tahmini hiç çalışmazdı. `test_dil.py` üçünü de ayrıca
+denetliyor.
+
+**Kutuda hâlâ Türkçe kalan iki yer var ve sebebi ölçüldü:** kapının gerekçe
+cümlesi ve ilaç-benzerliği etiket adları KATALOGDAN (`hesapla-hedefler.json`)
+geliyor; katalog henüz çevrilmedi. Kapsam notu bunu yazıyor, yani sayfa
+"İngilizce" diye bir iddiada bulunmuyor.
+
+**Test düzeltmesi.** Sözlükte artık iki kaynaktan anahtar var: sayfanın
+HTML'inden gelenler ve betiğin ürettiği metinler. `test_dil.py`in "fazla
+anahtar yok" denetimi ikisini ayırmadığı için betik anahtarlarını fazlalık
+sayıyordu; denetim ikisinin birleşimine bakacak şekilde düzeltildi, niyeti
+(sahipsiz çeviri kalmasın) korundu. 81 → **91 denetim.**

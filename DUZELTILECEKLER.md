@@ -196,8 +196,36 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   yoksa herkese Türkçe mi? (önerim: tarayıcı diline göre; kullanıcı
   istediğinde değiştirir). (3) İngilizce metni ben mi yazayım (Arat
   gözden geçirir)? (önerim: evet.)
-- **İKİNCİ TURDA YAPILACAKLAR (ölçüldü, tahmin değil):**
-  1. **Betiklerin ürettiği metin:** `docs/hesapla.js` (133 Türkçe dize) ve
+- **İKİNCİ TUR BAŞLADI (26 Aralık 2026) — ilk dilim bitti:**
+  * **Mekanizma kuruldu.** `hesapla.js`e `T("anahtar", "Türkçesi")`
+    yardımcısı eklendi. Türkçesi KODDA duruyor: karşılığı olmayan bir
+    anahtarda metin sessizce kaybolmasın, Türkçesi görünsün ve yanında
+    "(Türkçe)" yazsın.
+  * **Değerler `{ad}` ile giriyor, `${}` ile değil.** `${}` cümleyi
+    derleme sırasında parçalara böler; o zaman çevirmene tek parça cümle
+    kalmaz ve İngilizcede kelime sırası değiştirilemezdi.
+  * **"Ne olacak?" kutusunun TAMAMI çevrildi** (31 anahtar). Sayfanın en
+    çok okunan üretilmiş metni bu: basmadan önce ne olacağını anlatıyor.
+  * **Dil değişince yeniden çiziliyor.** `dil.js` yalnızca HTML'deki
+    metinleri çeviriyor; betiğin yazdıkları dil değişince ESKİ DİLDE
+    kalırdı. `onko-dil` olayında kutu yeniden çiziliyor. Ölçüldü:
+    İngilizceye geçip Türkçeye dönünce kutu birebir aynı oluyor.
+  * **ÇEVRİLMEYENLER BİLEREK ÇEVRİLMEDİ:** `"Sonuçlar"` ve `"Gelişmiş"`
+    sekmenin KİMLİĞİ, `String(x.kisa) === "Yerleştirme"` ise bir
+    KARŞILAŞTIRMA. Çevrilselerdi dil değişince açık sekme kaybolur,
+    rozetler başka ada yazılır ve süre tahmini çalışmazdı. `test_dil.py`
+    bunu ayrıca denetliyor.
+  * **Kutuda hâlâ Türkçe kalan iki yer var ve sebebi ölçüldü:** kapının
+    gerekçe cümlesi ve ilaç-benzerliği etiket adları KATALOGDAN
+    (`hesapla-hedefler.json`) geliyor, henüz çevrilmedi. Kapsam notu bunu
+    yazıyor.
+  * `tests/test_dil.py` 81 → **91 denetim.**
+- **İKİNCİ TURDA KALANLAR (ölçüldü, tahmin değil):**
+  1. **Betiklerin ürettiği metin:** `docs/hesapla.js`te "Ne olacak?"
+     kutusu BİTTİ; dosyada ~80 çağrı yeri daha var. Ayrıca
+     `docs/poz-bolum.js` (50), `hesapla-dosya.js` (22),
+     `hesapla-hedef.js` (26), `hesapla-sifre.js` (13),
+     `hesapla-sonuc.js` (5). Eski satır: `docs/hesapla.js` (133) ve
      `docs/poz-bolum.js` (38). `dil.js` bunun için hazır: `OnkoDil.metin()`
      anahtar + Türkçesini alıyor, karşılığı yoksa "(Türkçe)" işaretliyor.
   2. **Hedef kataloğu:** `docs/hesapla-hedefler.json` (243 Türkçe dize) —
@@ -6751,3 +6779,4 @@ girmez (kural 7).
 - 25 Aralık 2026 — **A71 dördüncü iş: elle yükleme yolu ve ek koşum zinciri.** Defterde "ana koşumun sonuç zip'i" kutusu açıldı: 7 günü geçmiş bir iş ya da başka bilgisayarda indirilmiş bir sonuç için ek koşum artık sunucuya hiç gitmeden koşuyor; **dosya sunucuya yüklenmiyor.** Ölçüldü: gerçek örnek paketin 74 üyesinden 73'ü açıldı ve o dosyadan sürülebilen aşamalar 5-6-7 çıktı; yol kaçışı denemelerinin dördü de engellendi. **Zincirde bir kusur kapandı:** A70'te kart, iş bir ek koşumsa baştan gizleniyordu, yani zincir sayfadan hiç kurulamıyordu. Artık koşmuş analizler düşüyor, kalanlar teklif ediliyor; hepsi koştuysa kart sessizce kaybolmuyor. Ölçüldü: iş 2'nin devam paketi iş 1'inkinin her dosyasını taşıyor ve iş 3 (CNN) aşama 5'ten sürülebiliyor. `test_yan_hedef_olcumu.py` 144 → 193 (içinde uçtan uca kanıt: sunucu ulaşılmaz yapıldı, paket yine de açıldı). **A71'in kod işi bitti;** madde yalnızca Colab denemesi ve Arat'ın yan hedef kararı için açık.
 - 25 Aralık 2026 — **A72 BİRİNCİ TUR: sitenin ikinci dili (İngilizce) kuruldu.** Arat üç kararı verdi: önce site + işçi mesajları; ilk açılış tarayıcının diline göre; İngilizceyi ben yazıyorum, o gözden geçirecek. Yeni `docs/dil.js` + `docs/dil-en.js` (163 anahtar) ve dil düğmesi tema seçicinin önünde. **Elle yazılan sayfanın tamamı çevrildi;** anahtarları `src/dil_anahtarlari.py` üretti (ikinci koşumda hiçbir şey değişmiyor). Cümle ortasındaki vurgular için parçalı metin yazıldı (72 blok) ve 13 `<label>`in sardığı form kutusu çeviride **yeniden kurulmuyor, ögenin kendisi** yerine konuyor — ölçüldü: kutu aynı öge kaldı, işareti korundu. Sekme adları çevriliyor ama **kimlik Türkçe kalıyor**, yoksa dil değişince açık sekme ve rozetler kaybolurdu. Dil adrese yazılmıyor (adresin '#' kısmı şifre anahtarını taşıyor) ve dosyalar `ORTAK_DOSYALAR`a eklendi, yoksa indirilen zip çevrimdışı açılınca düğme çalışmazdı. **Bu turda yazdığım iki kusur bulunup kapandı:** `uygula()` seçili dili güncellemiyordu ve tema etiketi sayfaya eklenmeden yazılıyordu (boş kalıyordu). **Çeviri kısmi ve sayfa bunu yazıyor:** İngilizce kipte ekranda 287 Türkçe parça kalıyor, hepsi betiklerin ürettiği metin; bir kutu bunları tek tek sayıyor. `test_dil.py` yeni: 81 denetim. **Arat'ın istediği üç tasarım aracı bu oturumda yüklü değildi;** kurulum kartı gösterildi, erişilebilirlik elle denetlendi.
 - 25 Aralık 2026 — **A73 KAPANDI: siteye logo ve sekme simgesi kondu.** Arat üç geometrik taslağı da, benim üç bal porsuğu denememi de beğenmedi; sonunda B taslağı ile düz oturumun porsuk taslağını yan yana görüp **"B işareti"** dedi. Logo = deniz kabuğu spirali + altıgen çekirdek. Maskot yine bal porsuğu ama logo değil. Yeni `docs/simge.svg` (sekme) ve `docs/simge.js` (başlık işareti, dört sayfa kaynağına tek dosyadan). İşaret başlığın **önüne** konuyor, içine değil: `dil.js` çeviri yaparken başlığın metnini baştan yazıyor, içine konsaydı dil değişince silinirdi. Rengi `--mur`; yedi temada da ölçüldü. **Ölçülen engel:** güvenlik kuralı sayfanın kendi simgesini engelliyordu (`img-src blob:`), `'self'` eklendi. İkisi de `ORTAK_DOSYALAR`da. `test_simge.py` yeni: 37 denetim. **Kalan:** SVG sekme simgesinin tarayıcıda gerçekten çizildiği ölçülmedi, PNG yedeği yok. **Not:** bu iş sırasında başka bir oturum aynı klasörde A74'ü yapıyordu ve `62f2f29` bu işin bir kısmını kendi içine aldı; o commit'te depo kırıktı, bu commit kapatıyor.
+- 26 Aralık 2026 — **A72 ikinci tur başladı: "Ne olacak?" kutusu İngilizce.** `hesapla.js`e `T("anahtar", "Türkçesi")` yardımcısı kondu; Türkçesi kodda duruyor ki eksik çeviri metni yok etmesin. Değerler `{ad}` ile giriyor, `${}` ile değil: yoksa cümle parçalara bölünür ve İngilizcede kelime sırası değiştirilemezdi. 31 anahtar çevrildi. Dil değişince kutu `onko-dil` olayında yeniden çiziliyor; ölçüldü, Türkçeye dönünce birebir aynı oluyor. **Sekme kimlikleri (`"Sonuçlar"`, `"Gelişmiş"`) ve adım adı karşılaştırması BİLEREK çevrilmedi** — çevrilselerdi açık sekme kaybolur, rozetler şaşar, süre tahmini çalışmazdı; `test_dil.py` bunu denetliyor. Kutuda kalan iki Türkçe parça katalogdan geliyor (henüz çevrilmedi) ve kapsam notu bunu yazıyor. `test_dil.py` 81 → 91 denetim.

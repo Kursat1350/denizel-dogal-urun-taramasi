@@ -21,6 +21,32 @@ function colab_gpu_bag() {
 }
 const is = new Is(SUNUCU);
 const $ = (id) => document.getElementById(id);
+
+/* ÇEVİRİ (A72 ikinci tur).
+ *
+ * Bu dosyanın ekrana yazdığı metinler sayfanın HTML'inde durmuyor, burada
+ * üretiliyor; `dil.js` onlara ulaşamaz. Bu yüzden her metin bir ANAHTARLA
+ * yazılıyor: `T("anahtar", "Türkçesi")`.
+ *
+ * NEDEN TÜRKÇESİ DE BURADA DURUYOR: karşılığı olmayan bir anahtarda metin
+ * SESSİZCE KAYBOLMASIN. Sözlükte yoksa Türkçesi görünür ve yanında
+ * "(Türkçe)" yazar -- yani eksik çeviri boş bir kutu değil, görünür bir
+ * eksiklik olur.
+ *
+ * DEĞERLER `{ad}` ile giriyor, `${}` ile değil: `${}` metni derleme
+ * sırasında birleştirir, o zaman çevirmen için tek parça cümle kalmaz ve
+ * İngilizcede kelime sırası değiştirilemezdi.
+ */
+function T(anahtar, tr, degerler) {
+  let s = (window.OnkoDil && window.OnkoDil.metin)
+    ? window.OnkoDil.metin(anahtar, tr) : tr;
+  if (degerler) {
+    for (const k of Object.keys(degerler)) {
+      s = s.split("{" + k + "}").join(String(degerler[k]));
+    }
+  }
+  return s;
+}
 const EN_COK_MOLEKUL = 1000;
 const YOKLAMA_MS = 15000;     // 15 sn: Worker'in gunluk 100 bin istek butcesini yemesin
 const YOKLAMA_EN_COK_MS = 120000;  // hicbir sey degismiyorsa 2 dakikaya kadar yavasla
@@ -790,7 +816,8 @@ function kip_hizli_mi() {
 
 function sure_cumlesi(gecen) {
   if (!tahmin || !tahmin.yerlestirme_sn_ligand) {
-    return "**Tahmini süre:** ölçüm yok, bu yüzden süre yazmıyoruz.";
+    return T("sure.olcum-yok",
+    "**Tahmini süre:** ölçüm yok, bu yüzden süre yazmıyoruz.");
   }
   // A68: sure tahmini SECILEN ARALIGA gore. Elimizdeki tek olculmus sayi
   // yerlestirme adiminin ligand basina suresi; aralik o adimi KAPSAMIYORSA
@@ -804,27 +831,32 @@ function sure_cumlesi(gecen) {
     if (yer) {
       const bas = _a.basla === null ? adim_kaydi.ilk : _a.basla;
       if (yer.no < bas || yer.no > _a.bitir) {
-        return "**Tahmini süre:** seçtiğin aralık **" + yer.no + ". "
-          + yer.ad + "** adımını kapsamıyor. Elimizdeki tek ölçüm o adıma "
-          + "ait; öteki adımların süresi hiç ölçülmedi, bu yüzden sayı "
-          + "vermiyoruz. Koşum yerleştirmeli bir koşumdan kısa sürer, ama "
-          + "ne kadar kısa olduğunu bilmiyoruz.";
+        return T("sure.aralik-disi",
+          "**Tahmini süre:** seçtiğin aralık **{no}. {ad}** adımını "
+          + "kapsamıyor. Elimizdeki tek ölçüm o adıma ait; öteki "
+          + "adımların süresi hiç ölçülmedi, bu yüzden sayı vermiyoruz. "
+          + "Koşum yerleştirmeli bir koşumdan kısa sürer, ama ne kadar "
+          + "kısa olduğunu bilmiyoruz.", { no: yer.no, ad: yer.ad });
       }
     }
   }
   if (kip_hizli_mi()) {
-    return "**Tahmini süre:** prova (hızlı) ayarında yerleştirmenin ne kadar sürdüğü " +
-      "**hiç ölçülmedi**, bu yüzden sayı vermiyoruz. Elimizdeki tek ölçüm tam ayara ait. " +
-      "Prova tam koşumdan kısadır, ama ne kadar kısa olduğunu bilmiyoruz.";
+    return T("sure.prova-olculmedi",
+      "**Tahmini süre:** prova (hızlı) ayarında yerleştirmenin ne kadar "
+      + "sürdüğü **hiç ölçülmedi**, bu yüzden sayı vermiyoruz. Elimizdeki "
+      + "tek ölçüm tam ayara ait. Prova tam koşumdan kısadır, ama ne kadar "
+      + "kısa olduğunu bilmiyoruz.");
   }
   const sn = gecen * tahmin.yerlestirme_sn_ligand;
   const dk = Math.round(sn / 60);
   const metin = dk >= 120 ? `~${(dk / 60).toFixed(1)} saat` : `~${dk} dakika`;
-  return `**Tahmini süre:** yerleştirme adımı ${metin} sürebilir ` +
-    `(${gecen} molekül × ligand başına ${tahmin.yerlestirme_sn_ligand} s). ` +
-    "Öteki adımlar bunun üstüne biner. " +
-    `**Bu sayı başka bir makinede ölçüldü** — ${tahmin.yerlestirme_olcum_notu} ` +
-    "Colab'ın sana vereceği makine daha hızlı ya da daha yavaş olabilir.";
+  return T("sure.tahmin",
+    "**Tahmini süre:** yerleştirme adımı {metin} sürebilir ({gecen} "
+    + "molekül × ligand başına {sn} s). Öteki adımlar bunun üstüne biner. "
+    + "**Bu sayı başka bir makinede ölçüldü** — {olcum} Colab'ın sana "
+    + "vereceği makine daha hızlı ya da daha yavaş olabilir.",
+    { metin: metin, gecen: gecen, sn: tahmin.yerlestirme_sn_ligand,
+      olcum: tahmin.yerlestirme_olcum_notu });
 }
 
 // Metinler **kalin** isaretiyle yaziliyor; bu fonksiyon onlari DOM
@@ -862,8 +894,10 @@ function ne_olacak_yenile() {
   const parca = [];
 
   if (!n) {
-    parca.push("**Henüz molekül girmedin.** Molekülleri girince burada bu koşumun " +
-               "kaç molekülle, hangi kapıyla ve yaklaşık ne kadar süreceği yazacak.");
+    parca.push(T("neolacak.molekul-yok",
+      "**Henüz molekül girmedin.** Molekülleri girince burada bu koşumun "
+      + "kaç molekülle, hangi kapıyla ve yaklaşık ne kadar süreceği "
+      + "yazacak."));
   }
 
   // A69: kullanici kapiyi DEGISTIRMIS olabilir. Kutu, katalogtaki kapiyi
@@ -888,14 +922,16 @@ function ne_olacak_yenile() {
     // Hedef SECILMISSE sonucu asagidaki "Hangi kapi calisacak" paragrafi
     // anlatiyor; burada yalnizca NEYIN degistigi yaziyor. Hedef yoksa o
     // paragraf hic basilmiyor, o yuzden ayrintiyi buraya koyuyoruz.
-    parca.push("**Ön eleme kapısını ELLE DEĞİŞTİRDİN:** "
-      + String(kapi_sec_kaydi.ad || kapi_secimi)
-      + " (hedefin katalogtaki kapısı uygulanmayacak)."
-      + (h ? "" : " " + String(kapi_sec_kaydi.ne_yapar || "")
+    parca.push(T("neolacak.kapi-elle",
+      "**Ön eleme kapısını ELLE DEĞİŞTİRDİN:** {ad} (hedefin katalogtaki "
+      + "kapısı uygulanmayacak).{ek} Farklı kapıyla yapılmış iki koşumun "
+      + "sıraları **birbiriyle kıyaslanamaz**.",
+      { ad: String(kapi_sec_kaydi.ad || kapi_secimi),
+        ek: (h ? "" : " " + String(kapi_sec_kaydi.ne_yapar || "")
              + (kapi_sec_kaydi.sinir
-                ? " **Sınır:** " + String(kapi_sec_kaydi.sinir) : ""))
-      + " Farklı kapıyla yapılmış iki koşumun sıraları "
-      + "**birbiriyle kıyaslanamaz**.");
+                ? " " + T("neolacak.sinir", "**Sınır:** {s}",
+                          { s: String(kapi_sec_kaydi.sinir) })
+                : "")) }));
   }
   // A68: varsayilandan ayrilan ADIM ARALIGI. Kapi/ADMET satirlariyla ayni
   // yerde: basmadan once okunacak kutunun basinda, degistirilen ayarlar.
@@ -910,21 +946,24 @@ function ne_olacak_yenile() {
         && a_secim.basla !== null) {
       const atlanan = (adim_kaydi.adimlar || [])
         .filter((x) => x.no < a_secim.basla).map((x) => ad_of(x.no));
-      parca.push("**Koşum ELLE " + ad_of(a_secim.basla)
-        + " adımından başlayacak:** "
-        + (atlanan.length
-           ? atlanan.join(", ") + " bu koşumda KOŞMAYACAK. "
-           : "")
-        + "O adımların çıktısı bu çalışma ağacında yoksa koşum **hiç "
-        + "başlamadan** reddedilir ve hangi dosyanın eksik olduğu yazılır.");
+      parca.push(T("neolacak.basla-elle",
+        "**Koşum ELLE {adim} adımından başlayacak:** {atlanan}O adımların "
+        + "çıktısı bu çalışma ağacında yoksa koşum **hiç başlamadan** "
+        + "reddedilir ve hangi dosyanın eksik olduğu yazılır.",
+        { adim: ad_of(a_secim.basla),
+          atlanan: (atlanan.length
+            ? T("neolacak.atlanan", "{liste} bu koşumda KOŞMAYACAK. ",
+                { liste: atlanan.join(", ") })
+            : "") }));
     }
     if (a_secim.bitir < (av.bitir != null ? av.bitir : adim_kaydi.son)) {
       const kalan = (adim_kaydi.adimlar || [])
         .filter((x) => x.no > a_secim.bitir).map((x) => ad_of(x.no));
-      parca.push("**Koşum " + ad_of(a_secim.bitir)
-        + " adımından sonra duracak:** " + kalan.join(", ")
-        + " hiç koşmayacak. **Sonuç sayfası üretilmeyecek** (onu son adım "
-        + "yazıyor); elindeki paket ham tabloları taşır.");
+      parca.push(T("neolacak.bitir-elle",
+        "**Koşum {adim} adımından sonra duracak:** {kalan} hiç "
+        + "koşmayacak. **Sonuç sayfası üretilmeyecek** (onu son adım "
+        + "yazıyor); elindeki paket ham tabloları taşır.",
+        { adim: ad_of(a_secim.bitir), kalan: kalan.join(", ") }));
     }
   }
   if (t_secim && t_secim.admet !== null) {
@@ -932,15 +971,18 @@ function ne_olacak_yenile() {
     const kapali = hepsi.filter((u) => !t_secim.admet.includes(u.anahtar))
       .map((u) => String(u.kisa));
     if (kapali.length) {
-      parca.push("**Kapattığın ADMET ölçümleri:** " + kapali.join(", ")
-        + ". Bu uç noktalarda sonuç **“uyarı yok” demez, “bakılmadı” der**; "
-        + "sıralama değişmez, yalnızca bu bilgi tabloda olmaz.");
+      parca.push(T("neolacak.admet-kapali",
+        "**Kapattığın ADMET ölçümleri:** {liste}. Bu uç noktalarda sonuç "
+        + "**“uyarı yok” demez, “bakılmadı” der**; sıralama değişmez, "
+        + "yalnızca bu bilgi tabloda olmaz.",
+        { liste: kapali.join(", ") }));
     }
   }
   if (t_secim && !t_secim.ilac_benzerligi) {
-    parca.push("**İlaç benzerliği etiketleri kapalı:** Ghose, Muegge, PAINS, Brenk, "
-      + "NIH, SA ve NP hesaplanmayacak. Hiçbiri zaten eleme yapmıyordu; tabloda "
-      + "bu etiketler **“KAPATILDI”** diye görünecek.");
+    parca.push(T("neolacak.ilac-benzerligi-kapali",
+      "**İlaç benzerliği etiketleri kapalı:** Ghose, Muegge, PAINS, Brenk, "
+      + "NIH, SA ve NP hesaplanmayacak. Hiçbiri zaten eleme yapmıyordu; "
+      + "tabloda bu etiketler **“KAPATILDI”** diye görünecek."));
   }
 
   // 1) Kapi: hangisi, NEDEN, ve olculen gecme orani.
@@ -951,28 +993,43 @@ function ne_olacak_yenile() {
     // "Elenmemis olmak 'uygun' demek degildir" cumlesi KAYITTAKI ne_yapar
     // metninin icinde zaten var; buraya bir daha yazmiyoruz. (Tarayicida
     // olculdu: yaziliyken kutuda ayni cumle iki kez cikiyordu.)
-    parca.push("**Hangi kapı çalışacak:** HİÇBİRİ — kapıyı kapattın. "
-      + String(_k.ne_yapar
-               || "Ön elemede hiçbir molekül elenmez; elenmemiş olmak "
-                  + "“uygun” demek değildir.")
-      + (_k.sinir ? " **Sınır:** " + String(_k.sinir) : ""));
+    parca.push(T("neolacak.kapi-yok",
+      "**Hangi kapı çalışacak:** HİÇBİRİ — kapıyı kapattın. {ne}{sinir}",
+      { ne: String(_k.ne_yapar
+             || T("neolacak.kapi-yok-varsayilan",
+                  "Ön elemede hiçbir molekül elenmez; elenmemiş olmak "
+                  + "“uygun” demek değildir.")),
+        sinir: (_k.sinir
+          ? " " + T("neolacak.sinir", "**Sınır:** {s}",
+                    { s: String(_k.sinir) })
+          : "") }));
   } else if (h) {
     const oran = (tahmin && tahmin.kapi_gecme_orani) || {};
     let kapi;
     if (uygulanan_kapi === "bbb") {
-      kapi = "**Hangi kapı çalışacak:** kan-beyin bariyeri kapısı. " +
-        `**${h.ad}** beyinle ilgili bir hedef olduğu için moleküllerin kan-beyin ` +
-        "bariyerini geçip geçemediğine bakılacak; geçemeyenler elenir. Ölçülen kütüphanede " +
-        `bu kapıdan moleküllerin yaklaşık **%${oran.bbb ?? "?"}**'ü geçiyor.`;
+      kapi = T("neolacak.kapi-bbb",
+        "**Hangi kapı çalışacak:** kan-beyin bariyeri kapısı. **{hedef}** "
+        + "beyinle ilgili bir hedef olduğu için moleküllerin kan-beyin "
+        + "bariyerini geçip geçemediğine bakılacak; geçemeyenler elenir. "
+        + "Ölçülen kütüphanede bu kapıdan moleküllerin yaklaşık "
+        + "**%{oran}**'ü geçiyor.",
+        { hedef: h.ad, oran: oran.bbb ?? "?" });
     } else {
-      kapi = "**Hangi kapı çalışacak:** ilaç-benzerliği kapısı (Lipinski + Veber). " +
-        `**${h.ad}** için kan-beyin bariyeri elemesi ` +
-        "UYGULANMAZ — beyne geçmeyen bir molekül bu hedef için kusurlu değildir. Onun yerine " +
-        "ağızdan alınan ilaçlara benzerlik aranıyor; ölçülen kütüphanede Lipinski'den " +
-        `**%${oran.lipinski ?? "?"}**, Veber'den **%${oran.veber ?? "?"}** geçiyor.`;
+      kapi = T("neolacak.kapi-ilac",
+        "**Hangi kapı çalışacak:** ilaç-benzerliği kapısı (Lipinski + "
+        + "Veber). **{hedef}** için kan-beyin bariyeri elemesi UYGULANMAZ "
+        + "— beyne geçmeyen bir molekül bu hedef için kusurlu değildir. "
+        + "Onun yerine ağızdan alınan ilaçlara benzerlik aranıyor; ölçülen "
+        + "kütüphanede Lipinski'den **%{lip}**, Veber'den **%{veb}** "
+        + "geçiyor.",
+        { hedef: h.ad, lip: oran.lipinski ?? "?", veb: oran.veber ?? "?" });
     }
-    kapi += ` **Neden bu kapı:** ${h.kapi_gerekcesi}`;
-    if (h.kapi_kaynagi) kapi += ` **Kaynak:** ${h.kapi_kaynagi}`;
+    kapi += " " + T("neolacak.kapi-neden", "**Neden bu kapı:** {g}",
+                    { g: h.kapi_gerekcesi });
+    if (h.kapi_kaynagi) {
+      kapi += " " + T("neolacak.kapi-kaynak", "**Kaynak:** {k}",
+                      { k: h.kapi_kaynagi });
+    }
     parca.push(kapi);
   }
 
@@ -985,14 +1042,19 @@ function ne_olacak_yenile() {
     if (uygulanan_kapi === "yok") {
       // Kapi kapaliyken "orana gore su kadari gecer" demek YANLIS olurdu:
       // bir oran uygulanmiyor, hepsi geciyor.
-      parca.push(`**Kaç molekülle başlıyorsun:** ${n}. Kapı kapalı olduğu için ` +
-        `**${n} molekülün tamamı** yerleştirmeye girer; ön elemede hiçbiri düşmez.`);
+      parca.push(T("neolacak.sayim-kapisiz",
+        "**Kaç molekülle başlıyorsun:** {n}. Kapı kapalı olduğu için "
+        + "**{n} molekülün tamamı** yerleştirmeye girer; ön elemede "
+        + "hiçbiri düşmez.", { n: n }));
     } else {
-      parca.push(`**Kaç molekülle başlıyorsun:** ${n}. Ölçülen orana göre kapıdan kabaca ` +
-        `**${gecen}** tanesi geçer, **${n - gecen}** tanesi burada elenir. Bu bir ` +
-        "**tahmin**: senin moleküllerin ölçülen kütüphaneden farklı davranabilir. " +
-        "Kapıdan geçenlerin **hepsi** yerleştirilir — bu yolda üst dilim seçilmez, " +
-        "çünkü burada istenen eleme değil kontroldür.");
+      parca.push(T("neolacak.sayim",
+        "**Kaç molekülle başlıyorsun:** {n}. Ölçülen orana göre kapıdan "
+        + "kabaca **{gecen}** tanesi geçer, **{elenen}** tanesi burada "
+        + "elenir. Bu bir **tahmin**: senin moleküllerin ölçülen "
+        + "kütüphaneden farklı davranabilir. Kapıdan geçenlerin **hepsi** "
+        + "yerleştirilir — bu yolda üst dilim seçilmez, çünkü burada "
+        + "istenen eleme değil kontroldür.",
+        { n: n, gecen: gecen, elenen: n - gecen }));
     }
     parca.push(sure_cumlesi(gecen));
   } else if (h) {
@@ -1005,31 +1067,41 @@ function ne_olacak_yenile() {
   // secimi yansitiyor ve adlar KAYITTAN geliyor (elle yazilan ikinci bir
   // kopya degil).
   if (t_secim && !t_secim.ilac_benzerligi) {
-    parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** bu koşumda "
-      + "**KAPATILDI** — yukarıda saydığın etiketler hesaplanmayacak. "
-      + "Kapalı olmaları hiçbir molekülü elemez, yalnızca sonuç tablosunda "
-      + "o sütunlar **“KAPATILDI”** yazar.");
+    parca.push(T("neolacak.kayipsiz-kapali",
+      "**Hiçbir molekülü kaybetmeyen ölçümler:** bu koşumda **KAPATILDI** "
+      + "— yukarıda saydığın etiketler hesaplanmayacak. Kapalı olmaları "
+      + "hiçbir molekülü elemez, yalnızca sonuç tablosunda o sütunlar "
+      + "**“KAPATILDI”** yazar."));
   } else {
     const _etik = (testler_kaydi && testler_kaydi.ilac_benzerligi_etiketleri)
       ? testler_kaydi.ilac_benzerligi_etiketleri.map((e) => String(e.ad))
       : [];
-    parca.push("**Hiçbir molekülü kaybetmeyen ölçümler:** "
-      + (_etik.length ? _etik.join(", ") + " ve QED"
-                      : "PAINS, Brenk, QED, sentezlenebilirlik ve doğal ürün benzerliği")
-      + " her molekül için hesaplanır ama **eleme yapmaz**: yalnızca sonuç "
-      + "tablosunda etiket olarak görünür, kararı sen verirsin.");
+    parca.push(T("neolacak.kayipsiz",
+      "**Hiçbir molekülü kaybetmeyen ölçümler:** {liste} her molekül için "
+      + "hesaplanır ama **eleme yapmaz**: yalnızca sonuç tablosunda "
+      + "etiket olarak görünür, kararı sen verirsin.",
+      { liste: (_etik.length
+          ? T("neolacak.kayipsiz-liste", "{e} ve QED",
+              { e: _etik.join(", ") })
+          : T("neolacak.kayipsiz-varsayilan",
+              "PAINS, Brenk, QED, sentezlenebilirlik ve doğal ürün "
+              + "benzerliği")) }));
   }
 
   // 4) Ilk kosumda inecek veri (A29).
-  parca.push("**İlk koşumda indirme:** gereken programlar ve veri dosyaları Colab'a ilk kez " +
-    "**birkaç gigabayt** olarak iner ve internet hızına göre uzun sürebilir. Colab oturumu " +
-    "kapanırsa bu indirme **baştan** yapılır: oturum kalıcı değildir.");
+  parca.push(T("neolacak.ilk-indirme",
+    "**İlk koşumda indirme:** gereken programlar ve veri dosyaları "
+    + "Colab'a ilk kez **birkaç gigabayt** olarak iner ve internet hızına "
+    + "göre uzun sürebilir. Colab oturumu kapanırsa bu indirme **baştan** "
+    + "yapılır: oturum kalıcı değildir."));
 
   // 5) Colab'in ne GARANTI ETMEDIGI (A40 madde 6).
-  parca.push("**Ücretsiz Colab ne garanti etmiyor:** oturum süresi, verilen makine ve ekran " +
-    "kartı garanti değildir; Google oturumu istediği an kapatabilir. Oturum kapanırsa iş " +
-    "**yarıda kalır** ve defteri yeniden çalıştırmak işi **baştan** koşturur — " +
-    "kaldığı yerden devam yoktur. Sekmeyi kapatma, bilgisayarını uyutma.");
+  parca.push(T("neolacak.colab-garanti",
+    "**Ücretsiz Colab ne garanti etmiyor:** oturum süresi, verilen makine "
+    + "ve ekran kartı garanti değildir; Google oturumu istediği an "
+    + "kapatabilir. Oturum kapanırsa iş **yarıda kalır** ve defteri "
+    + "yeniden çalıştırmak işi **baştan** koşturur — kaldığı yerden devam "
+    + "yoktur. Sekmeyi kapatma, bilgisayarını uyutma."));
 
   // 6) Yan hedef taramasi: BUGUN BU YOLDA NE OLUYOR.
   // A71 (25 Aralik 2026): burada "her ek hedef yaklasik yarim saat uzatir"
@@ -1043,12 +1115,17 @@ function ne_olacak_yenile() {
     // A71 / A21(a): artik yerlestirme GERCEKTEN yapiliyor, yani "ama"
     // ile baslayan eski cumle yanlis olurdu. Kisa not kayittan geliyor.
     const kisa = (son_katalog && son_katalog.yan_hedef_kisa) || "";
-    parca.push(`**Yan hedef taraması:** ${yan.length} ek hedef seçtin. `
-      + (kisa || "Adaylar bu hedeflere doğrudan yerleştirilecek.")
-      + " Ayrıntısı yukarıdaki “3. Yan hedef taraması” kutusunda.");
+    parca.push(T("neolacak.yan-hedef",
+      "**Yan hedef taraması:** {n} ek hedef seçtin. {kisa} Ayrıntısı "
+      + "yukarıdaki “3. Yan hedef taraması” kutusunda.",
+      { n: yan.length,
+        kisa: (kisa || T("neolacak.yan-hedef-kisa",
+          "Adaylar bu hedeflere doğrudan yerleştirilecek.")) }));
   } else if (Array.isArray(yan)) {
-    parca.push("**Yan hedef taraması KAPALI.** Bu **“yan etkisi yok” demek değildir**: " +
-      "yan etkilere hiç bakılmayacak ve sonuç sayfası bunu yazacak.");
+    parca.push(T("neolacak.yan-hedef-kapali",
+      "**Yan hedef taraması KAPALI.** Bu **“yan etkisi yok” demek "
+      + "değildir**: yan etkilere hiç bakılmayacak ve sonuç sayfası bunu "
+      + "yazacak."));
   }
 
   // A71 kural (ii): GIZLI KALAN AYAR SONUCU SESSIZCE DEGISTIREMEZ (A33).
@@ -1056,13 +1133,17 @@ function ne_olacak_yenile() {
   // -- yani "Sifreli gonder"e basilan yerde -- TEK TEK yaziyor.
   const _degisen = ek_analiz_degisenler();
   if (_degisen.length) {
-    parca.push(`**“Ek analizler” sekmesinde varsayılandan farklı `
-      + `${_degisen.length} ayar var:** ${_degisen.join("; ")}.`);
+    parca.push(T("neolacak.ek-analiz-degisen",
+      "**“Ek analizler” sekmesinde varsayılandan farklı {n} ayar var:** "
+      + "{liste}.",
+      { n: _degisen.length, liste: _degisen.join("; ") }));
   }
   const _gel = gelismis_degisenler();
   if (_gel.length) {
-    parca.push(`**“Gelişmiş” sekmesinde varsayılandan farklı `
-      + `${_gel.length} ayar var:** ${_gel.join("; ")}.`);
+    parca.push(T("neolacak.gelismis-degisen",
+      "**“Gelişmiş” sekmesinde varsayılandan farklı {n} ayar var:** "
+      + "{liste}.",
+      { n: _gel.length, liste: _gel.join("; ") }));
   }
 
   for (const t of parca) kutu.appendChild(kalinli_paragraf(t));
@@ -2589,3 +2670,21 @@ async function basla() {
   }
 }
 basla();
+
+/* DIL DEGISINCE YENIDEN CIZ (A72 ikinci tur).
+ *
+ * `dil.js` sayfanin HTML'indeki metinleri kendi cevirir. Ama BU dosyanin
+ * yazdigi metinler sayfada durmuyor, burada uretiliyor: dil degistiginde
+ * onlar ESKI DILDE kalirdi. Kullanici Ingilizceye gecip kutuyu Turkce
+ * gorurdu ve bunun sebebini anlamazdi.
+ *
+ * Yeniden cizim islevleri once kutuyu BOSALTIP bastan yaziyor, o yuzden
+ * ikinci kez cagrilmalari guvenli (tarayicida olculdu).
+ *
+ * BURADA YALNIZCA CEVRILMIS BOLUMLER yenileniyor. Henuz cevrilmemis
+ * bolumleri yenilemek bir sey degistirmezdi; cevrildikce bu listeye
+ * ekleniyorlar.
+ */
+document.addEventListener("onko-dil", () => {
+  try { ne_olacak_yenile(); } catch (e) { /* kutu yoksa onemsiz */ }
+});
