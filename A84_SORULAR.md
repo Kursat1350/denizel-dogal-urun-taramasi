@@ -28,3 +28,12 @@ Türkçe görüyor ve sayfanın üstünde bunun notu var.
 * B) Her yazının İngilizcesi ayrı bir dosya olarak eklensin.
 
 Öneri: ilk birkaç yazı çıktıktan sonra karar verilsin.
+
+## 4. Araç sayfasında Veber kuralı iki farklı anlatılıyor
+
+`hesapla.html`, "Nasıl çalışıyor" sekmesi: üstteki metin beyin dışı hedeflerde
+kapının "Lipinski + Veber" olduğunu ve yalnızca kapının elediğini söylüyor. Aynı
+sekmedeki "Filtreler" tablosunda Veber satırı "hayır, yalnızca etiket" diyor.
+Hangisinin doğru olduğunu görmek için `src/` altındaki aşama dosyasını açmak
+gerekiyor; bu görevde o dosyalar kapalı. `lipinski-veber-admet` yazısı bu yüzden
+Veber'in eleyip elemediğini söylemiyor.

@@ -104,3 +104,21 @@ tekil kontrol, kalan yok, 198 saniye. Süreyi kısaltmak için süitler
 `tests/hepsini_kostur.py` listesinden okunup üçer üçer yan yana koşturuldu;
 zamanlamaya duyarlı dördü sonda tek başına koştu. `test_sunucu.py` içindeki
 "canlı sunucu" bölümü yerel sunucu kapalı olduğu için koşmadı (her zamanki hâli).
+
+## Sonradan eklenenler (27 Aralık 2026, Arat: "ekle, yazıları da yazmaya başla")
+
+* **"Ana sayfa" bağı.** `docs/sonuclar.html` (üreticisi `src/kapak.py`) ve
+  `docs/hesapla.html` sayfalarının en üstünde, dil seçicisinin solunda duruyor.
+  Bu iki sayfanın başka hiçbir yeri değişmedi.
+* **"Bir adayın yolu" serisi, beş yazı, hepsi `taslak: evet`:**
+  `denizden-gelen-ilaclar`, `hedef-protein-nedir`, `kan-beyin-bariyeri`,
+  `lipinski-veber-admet`, `docking-nedir`. Sıra, aracın molekülü geçirdiği sıra.
+  Yazılar yalnızca kendinden öncekilere bağ veriyor; birinciden başlayarak tek
+  tek yayınlanabilirler.
+* Sayfanın altındaki "Arat kontrol etti" satırı doğru olsun diye yazılar, Arat
+  okuyup onaylamadan yayına alınmadı. Onaylanan yazıda `taslak: hayir` yapılır,
+  sonra site yeniden üretilir.
+* Kaynakların künyeleri PubMed'den alındı. Altı makalenin tam metni
+  indirildi ve yazıda kullanılan bölümleri oradan okundu: Jimenez 2018, Padfield 2015, Brennan 2013, Lyu 2021,
+  Bender 2021, Trott ve Olson 2010 (Santos 2017'den yalnızca hedef sayıları).
+  Ötekilerde yalnızca özet okundu ve yazılar özetin söylediğini aşmıyor.
