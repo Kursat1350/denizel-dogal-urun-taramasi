@@ -3,7 +3,7 @@ baslik: Denizden ilaç çıkar mı?
 ozet: Süngerden, tulumludan ve deniz salyangozundan yola çıkan moleküller bugün onaylı ilaç. Hikâyeleri, denizde bulunan bir molekülün ilaca dönüşmesinin neden bu kadar uzun sürdüğünü de anlatıyor.
 ilk_yayin: 2026-12-27
 son_gozden_gecirme: 2026-12-27
-taslak: evet
+taslak: hayir
 kaynaklar:
   - Jimenez ve ark., Marine drugs for cancer: surfacing biotechnological innovations from the oceans, Clinics (2018) | https://doi.org/10.6061/clinics/2018/e482s
   - Jimenez ve ark., Enriching cancer pharmacology with drugs of marine origin, British Journal of Pharmacology (2020) | https://doi.org/10.1111/bph.14876

@@ -3,7 +3,7 @@ baslik: Kan-beyin bariyeri: beyne varmak neden bu kadar zor?
 ozet: Beyin damarlarının duvarı çoğu ilacı geçirmez. Glioblastomada bir molekülün proteine tutunması bu yüzden yetmez, önce tümöre ulaşması gerekir.
 ilk_yayin: 2026-12-27
 son_gozden_gecirme: 2026-12-27
-taslak: evet
+taslak: hayir
 kaynaklar:
   - Abbott ve ark., Structure and function of the blood-brain barrier, Neurobiology of Disease (2010) | https://doi.org/10.1016/j.nbd.2009.07.030
   - Pardridge, The blood-brain barrier: bottleneck in brain drug development, NeuroRx (2005) | https://doi.org/10.1602/neurorx.2.1.3

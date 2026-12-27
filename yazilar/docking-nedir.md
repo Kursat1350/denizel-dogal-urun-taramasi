@@ -3,7 +3,7 @@ baslik: Docking nedir, skoru neyi söylemez?
 ozet: Docking, bir molekülün proteinin cebine nasıl oturabileceğini bilgisayarda dener ve bir puan verir. Puanın ne işe yaradığını ve neden tek başına bir sonuç olmadığını anlatıyoruz.
 ilk_yayin: 2026-12-27
 son_gozden_gecirme: 2026-12-27
-taslak: evet
+taslak: hayir
 kaynaklar:
   - Trott ve Olson, AutoDock Vina: improving the speed and accuracy of docking, Journal of Computational Chemistry (2010) | https://doi.org/10.1002/jcc.21334
   - Bender ve ark., A practical guide to large-scale docking, Nature Protocols (2021) | https://doi.org/10.1038/s41596-021-00597-z

@@ -3,7 +3,7 @@ baslik: Bir molekül ilaca ne kadar benziyor? Lipinski, Veber ve ADMET
 ozet: Proteine iyi tutunan bir molekül bağırsaktan emilmiyorsa ya da kalbe zarar veriyorsa ilaç olamaz. Bunu önceden kestirmek için kullanılan kuralları ve bu kuralların nerede yanıldığını anlatıyoruz.
 ilk_yayin: 2026-12-27
 son_gozden_gecirme: 2026-12-27
-taslak: evet
+taslak: hayir
 kaynaklar:
   - Lipinski ve ark., Experimental and computational approaches to estimate solubility and permeability in drug discovery and development settings, Advanced Drug Delivery Reviews (2001) | https://doi.org/10.1016/s0169-409x(00)00129-0
   - Veber ve ark., Molecular properties that influence the oral bioavailability of drug candidates, Journal of Medicinal Chemistry (2002) | https://doi.org/10.1021/jm020017n

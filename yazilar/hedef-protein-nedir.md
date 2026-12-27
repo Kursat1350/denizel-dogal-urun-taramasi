@@ -3,7 +3,7 @@ baslik: Hedef protein nedir?
 ozet: İlaçların çoğu vücutta belli bir proteine tutunarak iş görür. Hedefin ne olduğunu, glioblastomada sık değişen EGFR proteini üzerinden anlatıyoruz.
 ilk_yayin: 2026-12-27
 son_gozden_gecirme: 2026-12-27
-taslak: evet
+taslak: hayir
 kaynaklar:
   - Santos ve ark., A comprehensive map of molecular drug targets, Nature Reviews Drug Discovery (2017) | https://doi.org/10.1038/nrd.2016.230
   - Padfield ve ark., Current therapeutic advances targeting EGFR and EGFRvIII in glioblastoma, Frontiers in Oncology (2015) | https://doi.org/10.3389/fonc.2015.00005
@@ -43,7 +43,7 @@ Cebinde bilinen bir ilaç duran bir yapı ayrıca denetim sağlar. Yöntemimiz i
 
 ## Hedef önemliyse iş bitmiş sayılır mı?
 
-Hayır, EGFR bunun iyi bir örneği. EGFR'yi durduran ilaçlar bazı akciğer kanserlerinde hastalığın ilerlemesini geciktirdi. Glioblastomada ise aynı yaklaşım 2015'e kadarki denemelerde sonuç vermedi [2]. 2022 tarihli bir derleme de laboratuvarda umut veren EGFR ilaçlarının glioblastoma hastalarında sonucu iyileştirmediğini yazıyor [5].
+Hayır, EGFR bunun iyi bir örneği. EGFR'yi durduran ilaçlar bazı akciğer kanserlerinde hastalığın ilerlemesini geciktirdi. Glioblastomada ise aynı yaklaşım 2015'e kadarki denemelerde sonuç vermedi [2]. 2022 tarihli bir derleme de laboratuvarda umut veren EGFR ilaçlarının klinik denemelerde glioblastoma hastalarına yarar sağlamadığını yazıyor [5].
 
 Araştırmacılar birkaç neden üzerinde duruyor. Tümör, EGFR kapanınca büyüme haberini başka yollardan alabiliyor. Aynı tümörün içindeki hücreler de birbirinden farklı olabiliyor [2]. Bir başka engel de ilacın beyne ulaşması. Ona bu serinin bir sonraki yazısında bakıyoruz.
 

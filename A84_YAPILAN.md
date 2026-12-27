@@ -110,14 +110,18 @@ zamanlamaya duyarlı dördü sonda tek başına koştu. `test_sunucu.py` içinde
 * **"Ana sayfa" bağı.** `docs/sonuclar.html` (üreticisi `src/kapak.py`) ve
   `docs/hesapla.html` sayfalarının en üstünde, dil seçicisinin solunda duruyor.
   Bu iki sayfanın başka hiçbir yeri değişmedi.
-* **"Bir adayın yolu" serisi, beş yazı, hepsi `taslak: evet`:**
+* **"Bir adayın yolu" serisi, beş yazı, yayında:**
   `denizden-gelen-ilaclar`, `hedef-protein-nedir`, `kan-beyin-bariyeri`,
   `lipinski-veber-admet`, `docking-nedir`. Sıra, aracın molekülü geçirdiği sıra.
   Yazılar yalnızca kendinden öncekilere bağ veriyor; birinciden başlayarak tek
   tek yayınlanabilirler.
-* Sayfanın altındaki "Arat kontrol etti" satırı doğru olsun diye yazılar, Arat
-  okuyup onaylamadan yayına alınmadı. Onaylanan yazıda `taslak: hayir` yapılır,
-  sonra site yeniden üretilir.
+* Arat beşini de okudu ve 27 Aralık 2026'da yayınlanmasını onayladı. Yayın
+  sırasında tek kelime değişti: `hedef-protein-nedir` içinde "sonucu
+  iyileştirmediğini" yerine "yarar sağlamadığını" (tedavi vaadi denetimi
+  "iyileştir" sözünü hiçbir biçimde kabul etmiyor).
+* Yeni yazılarda da kural aynı: Arat okuyup onaylamadan `taslak: hayir` olmaz.
+* Girişteki "Son yazılar": aynı gün çıkan yazılar artık serideki sırasıyla
+  diziliyor (`src/ana_sayfa.py`); testi `tests/test_ogren.py` içinde.
 * Kaynakların künyeleri PubMed'den alındı. Altı makalenin tam metni
   indirildi ve yazıda kullanılan bölümleri oradan okundu: Jimenez 2018, Padfield 2015, Brennan 2013, Lyu 2021,
   Bender 2021, Trott ve Olson 2010 (Santos 2017'den yalnızca hedef sayıları).

@@ -25,6 +25,8 @@ import re
 import shutil
 import sys
 import tempfile
+from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 KOK = Path(sys.argv[1]).resolve()
@@ -261,6 +263,18 @@ try:
        and 'href="seri-3.html"' in s["seri-2.html"], hata)
     ko("serinin ilk yazisinda onceki yok",
        "Önceki yazı" not in s["seri-1.html"])
+    # 27 Aralik 2026: bes yazilik seri ayni gun yayinlaninca giris sayfasi
+    # adlari tersten siraliyor, serinin birinci yazisi hic gorunmuyordu.
+    def giriste(yazilar):
+        return re.findall(r'href="ogren/(seri-\d)\.html"',
+                          ana_sayfa.sayfa_html([], yazilar, "ornek.test"))
+    uclu = [y for y in liste if y.seri]
+    ko("giris: ayni gun cikanlar serideki sirasiyla",
+       giriste(uclu[::-1]) == ["seri-1", "seri-2", "seri-3"], giriste(uclu))
+    yeni = [replace(y, ilk_yayin=y.ilk_yayin + timedelta(days=1))
+            if y.sira == 3 else y for y in uclu]
+    ko("giris: daha yeni yazi en ustte",
+       giriste(yeni) == ["seri-3", "seri-1", "seri-2"], giriste(yeni))
     s2, hata, _, _, _ = kostur({"a": seri["seri-1"], "b": seri["seri-1"]})
     ko("ayni sirada iki yazi reddediliyor", "serisinde 1. sira" in hata, hata)
     bos, _, _, _, _ = kostur({})

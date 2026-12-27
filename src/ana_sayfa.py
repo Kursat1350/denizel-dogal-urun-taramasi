@@ -137,7 +137,10 @@ def _ogren_cumlesi(yazilar: List) -> str:
 def _son_yazilar(yazilar: List) -> str:
     if not yazilar:
         return ""
-    son = sorted(yazilar, key=lambda y: (y.ilk_yayin, y.ad), reverse=True)[:3]
+    # En yeni ustte. Ayni gun cikan yazilar serideki sirasiyla: bes yazilik bir
+    # seri ayni gun cikinca birinci yazi gorunmuyordu (27 Aralik 2026).
+    sirali = sorted(yazilar, key=lambda y: (y.seri or "", y.sira or 0, y.ad))
+    son = sorted(sirali, key=lambda y: y.ilk_yayin, reverse=True)[:3]
     satir = "\n".join(
         f'<li><a href="ogren/{y.ad}.html"><h3>{html.escape(y.baslik)}</h3>'
         f"<p>{html.escape(y.ozet)}</p></a></li>" for y in son)
