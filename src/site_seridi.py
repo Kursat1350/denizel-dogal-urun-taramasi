@@ -8,7 +8,9 @@ NEDEN AYRI DOSYA (A48, tek kaynak): giris sayfasi (`ana_sayfa.py`),
 ayri yazilsaydi biri duzeltilince otekiler eskirdi.
 
 `docs/hesapla.html` ve sonuclar sayfasi bu seridi TASIMIYOR: Arat 27
-Aralik 2026'da o iki sayfanin arayuzune dokunulmamasini istedi.
+Aralik 2026'da o iki sayfanin arayuzune dokunulmamasini istedi. Ayni gun
+ikisinin en ustune TEK bir "Ana sayfa" bagi istedi (`class="ana-bag"`);
+o bag kendi sayfalarinda yazili, buradan gelmiyor.
 
 Serit SADE HTML BAGLANTISI: betik inmese de gorunur ve calisir. Renk
 YOK; bicim `docs/site.css`te, renkler `docs/temalar.css`te.

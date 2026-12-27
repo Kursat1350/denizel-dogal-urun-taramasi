@@ -267,6 +267,12 @@ baslik("7) Dokunulmamasi istenen iki sayfa")
 for ad, s in (("sonuclar.html", SONUC), ("hesapla.html", ARAC)):
     ko(f"{ad}: yeni serit ve yeni bicim girmemis",
        'class="serit"' not in s and "site.css" not in s)
+    # 27 Aralik 2026, Arat: "Ekle". Seridin tamami degil, TEK bir bag.
+    ko(f"{ad}: girise donus bagi var ve iki dilli", re.search(
+        r'<div class="tema-yeri" id="tema-yeri"><a class="ana-bag" '
+        r'href="index\.html"(?: data-dil="[^"]+">Ana sayfa|><span class="tr">'
+        r'Ana sayfa</span><span class="en" lang="en">Home</span>)</a></div>', s)
+       is not None)
 # A64 uyarisi eskiden yayindaki sayfaya ELLE konmustu; uretici onu
 # bilmedigi icin sayfa yeniden uretilince sessizce dusuyordu.
 notlar = {SG.yayin_notu((DOCS / a / "sonuc.html").read_text(encoding="utf-8"))

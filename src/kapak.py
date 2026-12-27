@@ -65,6 +65,9 @@ CSS = """
 body { margin:0; padding:2rem 1rem; font:1rem/1.6 system-ui,-apple-system,
        "Segoe UI",Roboto,sans-serif; background:var(--zemin); color:var(--yazi); }
 .kutu { max-width: 56rem; margin: 0 auto; }
+/* A84: girise donus bagi. Dil/tema seciciyle AYNI satirda, solda; secicileri
+   betik sonradan ekledigi icin yeri `order` ile sabit. */
+.ana-bag { order:-1; margin-right:auto; }
 h1 { font-size: 2rem; margin:0 0 .25rem; letter-spacing:-.02em; }
 h2 { font-size: 1.15rem; margin:2.5rem 0 .25rem; letter-spacing:-.01em; }
 .alt { color:var(--soluk); margin:0 0 2rem; }
@@ -890,7 +893,7 @@ sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır
 </head>
 <body>
 <div class="kutu">
-<div class="tema-yeri" id="tema-yeri"></div>
+<div class="tema-yeri" id="tema-yeri"><a class="ana-bag" href="index.html">Ana sayfa</a></div>
 <h1>OnkoSilico</h1>
 <p class="alt">Hedefi seçilebilir denizel doğal ürün sanal tarama
 <strong>aracı</strong>. İlk hedefi glioblastoma.</p>

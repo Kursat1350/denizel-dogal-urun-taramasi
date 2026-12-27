@@ -568,6 +568,8 @@ CEVIRI = {
         "This list is a prediction. None of them counts as a drug until it has been tested in a laboratory.",
     "Ana hedefler":
         "Main targets",
+    "Ana sayfa":
+        "Home",
     "Örnek taramalar bu proteinler için yapıldı. Birini seç, sonuçları açılsın.":
         "The example screens were run for these proteins. Pick one to open its results.",
     "Karşılaştırma ilacı":

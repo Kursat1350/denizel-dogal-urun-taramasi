@@ -66,6 +66,11 @@
 body { margin:0; padding:2rem 1rem; font:1rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
        background:var(--zemin); color:var(--yazi); }
 .kutu { max-width:48rem; margin:0 auto; }
+/* A84: girise donus bagi. Dil/tema seciciyle AYNI satirda, solda; secicileri
+   betik sonradan ekledigi icin yeri `order` ile sabit. */
+.ana-bag { order:-1; margin-right:auto; }
+/* Iki dil yan yana: ceviri anahtari baglarin ICINE konamiyor. */
+:root[lang="en"] .ana-bag .tr, :root:not([lang="en"]) .ana-bag .en { display:none; }
 h1 { font-size:1.7rem; margin:0 0 .25rem; letter-spacing:-.02em; }
 h2 { font-size:1.1rem; margin:0 0 .5rem; }
 .alt { color:var(--soluk); margin:0 0 1.5rem; }
@@ -235,7 +240,7 @@ p.dugmeler { margin:.5rem 0 0; display:flex; gap:.5rem; flex-wrap:wrap; }
 <div class="kutu">
 <!-- Tema secici (A62): `tema.js` dolduruyor. Betik yoksa bos kaliyor,
      yaniltici bos bir acilir liste gorunmuyor. -->
-<div class="tema-yeri" id="tema-yeri"></div>
+<div class="tema-yeri" id="tema-yeri"><a class="ana-bag" href="index.html"><span class="tr">Ana sayfa</span><span class="en" lang="en">Home</span></a></div>
 <!-- A72 DURUSTLUK: Ingilizce secildiginde sayfanin HANGI parcalarinin
      hala Turkce oldugu YAZILIYOR. Olculdu (25 Aralik 2026): elle yazilan
      metnin 163 blogunun hepsi cevrildi, ama betiklerin urettigi metin

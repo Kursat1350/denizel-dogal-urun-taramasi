@@ -5,14 +5,9 @@ olanlardır. Üçü de sonradan kolayca değişir.
 
 ## 1. Sonuçlar ve araç sayfasından girişe dönüş bağı
 
-Bu iki sayfanın arayüzüne dokunulmaması istendi. Bu yüzden ikisinde de yeni
-girişe ya da "Öğren"e giden bir bağ **yok**; ziyaretçi geri tuşunu kullanıyor.
-
-* A) Böyle kalsın. **(şimdiki hâl)**
-* B) İkisinin en üstüne tek satırlık küçük bir "Ana sayfa" bağı konsun.
-* C) Yeni sayfalardaki üst şeridin tamamı oraya da konsun.
-
-Öneri: B. Görünümü neredeyse hiç değiştirmez, ziyaretçi yolda kalmaz.
+**KAPANDI (27 Aralık 2026).** Arat "ekle" dedi: iki sayfanın en üstüne, dil ve
+tema seçicisinin soluna küçük bir "Ana sayfa" bağı kondu. Sayfaların başka hiçbir
+yeri değişmedi.
 
 ## 2. Araç sayfası aramalarda çıksın mı
 

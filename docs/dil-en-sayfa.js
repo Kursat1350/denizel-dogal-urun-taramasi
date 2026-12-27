@@ -343,6 +343,7 @@ window.OnkoDilENSayfa = {
 "s.ef7af12eb7497e6a": "Docks the main run's candidates one by one into the off-targets you chose with AutoDock Vina, and compares each candidate with that target's OWN control drug.",
 "s.cdbfe1c816e58764": "Runs inside the main run; one Colab session, one result file.",
 "s.253f3b48e7c4a9c0": "Re-scores the main run's docking poses with GNINA's convolutional neural network. It does NOT REPEAT the docking: the poses come from the main run.",
+"s.6a0092e759c3825f": "Home",
 "s.c6a441f7c97be19f": "Key residue contact",
 "s.0a168c76b3e66196": "A known drug for the same target goes through the same computation. The candidate's score is read next to that drug's score.",
 "s.eeb767d401341a32": "In the same run",
