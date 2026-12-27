@@ -140,6 +140,12 @@ window.OnkoDilENSayfa = {
 },
 " VEGFR2 works on the blood-side surface of the ENDOTHELIAL cells lining tumour vessels; a molecule does not have to enter brain tissue to reach it. In glioblastoma, bevacizumab, which cuts the vessel signal, is an ANTIBODY — antibodies cannot cross an intact barrier effectively (van Tellingen et al. {0}) — yet it prolongs progression-free survival (Le Rhun et al. {1}); so this target is reachable from the blood side. The sentence drawing this conclusion from the two facts is THE PROJECT'S OWN INTERPRETATION; the sources give the facts separately. LIMIT: the barrier leaks in the tumour core but resembles an intact barrier at the edge where the tumour spreads (van Tellingen et al. {2}); this gate does NOT mean the barrier is unimportant — brain entry of the candidates is NOT MEASURED for this target."
 ],
+"s.556998c518659cfd": [
+{
+"b": "A source list."
+},
+" An article without sources is not published here."
+],
 "s.47055ec2af496be6": [
 {
 "b": "Try it with your own molecule."
@@ -153,6 +159,12 @@ window.OnkoDilENSayfa = {
 "x": 0
 },
 ")"
+],
+"s.4c15b26d44f39cf1": [
+{
+"b": "Our own measurements."
+},
+" Our numbers are not typed by hand; they are read from a published run and kept in a separate box."
 ],
 "s.7c1d83620d66b4b8": [
 {
@@ -216,6 +228,12 @@ window.OnkoDilENSayfa = {
 },
 ". Relative scores in the ranking lose their meaning with few ligands; this comparison in kcal/mol holds in every run."
 ],
+"s.33c3f8783cc88698": [
+{
+"b": "The date of the last review."
+},
+" You can see how up to date the article is."
+],
 "s.77f0210f62d20207": [
 {
 "b": "Stereochemistry."
@@ -263,6 +281,12 @@ window.OnkoDilENSayfa = {
 "x": 0
 },
 "."
+],
+"s.7faf1375cf498a49": [
+{
+"b": "An AI note."
+},
+" The articles are prepared with the help of AI and checked by Arat."
 ],
 "s.6b8330ba67568d64": [
 {
@@ -312,6 +336,7 @@ window.OnkoDilENSayfa = {
 "s.984ada8dc5cf4b1d": "Candidates",
 "s.870c51c3a726782b": "Activity prediction engine: rf_morgan_fallback. This is NOT a D-MPNN; it is an explicitly labelled Random Forest fallback model. Reason: not in this run's record (the stage {0} summary did not keep the reason).",
 "s.baa34f6859ab2388": "Workflow: Random Forest (Morgan fingerprint) pre-screen trained on ChEMBL bioactivity data → BBB/ADMET filter → docking with AutoDock Vina AutoDock Vina v1.{0} (exhaustiveness {1}) → consensus ranking.",
+"s.046e5fea55dc5998": "Main targets",
 "s.cf66dfd1d16c3d49": "If you want to add off-targets later, once the main run has finished, it runs in a separate CPU session.",
 "s.e2d5ee2b0bbbe36b": "Left as a second job after the main run has finished; it carries on from the main run's resume package, so you do not have to upload a file.",
 "s.7cb787977d6dd9ef": "It can run in the same session as the main run: both are CPU work. This is the default — there is no need to open a second session.",
@@ -319,6 +344,7 @@ window.OnkoDilENSayfa = {
 "s.cdbfe1c816e58764": "Runs inside the main run; one Colab session, one result file.",
 "s.253f3b48e7c4a9c0": "Re-scores the main run's docking poses with GNINA's convolutional neural network. It does NOT REPEAT the docking: the poses come from the main run.",
 "s.c6a441f7c97be19f": "Key residue contact",
+"s.0a168c76b3e66196": "A known drug for the same target goes through the same computation. The candidate's score is read next to that drug's score.",
 "s.eeb767d401341a32": "In the same run",
 "s.0c54a1b8bdbc053e": "In a separate run",
 "s.4ba7c615370c15c9": "STAGE {0}",
@@ -339,20 +365,28 @@ window.OnkoDilENSayfa = {
 "s.76a8ae162cdf6294": "The binding pocket was defined from the position of the SAG co-crystal ligand (ligand choice: given in the target definition; receptor chain A).",
 "s.de135042391d7974": "The binding pocket was defined from the position of the VGH co-crystal ligand (ligand choice: given in the target definition; receptor chain A).",
 "s.466726d286ec0a7e": "If the start is left on \"automatic\": if this job was left half done before, it is carried on from the furthest stage in the resume package on the server; otherwise it runs from the beginning. That is today's behaviour.",
+"s.3543d987128ac85f": "The starting list is CMNPD, an open database of molecules found in sea creatures. You can add your own molecule to the list.",
 "s.eeac8b6e5a69ff22": "The documented version wants LogD at pH {0}; LogD cannot be computed reliably with open source (the same limit as for full CNS-MPO). Besides, only {1}% of the library passes: the rule is for starting molecules.",
 "s.0bc6f691f9ef6539": "MARKED as a brain target (Arat's decision, {0} December {1}; DUZELTILECEKLER A52), so the pre-screening is done with the blood-brain barrier rule. THE REASON: BRAF is a kinase that works INSIDE the cell, and this target's glioblastoma justification points to a tumour inside the skull; for the molecule to reach its target it MUST get behind the barrier. This is known to be possible: in high-grade glioma carrying BRAF V600E, dabrafenib+trametinib produced a response in {2}% of patients (Wen et al. {3}), so small molecules can reach this target inside the skull. LIMIT: this gate SHRINKS the candidate pool — in the library that was measured about {4}% of molecules pass the barrier gate and about {5}% pass the drug-likeness gate. This target HAS NOT RUN AT ALL yet, so the choice changes no published result.",
 "s.df1b4d5529f6ae71": "MARKED as a brain target (Arat's decision, {0} December {1}; DUZELTILECEKLER A52), so the pre-screening is done with the blood-brain barrier rule. THE REASON: PARP1 is a DNA repair enzyme that works in the cell NUCLEUS, and in glioblastoma it repairs the damage temozolomide leaves there; for the molecule to do its job it MUST get behind the barrier. This is not a concern on paper but a MEASURED obstacle: in mouse glioma models sufficient brain penetration is a PRECONDITION of efficacy, but MOST of the PARP inhibitors developed to date reach the brain poorly because of the P-gp and BCRP pumps at the barrier (de Gooijer et al. {2}). That is why PARP1 inhibitors designed SPECIFICALLY to cross the barrier are being made for brain tumours (AZD9574; Staniszewska et al. {3}). The source says 'most', and this project does not measure OLAPARIB, its positive control, one by one: whether olaparib passes this gate WILL BE SEEN when the target runs, and if it does not, that is not a software fault but a known problem of this drug class. LIMIT: this gate SHRINKS the candidate pool — in the library that was measured about {4}% of molecules pass the barrier gate and about {5}% pass the drug-likeness gate. This target HAS NOT RUN AT ALL yet.",
+"s.16d1e65dd9c64d61": "For targets in the brain, molecules not expected to cross the blood-brain barrier are set aside; for the other targets, those that do not resemble a drug.",
 "s.2b35c024f6896678": "On a target that is NOT brain-related this gate is scientifically wrong: a molecule that does not reach the brain is not defective for that target. Besides, the learned BBB probability is trained only on brain-related targets, so with this choice the gate is nothing but the RULE gate.",
 "s.ee4da713378a0ea3": "On a brain-related target this choice means the blood-brain barrier is NOT looked at at all: the result carries no claim of 'can reach the brain'.",
 "s.d8d186af8a573faf": "If you switch off the blood-brain barrier gate on a brain-related target, the result CARRIES NO claim of \"can reach the brain\"; the result page writes this at the very top.",
 "s.56745be59d659091": "Can it reach the brain? / Drug-likeness",
 "s.f539279dfba10975": "Bickerton G.R. et al., Nat. Chem. {0}, {1}({2}), {3}-{4} (RDKit QED)",
+"s.67ea0e0e769eb56c": "It is compared with a known drug",
+"s.1c4b2f7020c1d61a": "How is a molecule tested on a computer? What does the resulting number tell you, and what does it not? We write about it here topic by topic, with sources.",
+"s.0083966fb915fb2f": "The path a molecule takes",
 "s.1d48e027c6f062f7": "A machine-learning model predicts, from what it learned from the measured molecules, how likely the remaining molecules are to bind to the target. The most promising slice goes to the next step; this step is cheap, the next one expensive.",
 "s.9f5f721babae59eb": "Bioactivity data come from ChEMBL (CC BY-SA {0}; attribution and the same licence apply when republishing derived data).",
+"s.c06e0e6492b1a0aa": "The numbers we measured",
 "s.bdf9f32340edeabb": "Brenk",
 "s.492314ac64d3441e": "Brenk R. et al., ChemMedChem {0}, {1}({2}), {3}-{4} (RDKit FilterCatalog BRENK)",
+"s.4894949453ed8196": "This is a computer prediction, not a treatment.",
 "s.a0356b054f2d1321": "The settings in this section CHANGE the scientific result",
 "s.f0ed4f7b92cec2e3": "This target's known drug area is glaucoma/oedema; it has no sourced glioblastoma justification (an example of the method) and it was not marked as a brain target, so crossing into the brain IS NOT MEASURED. Its proper relative in glioblastoma, CA IX, is in the catalogue and the barrier gate is on there (A28); CA II also stands for the SELECTIVITY comparison of CA IX candidates.",
+"s.4ea6a086d5803766": "The actual results for this target",
 "s.3d42b716b3fa747a": "This target has no sourced glioblastoma justification (it stands as an example of the method) and it was not marked as a brain target; crossing into the brain IS NOT MEASURED. Its proper relatives in glioblastoma, CDK4 and CDK6, are in the catalogue and the barrier gate is on for both (A28).",
 "s.373c7acc537b3e88": "This target has no sourced glioblastoma justification (it stands as an example of the method) and it was not marked as a brain target; the pre-screening is done with the drug-likeness rule, and crossing into the brain IS NOT MEASURED. Its proper relative in glioblastoma, PDGFRA, is in the catalogue and the barrier gate is on there (A28).",
 "s.7f4d81511b1244e5": [
@@ -380,10 +414,19 @@ window.OnkoDilENSayfa = {
 },
 " — they do not show how it sits in the protein; the docking pose is a separate thing and is not on this page."
 ],
+"s.e41b6ddd35910ce9": "There is a warning about this run; it is on the Results page, just above the target buttons.",
 "s.941938ef846a958f": "The poses of this run were not checked for stereochemistry: the check was added after this run, and older runs do not carry it. \"Not checked\" and \"checked, clean\" are different things.",
 "s.0d2785478fc6a4c7": "This run's {0} pose files are published ({1} kB): poses, pocket box, receptor, crystal reference ligand and interaction list. They download when you open the viewer; you can keep reading the page without waiting.",
+"s.620b210c06033294": "This list is a prediction. None of them counts as a drug until it has been tested in a laboratory.",
 "s.a8e485b14daa2459": "Download this pose as SDF",
 "s.6e9c4d2f8bbfe417": "This project DOES NOT USE a graph neural network (D-MPNN / Chemprop): stage {0} runs with Random Forest. This is a DECISION taken on {1} December {2} — in runs after that date chemprop is not tried at all, so there is no such thing as \"falling back\" either.",
+"s.43a22204877d6704": [
+"We did ",
+{
+"i": "not look for a drug"
+},
+" for these proteins. We checked whether the candidates also bind here when they should not."
+],
 "s.3d705977372b52af": "This page is a RESEARCH PROTOTYPE. It is not medical advice and cannot be used for clinical or treatment decisions.",
 "s.3c80453f4496759f": "What is on this page",
 "s.a720e0036398adc3": [
@@ -401,8 +444,13 @@ window.OnkoDilENSayfa = {
 },
 "; they will be updated when the screen is re-run and republished."
 ],
+"s.ff12a19a2079ccde": "These numbers were not typed by hand; they were read from the published run.",
+"s.5bfaef7d5db7c881": "This is article {0} in the series.",
+"s.564f50cf8731cd6f": "This article was prepared with the help of AI and checked by Arat.",
+"s.d2b4178fd66201b7": "What will you learn in this article?",
 "s.07ffdc364604d774": "The placements found are re-scored with a second method, and the points at which the molecule holds on to the protein are extracted. This step needs a graphics card; without one it is skipped and that is written plainly.",
 "s.5b437eff5d0ccaaf": "Every choice here changes the run's result; if you leave the defaults, the tool runs as it is today, with the recommended settings.",
+"s.ae2501fd5cce78c5": "Every result here is a computer prediction, not a treatment.",
 "s.a82298639ccddb03": "All the scores are brought onto a common scale and a single ranking is produced. Several scores are used together, against the chance of one method being wrong.",
 "s.4324963d16853dad": "CA II",
 "s.5224addacefd5f6a": "CA IX",
@@ -465,6 +513,8 @@ window.OnkoDilENSayfa = {
 "s.bc0c3504f402e71e": "ChEMBL {0} — Cytochrome P450 3A4",
 "s.c481be91ae395499": "ChEMBL {0} — Voltage-gated potassium channel KCNH2 (hERG)",
 "s.1f55bf6414b13baa": "Unstamped stage summary",
+"s.4f7eb6836ea8bacb": "It starts in the sea",
+"s.266d54c4b73a4f24": "Testing molecules from the sea on a computer",
 "s.19c2f8e3cf5d1723": "The marine molecule library is brought into a single form (salt clean-up, charge correction) and molecules already measured against the target are collected — the model will learn from those.",
 "s.8416a2a0a996f1dc": "Donepezil co-crystal. The structure has N-glycan (NAG/FUC) chains; sugar residues are removed during ligand selection.",
 "s.d4a04e4619f78064": "Natural-product likeness (NP)",
@@ -478,6 +528,7 @@ window.OnkoDilENSayfa = {
 "s.4f599c512543c8c5": "ETKDGv3 could not generate a 3D conformer for this molecule. Docking needs a 3D structure, so it could not be docked (common for large/strained ring systems).",
 "s.78ed61b9b336b271": "The extra run is a separate job: it is submitted in a Colab session with a GPU AFTER the main run has finished. The main run's results are not recomputed; they are read from the resume package on the server.",
 "s.05184a7c1f84b960": "How long the extra run takes on a real GPU Colab HAS NOT BEEN MEASURED YET; that is why we give no figure for the duration.",
+"s.fa9fa262e4d27a8c": "It goes through a filter",
 "s.54f7d510f5d19ec4": "If you choose a start by hand and that stage's required input is NOT on disk, the run is refused before it starts at all and which file is missing is written. In a run starting from scratch only the first stage can be the start: nobody has produced the earlier stages' output.",
 "s.bcda0575dfbde785": "There are NO predictions for absorption (HIA, Caco-{0}, logS), distribution (plasma protein binding, volume of distribution), excretion (clearance, half-life) or toxicity beyond what is listed; each needs its own trained model and its own data set. These DO NOT COME with ChEMBL's target-IC50 query: they are properties of the molecule, not a protein target, and most need a numeric prediction (regression), not yes/no. METABOLISM (CYP450) WAS ADDED on {1} December {2}: there is an inhibition label for five enzymes (CYP3A4, 2D6, 2C9, 2C19, 1A2) — but ONLY inhibition (drug-drug interaction); whether the molecule is BROKEN DOWN by that enzyme (being a substrate) is still not measured. BOTH ENDS OF TOXICITY were also added on {3} December {4}: liver damage (DILI) and mutation risk (Ames). Each has its own limit: DILI was trained on only {5} molecules (below the project's own criterion of {6}) and its label comes from reports in humans, so for a molecule never tried, 'not reported' does not mean 'safe'; Ames measures mutation in bacteria and DOES NOT SAY whether it causes cancer in humans. The rest of toxicity (organ toxicity other than cardiac, reproductive toxicity, long-term exposure) is still MISSING. It can be supplied with an external CSV: --external-admet.",
 "s.c5b1f814c06a35e8": "Ertl P. et al., J. Chem. Inf. Model. {0}, {1}({2}), {3}-{4} (RDKit Contrib/NP_Score)",
@@ -507,6 +558,7 @@ window.OnkoDilENSayfa = {
 "s.1cbf5361919873fd": "A session with a GPU",
 "s.0f186037eee903cf": "The programs and data files that are needed are downloaded. On the first run this takes a while; on later runs almost no time at all.",
 "s.21e603ea0c9cbe78": "Everything else is a LABEL: PAINS, Brenk, NIH, Ghose, Muegge, QED, the SA/NP scores and the nine ADMET endpoints eliminate no molecule, they are only written beside it.",
+"s.528a864e9f76230a": "What remains is a list of candidates",
 "s.0efb5dd31582a20b": "Ghose",
 "s.cbae6c423b6c3574": "Ghose A.K. et al., J. Comb. Chem. {0}, {1}({2}), {3}-{4} (the limit values were taken verbatim from the ChemAxon JChem document, version of {5} December {6})",
 "s.ffe22e9defb7e059": [
@@ -576,6 +628,7 @@ window.OnkoDilENSayfa = {
 "s.70bd952734d76507": "What happened to each ligand",
 "s.e1a4c98822286d64": "A GATE is applied to every molecule. If the target is brain-related, whether the molecule can cross the blood-brain barrier is checked; if not, whether it resembles a drug taken by mouth. A molecule that does not pass the gate goes no further in this run.",
 "s.3502c0c68d96d28a": "Every off-target is measured with its own control drug, and the control is docked in the SAME run; if the control does not dock, NO warning is produced for that target and the reason is written (saying 'clean' with an invented threshold is worse than not looking).",
+"s.79bde9757e2c3e75": "What will you find in every article?",
 "s.5b43b3becefb77dc": "A marker of hypoxia: high CA IX in glioblastoma has been found to be associated with short survival. The enzyme keeps the acid balance in the parts of the tumour left without oxygen.",
 "s.3d8040b4fd5b0b88": "Jadhav A. et al. / the NIH MLSMR unwanted-structure list (RDKit FilterCatalog NIH)",
 "s.2a799ce96576e1b9": "SWITCHED OFF (the user did not want this test)",
@@ -602,14 +655,21 @@ window.OnkoDilENSayfa = {
 "s.565f480546cf3805": "Liver injury (DILI): no warning (probability {0})",
 "s.bc7955d9475db635": "Liver injury (DILI): no warning (probability {0}) — OUTSIDE THE MODEL'S TRAINING CHEMISTRY (nearest neighbour {1}); this prediction is an extrapolation, not a reassurance",
 "s.df594a04ffa713b4": "If a card says \"Off-target screen: not measured\", that does NOT mean the molecule has no side effect; it means that measurement was not made in this run.",
+"s.ec7969f456f1a010": "Comparison drug",
+"s.ce62b81658b6083c": "Candidates that scored better than the comparison drug",
+"s.6003719029bb8956": "Vina score of the comparison drug (kcal/mol)",
 "s.33c5e86f41cf1d5f": "The gate written for that target in the catalogue is applied: the blood-brain barrier gate on brain-related targets, the drug-likeness gate (Lipinski + Veber) on the others. Which gate was chosen and why is written in the target's own justification.",
+"s.2203e53d2ce27269": "Sources",
 "s.9c07883bf4e35ce3": "Try it with your own molecule",
 "s.a7b295eb2189f8cb": "Screen your own molecule ▷",
+"s.952cbbc7f7a13dff": "The route for screening your own molecule is new; so far it has been tried end to end with only {0} molecules.",
 "s.12a834e46528a504": "The co-crystal ligand is sorafenib (BAX), type-II (DFG-out) binding mode. The type-II pocket is open only in this conformation; results are conditional on this structure. AXITINIB is used as the reference drug (an approved VEGFR2 inhibitor, also type-II); so the reference is NOT the co-crystal ligand ITSELF. Axitinib is docked into this structure and used as the comparison threshold.",
 "s.a00c6f8bbdaea3f3": "Code working tree",
 "s.b6148fdf675dcf3f": "Consensus Z",
 "s.c53af3895f105d5d": "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: aktivite_tahmini(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
 "s.dbbad9fdc630c581": "The consensus score is the weighted AVERAGE of the component Z-scores (not the sum; a row with a missing component is not penalised). Components used: chemprop_pred(+, w={0}), vina_affinity(-, w={1}), bbb_composite(+, w={2}).",
+"s.30f00dd3ffc08f5b": "Articles topic by topic, with sources. Articles published so far: {0}.",
+"s.26655246f98b9b44": "Articles topic by topic, with sources. The first ones are being written.",
 "s.ee4d19143706f93c": "Run platform",
 "s.81506d7bb1eee163": "Run date",
 "s.8b19bd3988bb5989": "The run's outcome is written as a single page: which molecules, in what order, by what measure — and what could not be done. The structures of the first candidates are also drawn here (a flat diagram; not how they sit in the protein).",
@@ -636,9 +696,17 @@ window.OnkoDilENSayfa = {
 "s.df633448a8ea9c14": "Could the molecule be pumped back out of the brain?",
 "s.32399f9278324712": "Could the molecule carry a risk for heart rhythm?",
 "s.fadb9bb0e5f46036": "Can the molecule damage the liver? This is one of the most common reasons projects stop in drug development, and it matters at the high doses given to reach the brain.",
+"s.cb3b6c490fa1d2e5": [
+"Molecule data come from CMNPD (CC BY-NC-SA {0}, no commercial use) and ChEMBL (CC BY-SA {1}). The citations are at the bottom of the ",
+{
+"x": 0
+},
+" page."
+],
 "s.93ea5a4b973033b3": "Molecule:",
 "s.b325fd1eb56a8c24": "Molecules",
 "s.96bf25ee1d8d097a": "Preparing the molecules",
+"s.2ee7a6df44299daf": "Screen your molecule",
 "s.05ef4e6b9539406b": "Muegge",
 "s.dcc61b1faf6835ff": "Muegge I. et al., J. Med. Chem. {0}, {1}({2}), {3}-{4} (the limit values were taken verbatim from the ChemAxon JChem document; that page gives the rule but no source citation, and the citation is still to be verified)",
 "s.4ba94118111fab5c": "Mutation risk (Ames)",
@@ -653,7 +721,10 @@ window.OnkoDilENSayfa = {
 "s.d2491f1b14acb60b": "NIH's list of unwanted structures in screening libraries (reactive and interfering groups)",
 "s.9b1f47501a05554e": "NP score (natural-product likeness)",
 "s.8203a6b39791a19b": "Neurological side-effect check",
+"s.20ea45f3b2c60f8b": "OnkoSilico is a research tool. Its results are computer predictions; they are not a treatment and do not replace a doctor's advice.",
 "s.fbafae7409ffc762": "OnkoSilico — marine natural-product virtual screening",
+"s.c12b4cdbc87ef6f3": "OnkoSilico is a tool that predicts whether molecules found in sea creatures could bind to proteins involved in cancer. Its first focus is glioblastoma, a type of brain cancer.",
+"s.a94cab64923d32f0": "OnkoSilico: testing molecules from the sea on a computer",
 "s.814b0cf91847732d": "P-gp",
 "s.c0b14236f39ed8f8": "Similarity to the P-gp model",
 "s.36f7f34cde27772a": "P-gp: WARNING (probability {0})",
@@ -670,6 +741,7 @@ window.OnkoDilENSayfa = {
 "s.2902daefaacf44b7": "THE POSITIVE CONTROL'S BBB NUMBER IS NOT A PREDICTION — this run's control ({0}) is INSIDE the BBB model's training data: its similarity to the most similar training molecule is {1}, i.e. the very same molecule is there. Expected for an approved drug, but the consequence is: the control's BBB probability may come from the model's MEMORY, while the candidates' cannot. So the BBB numbers in the table should not be compared directly between the control and the candidates. The reference comparison on the docking and consensus side is not affected: what is measured there is binding, not BBB.",
 "s.546b3ff51ff44191": "Positive control",
 "s.ec7c77ccab5a4e6e": "The project's validated default target: redocking RMSD {0} A, {1} receptor atoms / {2} residues.",
+"s.4d2662968ae28c44": "It is docked into the protein",
 "s.bfc9edf443770bf0": "Protocol validation: redocking of the co-crystal ligand RMSD = {0} Å (threshold {1} Å) → PASSED. This shows the docking setup can reproduce the known pose.",
 "s.1814fbedd1848a51": "QED (quantitative estimate of drug-likeness)",
 "s.07f7a28d8708f729": "Random Forest (on Morgan fingerprints)",
@@ -697,8 +769,13 @@ window.OnkoDilENSayfa = {
 "s.16f018c0e760d864": "Machine that produced the page",
 "s.fecf764fd0e907ef": "Its numeric limit (PSA {0} / logP {1}) could not be verified in an accessible source; Egan's original method is an ellipse, not a box. A threshold whose source cannot be shown is not added.",
 "s.2ee1d357ed944557": "Synthesis difficulty (SA)",
+"s.23c65e81377d07c9": "The selected molecules are fitted into the target protein's pocket on a computer, and each one gets a score.",
+"s.edc59077ca3fe9f7": "Last reviewed: {0}",
+"s.d07d73dd274e36b5": "Latest articles",
+"s.8959f20126f8fec1": "Next article",
 "s.28e0701d00dba3ad": "Result page",
 "s.b1250faf4bd7c05f": "Writing the result page",
+"s.7973c18d86f68f79": "Compounds in the results table",
 "s.5d49e7d6f7868004": "Results",
 "s.229ecdca705b8132": "An ordinary (CPU) Colab session",
 "s.3daaae3558128455": "Ranking",
@@ -710,7 +787,10 @@ window.OnkoDilENSayfa = {
 "s.044eba1efadf71b8": "Prediction",
 "s.e9e2d19b9fcadf83": "The screen was run for this target. Everything below is that run's own record; the numbers were not recomputed.",
 "s.718f9cc88c87cb92": "The screen was run for these targets.",
+"s.abb6e51bca7ea793": "You set up the screen here; the computation runs in your own free Google Colab account.",
 "s.79350b383d7762c0": "Molecules screened",
+"s.5880f0e12b91cfe5": "Draft preview. This article is not published.",
+"s.7638a47d7c45c89d": "Single articles",
 "s.95372058b4a0729a": "Reproducibility: the link in the strip above runs the same code and the same protocol with your own molecules in Google Colab (on your own free quota). It is the same workflow that produced the numbers on this page; the only difference is that the ligand library is the molecules you provide.",
 "s.7027eb378595346f": "WARNING",
 "s.0b2d1a48e507623c": "SUITABLE — it flags {0}% of the library",
@@ -739,6 +819,7 @@ window.OnkoDilENSayfa = {
 "s.5b7793910de22645": "Off-target warning",
 "s.8c73bd162ef56368": "Direct docking to off-targets",
 "s.dd99127b0bf3b543": "Structures",
+"s.86a73906d40ddf04": "Published articles will be listed here. Until then, the example results show what a real screen looks like.",
 "s.63eccddb5038274b": "Re-score",
 "s.c1b94e1c6c4e4654": "Re-scoring the poses",
 "s.fb809a002cc809e8": "Docked, but did not make the final ranking table.",
@@ -847,8 +928,13 @@ window.OnkoDilENSayfa = {
 "s.520299928b9b0b2e": "The pre-filter gate was applied with the blood-brain barrier rule. WHY THIS GATE WAS CHOSEN: A SIDE-EFFECT target: acetylcholinesterase works in brain tissue, and an unwanted effect of a candidate here only appears if the molecule crosses the barrier. That is why the barrier gate is on — being able to cross the barrier here is NOT good news, it is the thing that has to be checked.",
 "s.a6dd9e148185012c": "The pre-filter gate was applied with the blood-brain barrier rule. WHY THIS GATE WAS CHOSEN: c-MET is a receptor sitting in the glioblastoma cell's OWN membrane; to act, a molecule has to get behind the barrier, which is why the barrier gate is on. LIMIT: the reference drug crizotinib's own brain entry is also limited (see the target's note), so the threshold is affected by this limit too.",
 "s.92a29d7e7c70d1d6": "No molecule drops out in the pre-screening; all the molecules you bring go into docking.",
+"s.7da120046756fb18": "Previous article",
+"s.022eac11075686f9": "See the example results",
+"s.5c4d42978d7e01f7": "The example screens were run for these proteins. Pick one to open its results.",
 "s.486ae3b01be0d20a": "Summary",
 "s.8b75f100d32d46a6": "The original Broccatelli ({0}) collection uses not a binary threshold but a GAP (inhibitor <= {1} µM, non-inhibitor >= {2} µM). The {3} µM binary threshold here is the criterion of the multi-target ABCB1/ABCC1/ABCG2 collection dated {4}.",
+"s.d500fbd335eee0db": "Learn",
+"s.eded36bfe8a9ac87": "Learn | OnkoSilico",
 "s.b3f1063a30609964": [
 "Generated by: ",
 {
@@ -868,6 +954,8 @@ window.OnkoDilENSayfa = {
 "s.262da54c009441e4": "Second option: run it on your own computer",
 "s.4dc535eaac4f4f2e": "Drug-likeness gate: Lipinski + Veber (chosen by hand)",
 "s.46771c80f9b602f8": "Top candidates",
+"s.12e9a42cb68930e2": "First published: {0}",
+"s.da677864954d06ea": "The first articles are being written",
 "s.cd60856500461d91": "The REAL reason imatinib was tried in malignant glioma: the drug hits both ABL1 and PDGFR, and the target on the glioma side is PDGFR. Amplification of the PDGFRA gene is seen in one of glioblastoma's defined subgroups.",
 "s.ce15775d48a56cf9": "Scaffold",
 "s.83554fc1397b9901": "A CPU (NO GPU NEEDED — an ordinary Colab session is enough)",

@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 """
-kapak.py — OnkoSilico'nun TEK ANA SAYFASI.
+kapak.py — OnkoSilico'nun SONUCLAR sayfasi (`docs/sonuclar.html`).
+
+A84 (27 Aralik 2026, Arat'in karari): bu sayfa ESKIDEN sitenin ana
+sayfasiydi (`docs/index.html`). Sayfanin KENDISI degismedi, yalnizca
+ADRESI degisti; ana adreste artik kisa bir giris var (`ana_sayfa.py`).
+Eski baglar olmesin diye:
+  * `onkosilico.me/egfr/`  -> `sonuclar.html#egfr` (yonlendirme_yaz)
+  * `onkosilico.me/#egfr`  -> `sonuclar.html#egfr` (giris sayfasindaki betik)
+Bu komut BUTUN siteyi uretir: once sonuclar sayfasi, sonra giris,
+"Ogren" bolumu ve site haritasi (bkz. `main` sonu).
 
 NEDEN AYRI BIR MODUL: 07_yayinla.py TEK bir hedefin sitesini uretir ve
 oyle kalmali -- bir hedefi yayinlamak icin otekilerin kosmus olmasi
@@ -10,7 +19,7 @@ A33 (2. parca, Arat'in karari): hedef basina ayri sayfa YOK. Eskiden
 `docs/` altinda bir kapak + bes ayri sayfa vardi (`egfr/`, `vegfr2/`,
 `met/`, `ache/`, `maob/`) ve hedef secmek "baska bir yere gitmek"
 demekti. Arat bunu istemiyor: **hedef bir SECIMDIR, ayri bir yer
-degil.** Artik tek bir `docs/index.html` var; hedefler o sayfanin
+degil.** Artik tek bir sonuclar sayfasi var; hedefler o sayfanin
 icinde dugmeyle secilir, sonuc tablosu yerinde degisir.
 
 Bu modul hicbir skor hesaplamaz ve hicbir tabloyu yeniden yorumlamaz.
@@ -38,6 +47,10 @@ import config  # noqa: E402
 import hedefler as H  # noqa: E402
 import sonuc_gorunumu as SG  # noqa: E402
 import sayfa_dili as SD  # noqa: E402
+
+# Sayfanin dosya adi. Yonlendirmeler, giris sayfasi, "Ogren" yazilari ve
+# site haritasi hep BURADAN okuyor; adres bir daha degisirse tek yer (A48).
+SAYFA_ADI = "sonuclar.html"
 
 CSS = """
 /* A62: RENK YOK. Butun renkler `docs/temalar.css`ten geliyor; bu sayfa
@@ -751,7 +764,9 @@ def _kapi_gerekceleri(kosumlar: List[Dict]) -> str:
 
 def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
                paketler: Optional[List[Dict]] = None,
-               colab: str = "") -> str:
+               colab: str = "", bas_ek: str = "") -> str:
+    # `bas_ek`: <head>e giren arama motoru etiketleri (`site_seridi.seo`).
+    # Ziyaretcinin gordugu hicbir seyi degistirmiyor.
     # `colab`: "Colab'da ac" dugmesinin HTML icine YAZILAN adresi. Eskiden
     # href="#" idi ve adres yalnizca JavaScript ile, sunucu.json okunduktan
     # sonra konuyordu; JavaScript kapali bir tarayicida dugme hicbir yere
@@ -831,6 +846,7 @@ def kapak_html(kosumlar: List[Dict], alan_adi: str = "",
         secici = ('<h2>Sonuçlar</h2>\n'
                   '<p class="alt">Hedefi seç; sonuç aşağıda, aynı sayfada '
                   'değişir. Başka bir yere gitmiyorsun.</p>\n'
+                  + SG.notlar_blogu(paketler)
                   + SG.secici_blogu(paketler, yan_kume))
         bolum_html = _bolumler_blogu(paketler, yan_kume)
         veri_script = ('<script type="application/json" id="veriler">'
@@ -870,7 +886,7 @@ sanal tarama aracı. Aşağıdakiler bu araçla yapılmış örnek koşumlardır
 <script src="dil-en-sayfa.js"></script>
 <script src="dil.js"></script>
 <link rel="icon" href="simge.svg" type="image/svg+xml">
-<style>{CSS}{ek_stil}</style>
+{bas_ek}<style>{CSS}{ek_stil}</style>
 </head>
 <body>
 <div class="kutu">
@@ -933,25 +949,25 @@ YONLENDIRME = """<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=../#__ANAHTAR__">
-<link rel="canonical" href="../#__ANAHTAR__">
+<meta http-equiv="refresh" content="0; url=../__SAYFA__#__ANAHTAR__">
+<link rel="canonical" href="../__SAYFA__#__ANAHTAR__">
 <title>Taşındı — OnkoSilico</title>
 </head>
 <body>
-<p>Bu sayfa taşındı. Artık tek bir sayfa var ve hedef orada seçiliyor.</p>
-<p><a href="../#__ANAHTAR__">OnkoSilico — __ANAHTAR__ sonuçları</a></p>
+<p>Bu sayfa taşındı. Bütün hedeflerin sonuçları artık tek sayfada; hedef orada seçiliyor.</p>
+<p><a href="../__SAYFA__#__ANAHTAR__">OnkoSilico — __ANAHTAR__ sonuçları</a></p>
 </body>
 </html>
 """
 
 
 def yonlendirme_yaz(cikti: Path, anahtar: str) -> Optional[Path]:
-    """Eski `docs/<hedef>/index.html` adresini tek sayfaya yonlendirir.
+    """Eski `docs/<hedef>/index.html` adresini sonuclar sayfasina yonlendirir.
 
     NEDEN SILMIYORUZ DA YONLENDIRIYORUZ: `onkosilico.me/egfr/` adresi
     yayindaydi. Dosyayi silmek o adresi 404 yapardi; birinin kaydettigi
     ya da paylastigi bag sessizce olurdu. Yonlendirme ayni bagi DOGRU
-    hedefe goturuyor (`../#egfr`), yani eski bag bugun de calisiyor ve
+    hedefe goturuyor (`../sonuclar.html#egfr`), yani eski bag bugun de calisiyor ve
     acildiginda zaten o hedef secili geliyor.
 
     `veri.json` ve `figures/` AYNI YERDE kaliyor: tek sayfa figurleri
@@ -975,7 +991,8 @@ def yonlendirme_yaz(cikti: Path, anahtar: str) -> Optional[Path]:
         ham = yol.read_text(encoding="utf-8")
         if SG.BAS_ISARET in ham and not gercek.exists():
             gercek.write_text(ham, encoding="utf-8", newline="\n")
-    yol.write_text(YONLENDIRME.replace("__ANAHTAR__", anahtar),
+    yol.write_text(YONLENDIRME.replace("__SAYFA__", SAYFA_ADI)
+                   .replace("__ANAHTAR__", anahtar),
                    encoding="utf-8", newline="\n")
     return yol
 
@@ -1074,7 +1091,8 @@ def colab_bagini_bul(paketler: List[Dict]) -> str:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="OnkoSilico tek ana sayfasi")
+    ap = argparse.ArgumentParser(
+        description="OnkoSilico sitesi: sonuclar, giris, Ogren, site haritasi")
     ap.add_argument("--cikti", default="docs", help="varsayilan: docs")
     ap.add_argument("--kok", default=None,
                     help="kosumlarin bulundugu kok (varsayilan: proje koku)")
@@ -1144,12 +1162,26 @@ def main() -> None:
                 eksik.append((b["anahtar"], str(exc)))
 
     cikti.mkdir(parents=True, exist_ok=True)
-    sayfa = kapak_html(kosumlar, alan, paketler, colab_bagini_bul(paketler))
+    # Gec yukleme: bu uc modul `kapak`i kendileri de yukluyor.
+    import ana_sayfa
+    import ogren
+    import site_haritasi
+    import site_seridi as SS
+    # "Ogren" EN ONCE: bir yazida hata varsa uretim burada durur ve hicbir
+    # sayfa degismez. Giris sayfasi ve site haritasi da YAYINDAKI yazilari
+    # buradan aliyor (taslaklar hicbirinde yok).
+    yazilar = ogren.uret(cikti, kok=kok, alan=alan)
+    sayfa = kapak_html(
+        kosumlar, alan, paketler, colab_bagini_bul(paketler),
+        bas_ek=SS.seo("OnkoSilico: örnek tarama sonuçları",
+                      "Beş hedef proteinde yapılmış örnek denizel doğal ürün "
+                      "taramalarının sonuçları, yöntemi ve sınırları.",
+                      SAYFA_ADI, alan))
     # A72: Turkce bloklara dil anahtari (`src/sayfa_dili.py`).
     sayfa = SD.anahtarla_guvenli(sayfa)
-    (cikti / "index.html").write_text(sayfa, encoding="utf-8", newline="\n")
-    boyut = (cikti / "index.html").stat().st_size / 1000
-    print(f"  [ok] {cikti / 'index.html'}  ({len(kosumlar)} hedef, "
+    (cikti / SAYFA_ADI).write_text(sayfa, encoding="utf-8", newline="\n")
+    boyut = (cikti / SAYFA_ADI).stat().st_size / 1000
+    print(f"  [ok] {cikti / SAYFA_ADI}  ({len(kosumlar)} hedef, "
           f"{len(paketler)} sonuc govdesi, {boyut:.0f} kB)")
     for b in kosumlar:
         # Sayilarin NEREDEN okundugu yaziliyor: ayni kapak iki farkli
@@ -1182,6 +1214,10 @@ def main() -> None:
             yaz = yonlendirme_yaz(cikti, p["anahtar"])
             if yaz:
                 print(f"    [yonlendirme] {yaz}")
+
+    # --- A84: sitenin geri kalani -------------------------------------
+    ana_sayfa.yaz(cikti, kosumlar, yazilar, alan)
+    site_haritasi.yaz(cikti, yazilar, alan)
 
 
 if __name__ == "__main__":
