@@ -218,6 +218,19 @@ for ad, s in YENI.items():
 ko("kabuk cizimi ekran okuyucudan gizli (susleme)",
    re.search(r'<svg[^>]*id="kabuk"[^>]*aria-hidden="true"|'
              r'<svg[^>]*aria-hidden="true"[^>]*id="kabuk"', GIRIS) is not None)
+# Telefonda kabugun alti ve sag yani kesik gorunuyordu (Arat, 28 Aralik 2026):
+# kutusunun boyu cizimden kisaydi, tasani gizliyordu, cizim de eksi kenar
+# boslukla ekranin disina itiliyordu. Uc yol da hicbir genislikte acilmasin.
+_kural = [([x.strip() for x in sec.split(",")], g)
+          for sec, g in re.findall(r"([^{}]+)\{([^{}]*)\}", sade)]
+_yer = " ".join(g for sec, g in _kural if ".kabuk-yeri" in sec)
+_ciz = " ".join(g for sec, g in _kural if ".kabuk" in sec)
+ko("buyuk kabugun kutusu hicbir genislikte cizimi kesmiyor",
+   bool(_yer) and not re.search(
+       r"overflow|clip-path|(?<![\w-])(?:max-)?height\s*:", _yer), _yer)
+ko("buyuk kabuk eksi bosluklarla ekranin disina itilmiyor",
+   bool(_ciz) and not re.search(r"margin[\w-]*\s*:[^;]*(?<![\w)])-[\d.]",
+                                _ciz + ";" + _yer), _ciz)
 ko("hareket azaltma ayarina uyuluyor", "prefers-reduced-motion" in CSS)
 
 # ---------------------------------------------------------------------

@@ -219,15 +219,22 @@ ol.yazi-liste h3::before { content: counter(yazi) ". "; }
   .serit { position: sticky; top: 0; z-index: 30; padding: .5rem 0;
            background: var(--zemin); border-bottom: 1px solid var(--kenar); }
   .ust .tema-yeri { padding: .6rem 0 0; justify-content: flex-start; flex-wrap: wrap; }
-  .dalis { grid-template-columns: minmax(0, 1fr); }
-  .kabuk-yeri, .karsilama, .yol { grid-column: 1; grid-row: auto; }
-  .kabuk-yeri { position: static; height: min(56vw, 20rem); overflow: hidden;
-                margin-right: -1.25rem; padding: 0; }
-  .kabuk { width: min(92vw, 34rem); margin: 1rem -14vw 0 auto; }
-  .kabuk[data-adim] > g { opacity: 1; }
-  .karsilama { padding: 1.6rem 0 3rem; }
+  /* Tablet ve telefonda "masaüstü sitesi": kabuk yine yazının sağında,
+     yalnızca sütunu daha dar. */
+  .dalis { grid-template-columns: minmax(0, 1fr) minmax(0, 32%); column-gap: 2rem; }
+  .karsilama { padding: 2.2rem 0 3rem; }
   .hedefler, .son-yazilar { grid-template-columns: minmax(0, 1fr); }
   .hedefler > ul, .son-yazilar > ul { grid-column: 1; grid-row: auto; }
+}
+/* Telefon: kabuk yazının üstünde. BÜTÜN görünür, kesilmez; genişliği
+   ilk ekranda başlığa da yer kalacak kadar. */
+@media (max-width: 47rem) {
+  .dalis { grid-template-columns: minmax(0, 1fr); }
+  .kabuk-yeri, .karsilama, .yol { grid-column: 1; grid-row: auto; }
+  .kabuk-yeri { position: static; padding: 1.4rem 0 0; }
+  .kabuk { width: min(56vw, 17rem); margin: 0 auto; }
+  .kabuk[data-adim] > g { opacity: 1; }
+  .karsilama { padding: 1.6rem 0 3rem; }
 }
 @media (max-width: 38rem) {
   .serit { gap: .7rem; }
