@@ -1411,9 +1411,11 @@ SAYFA = """<!DOCTYPE html>
 <script src="sahneler.js" defer></script>
 <!-- A72: ikinci dil. `dil-en.js` sitenin ortak sozlugu (3B goruntuleyici
      de oradan okuyor), `dil-en-sayfa.js` bu URETILEN sayfanin Ingilizcesi
-     (src/sayfa_ingilizce.py'den uretilir), `dil.js` dil secicisi. -->
-<script src="dil-en.js"></script>
-<script src="dil-en-sayfa.js"></script>
+     (src/sayfa_ingilizce.py'den uretilir), `dil.js` dil secicisi.
+     27 Aralik 2026: SOZLUKLER ERTELENMIS (`defer`), `dil.js` DEGIL --
+     gerekcesi `src/kapak.py` icindeki ayni yorumda. -->
+<script src="dil-en.js" defer></script>
+<script src="dil-en-sayfa.js" defer></script>
 <script src="dil.js"></script>
 <style>
   /* RENK YOK: butun renkler `temalar.css`ten geliyor (A62). Burada

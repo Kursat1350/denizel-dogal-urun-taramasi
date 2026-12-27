@@ -258,8 +258,40 @@ ko("sayfa dil dosyalarını yüklüyor",
 ko("SÖZLÜK mekanizmadan ÖNCE yükleniyor",
    SAYFA.index('src="dil-en.js"') < SAYFA.index('src="dil.js"'),
    "sonra olsaydı ilk çeviride sözlük bulunamaz, her metin eksik sayılırdı")
-ko("ikisi de ERTELENMEDEN (defer yok): <html lang> çizimden önce",
+ko("dil.js ERTELENMEDEN (defer yok): <html lang> çizimden önce",
    'src="dil.js" defer' not in SAYFA)
+# 27 Aralık 2026: sözlükler ERTELENDİ. Ölçüm: ertelenmemişken
+# `hesapla.html`de yedi dosya sayfanın ilk boyanmasını engelliyordu ve
+# zincir 671 ms'de bitiyordu; sözlükler engelleyenlerin en büyüğüydü.
+# Mekanizma değil, YALNIZCA VERİ oldukları için ertelenebiliyorlar:
+# `sozluk()` onları çeviri anında okuyor, çeviri de `DOMContentLoaded`te
+# yapılıyor ve ertelenen betikler ondan ÖNCE çalışıyor.
+for _sz in ("dil-en.js", "dil-en-katalog.js", "dil-en-sayfa.js"):
+    ko(f"{_sz} ERTELENMİŞ (defer): ilk boyamayı bekletmesin",
+       f'src="{_sz}" defer' in SAYFA,
+       "sözlük yalnızca VERİ; çeviri zaten sayfa kurulunca yapılıyor")
+# Üreticiler de ertelenmiş etiket yazmalı, yoksa ilk koşumda kazanç
+# sessizce kaybolur. `src="..."` içindeki yol önekiyle (`{onek}`) birlikte
+# eşleşiyor: alt klasördeki sayfada "../dil-en.js" yazılıyor.
+for _dosya in ("src/kapak.py", "src/07_yayinla.py", "src/site_seridi.py",
+               "src/sayfa_dili.py", "docs/hesapla.html"):
+    _m = (KOK / _dosya).read_text(encoding="utf-8")
+    _engelleyen = [t for t in re.findall(r"<script [^>]*>", _m)
+                   if re.search(r'src="[^"]*dil-en[^"]*\.js"', t)
+                   and "defer" not in t]
+    ko(f"{_dosya}: bütün sözlük etiketleri ERTELENMİŞ",
+       not _engelleyen, _engelleyen)
+# İlk açılışta Türkçe için sayfa GEZİLMİYOR (27 Aralık 2026): HTML zaten
+# Türkçe, her ögeye aynı yazıyı geri koymak sayfanın açılışını geciktiren
+# boş bir işti (`sonuclar.html`de 2229 öge, ölçülen 42 ms).
+ko("ilk açılışta Türkçe gezinti atlanıyor",
+   '_uygulandi = false' in DIL_JS
+   and 'var atla = dil === "tr" && !_uygulandi;' in DIL_JS)
+ko("atlama YALNIZCA ilk koşumda: Türkçeye dönüşte sayfa geziliyor",
+   '_uygulandi = true;' in DIL_JS
+   and DIL_JS.index('var atla = dil === "tr" && !_uygulandi;')
+       < DIL_JS.index("_uygulandi = true;"),
+   "ikinci kez 'tr' gelince metin GERİ KONMALI, yoksa İngilizce kalırdı")
 
 # ===========================================================================
 baslik("11) İLK AÇILIŞ DİLİ: tarayıcıya göre (Arat'ın kararı)")

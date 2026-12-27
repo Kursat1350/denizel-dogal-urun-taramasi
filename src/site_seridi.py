@@ -78,6 +78,17 @@ def bas(baslik: str, ozet: str, yol: str, alan: str, onek: str = "",
     """Sayfanin <head>i. `onek`: alt klasordeki sayfada "../".
 
     `cevir=False`: baslik cevrilmez (yazilar simdilik yalnizca Turkce).
+
+    BETIK SIRASI (27 Aralik 2026, olculerek konuldu):
+      * `tema.js` ERTELENMEZ -- tema sinifini HEMEN yaziyor, yoksa sayfa
+        once acik kipte boyanip sonra koyuya atlardi.
+      * `dil.js` ERTELENMEZ -- `<html lang>` cizimden once yazilmali
+        (tests/test_dil.py bunu tutuyor).
+      * SOZLUKLER (`dil-en*.js`) ERTELENIR -- Turkce okuyan kisi hic
+        kullanmiyor ve ertelenmemisken sayfanin ilk boyanmasi onlari
+        BEKLIYORDU. Sozluk ceviri aninda okunuyor, ceviri de sayfa
+        kurulunca; ertelenen betik ondan ONCE calistigi icin sira
+        bozulmuyor.
     """
     unvan = f"<title>{html.escape(baslik)}</title>"
     if not cevir:
@@ -90,8 +101,8 @@ def bas(baslik: str, ozet: str, yol: str, alan: str, onek: str = "",
 <link rel="stylesheet" href="{onek}temalar.css">
 <link rel="stylesheet" href="{onek}site.css">
 <script src="{onek}tema.js"></script>
-<script src="{onek}dil-en.js"></script>
-<script src="{onek}dil-en-sayfa.js"></script>
+<script src="{onek}dil-en.js" defer></script>
+<script src="{onek}dil-en-sayfa.js" defer></script>
 <script src="{onek}dil.js"></script>
 <script src="{onek}sahneler.js" defer></script>
 {ek}"""

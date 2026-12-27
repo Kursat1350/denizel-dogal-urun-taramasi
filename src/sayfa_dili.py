@@ -573,9 +573,18 @@ def eksikler(dosyalar: List[Path]) -> Tuple[List[str], Dict]:
     return sorted(t for t in gorulen if t not in bilinen), sayac
 
 
-DIL_BETIKLERI = ('<script src="dil-en.js"></script>\n'
-                 '<script src="dil-en-sayfa.js"></script>\n'
+DIL_BETIKLERI = ('<script src="dil-en.js" defer></script>\n'
+                 '<script src="dil-en-sayfa.js" defer></script>\n'
                  '<script src="dil.js"></script>\n')
+# 27 Aralik 2026: sozlukler ERTELENDI (`defer`). Ertelenmemisken sayfanin
+# ilk boyanmasi bu dosyalari BEKLIYORDU; olculen deger ~0,7 saniye bos
+# ekran (hesapla.html, 7 engelleyen dosya). Sozlukler yalnizca ceviri
+# aninda (`sozluk()`) okunuyor ve ceviri `DOMContentLoaded`te yapiliyor;
+# ertelenen betikler ondan ONCE calistigi icin sira bozulmuyor.
+# `dil.js` ERTELENMEDI: `<html lang>` cizimden once yazilmali.
+# Yayindaki sayfalarda duran ESKI (engelleyen) etiketler de bu yoldan
+# duzeltiliyor; bkz. `sayfaya_uygula`.
+ERTELE_BETIKLERI = ("dil-en.js", "dil-en-katalog.js", "dil-en-sayfa.js")
 # Yayındaki sonuç sayfasının tablo betiğine `src/07_yayinla.py`deki
 # değişikliğin AYNISI: metin değerleri seçili dilde, dil değişince
 # tablo yeniden çiziliyor. (eski, yeni) çiftleri; eski yoksa atlanıyor.
@@ -612,10 +621,21 @@ def sayfaya_uygula(yol: Path) -> Dict:
     anahtarlar. Metne dokunmuyor. İki kez koşturulması bir şey değiştirmez.
     """
     ham = yol.read_text(encoding="utf-8")
+    # 27 Aralık 2026: sözlük etiketlerini ERTELENMİŞ yap. Yayındaki
+    # sayfalarda engelleyen (`defer`siz) etiket duruyordu, yani sayfanın
+    # ilk boyanması bu dosyaları BEKLİYORDU. Yalnızca ETİKET değişiyor,
+    # sayfanın metnine dokunulmuyor. İki kez koşturulması bir şey
+    # değiştirmez: ikinci koşumda eşleşecek etiket kalmaz.
+    #
+    # EN BAŞTA duruyor: aşağıdaki iki adım artık ERTELENMİŞ etiket arıyor,
+    # yani önce buradan geçmeleri gerekiyor.
+    for ad in ERTELE_BETIKLERI:
+        ham = ham.replace(f'<script src="{ad}"></script>',
+                          f'<script src="{ad}" defer></script>')
     if 'src="dil.js"' in ham and 'src="dil-en.js"' not in ham:
-        ham = ham.replace('<script src="dil-en-sayfa.js"></script>\n',
-                          '<script src="dil-en.js"></script>\n'
-                          '<script src="dil-en-sayfa.js"></script>\n', 1)
+        ham = ham.replace('<script src="dil-en-sayfa.js" defer></script>\n',
+                          '<script src="dil-en.js" defer></script>\n'
+                          '<script src="dil-en-sayfa.js" defer></script>\n', 1)
     if 'src="dil.js"' not in ham:
         isaret = '<script src="sahneler.js" defer></script>\n'
         if isaret not in ham:

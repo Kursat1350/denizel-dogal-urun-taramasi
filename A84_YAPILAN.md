@@ -146,3 +146,14 @@ yeniden koşulup yayınlanması gerekiyor, bu oturumda yapılmadı.
 
 Kapının kendisi, eşikler ve hangi molekülün elendiği DEĞİŞMEDİ.
 
+
+## Site hızı (A84 dışı, 27 Aralık 2026)
+
+Bu oturumun son işi A84 kapsamında değil: Arat sitenin yavaş açıldığını
+söyledi. Ölçüm, düzeltmeler ve bulunan kusurlar `DUZELTILECEKLER.md`
+içindeki C. KAYIT bölümünde, 27 Aralık tarihli satırda yazılı.
+
+Kısaca: sayfanın ilk boyanmasını bekleten üç İngilizce sözlük dosyası
+ertelendi (engelleyen dosya 7 → 4), ilk açılıştaki gereksiz Türkçe
+gezintisi kaldırıldı (`sonuclar.html`de 42 ms), ve dil değişiminde üç
+paragrafı İngilizcede bırakan gerçek bir kusur bulunup düzeltildi.

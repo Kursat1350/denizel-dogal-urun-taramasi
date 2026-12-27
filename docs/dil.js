@@ -44,6 +44,10 @@
   // burada durması açık.
   var _secili = "tr";
 
+  // `uygula()` bir kez koştu mu? İLK koşumda Türkçe için sayfayı
+  // gezmek gereksiz: sayfanın HTML'i zaten Türkçe (bkz. `uygula`).
+  var _uygulandi = false;
+
   function gecerli(ad) {
     for (var i = 0; i < DILLER.length; i += 1) {
       if (DILLER[i].ad === ad) return true;
@@ -369,7 +373,21 @@
     if (anahtar) {
       // İçinde etiket olan blok, çocuklarıyla birlikte saklanıyor;
       // düz metin olan blok textContent ile.
-      var parcali = oge.children.length > 0;
+      //
+      // HANGİSİ OLDUĞUNA BİR KEZ KARAR VERİLİYOR (27 Aralık 2026'da
+      // düzeltilen kusur). Eskiden her çağrıda `oge.children.length`e
+      // bakılıyordu ve şu sıra sayfayı İNGİLİZCEDE BIRAKIYORDU:
+      //   1. "en": blokta etiket var (kaynak bağı) -> parçalı sayıldı,
+      //      Türkçesi `_onkoTR_cocuk` olarak saklandı;
+      //   2. sözlükteki karşılık DÜZ METİN olduğu için `textContent`
+      //      yazıldı ve blok içindeki etiket sayfadan ÇIKTI;
+      //   3. "tr": artık çocuk kalmadığı için blok "parçasız" sanıldı,
+      //      `_onkoTR_text` İLK KEZ burada saklandı -- yani İNGİLİZCE
+      //      metin "Türkçe aslı" diye kaydedildi ve geri yazıldı.
+      // Yayındaki `sonuclar.html`de üç hedef tanıtımı (EGFR, VEGFR2,
+      // c-MET) bu yüzden Türkçeye dönmüyordu.
+      var parcali = ("_onkoTR_cocuk" in oge)
+        || (!("_onkoTR_text" in oge) && oge.children.length > 0);
       var tr = parcali ? asil(oge, "cocuk") : asil(oge, "text");
       var korunan = parcali ? kontroller(tr) : null;
       var deger = s ? s[anahtar] : undefined;
@@ -434,9 +452,21 @@
     k.setAttribute("lang", dil);
     var s = dil === "en" ? sozluk() : null;
     var eksikler = [];
+    // İLK koşumda Türkçe ise SAYFA GEZİLMİYOR (27 Aralık 2026). Sayfanın
+    // kendi metni zaten Türkçe; her ögeye aynı yazıyı geri koymak hiçbir
+    // şeyi değiştirmiyor, yalnızca zaman harcıyordu: `sonuclar.html`de
+    // 2229 öge, masaüstünde ölçülen 42 ms (telefonda birkaç katı) ve bu
+    // süre sayfanın AÇILIŞINA biniyordu.
+    //
+    // İngilizceden Türkçeye DÖNÜŞTE gezinti şart (metni geri koyacak),
+    // o yüzden atlama yalnızca ilk koşuma özel. `asil()` Türkçe metni
+    // ilk ihtiyaç anında sakladığı için atlanan ögeler sonradan
+    // sorunsuz çevriliyor: atlamak hiçbir bilgiyi kaybetmiyor.
+    var atla = dil === "tr" && !_uygulandi;
+    _uygulandi = true;
     var SECICI = "[data-dil], [data-dil-baslik], [data-dil-yer], "
       + "[data-dil-etiket]";
-    var ogeler = document.querySelectorAll(SECICI);
+    var ogeler = atla ? [] : document.querySelectorAll(SECICI);
     for (var i = 0; i < ogeler.length; i += 1) {
       // İÇ İÇE ANAHTAR ATLANIYOR: anahtarlı bir paragrafın içindeki
       // vurgu ögesi, paragrafın parçalarıyla zaten yeniden kuruluyor.
