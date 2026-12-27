@@ -36,7 +36,7 @@ Katalogdan gelen cümlelerin İngilizcesi ayrıca yazılmıyor:
 `src/katalog_ingilizce.py`den otomatik alınıyor.
 
 Kullanım:
-    py -3 -X utf8 src/sayfa_dili.py --eksik docs/index.html docs/*/sonuc.html
+    py -3 -X utf8 src/sayfa_dili.py --eksik docs/sonuclar.html docs/index.html docs/*/sonuc.html
     py -3 -X utf8 src/sayfa_dili.py --yaz   (docs/dil-en-sayfa.js üretir)
     py -3 -X utf8 src/sayfa_dili.py --sayfaya docs/*/sonuc.html
         (YAYINDAKİ sayfaya, baştan üretmeden, anahtar ve dil betiği koyar)
@@ -84,6 +84,18 @@ KUNYE = re.compile(r"^\s*<b>([^<]+)</b>([^<]+)$")
 # her parça AYRI anahtar alıyor. Tek anahtar olsaydı her uyarı birleşimi
 # (dokuz uç nokta, iki düzey) ayrı bir çeviri isterdi.
 AYRAC = " · "
+# ÇEVRİLMEYECEK bölge (A84): "Öğren" yazılarının gövdesi şimdilik yalnızca
+# Türkçe (Arat'ın kararı). Bu iki işaretin arasına anahtar KONMUYOR; konsaydı
+# İngilizce kipte her paragrafın sonuna " (Türkçe)" eklenirdi. Sayfa bunun
+# yerine başta tek bir not gösteriyor (`src/ogren.py`).
+DIL_YOK_BAS = "<!--dil-yok-->"
+DIL_YOK_SON = "<!--/dil-yok-->"
+_DIL_YOK = re.compile(re.escape(DIL_YOK_BAS) + r"[\s\S]*?"
+                      + re.escape(DIL_YOK_SON))
+
+
+def _cevrilmez(ham: str) -> List[range]:
+    return [range(m.start(), m.end()) for m in _DIL_YOK.finditer(ham)]
 
 
 # ---------------------------------------------------------------------------
@@ -269,6 +281,7 @@ def normal(yazi: str) -> str:
 # ---------------------------------------------------------------------------
 def _bloklar(ham: str) -> List[Dict]:
     atla = D._yok_sayilan_araliklar(ham)
+    cevrilmez = _cevrilmez(ham)
     # İçinde etiket taşıyan SINIFLI `span` da bir blok sayılıyor
     # (`<span class="kolab-metin"><b>…</b> … <a>…</a></span>`): o span
     # düz metne indirilseydi içindeki bağlantı bloğun doğrudan çocuğu
@@ -285,6 +298,8 @@ def _bloklar(ham: str) -> List[Dict]:
         kapanis = re.compile(rf"</{etiket}\s*>", re.I)
         for m in acilis.finditer(ham):
             if etiket != "title" and D._icerde_mi(m.start(), atla):
+                continue
+            if D._icerde_mi(m.start(), cevrilmez):
                 continue
             k = kapanis.search(ham, m.end())
             if not k:
@@ -411,7 +426,7 @@ def _yetim_baglantilar(ham: str, bilinen: set, sayac: Dict) -> str:
     molekülünü tara</a></div>`. Bloğun içindeki bağlantı zaten anahtarını
     bloğu işlerken alıyor; burada yalnızca kalanlar.
     """
-    atla = D._yok_sayilan_araliklar(ham)
+    atla = D._yok_sayilan_araliklar(ham) + _cevrilmez(ham)
 
     def koy(m):
         if "data-dil" in m.group(1) or D._icerde_mi(m.start(), atla):

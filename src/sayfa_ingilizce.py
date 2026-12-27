@@ -10,7 +10,7 @@ Katalogdan gelen cümleler (hedefin rolü, kapı gerekçesi…) BURADA YOK:
 `src/katalog_ingilizce.py`den kendiliğinden alınıyor.
 
 Eksikleri görmek için:
-    py -3 -X utf8 src/sayfa_dili.py --eksik docs/index.html docs/*/sonuc.html
+    py -3 -X utf8 src/sayfa_dili.py --eksik docs/sonuclar.html docs/index.html docs/*/sonuc.html
 """
 
 CEVIRI = {
@@ -517,6 +517,123 @@ CEVIRI = {
         "WHAT THE THRESHOLD ACTUALLY MEANS, MEASURED — whether the {0} limit really corresponds to error was measured in this run. Each endpoint's test set was split in two by its similarity to the training set, and performance was computed SEPARATELY on each side. Result (ROC-AUC below the threshold / above it): Mutagenicity risk: {1} / {2}; CYP1A2 inhibition: {3} / {4}; CYP2C19 inhibition: {5} / {6}; CYP2C9 inhibition: {7} / {8}; CYP2D6 inhibition: {9} / {10}; CYP3A4 inhibition: {11} / {12}; Liver injury: {13} / {14}; hERG: {15} / {16}; P-gp: {17} / {18}. In {19} of the {20} endpoints that could be measured, performance below the threshold was LOWER. So the warning is not a guess: on chemistry it has not seen, the model really does discriminate worse. A ROC-AUC of {21} means \"no better than a coin toss\"; a figure approaching that value at an endpoint means the label carries no information for those molecules.",
     "EŞİĞİN ÖLÇÜLMÜŞ KARŞILIĞI — {0} sınırının hataya karşılık gelip gelmediği bu koşumun kaydında YAZMIYOR: model kartları eşiğin iki yanındaki başarıyı ayrı taşımıyor: bu alan bu koşumdan sonra eklendi. Sınırın kendisi geçerli, ama bu sayfadan doğrulanamıyor; doğru söz \"bu koşumda bakılmadı\"dır.":
         "WHAT THE THRESHOLD ACTUALLY MEANS, MEASURED — whether the {0} limit corresponds to error IS NOT RECORDED for this run: the model cards do not carry performance on the two sides of the threshold separately, because that field was added after this run. The limit itself still holds, but it cannot be verified from this page; the honest word is \"not looked at in this run\".",
+
+    # ---------------------------------------------------------------
+    # A84 (27 Aralik 2026): giris sayfasi, "Ogren" ve ortak serit.
+    # Yazi GOVDELERI burada yok: onlar yalnizca Turkce yayinlaniyor
+    # (`sayfa_dili.DIL_YOK_BAS`).
+    "OnkoSilico: denizden gelen molekülleri bilgisayarda deniyoruz":
+        "OnkoSilico: testing molecules from the sea on a computer",
+    "Denizden gelen molekülleri bilgisayarda deniyoruz":
+        "Testing molecules from the sea on a computer",
+    "OnkoSilico, deniz canlılarından elde edilmiş moleküllerin kanserle ilgili proteinlere tutunup tutunamayacağını tahmin eden bir araç. İlk hedefi, bir beyin kanseri türü olan glioblastoma.":
+        "OnkoSilico is a tool that predicts whether molecules found in sea creatures could bind to proteins involved in cancer. Its first focus is glioblastoma, a type of brain cancer.",
+    "Molekülünü tara":
+        "Screen your molecule",
+    "Taramayı burada kurarsın; hesap senin ücretsiz Google Colab hesabında koşar.":
+        "You set up the screen here; the computation runs in your own free Google Colab account.",
+    "Öğren":
+        "Learn",
+    "Konu konu, kaynaklı yazılar. İlk yazılar hazırlanıyor.":
+        "Articles topic by topic, with sources. The first ones are being written.",
+    "Konu konu, kaynaklı yazılar. Yayındaki yazı sayısı: {0}.":
+        "Articles topic by topic, with sources. Articles published so far: {0}.",
+    "Molekül verisi CMNPD'den (CC BY-NC-SA {0}, ticari kullanım yasak) ve ChEMBL'den (CC BY-SA {1}) gelir. Atıflar [[0]] sayfasının altındadır.":
+        "Molecule data come from CMNPD (CC BY-NC-SA {0}, no commercial use) and ChEMBL (CC BY-SA {1}). The citations are at the bottom of the [[0]] page.",
+    "Buradaki her sonuç bir bilgisayar tahminidir, tedavi değildir.":
+        "Every result here is a computer prediction, not a treatment.",
+    "Kendi molekülünü tarama yolu yeni; baştan sona şimdiye kadar yalnızca {0} molekülle denendi.":
+        "The route for screening your own molecule is new; so far it has been tried end to end with only {0} molecules.",
+    "Bir molekülün izlediği yol":
+        "The path a molecule takes",
+    "Denizden başlar":
+        "It starts in the sea",
+    "Başlangıç listesi, deniz canlılarından elde edilmiş moleküllerin açık veri tabanı CMNPD'dir. Listeye kendi molekülünü de koyabilirsin.":
+        "The starting list is CMNPD, an open database of molecules found in sea creatures. You can add your own molecule to the list.",
+    "Elemeden geçer":
+        "It goes through a filter",
+    "Beyindeki hedefler için kan-beyin bariyerini aşması beklenmeyen moleküller, öteki hedefler için ilaca benzemeyenler ayrılır.":
+        "For targets in the brain, molecules not expected to cross the blood-brain barrier are set aside; for the other targets, those that do not resemble a drug.",
+    "Proteine yerleştirilir":
+        "It is docked into the protein",
+    "Seçilen moleküller hedef proteinin cebine bilgisayarda oturtulur ve her biri bir skor alır.":
+        "The selected molecules are fitted into the target protein's pocket on a computer, and each one gets a score.",
+    "Bilinen bir ilaçla karşılaştırılır":
+        "It is compared with a known drug",
+    "Aynı hedefin bilinen bir ilacı da aynı hesaptan geçer. Adayın skoru onun skorunun yanında okunur.":
+        "A known drug for the same target goes through the same computation. The candidate's score is read next to that drug's score.",
+    "Geriye bir aday listesi kalır":
+        "What remains is a list of candidates",
+    "Bu liste bir tahmindir. Laboratuvarda denenmeden hiçbiri ilaç sayılmaz.":
+        "This list is a prediction. None of them counts as a drug until it has been tested in a laboratory.",
+    "Ana hedefler":
+        "Main targets",
+    "Örnek taramalar bu proteinler için yapıldı. Birini seç, sonuçları açılsın.":
+        "The example screens were run for these proteins. Pick one to open its results.",
+    "Karşılaştırma ilacı":
+        "Comparison drug",
+    "Bu proteinler için *ilaç aranmadı*. Adayların istenmeyen biçimde buralara da tutunup tutunmadığına bakıldı.":
+        "We did *not look for a drug* for these proteins. We checked whether the candidates also bind here when they should not.",
+    "OnkoSilico bir araştırma aracıdır. Sonuçları bilgisayar tahminidir; tedavi değildir ve doktor önerisinin yerine geçmez.":
+        "OnkoSilico is a research tool. Its results are computer predictions; they are not a treatment and do not replace a doctor's advice.",
+    "Son yazılar":
+        "Latest articles",
+    "Tek yazılar":
+        "Single articles",
+    "Öğren | OnkoSilico":
+        "Learn | OnkoSilico",
+    "Bir molekül bilgisayarda nasıl denenir, çıkan sayı ne anlatır, ne anlatmaz? Burada konu konu, kaynaklarıyla yazıyoruz.":
+        "How is a molecule tested on a computer? What does the resulting number tell you, and what does it not? We write about it here topic by topic, with sources.",
+    "İlk yazılar hazırlanıyor":
+        "The first articles are being written",
+    "Yayınlanan yazılar burada sıralanacak. O zamana kadar gerçek bir taramanın neye benzediğini örnek sonuçlarda görebilirsin.":
+        "Published articles will be listed here. Until then, the example results show what a real screen looks like.",
+    "Örnek sonuçlara bak":
+        "See the example results",
+    "Her yazıda ne bulacaksın?":
+        "What will you find in every article?",
+    "**Kaynak listesi.** Kaynağı olmayan yazı burada yayınlanmaz.":
+        "**A source list.** An article without sources is not published here.",
+    "**Son gözden geçirme tarihi.** Yazının ne kadar güncel olduğunu görürsün.":
+        "**The date of the last review.** You can see how up to date the article is.",
+    "**Kendi ölçümlerimiz.** Bizim sayılarımız elle yazılmaz, yayınlanmış koşumdan okunur ve ayrı bir kutuda durur.":
+        "**Our own measurements.** Our numbers are not typed by hand; they are read from a published run and kept in a separate box.",
+    "**Yapay zekâ notu.** Yazılar yapay zekâ yardımıyla hazırlanır, Arat kontrol eder.":
+        "**An AI note.** The articles are prepared with the help of AI and checked by Arat.",
+    "Taslak önizlemesi. Bu yazı yayında değil.":
+        "Draft preview. This article is not published.",
+    "Bu yazı serinin {0}. yazısıdır.":
+        "This is article {0} in the series.",
+    "Bu yazıda neler öğreneceksin?":
+        "What will you learn in this article?",
+    "Kaynaklar":
+        "Sources",
+    "Önceki yazı":
+        "Previous article",
+    "Sonraki yazı":
+        "Next article",
+    "Bizim ölçtüğümüz sayılar":
+        "The numbers we measured",
+    "Sonuç tablosundaki bileşik sayısı":
+        "Compounds in the results table",
+    "Karşılaştırma ilacının Vina skoru (kcal/mol)":
+        "Vina score of the comparison drug (kcal/mol)",
+    "Karşılaştırma ilacından iyi skor alan aday":
+        "Candidates that scored better than the comparison drug",
+    "Bu sayılar elle yazılmadı; yayınlanmış koşumdan okundu.":
+        "These numbers were not typed by hand; they were read from the published run.",
+    "Bu koşum için bir uyarı var; Sonuçlar sayfasında hedef düğmelerinin hemen üstünde yazıyor.":
+        "There is a warning about this run; it is on the Results page, just above the target buttons.",
+    "Bu hedefin gerçek sonuçları":
+        "The actual results for this target",
+    "İlk yayın: {0}":
+        "First published: {0}",
+    "Son gözden geçirme: {0}":
+        "Last reviewed: {0}",
+    "Bu yazı yapay zekâ yardımıyla hazırlandı, Arat kontrol etti.":
+        "This article was prepared with the help of AI and checked by Arat.",
+    "Bu bir bilgisayar tahminidir, tedavi değildir.":
+        "This is a computer prediction, not a treatment.",
 }
 
 

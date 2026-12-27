@@ -5,7 +5,7 @@ sonuc_gorunumu.py — YAYINLANMIS bir hedef sayfasindan sonuc govdesini cikarir.
 NEDEN BOYLE (A33, 2. parca):
 Arat hedef basina ayri sayfa istemiyor. Hedef bir SECIMDIR, ayri bir yer
 degil. Yani `docs/egfr/index.html`, `docs/vegfr2/index.html` ... yerine TEK
-bir `docs/index.html` olacak ve hedefler o sayfanin icinde secilecek.
+bir `docs/sonuclar.html` olacak ve hedefler o sayfanin icinde secilecek.
 
 Tek sayfayi kurmanin iki yolu vardi:
 
@@ -50,6 +50,10 @@ from typing import Dict, List, Optional
 BAS_ISARET = '<div class="sekme-grubu"'
 SON_ISARET = "<footer>"
 STIL_BAS = "<style>"
+# A64 NOTU: yayindaki sayfalara ELLE konmus "bu sonuclar eski eleme
+# kapisiyla kostu" uyarisi (bkz. `yayin_notu`).
+YAYIN_NOTU = re.compile(
+    r"[ \t]*<!-- A64 NOTU.*?-->\s*<p class=\"capa\".*?</p>\n", re.S)
 STIL_SON = "</style>"
 
 # Sayfa govdesinde gecen ve TEK SAYFADA cakisacak id'ler. Bes hedefin
@@ -109,7 +113,7 @@ def _yollari_tasi(parca: str, anahtar: str) -> str:
 
     Hedefin sayfasi `docs/<hedef>/index.html` idi; oradaki
     `figures/x.png` bagi `docs/<hedef>/figures/x.png` demekti. Tek sayfa
-    `docs/index.html` oldugu icin ayni bag artik `<hedef>/figures/x.png`
+    `docs/sonuclar.html` oldugu icin ayni bag artik `<hedef>/figures/x.png`
     olmali. Duzeltilmezse figurler sessizce KIRIK gorunur -- kirik resim
     hic resim olmamasindan kotudur.
     """
@@ -146,6 +150,21 @@ def govde_cikar(sayfa: str, anahtar: str) -> str:
     return _yollari_tasi(_idleri_ayir(parca, anahtar), anahtar)
 
 
+def yayin_notu(sayfa: str) -> str:
+    """Yayindaki sayfada duran elle konmus uyari notu; yoksa "".
+
+    NEDEN GEREKTI (A84, 27 Aralik 2026'da OLCULDU): "Bu sayfadaki sonuclar
+    26 Aralik 2026'dan onceki eleme kapisiyla kostu" uyarisi hedef
+    sayfalarinda ve tek sayfada duruyordu, ama uretici onu BILMIYORDU:
+    `kapak.py` yeniden kosunca uyari tek sayfadan SESSIZCE siliniyordu.
+    Artik hedefin kendi sayfasindan okunuyor. Hedef yeni kapiyla yeniden
+    kosup yayinlaninca yeni sayfada not olmayacak ve buradan da
+    kendiliginden kalkacak.
+    """
+    m = YAYIN_NOTU.search(sayfa)
+    return m.group(0) if m else ""
+
+
 def veri_oku(yol: Path) -> Dict:
     """Hedefin veri.json'u. Bozuksa SESSIZ gecmez."""
     try:
@@ -177,6 +196,7 @@ def hedef_paketi(anahtar: str, sayfa_yolu: Path,
         "poz_adlar": poz_adlar,
         "poz_bayt": poz_bayt,
         "stil": _stil(ham),
+        "yayin_notu": yayin_notu(ham),
         "veri": veri,
         "hedef_adi": kunye.get("hedef_adi") or anahtar.upper(),
         "hedef_satiri": kunye.get("hedef") or "",
@@ -211,6 +231,21 @@ def veri_blogu(paketler: List[Dict]) -> str:
     # `</script>` gomulu JSON icinde gecerse HTML ayristiricisi script'i
     # ERKEN kapatir ve sayfanin tamami bozulur.
     return gomulu.replace("</", "<\\/")
+
+
+def notlar_blogu(paketler: List[Dict]) -> str:
+    """Hedef sayfalarindaki uyari notlari, her biri BIR kez.
+
+    Tek bir hedef bile notu tasiyorsa gosteriliyor: eski kapiyla kosmus
+    bir sonuc sayfada dururken uyariyi kaldirmak, fazladan uyarmaktan
+    daha kotu.
+    """
+    goruldu: List[str] = []
+    for p in paketler:
+        n = p.get("yayin_notu") or ""
+        if n and n not in goruldu:
+            goruldu.append(n)
+    return "\n" + "".join(goruldu) if goruldu else ""
 
 
 def _stil_ortak(paketler: List[Dict]) -> str:

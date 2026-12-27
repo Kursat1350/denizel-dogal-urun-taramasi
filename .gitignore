@@ -111,3 +111,7 @@ sunucu/package-lock.json
 # olusabiliyor; yanlislikla commit edilirse depo kendi kendini iceren bir
 # hale gelir. 24 Aralik 2026'da fark edildi ve yoksayma listesine kondu.
 .claude/
+
+# "Ogren" yazilarinin onizlemesi (src/ogren.py --onizle): taslaklari da
+# tasir, yayina girmez.
+/onizleme/
