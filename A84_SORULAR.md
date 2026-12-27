@@ -29,7 +29,7 @@ Türkçe görüyor ve sayfanın üstünde bunun notu var.
 
 Öneri: ilk birkaç yazı çıktıktan sonra karar verilsin.
 
-## 4. Araç sayfasında Veber kuralı iki farklı anlatılıyor
+## 4. Araç sayfasında Veber kuralı iki farklı anlatılıyor — KAPANDI (27 Aralık 2026)
 
 `hesapla.html`, "Nasıl çalışıyor" sekmesi: üstteki metin beyin dışı hedeflerde
 kapının "Lipinski + Veber" olduğunu ve yalnızca kapının elediğini söylüyor. Aynı
@@ -37,3 +37,11 @@ sekmedeki "Filtreler" tablosunda Veber satırı "hayır, yalnızca etiket" diyor
 Hangisinin doğru olduğunu görmek için `src/` altındaki aşama dosyasını açmak
 gerekiyor; bu görevde o dosyalar kapalı. `lipinski-veber-admet` yazısı bu yüzden
 Veber'in eleyip elemediğini söylemiyor.
+
+**Sonuç:** doğrusu üstteki metin. `src/common.py` içindeki `rule_flags`,
+beyin dışı hedeflerde `ilac_benzeri_ok` kapısını Lipinski VE Veber'in
+birlikte geçmesine bağlıyor, yani Veber orada gerçekten eliyor. Tablodaki
+"hayır, yalnızca etiket" yanlıştı ve düzeltildi: satır artık Lipinski ile
+aynı şeyi, "hedefe göre: beyin dışı hedeflerde kapının parçası" diyor ve
+eşikleri de gösteriyor. Kapının çalışması değişmedi.
+

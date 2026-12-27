@@ -1302,8 +1302,14 @@ def yontem_metni(k: Dict[str, Any]) -> List[str]:
         # kuralin eledigi hedefe bagli (CNS'te BBB, CNS disinda
         # Lipinski+Veber). Ilk yazdigimda listeden turetiyordum ve EGFR
         # sayfasi "eleyen: Veber" diyordu -- yanlisti.
+        # 27 Aralik 2026: `eler` artik UC degerli (None = hedefe bagli).
+        # Beyin disi kosumda eleyen kapi Lipinski + Veber'dir; o kosumda
+        # bu ikisini "hicbir molekulu elemedi" listesine yazmak, iki satir
+        # yukaridaki kapi adiyla CELISIYORDU (VEGFR2 sayfasinda goruldu).
+        kapinin_parcasi = (set() if k.get("bbb_uygulandi")
+                           else {"lipinski", "veber"})
         etiket = [b.get("ad", a) for a, b in kunye.items()
-                  if not b.get("eler")]
+                  if b.get("eler") is not True and a not in kapinin_parcasi]
         satirlar.append(
             "Filtreler — ELEYEN ve ETİKETLEYEN ayrımı: bu koşumda molekül "
             "elemesi YALNIZCA şu kapıdan geçti: "

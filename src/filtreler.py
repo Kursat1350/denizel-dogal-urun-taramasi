@@ -363,6 +363,16 @@ def kaynak_tablosu() -> Dict[str, Dict[str, Any]]:
             "dogal_urunde": bilgi["dogal_urunde"],
             "eler": bool(bilgi["kapi"]),
         }
+    # 27 Aralik 2026: Veber burada False cikiyordu ve arac sayfasindaki tablo
+    # "hayir, yalnizca etiket" yaziyordu; ayni sekmenin ustu ise beyin disi
+    # hedeflerde Lipinski + Veber kapisinin eledigini soyluyordu. Dogrusu
+    # ustteki (`common.rule_flags`, `ilac_benzeri_ok`). None = hedefe bagli,
+    # Lipinski'deki gibi.
+    tablo["veber"]["eler"] = None
+    tablo["veber"]["esik"] = (
+        f"dönebilen bağ<={VEBER['rotb_max']} ve "
+        f"(TPSA<={VEBER['tpsa_max']:g} Å² ya da "
+        f"HBD+HBA<={VEBER['hbd_hba_toplam_max']})")
     for anahtar, bilgi in YAPISAL_UYARILAR.items():
         tablo[anahtar] = {
             "ad": {"pains": "PAINS", "brenk": "Brenk",

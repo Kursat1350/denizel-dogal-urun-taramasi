@@ -814,6 +814,8 @@ def tumu():
             d["testler.ilac_benzerligi_etiketleri.%s.ad" % f] = ad
     d["nasil_calisiyor.filtreler.lipinski.esik"] = (
         "MW<=500, cLogP<=5, HBD<=5, HBA<=10; at most 1 violation")
+    d["nasil_calisiyor.filtreler.veber.esik"] = (
+        "rotatable bonds<=10 and (TPSA<=140 Å² or HBD+HBA<=12)")
     d["nasil_calisiyor.kademeler.uyari"] = "WARNING"
     # Adim 3 ve 5'in adlari (ADIM_AD'da yoklar: 3 kapinin ardindaki
     # tahmin adimi, 5 yeniden puanlama).

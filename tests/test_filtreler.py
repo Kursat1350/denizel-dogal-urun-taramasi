@@ -90,6 +90,15 @@ ok("Ghose kaynaginda makale kunyesi var",
    "Ghose A.K." in FL.GHOSE["kaynak"] and "1999" in FL.GHOSE["kaynak"])
 ok("Veber kaynaginda makale kunyesi var",
    "Veber D.F." in FL.VEBER["kaynak"] and "2002" in FL.VEBER["kaynak"])
+# 27 Aralik 2026: tabloda Veber "yalnizca etiket" diye cikiyordu, oysa beyin
+# disi hedeflerde Lipinski ile birlikte kapinin parcasi.
+ok("Lipinski ve Veber tabloda HEDEFE BAGLI (None), 'elemez' degil",
+   tablo["lipinski"]["eler"] is None and tablo["veber"]["eler"] is None,
+   f"{tablo['lipinski']['eler']} / {tablo['veber']['eler']}")
+ok("Veber'in esigi tabloda ve kodun kullandigi sayilarla ayni",
+   all(f"<={FL.VEBER[a]:g}" in tablo["veber"].get("esik", "")
+       for a in ("rotb_max", "tpsa_max", "hbd_hba_toplam_max")),
+   tablo["veber"].get("esik", ""))
 ok("ikincil kaynak OLDUGU yaziyor (ChemAxon)",
    "ChemAxon" in FL.GHOSE["kaynak"] and "ChemAxon" in FL.MUEGGE["kaynak"],
    "sinir degerleri makaleden degil belgeden alindi, bu gizlenmiyor")

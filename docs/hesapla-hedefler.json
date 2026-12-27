@@ -326,7 +326,8 @@
         "ne_ise_yarar": "ağızdan alımda bağırsaktan geçiş; molekülün esnekliğini ve kutupsal yüzeyini cezalandırır",
         "kaynak": "Veber D.F. ve ark., J. Med. Chem. 2002, 45(12), 2615-2623, doi:10.1021/jm020017n (PubMed 12036371)",
         "dogal_urunde": "KISMEN — makrosiklikler esneklik yüzünden haksız düşer",
-        "eler": false
+        "eler": null,
+        "esik": "dönebilen bağ<=10 ve (TPSA<=140 Å² ya da HBD+HBA<=12)"
       },
       "muegge": {
         "ad": "Muegge",

@@ -256,6 +256,7 @@ window.OnkoDilENKatalog = {
  "kat.nasil_calisiyor.filtreler.sa_skoru.ne_ise_yarar": "synthetic accessibility: how hard the molecule is to make in the lab (1 = easy, 10 = very hard)",
  "kat.nasil_calisiyor.filtreler.veber.ad": "Veber",
  "kat.nasil_calisiyor.filtreler.veber.dogal_urunde": "PARTLY — macrocycles fail unfairly because of their flexibility",
+ "kat.nasil_calisiyor.filtreler.veber.esik": "rotatable bonds<=10 and (TPSA<=140 Å² or HBD+HBA<=12)",
  "kat.nasil_calisiyor.filtreler.veber.kaynak": "Veber D.F. et al., J. Med. Chem. 2002, 45(12), 2615-2623, doi:10.1021/jm020017n (PubMed 12036371)",
  "kat.nasil_calisiyor.filtreler.veber.ne_ise_yarar": "passage through the gut when taken by mouth; penalises the molecule's flexibility and polar surface",
  "kat.nasil_calisiyor.kademeler.ekstrapolasyon": "OUTSIDE THE MODEL'S TRAINING CHEMISTRY",

@@ -126,3 +126,23 @@ zamanlamaya duyarlı dördü sonda tek başına koştu. `test_sunucu.py` içinde
   indirildi ve yazıda kullanılan bölümleri oradan okundu: Jimenez 2018, Padfield 2015, Brennan 2013, Lyu 2021,
   Bender 2021, Trott ve Olson 2010 (Santos 2017'den yalnızca hedef sayıları).
   Ötekilerde yalnızca özet okundu ve yazılar özetin söylediğini aşmıyor.
+
+## Veber satırı düzeltildi (27 Aralık 2026)
+
+Araç sayfasının "Nasıl çalışıyor" sekmesi Veber kuralını iki farklı
+anlatıyordu. Koda bakıldı: beyin dışı hedeflerde eleyen kapı
+(`common.rule_flags`, `ilac_benzeri_ok`) Lipinski ile Veber'in İKİSİNİ
+birden istiyor, yani üstteki metin doğru, tablo yanlıştı. Düzeltme
+`src/filtreler.py` içinde tek yerde yapıldı: Veber satırı artık Lipinski
+gibi "hedefe göre" ve eşikleri (dönebilen bağ <= 10 ve (TPSA <= 140 Å² ya
+da HBD+HBA <= 12)) sayfada görünüyor; sayılar kodun kullandığı sabitlerden
+okunuyor, elle yazılmadı. İngilizcesi de eklendi.
+
+Aynı çelişki koşum raporlarında da vardı: beyin dışı bir koşumda
+(VEGFR2) sayfa hem "eleyen kapı Lipinski+Veber" hem de "Lipinski ve Veber
+hiçbir molekülü elemedi" diyordu. `src/07_yayinla.py` düzeltildi. Yayında
+duran VEGFR2 sayfası eski metinle duruyor; düzelmesi için o hedefin
+yeniden koşulup yayınlanması gerekiyor, bu oturumda yapılmadı.
+
+Kapının kendisi, eşikler ve hangi molekülün elendiği DEĞİŞMEDİ.
+
