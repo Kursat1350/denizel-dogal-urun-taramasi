@@ -3,7 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<!-- 27 Aralik 2026: burada bir "robots" etiketi duruyordu ve sayfa
+     onunla arama motorlarina "beni listeleme" diyordu. Arat kaldirmaya
+     karar verdi: arac sitenin asil isi, aramada cikmasi gerekiyor.
+     Satir kalkinca sayfa site haritasina KENDILIGINDEN girdi
+     (`src/site_haritasi.aranabilir`). ETIKETIN KENDISI BURAYA BIR DAHA
+     YAZILMASIN, aciklama olarak bile: `aranabilir()` sayfanin metnine
+     bakiyor, yorumun icindekini de sayar ve sayfa yine haritadan
+     duserdi (tam bu oldu, ilk denemede).
+     Asagidaki etiketler bu yuzden eklendi: aciklama olmazsa Google
+     kendi ozetini sayfa metninden uydurur, `canonical` olmazsa
+     `?` ekli adresler ayri sayfa sayilir. Oteki sayfalarda ayni
+     etiketleri `src/site_seridi.seo()` yaziyor; bu sayfa elle
+     yazildigi icin burada duruyorlar. -->
+<meta name="description" content="Denizel moleküllerin kanserle ilgili proteinlere tutunup tutunmadığını kendi ücretsiz Google Colab hesabında hesaplat. Sonuç bir bilgisayar tahminidir.">
+<link rel="canonical" href="https://onkosilico.me/hesapla.html">
+<meta property="og:url" content="https://onkosilico.me/hesapla.html">
+<meta property="og:title" content="OnkoSilico — kendi Colab'ında tara">
+<meta property="og:description" content="Denizel moleküllerin kanserle ilgili proteinlere tutunup tutunmadığını kendi ücretsiz Google Colab hesabında hesaplat. Sonuç bir bilgisayar tahminidir.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OnkoSilico">
+<meta property="og:locale" content="tr_TR">
 <!-- GUVENLIK: sayfa yalnizca KENDI dosyalarindan kod calistirir (disaridan
      betik, CDN, satir ici betik yok) ve yalnizca OnkoSilico sunucusuna ya da
      yerel adrese baglanir. Sifreleme anahtari bu sayfada duruyor; bu yuzden

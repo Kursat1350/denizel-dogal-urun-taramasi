@@ -249,6 +249,17 @@ ko("haritadaki adresler acik sayfalarin tamami", sorted(konum) == sorted(adresle
    str(konum))
 ko("kendini gizleyen sayfa haritada yok",
    not any(SS.ARAC in k for k in konum) if "noindex" in ARAC else True)
+# 27 Aralik 2026: arac sayfasi artik aramaya ACIK (Arat "beni listeleme"
+# satirini kaldirdi). Aciklama ve canonical olmazsa Google kendi ozetini
+# sayfa metninden uydurur ve `?` ekli adresleri ayri sayfa sayar. Oteki
+# sayfalarda bunlari `site_seridi.seo()` yaziyor; arac sayfasi ELLE
+# yazildigi icin orada unutulabilir, o yuzden olculuyor.
+if site_haritasi.aranabilir(DOCS / SS.ARAC):
+    ko("arac sayfasi haritada", SS.tam_adres(SS.ARAC, alan) in konum)
+    ko("arac sayfasinda arama ozeti (description) var",
+       'name="description"' in ARAC)
+    ko("arac sayfasinda canonical var ve dogru adresi gosteriyor",
+       f'<link rel="canonical" href="{SS.tam_adres(SS.ARAC, alan)}">' in ARAC)
 ko("robots.txt haritayi gosteriyor ve kimseyi kovmuyor",
    f"Sitemap: https://{alan}/sitemap.xml" in oku("robots.txt")
    and "Disallow: /" not in oku("robots.txt"))

@@ -6,11 +6,15 @@ Arama motorlarina sitenin sayfalarini bildirir. Alan adi `docs/CNAME`den
 gelir; yoksa dosyalar YAZILMAZ (yanlis adres, hic adres olmamasindan
 kotudur).
 
-ARAC SAYFASI (`hesapla.html`) bugun listede YOK ve bu bir unutma degil:
-sayfanin kendisi arama motorlarina "beni listeleme" diyor
-(`<meta name="robots" content="noindex">`). Ayni sayfayi hem haritaya
-koyup hem gizlemek celiskidir ve arama motoru bunu hata sayar. O satir
-bir gun kalkarsa sayfa haritaya KENDILIGINDEN girer.
+HANGI SAYFA LISTEYE GIRER: kendini gizlemeyen her sayfa
+(`<meta name="robots" content="noindex">` tasimayan). Ayni sayfayi hem
+haritaya koyup hem gizlemek celiskidir ve arama motoru bunu hata sayar,
+o yuzden karar sayfanin KENDISINE birakildi; burada ayrica liste
+tutulmuyor.
+
+ARAC SAYFASI (`hesapla.html`) 27 Aralik 2026'ya kadar listede YOKTU,
+cunku o satiri tasiyordu. Arat satiri kaldirdi (arac sitenin asil isi,
+aramada cikmasi gerekiyor) ve sayfa haritaya kendiliginden girdi.
 
 `lastmod` yalnizca yazilarda var: onlarin "son gozden gecirme" tarihi
 gercek. Oteki sayfalara uretim gununu yazmak "degisti" demek olurdu.
