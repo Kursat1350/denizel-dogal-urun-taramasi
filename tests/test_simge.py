@@ -54,7 +54,8 @@ SVG = (KOK / "docs" / "simge.svg").read_text(encoding="utf-8")
 HTML = (KOK / "docs" / "hesapla.html").read_text(encoding="utf-8")
 KAPAK = (KOK / "src" / "kapak.py").read_text(encoding="utf-8")
 YAYIN = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
-INDEKS = (KOK / "docs" / "index.html").read_text(encoding="utf-8")
+# A84: sonuc sayfasinin adresi degisti (onceden `index.html`).
+INDEKS = (KOK / "docs" / "sonuclar.html").read_text(encoding="utf-8")
 
 print("=" * 70)
 print("  LOGO: SEKME SIMGESI ve BASLIK ISARETI (A73)")
@@ -67,7 +68,7 @@ ko("docs/simge.svg var", len(SVG) > 200)
 
 # ---------------------------------------------------------------------
 baslik("2) DORT SAYFA KAYNAGININ DORDUNE DE BAGLI (tek kaynak)")
-for ad, metin in (("hesapla.html", HTML), ("index.html", INDEKS),
+for ad, metin in (("hesapla.html", HTML), ("sonuclar.html", INDEKS),
                   ("kapak.py", KAPAK), ("07_yayinla.py", YAYIN)):
     ko(f"{ad}: baslik isareti betigi", '<script src="simge.js">' in metin)
     ko(f"{ad}: sekme simgesi baglantisi",

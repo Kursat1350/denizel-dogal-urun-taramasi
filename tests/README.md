@@ -54,6 +54,8 @@ hiçbir şey yazmaz:
 | `test_capraz_hedef.py` | referans ilaç eşiğinin **yönü** ve ön elemeye takılmaması, çapraz hedef kesişimi, yan hedefte hiçbir satırın silinmemesi | `python tests/test_capraz_hedef.py .` |
 | `test_defter.py` | ligand defteri | `python tests/test_defter.py .` |
 | `satir_sonu_denetimi.py` | depoda CRLF/LF karışıklığı (süit dosyası değil, ama süitte koşuyor) | `python tests/satir_sonu_denetimi.py .` |
+| `test_ana_sayfa.py` | giriş sayfası (A84): eski `/#hedef` bağları, ana/yan hedef ayrımı, arama motoru etiketleri, dokunulmayan iki sayfa | `python tests/test_ana_sayfa.py .` |
+| `test_ogren.py` | "Öğren" yazıları (A84): taslak sızmıyor, kaynaksız yazı yayınlanmıyor, ölçülen sayılar koşumdan geliyor | `python tests/test_ogren.py .` |
 
 ## Bilinmesi gerekenler
 

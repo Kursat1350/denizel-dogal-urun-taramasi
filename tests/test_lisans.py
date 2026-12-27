@@ -232,7 +232,7 @@ for yol in sonuclar:
     ok(f"{ad}/sonuc.html ticari yasagi yaziyor",
        "ticari kullanım yasaktır" in s)
 
-kapak_html = docs / "index.html"
+kapak_html = docs / "sonuclar.html"   # A84: onceden index.html
 ok("kapak sayfasi yayinlanmis", kapak_html.exists())
 if kapak_html.exists():
     k = dil_izsiz(oku(kapak_html))

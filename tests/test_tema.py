@@ -258,7 +258,7 @@ print("\nTelefonda yana tasma (A79)")
 ko("acilir liste satiri dar ekranda daralabiliyor",
    re.search(r"\.satir select \{[^}]*min-width:0;[^}]*max-width:100%",
              oku("docs/hesapla.html")) is not None)
-for _y in ["src/07_yayinla.py", "docs/index.html"] + [
+for _y in ["src/07_yayinla.py", "docs/sonuclar.html"] + [
         f"docs/{h}/sonuc.html" for h in ("ache", "egfr", "maob", "met", "vegfr2")]:
     ko(f"{_y}: grafik izgarasi ekrandan genis olamiyor",
        "minmax(min(330px, 100%), 1fr)" in oku(_y)
@@ -272,12 +272,15 @@ for _y in ["src/07_yayinla.py", "docs/index.html"] + [
 print("\nBuyuk yazi ayarina uyum (A77)")
 _PX_YAZI = re.compile(r"font(?:-size)?:\s*[0-9.]+px")
 for _y in ["src/07_yayinla.py", "src/kapak.py", "app/sonuclar.py",
-           "docs/hesapla.html", "docs/index.html"] + [
+           "docs/hesapla.html", "docs/sonuclar.html",
+           "docs/index.html", "docs/ogren/index.html", "docs/site.css"] + [
         f"docs/{h}/sonuc.html" for h in ("ache", "egfr", "maob", "met", "vegfr2")]:
     _bulgu = _PX_YAZI.findall(oku(_y))
     ko(f"{_y}: yazi boyutu px'e civili degil", not _bulgu, f"bulunan={_bulgu[:3]}")
-for _y in ["src/kapak.py", "docs/index.html", "docs/hesapla.html"]:
-    ko(f"{_y}: govde yazisi 1rem", "font:1rem/1.6" in oku(_y))
+for _y in ["src/kapak.py", "docs/sonuclar.html", "docs/hesapla.html",
+           "docs/site.css"]:
+    ko(f"{_y}: govde yazisi 1rem",
+       re.search(r"font:\s?1rem/1\.6", oku(_y)) is not None)
 for _y in ["src/07_yayinla.py"] + [
         f"docs/{h}/sonuc.html" for h in ("ache", "egfr", "maob", "met", "vegfr2")]:
     ko(f"{_y}: govde yazisi 0.9375rem (15 px karsiligi)",

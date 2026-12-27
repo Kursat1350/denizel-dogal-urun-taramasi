@@ -2,7 +2,8 @@
 
 NEDEN BU SUIT VAR (DUZELTILECEKLER A33, 2. parca): Arat hedef basina
 ayri sayfa istemiyor -- "hedef bir SECIMDIR, ayri bir yer degil". Artik
-tek bir `docs/index.html` var ve bes hedefin sonucu o sayfanin icinde.
+tek bir sonuc sayfasi var ve bes hedefin sonucu o sayfanin icinde.
+(A84'ten beri adresi `docs/sonuclar.html`; onceden ana sayfaydi.)
 
 Bu birlestirme sessizce bozulabilecek bes sey iceriyor; hepsi burada
 olculuyor:
@@ -227,8 +228,12 @@ try:
         kapak.yonlendirme_yaz(kopya, "egfr")
         yon = (kopya / "egfr" / "index.html").read_text(encoding="utf-8")
         ko("yonlendirme dosyasi yazildi", "refresh" in yon)
-        ko("yonlendirme DOGRU hedefe gidiyor", "../#egfr" in yon, yon[:200])
-        ko("yonlendirmede tiklanabilir bag da var", 'href="../#egfr"' in yon)
+        ko("yonlendirme DOGRU hedefe gidiyor",
+           "../sonuclar.html#egfr" in yon, yon[:200])
+        ko("yonlendirme eski ana sayfa adresine GITMIYOR (A84)",
+           "../#egfr" not in yon)
+        ko("yonlendirmede tiklanabilir bag da var",
+           'href="../sonuclar.html#egfr"' in yon)
         ko("gercek sayfa sonuc.html olarak saklandi",
            (kopya / "egfr" / "sonuc.html").exists(),
            "saklanmazsa ikinci uretim govdeyi kaybeder")
@@ -257,7 +262,7 @@ finally:
 
 # ===========================================================================
 baslik("8) Yayindaki tek sayfa gercekten tek sayfa mi")
-ana = docs / "index.html" if docs.is_dir() else None
+ana = docs / "sonuclar.html" if docs.is_dir() else None
 if ana and ana.exists():
     metin = ana.read_text(encoding="utf-8")
     ko("yayindaki sayfada hedef secici var", 'class="hedef-secici"' in metin)
@@ -272,14 +277,14 @@ if ana and ana.exists():
         if eski.exists():
             t = eski.read_text(encoding="utf-8")
             ko(f"{a}: eski adres tek sayfaya yonlendiriyor",
-               f"../#{a}" in t, t[:120])
+               f"../sonuclar.html#{a}" in t, t[:120])
             ko(f"{a}: gercek sayfa sonuc.html olarak duruyor",
                (docs / a / "sonuc.html").exists())
             ko(f"{a}: veri.json yerinde duruyor",
                (docs / a / "veri.json").exists(),
                "tek sayfa kendini buradan yeniden uretiyor (A25)")
 else:
-    print("  [ATLANDI] docs/index.html yok")
+    print("  [ATLANDI] docs/sonuclar.html yok")
 
 # ===========================================================================
 baslik("9) ANA YOL: site + kullanicinin kendi Colab'i (A56)")
@@ -351,8 +356,8 @@ ko("hedef biciminin nowrap kurali geri aliniyor",
    ".tablo-kaydir th, .tablo-kaydir td { white-space:normal" in kapak.CSS)
 ko("sayi sutunlari yine saga dayali",
    ".tablo-kaydir td.sayi { text-align:right" in kapak.CSS)
-if (docs / "index.html").exists():
-    _m3 = (docs / "index.html").read_text(encoding="utf-8")
+if (docs / "sonuclar.html").exists():
+    _m3 = (docs / "sonuclar.html").read_text(encoding="utf-8")
     ko("yayindaki sayfada kaydirma kutusu var", 'class="tablo-kaydir"' in _m3)
 
 baslik("9b) sunucu.json: acma/kapama dugmesi")
@@ -394,8 +399,8 @@ if _sj and _sj.exists():
     ko("yayindaki colab bagi dolu",
        (_y.get("colab") or "").startswith(
            "https://colab.research.google.com/"))
-    if (docs / "index.html").exists():
-        _m2 = (docs / "index.html").read_text(encoding="utf-8")
+    if (docs / "sonuclar.html").exists():
+        _m2 = (docs / "sonuclar.html").read_text(encoding="utf-8")
         ko("yayindaki sayfada hesapla kutusu var",
            'id="hesapla-kutu"' in _m2)
         # A56: sayfa artik sunucu.json'u OKUMUYOR (yoklanacak bir arayuz
@@ -410,9 +415,9 @@ else:
 
 # ===========================================================================
 baslik("9) A61/2: yayinlanan ornek kosumlarda yapi cizimleri")
-_tek = (docs / "index.html").read_text(encoding="utf-8") if (docs / "index.html").exists() else ""
+_tek = (docs / "sonuclar.html").read_text(encoding="utf-8") if (docs / "sonuclar.html").exists() else ""
 if not _tek:
-    print("  [ATLANDI] docs/index.html yok")
+    print("  [ATLANDI] docs/sonuclar.html yok")
 else:
     _cizim_yollari = re.findall(r'src="([^"]*cizimler/[^"]+)"', _tek)
     ko("tek sayfada yapi cizimleri var", len(_cizim_yollari) >= 10,

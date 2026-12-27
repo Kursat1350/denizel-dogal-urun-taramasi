@@ -124,8 +124,14 @@ def plan(gecici: Path):
         ("test_model_motoru.py", [str(KOK)],
          "asama 3: chemprop gercekten cagriliyor mu, yedege dusme sebebi"),
         ("test_tek_sayfa.py", [str(KOK)],
-         "tek ana sayfa: hedef secici, gomulu sonuclar, eski adres "
+         "tek sonuc sayfasi: hedef secici, gomulu sonuclar, eski adres "
          "yonlendirmeleri"),
+        ("test_ana_sayfa.py", [str(KOK)],
+         "giris sayfasi (A84): eski #hedef baglari, yan hedef ayrimi, "
+         "arama motoru etiketleri, dokunulmayan iki sayfa"),
+        ("test_ogren.py", [str(KOK)],
+         "'Ogren' yazilari (A84): taslak sizmiyor, kaynaksiz yazi "
+         "yayinlanmiyor, olculen sayilar kosumdan"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.

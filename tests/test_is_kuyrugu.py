@@ -210,9 +210,16 @@ ok("sayfa: eval/new Function yok", "eval(" not in hjs and "new Function" not in 
 _ana = oku("docs/index.html")
 ok("sayfa: ana sayfadan BAGLANIYOR (A56, Arat'in karari)",
    "hesapla.html" in _ana)
-ok("ana sayfa da ayni gercegi yaziyor: bir kez kostu, sinirlari var",
-   "uçtan uca bir kez" in _ana and "hâlâ denenmedi" in _ana
-   and "10 molekül" in _ana)
+# A84 (27 Aralik 2026): eski ana sayfa `sonuclar.html` oldu, yerine kisa bir
+# giris geldi. Uyari IKISINDE de araniyor: uzun hali tasinan sayfada, kisa
+# hali yeni giriste (araca oradan da gidiliyor).
+_son = oku("docs/sonuclar.html")
+ok("sonuclar sayfasindan da BAGLANIYOR", "hesapla.html" in _son)
+ok("sonuclar sayfasi ayni gercegi yaziyor: bir kez kostu, sinirlari var",
+   "uçtan uca bir kez" in _son and "hâlâ denenmedi" in _son
+   and "10 molekül" in _son)
+ok("giris sayfasi yolun yeni oldugunu ve kac molekulle denendigini yaziyor",
+   "tarama yolu yeni" in _ana and "yalnızca 10 molekülle denendi" in _ana)
 import subprocess as _sp
 # -X utf8 ZORUNLU, iki sebeple birden:
 #   * Betigin ciktisinda uzun tire (—) ve Turkce harfler var.

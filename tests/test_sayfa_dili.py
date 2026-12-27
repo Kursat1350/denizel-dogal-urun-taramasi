@@ -114,12 +114,17 @@ ko("sayi data-dil-s ile saklaniyor", 'data-dil-s="' in bir)
 
 # ---------------------------------------------------------------------------
 baslik("4. Yayindaki sayfalarin her anahtari sozlukte")
-SAYFALAR = [KOK / "docs" / "index.html"] + sorted((KOK / "docs").glob("*/sonuc.html"))
+# A84: sonuc tablolari `sonuclar.html`ye tasindi; giris ve "Ogren" sayfalari
+# da ayni denetimden geciyor.
+HEDEF_SAYFALARI = sorted((KOK / "docs").glob("*/sonuc.html"))
+SAYFALAR = ([KOK / "docs" / "sonuclar.html", KOK / "docs" / "index.html"]
+            + sorted((KOK / "docs" / "ogren").glob("*.html"))
+            + HEDEF_SAYFALARI)
 eksik, _ = SD.eksikler(SAYFALAR)
 ko(f"{len(SAYFALAR)} sayfada cevirisi olmayan metin yok", not eksik,
    "\n    " + "\n    ".join(eksik[:10]))
 EN_SAYFA = (KOK / "docs" / "dil-en-sayfa.js").read_bytes()
-for f in SAYFALAR[1:]:
+for f in HEDEF_SAYFALARI:
     h = f.read_text(encoding="utf-8")
     d = f.parent
     ko(f"{d.name}: dil dosyalari yaninda ve sayfa yukluyor",
@@ -131,7 +136,7 @@ for f in SAYFALAR[1:]:
        "onko-dil" in h and "OnkoDil.deger" in h)
 YAYIN = (KOK / "src" / "07_yayinla.py").read_text(encoding="utf-8")
 ko("dil-en-sayfa.js ORTAK dosyalarda", '"dil-en-sayfa.js"' in YAYIN)
-KAPAK = (KOK / "docs" / "index.html").read_text(encoding="utf-8")
+KAPAK = (KOK / "docs" / "sonuclar.html").read_text(encoding="utf-8")
 ko("kapak sozlugu yukluyor", 'src="dil-en-sayfa.js"' in KAPAK)
 ko("kapakta Turkce sekme adinin Ingilizcesi var",
    'data-sekme-en="Candidates"' in KAPAK)
