@@ -119,7 +119,9 @@ Bunları şablonda **isteğe bağlı alan** olarak yap; kullanılmazsa görünme
   Türkçesiyle ve " (Türkçe)" işaretiyle görünür. Elle yazılan `hesapla.html` için anahtarlar
   bir kez konur (`src/dil_anahtarlari.py`; başındaki açıklamayı oku).
   `sayfa_ingilizce.py`'nin tamamını okumana gerek yok: yeni girdileri dosyanın sözlüğüne
-  küçük bir betikle ekle (`grep -n "^}" src/sayfa_ingilizce.py` ile sözlüğün sonunu bul).
+  küçük bir betikle ekle: sözlük `CEVIRI = {` satırıyla başlar ve ilk `}` satırında
+  biter; yeni girdiler o kapanış satırından hemen ÖNCE eklenir (dosyada başka sözlükler de var,
+  onlara dokunma). Eklemeden sonra `python src/sayfa_dili.py --yaz` çalıştır.
 - **Arama motoru alanları:** `index.html`'de `<meta name="description">` var; `canonical`,
   `og:` etiketleri, `sitemap.xml`, `robots.txt` **yok**; `hesapla.html`'de description da yok.
 - **`docs/sunucu.json`** Arat'ın sistemi açıp kapama düğmesi: `kapak.py` yoksa güvenli
