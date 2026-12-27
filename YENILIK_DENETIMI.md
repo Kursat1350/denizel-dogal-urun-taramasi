@@ -306,6 +306,7 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
 ## C. KAYIT
 
 
+- **27 Aralık 2026 (düz oturum).** Arat bir reseptör hazırlama web aracını gösterdi (D6, Docking Hazırlık). Sayfa yalnızca "Loading..." gösterdiği için araç çalıştırılmadı, kayıt sayfanın kendi anlatımına dayanıyor; yazar, lisans ve makale yok. Bizde eksik olan şey rakip değil bir gösteri: reseptör hazırlığı yapılıyor ama kullanıcıya raporlanmıyor (F13). Kod yazılmadı, madde açılmadı.
 - **26 Aralık 2026 (düz oturum).** Arat konumlandırma sorusunu sordu: büyük araçların yanında nasıl öne çıkarız? Cevap Y11'e yazıldı (dar alan, güven ölçümü, izolatı olan kimyacı; Schrödinger'le doğruluk yarışı yok). Aramada akademik Schrödinger erişiminin sanıldığından kolay olduğu görüldü, yani maliyet ana argüman değil. Kod yazılmadı; beş karar Arat'ta.
 - **26 Aralık 2026 (düz oturum).** F2, F6 ve F8 koda karşı okundu ve deftere taşındı (`DUZELTILECEKLER.md` A82, A83, A81). **İki düzeltme:** (1) F6'daki "koşumun yanında tek dosya yok" YANLIŞTI; `site/veri.json` zaten makine okunur künye, madde ORTA'dan DÜŞÜK'e indi. (2) F2'de "Vina + GNINA iki ayak" demiştim; konsensüsteki üç yerleştirme bileşeninden ikisi aynı GNINA ağından, ve "LinF9'u da taşıyor" iddiası doğrulanmadı. Kod yazılmadı.
 - **25 Aralık 2026 (kod oturumu).** Y2 beş koşumda ölçüldü ve **iddia
@@ -477,6 +478,18 @@ okunmadı). Bizim "0,197 medyan yakınlık, %90'ı 0,30 altında" ölçümümüz
 bir olgunun bu kütüphanede **doğrulanması** — gerçek ve yeniden üretilebilir,
 ama "yeni bulgu" diye yazılamaz.
 
+### D6. Docking Hazırlık (aiblog.pythonanywhere.com/bio-tools/docking-hazirlik) — Arat gösterdi, 27 Aralık 2026
+- **Ne:** reseptör hazırlama web aracı. Docking yapmıyor, Vina'ya girdi hazırlıyor. PDB kimliği giriliyor ya da yapı dosyası yükleniyor.
+- **Sayfanın anlattığı dört şey:**
+  1. **Yapı raporu:** çözünürlük, kayıtta eksik kalan rezidüler (PDB'de REMARK 465, mmCIF'te `pdbx_unobs_or_zero_occ_residues`), zincir kopuklukları, alternatif konumlar (altloc), su ve hetero gruplar.
+  2. **Grid kutusu:** ko-kristal ligandın ya da seçilen rezidülerin etrafına, kullanıcının seçtiği pay ile; merkez ve kenar uzunlukları; Vina yapılandırma dosyası olarak indirilebiliyor.
+  3. **Cep:** ligandı çevreleyen rezidüler ve SASA tabanlı gömülme yüzdesi (%100'e yakın = ligand tamamen kuşatılmış).
+  4. **Temiz dosyalar:** seçilen zincirlerden protein ve seçilen ligand, PDBQT olarak. Open Babel, pH 7,4 hidrojen, Gasteiger yükleri, AutoDock atom tipleri; katı reseptör, ligandın dönebilen bağları korunuyor; hesaplar Biopython. Sayfanın kendi uyarısı: bağ dereceleri PDB koordinatlarından tahmin ediliyor, kovalent bağlı ligandlar kullanmadan önce kontrol edilmeli.
+- **GÖRMEDİĞİM / DOĞRULAMADIĞIM:** sayfa yalnızca "Loading..." gösterdi; gerçek form, düğmeler ve seçenekler görülmedi, **aracı çalıştırmadım**. Yukarısı sayfanın kendi anlatımı ("ne hesaplanır?" listesi ve SSS). Yazar, kurum, lisans, makale ya da kaynak kod yok; altbilgi "AI-assisted bio-tools platform", © 2026 AI Blog. Yükleme ücretsiz, hesap her yapı için ücretli deniyor, ödemenin nasıl işlediği yazmıyor. Sunucuda mı tarayıcıda mı koştuğu yazmıyor. Hakemli bir kaynak değil.
+- **Bizim için anlamı:** rakip değil, tek adımlık yardımcı araç. Ama gösterdiği şey bizde eksik olan bir **gösteri**: reseptör hazırlığını biz de yapıyoruz, kullanıcıya raporlamıyoruz (bkz. F13).
+- **Kaynak:** sayfanın kendisi (WebFetch özeti; tam sayfa okunmadı).
+
+
 ---
 
 ## E. BİZDE OLAN, ONLARDA OLMAYAN (özgünlük iddiaları)
@@ -642,6 +655,18 @@ hesabı gerektiriyor (Colab). PlasmoDocking da giriş istiyor, yani yalnız
 değiliz; ama MolModa'nın "hiçbir şey istemiyoruz" konumu erişilebilirlik
 tartışmasında bizi geride bırakıyor. A32 (kendi bilgisayarında çalıştırma) bu
 boşluğun kısmi cevabı.
+
+### F13. Reseptör hazırlık raporu (kullanıcıya görünür) — ORTA
+**Kimde:** Docking Hazırlık (D6). **Ne:** her hedef için ve A27 ile kullanıcının getirdiği reseptör için tek bir kısa rapor: çözünürlük; kayıtta eksik kalan rezidüler ve bunların **cebe yakın olup olmadığı**; zincir kopuklukları; atılan alternatif konumlar; atılan ve tutulan hetero gruplar (metaller dahil); ligandın gömülme yüzdesi.
+**Neden biz:** kodda baktığım dosyalarda (`04_docking.py`, `common.py`, `00_setup.py`, `hedefler.py`, `config.py`, `05_rescoring.py`) şunu buldum: hetero ayıklama ve altloc sayımı **var** (`extract_receptor_lines`, `n_altloc_dropped`, `hetero_dropped`, `hetero_kept`), ama bunlar aşama 4 özetinde kalıyor; hedef kataloğunda (`hesapla-hedefler.json`: ad, rol, kapı alanları, uyarı) ve künyede görünmüyor (baktığım yerlerde). Çözünürlük, eksik rezidü, zincir kopukluğu ve gömülme için aramada sonuç çıkmadı. Üç somut faydası:
+1. **Y4/F1:** `ca9`/`ca2` için metal uyarısı zaten yazılı; rapor "çinko tutuldu mu" sorusuna ölçülmüş cevap verir.
+2. **A50:** redocking'in neden geçemediği sorusunda bakılacak ilk yer (cebe yakın eksik rezidü, düşük çözünürlük gibi). Bu bir hipotez, ölçülmedi.
+3. **E3/E7 ilkesi reseptöre de uzanır:** "bakılmadı" ile "bakıldı, temiz" ayrımı. Kendi reseptörünü getiren kullanıcıya (A27) "yapınız şu yüzden şüpheli" diyebilmek.
+**Maliyet:** düşük-orta. Çoğu başlık satırı okumaktan çıkar (REMARK 465 / mmCIF); gömülme için SASA hesabı gerekir (Biopython gibi bir paket, kurulu olup olmadığı doğrulanacak). Etiketler, elemez.
+**Yan not 1:** grid kutusunu başka programda kullanılabilir biçimde (Vina yapılandırma dosyası) vermek: bizde `grid_box.json` üretiliyor; yapılandırma dosyası olarak sunulup sunulmadığına bakılmadı.
+**Yan not 2:** D6'nın grid kutusu ko-kristal ligandından türüyor, yani F3'ün (ligandsız reseptörde cep bulma) boşluğunu **kapatmıyor**.
+**Durum:** not alındı; `DUZELTILECEKLER.md` maddesi AÇILMADI (karar Arat'ta).
+
 
 ---
 
