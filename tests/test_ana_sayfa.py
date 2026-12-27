@@ -283,5 +283,26 @@ _n = SG.YAYIN_NOTU.search(SONUC)
 ko("ve hedef dugmelerinden once geliyor", not notlar or (
     _n is not None and _n.start() < SONUC.find('class="hedef-secici"')))
 
+# ---------------------------------------------------------------------
+# GOOGLE SEARCH CONSOLE DOGRULAMASI (27 Aralik 2026)
+# ---------------------------------------------------------------------
+# Site Google'da hic cikmiyordu; sebebi engel degil, Google'in siteyi
+# hic gormemis olmasiydi. Arat Search Console'da mulku acti ve
+# dogrulama etiketini verdi. Etiket DUSERSE Google mulku
+# "dogrulanmamis" sayar, gonderilen site haritasi duser ve dizine
+# ekleme istekleri calismaz -- hicbir hata mesaji da gelmez. Bu yuzden
+# test ediliyor.
+ko("giris sayfasinda Google dogrulama etiketi var",
+   SS.GOOGLE_DOGRULAMA.strip() in GIRIS)
+ko("etiket <head> icinde (Google govdedekini saymaz)",
+   GIRIS.index(SS.GOOGLE_DOGRULAMA.strip()) < GIRIS.index("</head>"))
+# Mulk `https://onkosilico.me/` olarak dogrulandi, yani etiket yalniz
+# giris sayfasinda gerekiyor. Otekilere koymak bosuna bayt olurdu.
+_fazla = [a for a, m in (list(OGREN.items())
+                         + [("sonuclar.html", SONUC), ("hesapla.html", ARAC)])
+          if "google-site-verification" in m]
+ko("yalnizca giris sayfasinda (oteki sayfalarda yok)", not _fazla,
+   str(_fazla))
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

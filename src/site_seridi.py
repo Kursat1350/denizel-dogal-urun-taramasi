@@ -28,6 +28,25 @@ OGREN = "ogren/index.html"
 SONUCLAR = "sonuclar.html"       # kapak.SAYFA_ADI ile ayni (test olcuyor)
 ARAC = "hesapla.html"
 BAGLAR = ((OGREN, "Öğren"), (SONUCLAR, "Sonuçlar"))
+
+# Google Search Console dogrulamasi. Belirteci Arat aldi ve verdi
+# (27 Aralik 2026); sitenin aramada cikabilmesi icin Google'in mulku
+# dogrulamasi gerekiyordu.
+#
+# YALNIZ GIRIS SAYFASINA konuyor (`bas()` bakiyor): mulk
+# `https://onkosilico.me/` olarak dogrulaniyor ve Google etiketi orada
+# ariyor. Her sayfaya koymak bosuna bayt olurdu.
+#
+# GIZLI DEGIL: dogrulama belirteci zaten herkese acik HTML'de duruyor,
+# parola ya da anahtar degil. Tek yaptigi, bu alan adinin Search
+# Console hesabina bagli oldugunu Google'a soylemek.
+#
+# SILINMEMELI: Google dogrulamayi araliklarla YENIDEN bakiyor. Etiket
+# kalkarsa mulk "dogrulanmamis" sayiliyor, gonderilen site haritasi
+# dusuyor ve dizine ekleme istekleri calismiyor.
+GOOGLE_DOGRULAMA = ('<meta name="google-site-verification" '
+                    'content="DSgk46EVJaq9X_3C1QBgnT61Nm3bzqKv-_f7_A4ISe0" />'
+                    "\n")
 ARAC_YAZISI = "Molekülünü tara"
 SITE_ADI = "OnkoSilico"
 
@@ -95,7 +114,7 @@ def bas(baslik: str, ozet: str, yol: str, alan: str, onek: str = "",
         unvan = SD.DIL_YOK_BAS + unvan + SD.DIL_YOK_SON
     return f"""<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{unvan}
+{GOOGLE_DOGRULAMA if yol == GIRIS else ""}{unvan}
 <meta name="description" content="{html.escape(' '.join(ozet.split()), quote=True)}">
 {seo(baslik, ozet, yol, alan, tur)}<link rel="icon" href="{onek}simge.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{onek}temalar.css">

@@ -522,5 +522,35 @@ if _tek:
         ko("yayindaki poz dosyalarinin hicbiri .gitignore ile elenmiyor",
            not _dis, str(_dis[:3]))
 
+# -----------------------------------------------------------------
+# 6) HICBIR SAYFANIN <head>INDE ACIKTA YAZI YOK
+# -----------------------------------------------------------------
+# 27 Aralik 2026: `docs/hesapla.html`e konan bir aciklama yorumu
+# `<!--` ile ACILMAMISTI, yalnizca `-->` ile kapatilmisti. Sonuc:
+# aciklamanin butun metni sayfanin EN USTUNDE, basligin uzerinde,
+# ziyaretciye gorunur halde yayinlandi. Hicbir test bunu yakalamadi
+# cunku etiketler ve metin dogruydu; yanlis olan tek sey yorumun
+# acilmamasiydi. Artik her yayin sayfasi icin iki sey olculuyor:
+# yorum isaretleri dengeli mi, ve <head> icinde etiket disinda yazi
+# kaliyor mu.
+import re as _re2
+_sayfalar = sorted((KOK / "docs").rglob("*.html"))
+ko("yayin sayfalari bulundu", len(_sayfalar) >= 10, str(len(_sayfalar)))
+for _p in _sayfalar:
+    _ad = _p.relative_to(KOK / "docs").as_posix()
+    _s = _p.read_text(encoding="utf-8", errors="replace")
+    ko(f"{_ad}: yorum isaretleri dengeli",
+       _s.count("<!--") == _s.count("-->"),
+       f"<!--={_s.count('<!--')} -->={_s.count('-->')}")
+    _m = _re2.search(r"<head[^>]*>(.*?)</head>", _s, _re2.S | _re2.I)
+    if not _m:
+        continue
+    _bas = _re2.sub(r"<!--.*?-->", "", _m.group(1), flags=_re2.S)
+    _bas = _re2.sub(r"<(script|style|title)\b[^>]*>.*?</\1>", "", _bas,
+                    flags=_re2.S | _re2.I)
+    _bas = _re2.sub(r"<[^>]*>", "", _bas).strip()
+    ko(f"{_ad}: <head> icinde acikta yazi yok", not _bas,
+       _bas[:120].replace("\n", " "))
+
 print(f"\n{'=' * 60}\n  GECTI: {gecti}   BASARISIZ: {basarisiz}\n{'=' * 60}")
 sys.exit(1 if basarisiz else 0)

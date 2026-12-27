@@ -39,18 +39,17 @@
 <link rel="stylesheet" href="temalar.css">
 <script src="tema.js"></script>
 <!-- A72: ikinci dil. `dil-en.js` SOZLUK (yalnizca veri), `dil.js`
-     mekanizma. Ikisi de ERTELENMEDEN yukleniyor: `<html lang>` sayfa
+     mekanizma. `dil.js` ERTELENMEDEN yukleniyor: sayfanin dili sayfa
      cizilmeden ayarlanmali, yoksa ekran okuyucu ilk cumleleri yanlis
-     dilde okur. Sozluk ONCE geliyor, yoksa mekanizma ilk cevirisinde
-     sozlugu bulamaz ve her metni "eksik" sayardi. -->
-     SÖZLÜKLER ERTELENMİŞ (`defer`): üçü birden 200 kB ve Türkçe okuyan
-     kişi hiçbirini kullanmıyor. Ertelenmemişken sayfanın ilk boyanması
-     bu üç dosyayı beklediği için ~0,7 saniye boş ekran oluyordu
-     (27 Aralık 2026'da ölçüldü). `dil.js` ERTELENMEDİ: `<html lang>`
-     çizimden önce yazılmalı. Sözlükler çeviri anında (`sozluk()`)
-     okunuyor, yükleme anında değil; çeviri de sayfa kurulunca
-     (`DOMContentLoaded`) yapılıyor ve ertelenen betikler ondan ÖNCE
-     çalışıyor, yani sıra bozulmuyor. -->
+     dilde okur. Sozluk etiketi ONCE geliyor, yoksa mekanizma ilk
+     cevirisinde sozlugu bulamaz ve her metni "eksik" sayardi.
+     27 Aralik 2026: UC SOZLUK ERTELENDI (`defer`). Ucu birden 218 kB
+     ve Turkce okuyan kisi hicbirini kullanmiyor; ertelenmemisken
+     sayfanin ilk boyanmasi onlari BEKLIYORDU (olculdu: yedi engelleyen
+     dosya, zincir 671 ms). Sozluk ceviri aninda (`sozluk()`) okunuyor,
+     yukleme aninda degil; ceviri de sayfa kurulunca
+     (`DOMContentLoaded`) yapiliyor ve ertelenen betikler ondan ONCE
+     calisiyor, yani sira bozulmuyor. -->
 <script src="dil-en.js" defer></script>
   <script src="dil-en-katalog.js" defer></script>
 <!-- A72/4: işçi mesajlarının kalıpları (`OnkoDilENIsci`) ve sayfa metinleri. -->
