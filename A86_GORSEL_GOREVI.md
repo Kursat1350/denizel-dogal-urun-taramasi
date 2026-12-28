@@ -72,6 +72,16 @@ Beş yazı: `denizden-gelen-ilaclar`, `hedef-protein-nedir`, `kan-beyin-bariyeri
 5. "Zorunlu" (Z) görseller önce. "İsteğe bağlı" (İ) şemaları Arat onaylamadı: Z bitince yap,
    **ayrı commit'te** yap ki Arat tek tek geri alabilsin.
 6. Yazının metni, `son_gozden_gecirme` ve `ilk_yayin` tarihleri DEĞİŞMEZ.
+7. **Site iki dilli olacak; yazı gövdeleri de İngilizceye çevrilecek (Arat, 28 Aralık; iş A88).**
+   Bu yüzden görsellerin içindeki yazılar (eksen adları, etiketler, ilaç adları) kodun içine
+   gömülü olmasın: `src/ogren_gorselleri.py` bir Türkçe ve bir İngilizce metin sözlüğü tutsun ve
+   `--dil tr|en` alsın. Bu görevde depoya YALNIZ Türkçe çıktı girer (`docs/ogren/gorsel/`);
+   İngilizce çıktıyı A88 üretecek. İngilizce metinleri şimdi sözlüğe yaz (ilaç adları: Cytarabine,
+   Trabectedin, Eribulin, Halichondrin B; eksen adı örneği: "Vina binding score (kcal/mol)") ve
+   `--dil en` ile bir kez hatasız koştuğunu göster; çıktıyı geçici klasöre yaz, depoya koyma.
+   `yazilar/en/` altındaki İngilizce taslak dosyalara DOKUNMA, onları okuma da gerekmez.
+8. **Bundan sonra yazılacak her yazıda görsel olacak (Arat'ın kuralı).** Betiği yeni görsel
+   eklemek kolay olsun diye kur: her görsel kendi işlevi, hepsi tek bir kayıt listesinde.
 
 ## 3. Yayındaki EGFR örneğinin gerçek durumu (ölçüldü; alt yazıları buna göre yaz)
 
@@ -119,7 +129,8 @@ Beş yazı: `denizden-gelen-ilaclar`, `hedef-protein-nedir`, `kan-beyin-bariyeri
 **Aşama A — Altyapı.**
 `docs/ogren/gorsel/` klasörü, `src/ogren_gorselleri.py` iskeleti, tema çözümü (bölüm 4),
 `tests/test_ogren.py`'ye yeni denetimler: yazıda geçen her görsel dosyası var; `alt` dolu; dosya ≤ 300 KB;
-SVG içinde dış adres yok; `gorsel/` klasöründe hiçbir yazının kullanmadığı dosya yok.
+SVG içinde dış adres yok; `gorsel/` klasöründe hiçbir yazının kullanmadığı dosya yok;
+`src/ogren_gorselleri.py --dil en` geçici bir klasöre hatasız çıktı veriyor.
 
 **Aşama B — Dört grafik (en az riskli; önce bunlar).**
 - **Ş3.1 (Z) `kan-beyin-bariyeri.md`, "Bizim aracımız ne yapıyor?" bölümünün ilk paragrafından
