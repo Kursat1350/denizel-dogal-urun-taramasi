@@ -344,6 +344,7 @@ da kabul şansını etkileyebilir, **DÜŞÜK** = iyi olur.
 
 ## C. KAYIT
 
+- **29 Aralık 2026 (düz oturum).** Arat beş Instagram reeli gösterdi ve "Öğren yazılarımızdan böyle reels, short ve TikTok yapacağız" dedi. Beşine bakıldı, **D10**'a yazıldı. Y12'nin "Instagram'a bakılamadı" notu bu kadarıyla kalktı (yalnız bu beş reel; hesap/hashtag taraması değil). Ses dinlenmedi. Kod yazılmadı, test koşulmadı (yalnız .md).
 
 - **28 Aralık 2026, 06:06 (düz oturum).** Arat sosyal medya planını söyledi: Instagram, YouTube, TikTok ve Twitter (X) hesapları; hepsinde aynı kısa anlatım videoları, sitedeki her yazı için bir video; ayrıca YouTube'da daha uzun öğretici videolar. **Y12**'ye işlendi (dört alt soru açık: video dili, ses, görsellerin kaynağı, yazı-video bağlantısı). Aynı mesajda dil kararı değişti (site ve yazı gövdeleri İngilizce de olacak, `DUZELTILECEKLER.md` A88), dört varsayılan karar onaylandı, her yeni yazıda görsel olacak (A86, A88).
 - **27 Aralık 2026, 05:16 (düz oturum).** Arat "evrimağacı sitesini de incele" dedi; **D9** açıldı (Evrim Ağacı Akademi'nin yapısı, arşiv sayıları, bir örnek makalenin biçimi). Ana bulgular: arşivde alt kategori sayıları toplamı 1619 makale; ilaç tasarımı, docking ya da ADMET diye bir kategori yok; Moleküler Biyoloji 4 makale; gördüğüm tek makalede ayrı kaynakça ve gözden geçirme tarihi yok. Kod yazılmadı, test koşulmadı (yalnız .md).
@@ -592,6 +593,19 @@ ama "yeni bulgu" diye yazılamaz.
 - Bağlantılı: D7, D8, Y12, A84.
 
 ---
+
+### D10. Arat'ın gösterdiği beş reel (Instagram) — 29 Aralık 2026
+- **Nasıl bakıldı (sınır):** giriş yapmadan, tarayıcı panesinde. Her reelden **üç ila altı sabit kare** alındı (videoyu belirli saniyelere sarıp); baştan sona sürekli izlenmedi. **Ses duyulmadı** (video sessiz açılıyor, ses erişimim yok): anlatıcı sesi, müzik ve söylenen metin hakkında bir şey bilmiyorum. Yalnız beğeni sayısı görünüyor, izlenme sayısı görünmüyor; bu yüzden "hangisi iyi gitti" sonucu çıkarılamaz.
+- **Beş reel (ekranda görünenler):**
+  1. `nasilcalisiyorya` (Türkçe), "Morluk neden mor, yeşil, sarı olur?", 58 sn, 25,5 B beğeni. Üç boyutlu vücut animasyonu, üstte tek cümlelik ekran yazısı, anahtar sözcük vurgulu ("kendi kanını", "sarıya"), sonda "Nasıl Ya? Her şeyin bir 'nasıl'ı var" + Takip et kartı.
+  2. `explorebiology` (İngilizce), hücre zarı bileşimi, 10 sn, 48 B beğeni. Etiketli üç boyutlu şema, son karede tek satır özet ("Hücre zarı = fosfolipit + protein + kolesterol + karbonhidrat").
+  3. `lookcloserscience` (İngilizce), "Why would one of your cells build a wheel?", 47 sn, 1,4 B beğeni. Çizim tarzı illüstrasyon, altta kısa söz öbekleri halinde altyazı, soruyla açılan hikâye.
+  4. `sci_animation` (İngilizce), "The Universe Inside a Cell", 10 sn, 142 beğeni. Sinematik hücre görüntüsü, ekranda yazı yok. Görüntüler bana yapay zekâ üretimi gibi göründü (**kanıt değil, izlenim**).
+  5. `learnara.biology` (İngilizce), ozmoz, 64 sn, 4,6 B beğeni. Çizgi film tarzı, mascot karakter, ekranda kelime kelime ortalanmış altyazı, sonda uygulama tanıtımı.
+- **Ortak biçim (beşinde de görülen):** dikey 9:16 (720x1280 ya da 1080x1920); ilk saniyede konuyu soru ya da şaşırtıcı iddia olarak söyleyen ekran yazısı; tek fikir; hareketli şema ya da animasyon; çok kısa altyazı öbekleri. Süre ikiye ayrılıyor: **10 sn** (tek bilgi, etiketli şema) ve **47-64 sn** (soru, hikâye, sonuç).
+- **Bizim için fark (benim çıkarımım):** beşinde de kaynak, tarih ya da "tedavi değil" uyarısı görünmedi (gördüğüm karelerde). Bizim videolarda üçü de zorunlu olacak (Y12 riskleri, kural 7). Ayrıca site kuralı "yapay zekâyla molekül resmi yok" olduğu için 4 numaralı tarz (sinematik, yapay zekâ gibi) bize uymaz; bize uyan 1, 2 ve 5'in tarzı: şema, ekran yazısı, tek fikir.
+- **Öneri (Arat onaylamadı, değiştirir):** iki biçim. (a) **Kısa (15-20 sn):** soru + tek şema + özet satırı + onkosilico.me. (b) **Uzun (40-60 sn):** soru, üç dört sahne, bizim ölçtüğümüz bir sayı, kaynak satırı, uyarı. Dört platforma aynı dosya. Görseller sitenin kendi veri çizimlerinden (A86 betiği, RDKit, 3B görüntüleyici); maskot porsuk anlatıcı olabilir (karar Arat'ın).
+- **Bağlantılı:** Y12 (dört açık soru), A86, A88, D7, D8.
 
 ## E. BİZDE OLAN, ONLARDA OLMAYAN (özgünlük iddiaları)
 
