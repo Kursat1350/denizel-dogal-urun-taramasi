@@ -1,0 +1,69 @@
+{
+  "yazi": "denizden-gelen-ilaclar",
+  "seri_no": "01",
+  "kaynaklar": [1, 4],
+  "sayi": {
+    "chembl": {"dosya": "videolar/veri/ilac_yapilari.json", "anahtar": "surum", "tur": "metin"}
+  },
+  "ek_not_tr": "Yapılar: {chembl}",
+  "ek_not_en": "Structures: {chembl}",
+  "sahneler": [
+    {
+      "sure_sn": 2.5,
+      "gorsel": "deniz_molekul",
+      "secenek": {"ilac": "sitarabin"},
+      "metin_tr": {"soru": "Denizden ilaç çıkar mı?"},
+      "metin_en": {"soru": "Can a drug come from the sea?"},
+      "yazi_cumlesi": ["Denizden ilaç çıkar mı?"],
+      "yazi_cumlesi_en": ["Can a drug come from the sea?"]
+    },
+    {
+      "sure_sn": 3.0,
+      "gorsel": "yapi",
+      "secenek": {"ilac": "sitarabin"},
+      "metin_tr": {"ana": "Sitarabin", "alt": ["İzi: Karayip süngeri", "Onay: bazı lösemi türleri"]},
+      "metin_en": {"ana": "Cytarabine", "alt": ["Traces to: Caribbean sponge", "Approved: some leukemia types"]},
+      "yazi_cumlesi": ["| Sitarabin | Karayip süngeri [1] | Bazı lösemi türleri |"],
+      "yazi_cumlesi_en": ["| Cytarabine | Caribbean sponge [1] | Some types of leukemia |"]
+    },
+    {
+      "sure_sn": 3.7,
+      "gorsel": "yapi",
+      "secenek": {"ilac": "trabektedin"},
+      "metin_tr": {"ana": "Trabektedin", "alt": ["İzi: Karayip tulumlusu (deniz hayvanı)", "Onay: yumuşak doku sarkomu"]},
+      "metin_en": {"ana": "Trabectedin", "alt": ["Traces to: Caribbean tunicate (marine animal)", "Approved: soft tissue sarcoma"]},
+      "yazi_cumlesi": ["| Trabektedin | Karayip tulumlusu [1] | Yumuşak doku sarkomu |", "Tulumlu, kayalara tutunarak yaşayan ve suyu süzerek beslenen bir deniz hayvanıdır."],
+      "yazi_cumlesi_en": ["| Trabectedin | Caribbean tunicate [1] | Soft tissue sarcoma |", "A tunicate is a marine animal that lives attached to rocks and feeds by filtering water."]
+    },
+    {
+      "sure_sn": 3.0,
+      "gorsel": "yapi",
+      "secenek": {"ilac": "eribulin"},
+      "metin_tr": {"ana": "Eribulin", "alt": ["İzi: Japonya'dan bir sünger", "Onay: ilerlemiş meme kanseri"]},
+      "metin_en": {"ana": "Eribulin", "alt": ["Traces to: Japanese sponge", "Approved: advanced breast cancer"]},
+      "yazi_cumlesi": ["| Eribulin | Japonya kıyısından bir sünger [1] | İlerlemiş meme kanseri |"],
+      "yazi_cumlesi_en": ["| Eribulin | A sponge from the coast of Japan [1] | Advanced breast cancer |"]
+    },
+    {
+      "sure_sn": 3.0,
+      "gorsel": "nokta_denizi",
+      "sayi": {
+        "molekul": {"dosya": "yazilar/denizden-gelen-ilaclar.md", "anahtar": "ilk sürümünde ([\\d.]+) molekül", "tur": "tamsayi"}
+      },
+      "metin_tr": {"ust": "Deniz canlılarından", "buyuk": "{molekul}", "ek": "molekül", "alt": ["CMNPD veri tabanı, ilk sürüm"]},
+      "metin_en": {"ust": "From marine organisms", "buyuk": "{molekul}", "ek": "molecules", "alt": ["CMNPD database, first version"]},
+      "yazi_cumlesi": ["Deniz canlılarından bugüne kadar çok sayıda molekül ayrıştırıldı.", "Bizim taradığımız liste CMNPD adlı açık bir veri tabanı; ilk sürümünde 31.561 molekül ve bunların bulunduğu 3.354 tür kayıtlı [4]."],
+      "yazi_cumlesi_en": ["Many molecules have been isolated from marine organisms so far.", "The list we screen is an open database called CMNPD; in its first version it records 31,561 molecules and the 3,354 species they were found in [4]."]
+    },
+    {
+      "sure_sn": 4.7,
+      "gorsel": "deniz_molekul",
+      "secenek": {"ilac": "sitarabin"},
+      "kapanis": true,
+      "metin_tr": {"ana": "Denizdeki molekül bir başlangıç noktası.", "cagri": "Merak eden birine gönder"},
+      "metin_en": {"ana": "A sea molecule is a starting point.", "cagri": "Send to someone curious"},
+      "yazi_cumlesi": ["Denizde bulunan molekül bu örneklerde bir başlangıç noktası."],
+      "yazi_cumlesi_en": ["In these examples, the molecule found in the sea is a starting point."]
+    }
+  ]
+}

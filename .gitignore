@@ -115,3 +115,7 @@ sunucu/package-lock.json
 # "Ogren" yazilarinin onizlemesi (src/ogren.py --onizle): taslaklari da
 # tasir, yayina girmez.
 /onizleme/
+
+# "Ogren" videolari (src/video_uret.py). Uretilen mp4'ler buyuk; Arat onlari
+# yerelden yukluyor. Sahne dosyalari ve betik depoda.
+/videolar/cikti/

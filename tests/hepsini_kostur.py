@@ -132,6 +132,9 @@ def plan(gecici: Path):
         ("test_ogren.py", [str(KOK)],
          "'Ogren' yazilari (A84): taslak sizmiyor, kaynaksiz yazi "
          "yayinlanmiyor, olculen sayilar kosumdan"),
+        ("test_video.py", [str(KOK)],
+         "'Ogren' videolari (A90): sayilar veriden, cumleler yazidan, "
+         "okuma hizi, guvenli alan, ses izi yok"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.

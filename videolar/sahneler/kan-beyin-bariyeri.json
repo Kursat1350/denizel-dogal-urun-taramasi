@@ -1,0 +1,68 @@
+{
+  "yazi": "kan-beyin-bariyeri",
+  "seri_no": "03",
+  "kaynaklar": [1, 2],
+  "ek_not_tr": "Damar çizimi şematik, ölçekli değil",
+  "ek_not_en": "Vessel drawing schematic, not to scale",
+  "sahneler": [
+    {
+      "sure_sn": 2.5,
+      "gorsel": "damar",
+      "metin_tr": {"soru": "Beyne varmak neden bu kadar zor?"},
+      "metin_en": {"soru": "Why is reaching the brain so hard?"},
+      "yazi_cumlesi": ["Kan-beyin bariyeri: beyne varmak neden bu kadar zor?"],
+      "yazi_cumlesi_en": ["The blood-brain barrier: why is it so hard to reach the brain?"]
+    },
+    {
+      "sure_sn": 3.2,
+      "gorsel": "damar",
+      "metin_tr": {"ana": "Beyin damarlarının hücreleri birbirine çok sıkı bağlanır.", "etiket": {"kan": "KAN", "beyin": "BEYİN"}},
+      "metin_en": {"ana": "Cells lining brain capillaries are bound tightly.", "etiket": {"kan": "BLOOD", "beyin": "BRAIN"}},
+      "yazi_cumlesi": ["Beyindeki kılcal damarların iç yüzünü döşeyen hücreler birbirine çok sıkı bağlanır, aralarından madde sızması zordur."],
+      "yazi_cumlesi_en": ["The cells lining the inside of the capillaries in the brain are bound to each other very tightly, and it is hard for substances to leak between them."]
+    },
+    {
+      "sure_sn": 3.2,
+      "gorsel": "yuz_nokta",
+      "secenek": {"sayac": false},
+      "sayi": {
+        "yuzde": {"dosya": "yazilar/kan-beyin-bariyeri.md", "anahtar": "yüzde (\\d+)'inden fazlası beyne geçemiyor", "tur": "tamsayi"}
+      },
+      "metin_tr": {"ust": "Küçük moleküllü ilaçların", "buyuk": "%{yuzde}", "ek": "'inden fazlası", "alt": ["beyne geçemiyor"]},
+      "metin_en": {"ust": "Over", "buyuk": "{yuzde}%", "ek": "of small-molecule drugs", "alt": ["cannot enter the brain"]},
+      "yazi_cumlesi": ["2005 tarihli bir derlemeye göre küçük moleküllü ilaçların yüzde 98'inden fazlası beyne geçemiyor."],
+      "yazi_cumlesi_en": ["According to a 2005 review, more than 98% of small-molecule drugs cannot cross into the brain."]
+    },
+    {
+      "sure_sn": 7.0,
+      "gorsel": "kapi",
+      "sayi": {
+        "kutuphane": {"dosya": "egfr/logs/02_bbb_admet_summary.json", "anahtar": "funnel.0.n", "tur": "tamsayi"},
+        "kural": {"dosya": "egfr/logs/02_bbb_admet_summary.json", "anahtar": "funnel.1.n", "tur": "tamsayi"},
+        "model": {"dosya": "egfr/logs/02_bbb_admet_summary.json", "anahtar": "funnel.2.n", "tur": "tamsayi"},
+        "tarih": {"dosya": "egfr/logs/02_bbb_admet_summary.json", "anahtar": "_timestamp", "tur": "tarih"}
+      },
+      "metin_tr": {
+        "asama": [["{kutuphane}", "molekül"], ["{kural}", "kuralı geçti"], ["{model}", "modeli de geçti"]],
+        "sonuc": "Geçmeyenler silinmedi, etiketlendi.",
+        "not": "{kutuphane} moleküllük örnek kütüphane, {tarih}; tam kütüphane değil."
+      },
+      "metin_en": {
+        "asama": [["{kutuphane}", "molecules"], ["{kural}", "passed the rules"], ["{model}", "passed rules + model"]],
+        "sonuc": "Others labelled, not deleted.",
+        "not": "{kutuphane}-molecule sample library, {tarih}; not full library."
+      },
+      "yazi_cumlesi": ["Kapının iki parçası var.", "Birincisi yukarıdakilere benzer özelliklere konmuş sınırlar.", "İkincisi bir yapay öğrenme modeli.", "Kapıda kalan molekül rapordan silinmiyor."],
+      "yazi_cumlesi_en": ["The gate has two parts.", "The first is limits set on properties similar to those above.", "The second is a machine-learning model.", "A molecule that fails the gate is not deleted from the report."]
+    },
+    {
+      "sure_sn": 4.0,
+      "gorsel": "damar",
+      "kapanis": true,
+      "metin_tr": {"ana": "Beyin damarları çoğu ilacı geçirmez.", "cagri": "Merak eden birine gönder"},
+      "metin_en": {"ana": "Brain vessels block most drugs.", "cagri": "Send to someone curious"},
+      "yazi_cumlesi": ["Beyin damarlarının duvarı çoğu ilacı geçirmez."],
+      "yazi_cumlesi_en": ["The wall of the brain's blood vessels does not let most drugs through."]
+    }
+  ]
+}

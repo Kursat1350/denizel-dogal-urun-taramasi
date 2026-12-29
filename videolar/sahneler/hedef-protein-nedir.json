@@ -1,0 +1,63 @@
+{
+  "yazi": "hedef-protein-nedir",
+  "seri_no": "02",
+  "kaynaklar": [1, 4],
+  "sayi": {
+    "pdb": {"dosya": "egfr/docking/1M17.pdb", "anahtar": "^HEADER.{56}(\\w{4})", "tur": "metin"}
+  },
+  "ek_not_tr": "Yapı: PDB {pdb}",
+  "ek_not_en": "Structure: PDB {pdb}",
+  "sahneler": [
+    {
+      "sure_sn": 2.5,
+      "gorsel": "protein",
+      "secenek": {"yakinlik": [0.0, 0.0]},
+      "metin_tr": {"soru": "Hedef protein nedir?"},
+      "metin_en": {"soru": "What is a target protein?"},
+      "yazi_cumlesi": ["Hedef protein nedir?"],
+      "yazi_cumlesi_en": ["What is a target protein?"]
+    },
+    {
+      "sure_sn": 4.0,
+      "gorsel": "protein",
+      "secenek": {"yakinlik": [0.0, 0.15]},
+      "metin_tr": {"ana": "İlacın tutunup işini değiştirdiği moleküle hedef denir.", "alt": ["Çoğu zaman bir proteindir."]},
+      "metin_en": {"ana": "The molecule a drug attaches to is its target.", "alt": ["Usually a protein."]},
+      "yazi_cumlesi": ["Tutunup işini değiştirdiği moleküle hedef denir.", "Hedef çoğu zaman bir proteindir."],
+      "yazi_cumlesi_en": ["The molecule it attaches to and whose job it changes is called the target.", "The target is usually a protein."]
+    },
+    {
+      "sure_sn": 5.4,
+      "gorsel": "protein",
+      "secenek": {"yakinlik": [0.15, 1.0]},
+      "sayi": {
+        "pdb": {"dosya": "egfr/docking/1M17.pdb", "anahtar": "^HEADER.{56}(\\w{4})", "tur": "metin"}
+      },
+      "metin_tr": {"ana": "Cebine uygun bir molekül oturursa protein iş göremez.", "not": "EGFR ve erlotinib · PDB {pdb}, kristal yapıdaki ligand"},
+      "metin_en": {"ana": "A suitable molecule in its pocket blocks the protein.", "not": "EGFR with erlotinib · PDB {pdb}, crystal ligand"},
+      "yazi_cumlesi": ["İçine uygun bir molekül oturursa protein iş göremez.", "Araştırmacılar 2002'de bu bölgenin üç boyutlu yapısını, cebine erlotinib adlı ilaç oturmuş hâlde yayımladı [4]."],
+      "yazi_cumlesi_en": ["If a suitable molecule sits inside one, the protein cannot do its job.", "In 2002, researchers published the three-dimensional structure of this domain with a drug called erlotinib sitting in its pocket [4]."]
+    },
+    {
+      "sure_sn": 3.0,
+      "gorsel": "nokta_izgara",
+      "sayi": {
+        "hedef": {"dosya": "yazilar/hedef-protein-nedir.md", "anahtar": "toplam (\\d+) hedef", "tur": "tamsayi"}
+      },
+      "metin_tr": {"ust": "2017 sayımı", "buyuk": "{hedef}", "ek": "hedef", "alt": ["ABD'de onaylı 1.578 ilaç için"]},
+      "metin_en": {"ust": "2017 count", "buyuk": "{hedef}", "ek": "targets", "alt": ["for 1,578 US-approved drugs"]},
+      "yazi_cumlesi": ["2017'de yayımlanan bir sayıma göre ABD'de onaylı 1.578 ilaç, toplam 893 hedef üzerinden çalışıyor."],
+      "yazi_cumlesi_en": ["According to a count published in 2017, the 1,578 drugs approved in the US work through a total of 893 targets."]
+    },
+    {
+      "sure_sn": 5.0,
+      "gorsel": "protein",
+      "secenek": {"yakinlik": [0.0, 0.0]},
+      "kapanis": true,
+      "metin_tr": {"ana": "Çoğu ilaç bir proteine tutunarak iş görür.", "cagri": "Merak eden birine gönder"},
+      "metin_en": {"ana": "Most drugs work by attaching to a protein.", "cagri": "Send to someone curious"},
+      "yazi_cumlesi": ["İlaçların çoğu vücutta belli bir proteine tutunarak iş görür."],
+      "yazi_cumlesi_en": ["Most drugs work in the body by attaching to a particular protein."]
+    }
+  ]
+}
