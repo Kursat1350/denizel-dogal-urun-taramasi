@@ -55,6 +55,11 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
   o güne kadar hiç testi yoktu. `docs/index.html` yeniden üretildi; canlı
   sayfaya tarayıcıda bakıldı. Ayrıntı: `DEVAM.md` §2.18.
 
+### A89. DEVAM.md tek seferde okunamayacak kadar büyüdü ve giriş kısmı eskidi — AÇIK (29 Aralık 2026) — DÜŞÜK
+
+- **Sorun:** `DEVAM.md` 7919 satır (yaklaşık 457 KB); bir oturum tamamını tek seferde okuyamıyor. Baştaki tarih 26 Aralık ve süit sayısı 42 diyor (`A84_YAPILAN.md` kaydında 44 süit); "4. SIRADAKİ İŞLER" 17 Aralık'tan kalma.
+- **Ne yapılacak:** kısa bir güncel durum bölümü başa, eski oturum anlatıları ayrı bir arşiv dosyasına. Belgeyi bölmek Arat'ın onayını ister.
+
 ### A81. Stereo: kenetlemeye giren her molekülün stereo durumu görünür olsun — KOD YAZILDI, TEK KARAR ARAT'TA — ORTA
 
 - **Durum:** AÇIK ama **1., 2. ve 3. adım BİTTİ** (26 Aralık 2026, kod oturumu). Geriye yalnızca 4. adımdaki **Arat'ın kararı** kaldı: belirsiz stereolu moleküle birden çok izomer koşulsun mu?
