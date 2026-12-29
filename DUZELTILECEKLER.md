@@ -120,6 +120,14 @@ diyebilir; her yeni oturum bu dosyayı okuyup nereden devam edeceğini bilir.
 - **Kaynak:** `YENILIK_DENETIMI.md` F6 (Dock2MD'nin `run_manifest.json` ve `PROVENANCE.md` dosyaları; **özellik listesi GitHub sayfasından, makaleden değil**).
 - **Bağlantılı:** A44, A22 (künyenin sitedeki hâli), A71 (künye satırı), Y8.
 
+### A90. Öğren yazılarından kısa, sessiz, ekran yazılı videolar — GÖREV DOSYASI HAZIR, KOD OTURUMUNDA YAPILACAK (29 Aralık 2026) — ORTA
+
+- **Durum:** AÇIK. Arat bunu bir Opus 5.6 oturumuna yaptıracak. **Kod yazılmadı.** Görev dosyası `A90_VIDEO_GOREVI.md` (kendi kendine yeten, A86 ile aynı yöntem). İlk parti üç video: `denizden-gelen-ilaclar`, `hedef-protein-nedir`, `kan-beyin-bariyeri`.
+- **Arat'ın kararları (29 Aralık):** sesli anlatım yok, anlatım ekran yazısıyla; müziği düz oturum halledecek (bu görevde ses izi yok, müzik aranmaz, indirilmez); yedi örnek reelden çıkarılan biçim (`YENILIK_DENETIMI.md` D10): dikey, 15-20 sn, soruyla açılış, sahne başına tek fikir, sonda özet + paylaşım çağrısı + seri kimliği. Videolar Türkçe ve İngilizce çıkar (İngilizce yazılar onaylanana kadar `_ONAYSIZ`).
+- **Doğrulanan ortam (29 Aralık):** matplotlib, Pillow, numpy, rdkit var; moviepy, imageio, cv2 yok; **ffmpeg yok.** Kurulum (`imageio-ffmpeg`) için oturum Arat'a soracak.
+- **Açık / sonra:** müzik seçimi ve lisansı (bende; platformların müzik kuralları okunmadı); diğer iki yazının videosu; uzun (40-60 sn) biçim; platform güvenli alan ölçüleri (görev dosyasında tahmin olarak yazıldı).
+- **Bağlantılı:** A86, A88, Y12, D10.
+
 ### A88. Site tamamen iki dilli: yazı gövdeleri de İngilizce olacak; yeni yazı kuralları — KOD OTURUMUNDA YAPILACAK, ARAT İSTEDİ (28 Aralık 2026) — ORTA
 
 - **Durum:** AÇIK. Arat 28 Aralık 06:06: "sitenin tamamının İngilizcesi de olacak, yazı gövdelerini de çevir." `A84_SORULAR.md` soru 3 böylece B seçeneğiyle (ayrı dosya) KAPANDI. Sıra: **A86'dan sonra** (görseller önce; İngilizce sayfalar da görsel satırlarını taşıyacak). A87 bağımsız, önce yapılır.
