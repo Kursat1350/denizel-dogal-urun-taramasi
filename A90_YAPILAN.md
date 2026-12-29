@@ -1,7 +1,85 @@
-# A90 — Yapılan: "Öğren" yazılarından üç kısa, sessiz video
+# A90 — Yapılan: "Öğren" yazılarından sessiz videolar
 
-Tarih: 29 Aralık 2026. Görev: `A90_VIDEO_GOREVI.md`. Sorular: `A90_SORULAR.md`.
+Görev: `A90_VIDEO_GOREVI.md`. Sorular: `A90_SORULAR.md`.
 Bu dosyayı düz oturum okuyup `DUZELTILECEKLER.md`'ye işleyecek.
+
+# İKİNCİ TUR (30 Aralık 2026): 8-bit video, tek konu
+
+**Neden:** Arat ilk altı videoyu beğenmedi: bilmeyene bir şey öğretmiyorlardı, kısaydılar, görselleri zayıftı.
+İlk turun videoları geçersiz; aşağıda "BİRİNCİ TUR" altında kayıt olarak duruyor.
+
+**Arat'ın yeni kuralları:** 8-bit piksel tarz (örnek: instagram.com/reel/Dhg4Zp6NByg, hesap seabit8), en az 60
+saniye, hiç bilmeyen birine öğretsin, gerçek bilgi ve düzgün kaynak, aracımız az geçsin, ilkelerimiz hiç geçmesin,
+moleküllerin birebir doğru olması gerekmiyor, önce tek video. Görev dosyasındaki 15-20 saniye sınırı ve
+"Bilgisayar tahmini, tedavi değildir" satırı bu yüzden artık yok.
+
+## Sonuç
+
+- **Dosya:** `videolar/cikti/piksel-kan-beyin-bariyeri.mp4` (yalnızca bu bilgisayarda; GitHub'a gitmiyor).
+- **Biçim:** 86,2 saniye, 1080x1920, saniyede 30 kare, H.264, ses izi yok, Türkçe.
+- **Adres:** onkosilico.me yalnızca son sahnede, küçük. Araçtan başka söz yok.
+
+## Sahneler ve kaynakları
+
+| Ekrandaki yazı | Kaynak |
+| --- | --- |
+| Yuttuğun ilaç beynine ulaşır mı? | soru |
+| Hap erir, içindeki ilaç dışarı çıkar | Merck Manual, Drug Absorption |
+| Bağırsaktan kana geçer | Merck Manual, Drug Absorption |
+| Kan onu bütün vücuda taşır / Beyne de gelir, ama... | NIGMS 2023 |
+| Karşısında bir duvar var / Duvarın hücreleri fermuar gibi kenetli | Abbott 2010 |
+| Çoğu ilaç aradan sızamaz | Abbott 2010, Pardridge 2005 |
+| Bu duvarın adı: kan-beyin bariyeri | Abbott 2010 |
+| Beyni zehirden ve mikroptan korur | Daneman ve Prat 2015 |
+| Şeker için özel bir kapı var | Patching 2017 |
+| Çoğu ilaç o kapıya uymaz | Abbott 2010 (dolaylı, aşağıya bak) |
+| Hücrenin içine sızsa bile... pompalar onu kana geri atabilir | de Gooijer 2018 |
+| Küçük moleküllü ilaçların %98'inden fazlası beyne geçemez | Pardridge 2005 |
+| Beyin tümörüne ilaç bu yüzden zor ulaşır | Sarkaria 2018, van Tellingen 2015 |
+| Bilim insanları yeni yollar deniyor / İlacı Truva atıyla içeri sokmak gibi | Pardridge 2006 |
+
+Bağlantılar `videolar/piksel/kan-beyin-bariyeri.json` içinde. Makalelerin yalnızca özetleri okundu, tam metinleri değil.
+
+**Yazıda (`yazilar/kan-beyin-bariyeri.md`) olmayan bilgiler:** hapın kana karışması, zehir ve mikrop, şeker kapısı,
+Truva atı. Kaynakları yukarıda.
+
+**Sadeleştirilen yerler:**
+
+- "Çoğu ilaç o kapıya uymaz": Abbott 2010 özeti taşıyıcıların seçici olduğunu söylüyor, bu cümleyi birebir kurmuyor.
+  Bazı ilaçlar taşıyıcı kullanabiliyor; "çoğu" bu yüzden yazıldı.
+- Truva atı yöntemini anlatan makale büyük protein ilaçlardan söz ediyor. Videoda aynı turuncu karakter kullanıldı.
+- 100 ilaçlık tabloda 1'i geçiyor. Kaynak "yüzde 98'inden fazlası" diyor, "tam 99" demiyor.
+- Hap midede erirken gösterildi; bazı haplar bağırsakta erir. Yazı bu yüzden "midede" demiyor.
+- Fermuarın kapanışı benzetme: gerçekte bu bağlar ilaç gelince kapanmaz, zaten kapalıdır.
+
+## Nasıl yapıldı
+
+- Her piksel kodla çizildi: `videolar/piksel/` (motor, yazı tipi, karakterler, insan, damar, sahneler).
+- Üretim: `py -3 src/video_piksel.py` (yaklaşık 6 dakika). Tek sahne değişirse `--sahne truva` yalnızca onu yeniler.
+- Ekrandaki yazılar ve süreler `videolar/piksel/kan-beyin-bariyeri.json` içinde.
+- Örnek reel'den hiçbir görsel alınmadı; yalnızca tarzı incelendi.
+- Test: `tests/test_video_piksel.py`.
+- Tam test paketi commit'ten önce bir kez koşuldu: 46 süitin 46'sı geçti, 5591 kontrol, kalan yok. Yeni süit 148
+  kontrol. Yalnızca `test_sunucu.py`'nin canlı sunucu bölümü atlandı (yerel sunucu kapalıydı).
+
+## Düz oturuma notlar
+
+- **D10'a işlenecek reel:** seabit8, "Many pearls start with a parasite" (33 sn). İyi yaptıkları: tek dünyanın içinde
+  sürekli yakınlaşma, çok az yazı, gözlü sevimli canlılar, başı sonuna bağlanan döngü. Sesi dinlenmedi.
+- **Bırakılan üç boyutlu deneme:** `src/video_uc_boyut.py`, `tests/test_video_uc_boyut.py`, `videolar/uc_boyut/`
+  yalnızca bilgisayarda duruyor, commit edilmedi.
+- **Kural ihlali:** üç boyutlu deneme sırasında Arat'a sormadan nilearn deposundan iki beyin yüzeyi dosyası (toplam
+  400 KB) indirildi. Kullanılmadan silindi.
+
+## Denenmeyenler
+
+- Telefonda izlenmedi, hiçbir platforma yüklenmedi, konuyu bilmeyen birine izletilmedi.
+- Akış oynatılarak değil, videodan alınan karelere bakılarak kontrol edildi.
+- Müzik yok, İngilizce sürüm yok.
+
+---
+
+# BİRİNCİ TUR (29 Aralık 2026, geçersiz): üç kısa video
 
 ## 1. Sonuç
 

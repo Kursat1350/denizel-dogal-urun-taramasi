@@ -135,6 +135,9 @@ def plan(gecici: Path):
         ("test_video.py", [str(KOK)],
          "'Ogren' videolari (A90): sayilar veriden, cumleler yazidan, "
          "okuma hizi, guvenli alan, ses izi yok"),
+        ("test_video_piksel.py", [str(KOK)],
+         "piksel video (A90): en az 60 sn, okuma hizi, guvenli alan, "
+         "kaynaklar, arac gecmiyor, ses izi yok"),
         # Suit dosyasi degil ama ayni yerden kossun: depoda CRLF/LF
         # karisikligi elle dogrulanmak zorundaydi, her commit'te
         # gozden kacabilirdi.

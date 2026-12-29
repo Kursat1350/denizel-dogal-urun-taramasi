@@ -1,0 +1,424 @@
+{
+ "ad": "kan-beyin-bariyeri",
+ "dil": "tr",
+ "kare_hizi": 30,
+ "yazi": "yazilar/kan-beyin-bariyeri.md",
+ "sahneler": [
+  {
+   "ad": "acilis",
+   "sure": 4.6,
+   "yazilar": [
+    {
+     "bas": 0.0,
+     "son": 4.3,
+     "kat": 2,
+     "satir": [
+      "YUTTUĞUN",
+      "{ilac:İLAÇ} {beyin:BEYNİNE}",
+      "ULAŞIR MI?"
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "mide",
+   "sure": 5.0,
+   "yazilar": [
+    {
+     "bas": 0.3,
+     "son": 5.0,
+     "satir": [
+      "HAP ERİR, İÇİNDEKİ",
+      "{ilac:İLAÇ} DIŞARI ÇIKAR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "merck-emilim"
+   ]
+  },
+  {
+   "ad": "bagirsak",
+   "sure": 4.8,
+   "gecis": 0.4,
+   "yazilar": [
+    {
+     "bas": 0.3,
+     "son": 4.8,
+     "satir": [
+      "BAĞIRSAKTAN",
+      "{kan:KANA} GEÇER"
+     ]
+    }
+   ],
+   "kaynak": [
+    "merck-emilim"
+   ]
+  },
+  {
+   "ad": "yolculuk",
+   "sure": 4.2,
+   "gecis": 0.4,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.2,
+     "satir": [
+      "{kan:KAN} ONU BÜTÜN",
+      "VÜCUDA TAŞIR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "nigms-2023"
+   ]
+  },
+  {
+   "ad": "varis",
+   "sure": 4.2,
+   "gecis": 0.4,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.2,
+     "satir": [
+      "{beyin:BEYNE} DE GELİR,",
+      "AMA..."
+     ]
+    }
+   ],
+   "kaynak": [
+    "nigms-2023"
+   ]
+  },
+  {
+   "ad": "duvar",
+   "sure": 3.8,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.8,
+     "satir": [
+      "KARŞISINDA BİR",
+      "{duvar:DUVAR} VAR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "abbott-2010"
+   ]
+  },
+  {
+   "ad": "fermuar",
+   "sure": 4.4,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.4,
+     "satir": [
+      "DUVARIN HÜCRELERİ",
+      "FERMUAR GİBİ KENETLİ"
+     ]
+    }
+   ],
+   "kaynak": [
+    "abbott-2010"
+   ]
+  },
+  {
+   "ad": "sizamaz",
+   "sure": 4.2,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.2,
+     "satir": [
+      "ÇOĞU {ilac:İLAÇ}",
+      "ARADAN SIZAMAZ"
+     ]
+    }
+   ],
+   "kaynak": [
+    "abbott-2010",
+    "pardridge-2005"
+   ]
+  },
+  {
+   "ad": "ad",
+   "sure": 4.0,
+   "yazilar": [
+    {
+     "bas": 0.5,
+     "son": 4.0,
+     "satir": [
+      "BU DUVARIN ADI:",
+      {
+       "kat": 2,
+       "m": "{kan:KAN}-{beyin:BEYİN}"
+      },
+      {
+       "kat": 2,
+       "m": "{duvar:BARİYERİ}"
+      }
+     ]
+    }
+   ],
+   "kaynak": [
+    "abbott-2010"
+   ]
+  },
+  {
+   "ad": "korur",
+   "sure": 4.6,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "BEYNİ {zehir:ZEHİRDEN} VE",
+      "{mikrop:MİKROPTAN} KORUR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "daneman-2015"
+   ]
+  },
+  {
+   "ad": "seker",
+   "sure": 5.0,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "{seker:ŞEKER} İÇİN ÖZEL",
+      "BİR {kapi:KAPI} VAR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "patching-2017"
+   ]
+  },
+  {
+   "ad": "uymaz",
+   "sure": 4.0,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.0,
+     "satir": [
+      "ÇOĞU {ilac:İLAÇ}",
+      "O KAPIYA UYMAZ"
+     ]
+    }
+   ],
+   "kaynak": [
+    "abbott-2010"
+   ]
+  },
+  {
+   "ad": "sizsa",
+   "sure": 3.4,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.4,
+     "satir": [
+      "HÜCRENİN İÇİNE",
+      "SIZSA BİLE..."
+     ]
+    }
+   ],
+   "kaynak": [
+    "de-gooijer-2018"
+   ]
+  },
+  {
+   "ad": "pompa",
+   "sure": 4.6,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "{pompa:POMPALAR} ONU",
+      "KANA GERİ ATABİLİR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "de-gooijer-2018"
+   ]
+  },
+  {
+   "ad": "yuzde",
+   "sure": 6.2,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 6.2,
+     "satir": [
+      "KÜÇÜK MOLEKÜLLÜ İLAÇLARIN",
+      {
+       "kat": 2,
+       "m": "{sari:%98'İNDEN}"
+      },
+      "FAZLASI BEYNE GEÇEMEZ"
+     ]
+    },
+    {
+     "bas": 1.0,
+     "son": 6.2,
+     "tip": "I",
+     "y": 357,
+     "satir": [
+      "KAYNAK: PARDRIDGE, 2005"
+     ]
+    }
+   ],
+   "kaynak": [
+    "pardridge-2005"
+   ]
+  },
+  {
+   "ad": "tumor",
+   "sure": 5.4,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.4,
+     "satir": [
+      "BEYİN {tumor:TÜMÖRÜNE} İLAÇ",
+      "BU YÜZDEN ZOR ULAŞIR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "sarkaria-2018",
+    "van-tellingen-2015"
+   ]
+  },
+  {
+   "ad": "truva",
+   "sure": 7.8,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.6,
+     "satir": [
+      "BİLİM İNSANLARI",
+      "YENİ YOLLAR DENİYOR"
+     ]
+    },
+    {
+     "bas": 3.8,
+     "son": 7.8,
+     "satir": [
+      "İLACI {at:TRUVA ATIYLA}",
+      "İÇERİ SOKMAK GİBİ"
+     ]
+    }
+   ],
+   "kaynak": [
+    "pardridge-2006"
+   ]
+  },
+  {
+   "ad": "son",
+   "sure": 6.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.2,
+     "kat": 2,
+     "satir": [
+      "BUNU BİLMEYEN",
+      "BİRİNE GÖNDER"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 5.2,
+     "y": 131,
+     "renk": [
+      140,
+      207,
+      250
+     ],
+     "satir": [
+      "onkosilico.me"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 5.2,
+     "y": 150,
+     "tip": "I",
+     "satir": [
+      "KAYNAKLAR: ABBOTT 2010, PARDRIDGE 2005,",
+      "DANEMAN 2015, PATCHING 2017,",
+      "SARKARIA 2018, DE GOOIJER 2018"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 5.2,
+     "y": 357,
+     "tip": "I",
+     "satir": [
+      "ÇİZİMLER SEMBOLİKTİR"
+     ]
+    }
+   ]
+  }
+ ],
+ "kaynaklar": {
+  "abbott-2010": {
+   "ad": "Abbott ve ark., Structure and function of the blood-brain barrier (2010)",
+   "url": "https://doi.org/10.1016/j.nbd.2009.07.030"
+  },
+  "pardridge-2005": {
+   "ad": "Pardridge, The blood-brain barrier: bottleneck in brain drug development (2005)",
+   "url": "https://doi.org/10.1602/neurorx.2.1.3"
+  },
+  "pardridge-2006": {
+   "ad": "Pardridge, Molecular Trojan horses for blood-brain barrier drug delivery (2006)",
+   "url": "https://doi.org/10.1016/j.coph.2006.06.001"
+  },
+  "daneman-2015": {
+   "ad": "Daneman ve Prat, The blood-brain barrier (2015)",
+   "url": "https://doi.org/10.1101/cshperspect.a020412"
+  },
+  "patching-2017": {
+   "ad": "Patching, Glucose Transporters at the Blood-Brain Barrier (2017)",
+   "url": "https://doi.org/10.1007/s12035-015-9672-6"
+  },
+  "sarkaria-2018": {
+   "ad": "Sarkaria ve ark., Is the blood-brain barrier really disrupted in all glioblastomas? (2018)",
+   "url": "https://doi.org/10.1093/neuonc/nox175"
+  },
+  "van-tellingen-2015": {
+   "ad": "van Tellingen ve ark., Overcoming the blood-brain tumor barrier (2015)",
+   "url": "https://doi.org/10.1016/j.drup.2015.02.002"
+  },
+  "de-gooijer-2018": {
+   "ad": "de Gooijer ve ark., ABCB1 attenuates the brain penetration of AZD2461 (2018)",
+   "url": "https://doi.org/10.1021/acs.molpharmaceut.8b00742"
+  },
+  "merck-emilim": {
+   "ad": "Merck Manual Professional, Drug Absorption",
+   "url": "https://www.merckmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-absorption"
+  },
+  "nigms-2023": {
+   "ad": "NIGMS, What Happens to Medicine in Your Body? (2023)",
+   "url": "https://nigms.nih.gov/biobeat/2023/09/what-happens-to-medicine-in-your-body"
+  }
+ }
+}

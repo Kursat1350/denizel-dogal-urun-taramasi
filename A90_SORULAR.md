@@ -2,6 +2,9 @@
 
 Tarih: 29 Aralık 2026. Hiçbiri videoların üretilmesini durdurmadı. Kararları düz oturumda ver.
 
+> **30 Aralık:** İlk videolar beğenilmedi, yerlerine 8-bit video yapıldı. Aşağıda 2, 3 ve 5 yalnızca o eski
+> videolarla ilgili. 1 ve 4 hâlâ geçerli (4'te ölçüler artık `tests/test_video_piksel.py` içinde de var).
+
 ## 1. Yayındaki yazı, kapı için "elendi" diyor
 
 - **Ne:** `yazilar/kan-beyin-bariyeri.md` içinde şu iki cümle var: "Kapıda kalan molekül rapordan

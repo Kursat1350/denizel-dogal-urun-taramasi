@@ -57,6 +57,7 @@ hiçbir şey yazmaz:
 | `test_ana_sayfa.py` | giriş sayfası (A84): eski `/#hedef` bağları, ana/yan hedef ayrımı, arama motoru etiketleri, dokunulmayan iki sayfa | `python tests/test_ana_sayfa.py .` |
 | `test_ogren.py` | "Öğren" yazıları (A84): taslak sızmıyor, kaynaksız yazı yayınlanmıyor, ölçülen sayılar koşumdan geliyor | `python tests/test_ogren.py .` |
 | `test_video.py` | "Öğren" videoları (A90): sayılar veriden, cümleler yazıdan, okuma hızı ve süre, güvenli alan, karşıtlık, ses izi yok | `python tests/test_video.py .` |
+| `test_video_piksel.py` | 8-bit "Öğren" videosu (A90): en az 60 sn, okuma hızı, güvenli alan, Türkçe harfler, kaynaklar, araç ve ilkeler geçmiyor, ses izi yok | `python tests/test_video_piksel.py .` |
 
 ## Bilinmesi gerekenler
 
