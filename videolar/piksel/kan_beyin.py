@@ -10,6 +10,8 @@ import os
 
 import numpy as np
 
+import arac
+
 from damar import *                                      # noqa: F401,F403  (sahneler ayni dunyayi kullanir)
 from insan import *                                      # noqa: F401,F403
 from karakter import *                                   # noqa: F401,F403
@@ -18,7 +20,7 @@ from motor import *                                      # noqa: F401,F403
 BEYAZ_, SARI, CAM = renk("fffdf0"), renk("ffe04a"), renk("8ff0ff")
 VURGU = {"ilac": renk("ffb347"), "beyin": renk("8ccffa"), "kan": renk("ff7a6e"), "duvar": renk("ffc498"), "kapi": renk("7cf09c"),
          "seker": renk("b8fff0"), "pompa": renk("c99bff"), "zehir": renk("d59bff"), "mikrop": renk("b5e858"), "tumor": renk("ff7aa0"), "at": renk("ffc46a"),
-         "sari": SARI}
+         "sari": SARI, "arac": renk("8ff0ff")}
 
 
 def isaret(T, metin, x, y, hx, hy, u, renk_=BEYAZ_, hiza="orta"):
@@ -808,3 +810,4 @@ def son(T, t, s):
 
 SAHNE = {f.__name__.rstrip("_"): f for f in (acilis, mide, bagirsak, yolculuk, varis, duvar, fermuar_, sizamaz, ad, korur, seker_, uymaz, sizsa, pompa_,
                                              yuzde, tumor_, truva, son)}
+SAHNE.update(arac=arac.sahne(arac.yumurta), onko=arac.sahne(arac.tarama))

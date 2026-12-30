@@ -42,7 +42,7 @@ class Video:
         self.bas = np.concatenate([[0], np.cumsum([s["sure"] for s in self.sahneler])])
         self.sure = float(self.bas[-1])
         self.kare = int(round(self.sure * self.hiz))
-        self.mod = importlib.import_module({"kan-beyin-bariyeri": "kan_beyin"}[ad])
+        self.mod = importlib.import_module({"kan-beyin-bariyeri": "kan_beyin", "denizden-gelen-ilaclar": "deniz", "hedef-protein-nedir": "hedef"}[ad])
 
     def yer(self, t):
         """t anindaki sahnenin sirasi ve sahne ici an."""

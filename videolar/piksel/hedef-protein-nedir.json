@@ -1,0 +1,356 @@
+{
+ "ad": "hedef-protein-nedir",
+ "dil": "tr",
+ "kare_hizi": 30,
+ "yazi": "yazilar/hedef-protein-nedir.md",
+ "kaynaklar": {
+  "santos-2017": {
+   "ad": "Santos ve ark., A comprehensive map of molecular drug targets (2017)",
+   "url": "https://doi.org/10.1038/nrd.2016.230"
+  },
+  "padfield-2015": {
+   "ad": "Padfield ve ark., Current therapeutic advances targeting EGFR and EGFRvIII in glioblastoma (2015)",
+   "url": "https://doi.org/10.3389/fonc.2015.00005"
+  },
+  "brennan-2013": {
+   "ad": "Brennan ve ark., The somatic genomic landscape of glioblastoma (2013)",
+   "url": "https://doi.org/10.1016/j.cell.2013.09.034"
+  },
+  "stamos-2002": {
+   "ad": "Stamos ve ark., Structure of the EGFR kinase domain with a 4-anilinoquinazoline inhibitor (2002)",
+   "url": "https://doi.org/10.1074/jbc.M207135200"
+  },
+  "nigms-2023": {
+   "ad": "NIGMS, What Happens to Medicine in Your Body? (2023)",
+   "url": "https://nigms.nih.gov/biobeat/2023/09/what-happens-to-medicine-in-your-body"
+  },
+  "vina-2010": {
+   "ad": "Trott ve Olson, AutoDock Vina (2010); Crossref'te 37.021 atıf, 30.12.2026",
+   "url": "https://doi.org/10.1002/jcc.21334"
+  }
+ },
+ "sahneler": [
+  {
+   "ad": "acilis",
+   "sure": 4.6,
+   "yazilar": [
+    {
+     "bas": 0,
+     "son": 4.2,
+     "kat": 2,
+     "satir": [
+      "İLAÇ NEREYE",
+      "GİDECEĞİNİ",
+      "BİLİR Mİ?"
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "dagil",
+   "sure": 4.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "{hedef:BİLMEZ.} KANLA VÜCUDUN",
+      "HER YERİNE DAĞILIR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "nigms-2023"
+   ]
+  },
+  {
+   "ad": "tutun",
+   "sure": 5.4,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.4,
+     "satir": [
+      "TUTUNDUĞU YERDE İŞ GÖRÜR.",
+      "ORAYA {hedef:HEDEF} DENİR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "santos-2017"
+   ]
+  },
+  {
+   "ad": "katlan",
+   "sure": 4.8,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.8,
+     "satir": [
+      "HEDEF ÇOĞU ZAMAN",
+      "BİR {protein:PROTEİNDİR}"
+     ]
+    }
+   ],
+   "kaynak": [
+    "santos-2017"
+   ]
+  },
+  {
+   "ad": "egfr",
+   "sure": 7.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.2,
+     "satir": [
+      "ÖRNEK: {protein:EGFR},",
+      "HÜCRENİN ANTENİ"
+     ]
+    },
+    {
+     "bas": 3.4,
+     "son": 7.0,
+     "satir": [
+      "{haber:HABER} GELİNCE",
+      "HÜCREYE 'ÇOĞAL' DER"
+     ]
+    }
+   ],
+   "kaynak": [
+    "padfield-2015"
+   ]
+  },
+  {
+   "ad": "tumor",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "BAZI {tumor:TÜMÖRLERDE} HABER",
+      "GEREĞİNDEN FAZLA GELİR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "padfield-2015"
+   ]
+  },
+  {
+   "ad": "yuzde",
+   "sure": 5.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.6,
+     "satir": [
+      "BEYİN TÜMÖRÜ GLİOBLASTOMANIN",
+      {
+       "kat": 2,
+       "m": "{sari:%57,4'ÜNDE}"
+      },
+      "EGFR DEĞİŞMİŞ"
+     ]
+    },
+    {
+     "bas": 1.0,
+     "son": 5.6,
+     "y": 354,
+     "tip": "I",
+     "satir": [
+      "KAYNAK: BRENNAN, 2013"
+     ]
+    }
+   ],
+   "kaynak": [
+    "brennan-2013"
+   ]
+  },
+  {
+   "ad": "cep",
+   "sure": 4.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "PROTEİNİN ÜZERİNDE",
+      "BİR {cep:CEP} VAR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "stamos-2002"
+   ]
+  },
+  {
+   "ad": "otur",
+   "sure": 6.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 6.0,
+     "satir": [
+      "UYGUN {ilac:İLAÇ} CEBE OTURURSA",
+      "PROTEİN İŞ GÖREMEZ"
+     ]
+    }
+   ],
+   "kaynak": [
+    "stamos-2002"
+   ]
+  },
+  {
+   "ad": "yollar",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "AMA {tumor:TÜMÖR} HABERİ",
+      "BAŞKA YOLDAN ALABİLİR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "padfield-2015"
+   ]
+  },
+  {
+   "ad": "yan",
+   "sure": 5.2,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.2,
+     "satir": [
+      "BAŞKA PROTEİNE TUTUNURSA",
+      "{hedef:YAN ETKİ} YAPABİLİR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "santos-2017"
+   ]
+  },
+  {
+   "ad": "arac",
+   "sure": 7.4,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.2,
+     "satir": [
+      "HANGİ İLAÇ CEBE UYAR?",
+      "BİLGİSAYAR TAHMİN EDER"
+     ]
+    },
+    {
+     "bas": 3.4,
+     "son": 7.4,
+     "satir": [
+      "EN ÇOK KULLANILAN ARAÇ:",
+      {
+       "kat": 2,
+       "m": "{arac:AUTODOCK VINA}"
+      }
+     ]
+    },
+    {
+     "bas": 3.8,
+     "son": 7.4,
+     "y": 352,
+     "tip": "I",
+     "satir": [
+      "ATIF SAYISINA GÖRE (CROSSREF, 2026)"
+     ]
+    }
+   ],
+   "kaynak": [
+    "vina-2010"
+   ]
+  },
+  {
+   "ad": "onko",
+   "sure": 4.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "ALTERNATİF:",
+      {
+       "kat": 2,
+       "m": "OnkoSilico"
+      }
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.6,
+     "y": 124,
+     "renk": [
+      140,
+      207,
+      250
+     ],
+     "satir": [
+      "onkosilico.me"
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "son",
+   "sure": 5.4,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.4,
+     "kat": 2,
+     "satir": [
+      "{hedef:HEDEF:} İLACIN",
+      "TUTUNDUĞU YER"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.4,
+     "y": 134,
+     "tip": "I",
+     "satir": [
+      "KAYNAKLAR: SANTOS 2017, PADFIELD 2015,",
+      "BRENNAN 2013, STAMOS 2002,",
+      "TROTT 2010"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.4,
+     "y": 173,
+     "tip": "I",
+     "satir": [
+      "ÇİZİMLER SEMBOLİKTİR"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -289,7 +289,7 @@ class Tuval:
         """Sekli isikli-golgeli boyar. r: (kontur, golge, ana, isik, parlak)."""
         if m is None or not m.a.any():
             return
-        a = m.a
+        a, g, i = m.a, int(round(g)), int(round(i))
         if kontur:
             self.bas(m, genis(a, kal) & ~a, r[0] if dis is None else dis)
         self.bas(m, a, r[2])
@@ -352,6 +352,7 @@ class Tuval:
                  for m in re.finditer(r"\{(\w+):([^}]*)\}|([^{}]+)", metin)]
         duz = "".join(p for p, _ in parca)
         a, yer = harf.dizi(duz, tip)
+        y = int(round(y))
         h, w = a.shape
         x0 = int(round(x - (w * kat) / 2)) if hiza == "orta" else int(x - w * kat) if hiza == "sag" else int(x)
         rgb = np.zeros((h, w, 3), np.uint8)

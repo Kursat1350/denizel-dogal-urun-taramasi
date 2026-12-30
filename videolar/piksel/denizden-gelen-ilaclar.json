@@ -1,0 +1,364 @@
+{
+ "ad": "denizden-gelen-ilaclar",
+ "dil": "tr",
+ "kare_hizi": 30,
+ "yazi": "yazilar/denizden-gelen-ilaclar.md",
+ "kaynaklar": {
+  "jimenez-2018": {
+   "ad": "Jimenez ve ark., Marine drugs for cancer (2018)",
+   "url": "https://doi.org/10.6061/clinics/2018/e482s"
+  },
+  "lewis-2012": {
+   "ad": "Lewis ve ark., Conus venom peptide pharmacology (2012)",
+   "url": "https://doi.org/10.1124/pr.111.005322"
+  },
+  "lyu-2021": {
+   "ad": "Lyu ve ark., CMNPD (2021)",
+   "url": "https://doi.org/10.1093/nar/gkaa763"
+  },
+  "vina-2010": {
+   "ad": "Trott ve Olson, AutoDock Vina (2010); Crossref'te 37.021 atıf, 30.12.2026",
+   "url": "https://doi.org/10.1002/jcc.21334"
+  }
+ },
+ "sahneler": [
+  {
+   "ad": "acilis",
+   "sure": 4.6,
+   "yazilar": [
+    {
+     "bas": 0,
+     "son": 4.0,
+     "kat": 2,
+     "satir": [
+      "DENİZDEN",
+      "{ilac:İLAÇ} ÇIKAR MI?"
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "sunger",
+   "sure": 5.2,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.2,
+     "satir": [
+      "HER ŞEY KARAYİPLER'DEKİ",
+      "BİR {sunger:SÜNGERLE} BAŞLADI"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "dna",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "İÇİNDEKİ MOLEKÜL {dna:DNA'NIN}",
+      "YAPI TAŞINA BENZİYORDU"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "benzeri",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "BİLİM İNSANLARI BENZERİNİ",
+      "YAPTI: {ilac:SİTARABİN}"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "kopya",
+   "sure": 7.2,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.4,
+     "satir": [
+      "{kotu:KANSER HÜCRESİ} ONU",
+      "YAPI TAŞI SANIR"
+     ]
+    },
+    {
+     "bas": 3.6,
+     "son": 7.2,
+     "satir": [
+      "ZİNCİRE EKLER VE",
+      "KOPYALAMA {sari:DURUR}"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "onay",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "{sari:1969'DA} ONAYLANDI, BAZI",
+      "LÖSEMİLERDE KULLANILIYOR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "tulum",
+   "sure": 4.8,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.8,
+     "satir": [
+      "{tulum:TULUMLUDAN} GELEN İLAÇ:",
+      "{ilac:TRABEKTEDİN}"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "japon",
+   "sure": 4.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "BAŞKA BİR {sunger:SÜNGERDEN}:",
+      "{ilac:ERİBULİN}"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "zehirli",
+   "sure": 5.2,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.2,
+     "satir": [
+      "{salyangoz:KONİ SALYANGOZU} ZEHRİNDEN",
+      "AĞRI İLACI: {ilac:ZİKONOTİD}"
+     ]
+    }
+   ],
+   "kaynak": [
+    "lewis-2012"
+   ]
+  },
+  {
+   "ad": "gram",
+   "sure": 5.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.6,
+     "satir": [
+      "{kotu:SORUN:} 1 TON TULUMLUDAN",
+      "YALNIZCA 1 GRAM ÇIKIYOR"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "lab",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "{iyi:ÇÖZÜM:} BAKTERİYLE BAŞLAYIP",
+      "LABORATUVARDA TAMAMLAMAK"
+     ]
+    }
+   ],
+   "kaynak": [
+    "jimenez-2018"
+   ]
+  },
+  {
+   "ad": "liste",
+   "sure": 5.0,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 5.0,
+     "satir": [
+      "DENİZDEN KAYITLI",
+      {
+       "kat": 2,
+       "m": "{sari:31.561}"
+      },
+      "MOLEKÜL VAR"
+     ]
+    },
+    {
+     "bas": 1.0,
+     "son": 5.0,
+     "y": 352,
+     "tip": "I",
+     "satir": [
+      "KAYNAK: LYU, 2021 (CMNPD)"
+     ]
+    }
+   ],
+   "kaynak": [
+    "lyu-2021"
+   ]
+  },
+  {
+   "ad": "arac",
+   "sure": 7.4,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 3.2,
+     "satir": [
+      "HANGİSİNE ÖNCE BAKMALI?",
+      "BİLGİSAYAR TAHMİN EDER"
+     ]
+    },
+    {
+     "bas": 3.4,
+     "son": 7.4,
+     "satir": [
+      "EN ÇOK KULLANILAN ARAÇ:",
+      {
+       "kat": 2,
+       "m": "{arac:AUTODOCK VINA}"
+      }
+     ]
+    },
+    {
+     "bas": 3.8,
+     "son": 7.4,
+     "y": 352,
+     "tip": "I",
+     "satir": [
+      "ATIF SAYISINA GÖRE (CROSSREF, 2026)"
+     ]
+    }
+   ],
+   "kaynak": [
+    "vina-2010"
+   ]
+  },
+  {
+   "ad": "onko",
+   "sure": 4.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "ALTERNATİF:",
+      {
+       "kat": 2,
+       "m": "OnkoSilico"
+      }
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.6,
+     "y": 124,
+     "renk": [
+      140,
+      207,
+      250
+     ],
+     "satir": [
+      "onkosilico.me"
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "son",
+   "sure": 5.4,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.4,
+     "kat": 2,
+     "satir": [
+      "DENİZDEN",
+      "{ilac:İLAÇ} ÇIKAR!"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.4,
+     "y": 134,
+     "tip": "I",
+     "satir": [
+      "KAYNAKLAR: JIMENEZ 2018, LEWIS 2012,",
+      "LYU 2021, TROTT 2010"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.4,
+     "y": 162,
+     "tip": "I",
+     "satir": [
+      "ÇİZİMLER SEMBOLİKTİR"
+     ]
+    }
+   ]
+  }
+ ]
+}

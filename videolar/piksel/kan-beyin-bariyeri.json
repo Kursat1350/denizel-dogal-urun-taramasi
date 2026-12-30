@@ -330,23 +330,64 @@
    ]
   },
   {
-   "ad": "son",
-   "sure": 6.0,
+   "ad": "arac",
+   "sure": 7.2,
    "gecis": 0.35,
    "yazilar": [
     {
      "bas": 0.2,
-     "son": 5.2,
-     "kat": 2,
+     "son": 3.0,
      "satir": [
-      "BUNU BİLMEYEN",
-      "BİRİNE GÖNDER"
+      "BİLGİSAYAR BUNU",
+      "TAHMİN EDEBİLİR"
+     ]
+    },
+    {
+     "bas": 3.2,
+     "son": 7.2,
+     "satir": [
+      "EN ÇOK KULLANILAN ARAÇ:",
+      {
+       "kat": 2,
+       "m": "{arac:SWISSADME}"
+      }
+     ]
+    },
+    {
+     "bas": 3.6,
+     "son": 7.2,
+     "y": 352,
+     "tip": "I",
+     "satir": [
+      "ATIF SAYISINA GÖRE (CROSSREF, 2026)"
+     ]
+    }
+   ],
+   "kaynak": [
+    "swissadme-2017",
+    "boiled-egg-2016"
+   ]
+  },
+  {
+   "ad": "onko",
+   "sure": 4.6,
+   "gecis": 0.35,
+   "yazilar": [
+    {
+     "bas": 0.2,
+     "son": 4.6,
+     "satir": [
+      "ALTERNATİF:",
+      {
+       "kat": 2,
+       "m": "OnkoSilico"
+      }
      ]
     },
     {
      "bas": 0.8,
-     "son": 5.2,
-     "y": 131,
+     "son": 4.6,
+     "y": 124,
      "renk": [
       140,
       207,
@@ -355,21 +396,37 @@
      "satir": [
       "onkosilico.me"
      ]
-    },
+    }
+   ]
+  },
+  {
+   "ad": "son",
+   "sure": 5.2,
+   "gecis": 0.35,
+   "yazilar": [
     {
-     "bas": 0.8,
-     "son": 5.2,
-     "y": 150,
-     "tip": "I",
+     "bas": 0.2,
+     "son": 4.4,
+     "kat": 2,
      "satir": [
-      "KAYNAKLAR: ABBOTT 2010, PARDRIDGE 2005,",
-      "DANEMAN 2015, PATCHING 2017,",
-      "SARKARIA 2018, DE GOOIJER 2018"
+      "ÇOĞU İLAÇ",
+      "BEYNE GEÇEMEZ"
      ]
     },
     {
      "bas": 0.8,
-     "son": 5.2,
+     "son": 4.4,
+     "y": 134,
+     "tip": "I",
+     "satir": [
+      "KAYNAKLAR: ABBOTT 2010, PARDRIDGE 2005,",
+      "DANEMAN 2015, PATCHING 2017,",
+      "SARKARIA 2018, DAINA 2017"
+     ]
+    },
+    {
+     "bas": 0.8,
+     "son": 4.4,
      "y": 357,
      "tip": "I",
      "satir": [
@@ -419,6 +476,14 @@
   "nigms-2023": {
    "ad": "NIGMS, What Happens to Medicine in Your Body? (2023)",
    "url": "https://nigms.nih.gov/biobeat/2023/09/what-happens-to-medicine-in-your-body"
+  },
+  "swissadme-2017": {
+   "ad": "Daina ve ark., SwissADME (2017); Crossref'te 17.892 atıf, 30.12.2026",
+   "url": "https://doi.org/10.1038/srep42717"
+  },
+  "boiled-egg-2016": {
+   "ad": "Daina ve Zoete, A BOILED-Egg to predict gastrointestinal absorption and brain penetration (2016)",
+   "url": "https://doi.org/10.1002/cmdc.201600182"
   }
  }
 }

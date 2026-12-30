@@ -3,7 +3,93 @@
 Görev: `A90_VIDEO_GOREVI.md`. Sorular: `A90_SORULAR.md`.
 Bu dosyayı düz oturum okuyup `DUZELTILECEKLER.md`'ye işleyecek.
 
-# İKİNCİ TUR (30 Aralık 2026): 8-bit video, tek konu
+# ÜÇÜNCÜ TUR (30 Aralık 2026): üç 8-bit video, yeni son
+
+**Arat:** tarzı beğendi. Yeni kuralları (bundan sonraki bütün videolar için):
+
+- "Birine gönder" çağrısı yok.
+- Konu neyse, onu in silico hesaplayan **en çok kullanılan araç** gösterilir; OnkoSilico **alternatif** olarak gelir.
+
+| Video | Süre | Dosya (yalnızca bu bilgisayarda) | Gösterilen araç |
+| --- | --- | --- | --- |
+| Kan-beyin bariyeri | 97,2 sn | `videolar/cikti/piksel-kan-beyin-bariyeri.mp4` | SwissADME |
+| Denizden gelen ilaçlar | 79,6 sn | `videolar/cikti/piksel-denizden-gelen-ilaclar.mp4` | AutoDock Vina |
+| Hedef protein | 75,2 sn | `videolar/cikti/piksel-hedef-protein-nedir.mp4` | AutoDock Vina |
+
+**"En çok kullanılan" nasıl seçildi:** doğrudan kullanım sayısı bulunamadı, makalelerin atıf sayısına bakıldı (Crossref,
+30.12.2026). Videoda da "atıf sayısına göre" yazıyor.
+
+- İlacın vücuttaki yolu: SwissADME 17.892; pkCSM 5.734; ADMETlab 2.0 2.939; admetSAR 2.0 1.351.
+- Yerleştirme (docking): AutoDock Vina 37.021; AutoDock4 24.868; Glide 9.609; GOLD 6.406.
+- Karşılaştırma bu adaylarla sınırlı, bütün araçlar taranmadı.
+
+## Denizden gelen ilaçlar
+
+| Ekrandaki yazı | Kaynak |
+| --- | --- |
+| DENİZDEN İLAÇ ÇIKAR MI? | - |
+| HER ŞEY KARAYİPLER'DEKİ BİR SÜNGERLE BAŞLADI | Jimenez ve ark., Marine drugs for cancer (2018) |
+| İÇİNDEKİ MOLEKÜL DNA'NIN YAPI TAŞINA BENZİYORDU | Jimenez ve ark., Marine drugs for cancer (2018) |
+| BİLİM İNSANLARI BENZERİNİ YAPTI: SİTARABİN | Jimenez ve ark., Marine drugs for cancer (2018) |
+| KANSER HÜCRESİ ONU YAPI TAŞI SANIR | Jimenez ve ark., Marine drugs for cancer (2018) |
+| ZİNCİRE EKLER VE KOPYALAMA DURUR | Jimenez ve ark., Marine drugs for cancer (2018) |
+| 1969'DA ONAYLANDI, BAZI LÖSEMİLERDE KULLANILIYOR | Jimenez ve ark., Marine drugs for cancer (2018) |
+| TULUMLUDAN GELEN İLAÇ: TRABEKTEDİN | Jimenez ve ark., Marine drugs for cancer (2018) |
+| BAŞKA BİR SÜNGERDEN: ERİBULİN | Jimenez ve ark., Marine drugs for cancer (2018) |
+| KONİ SALYANGOZU ZEHRİNDEN AĞRI İLACI: ZİKONOTİD | Lewis ve ark., Conus venom peptide pharmacology (2012) |
+| SORUN: 1 TON TULUMLUDAN YALNIZCA 1 GRAM ÇIKIYOR | Jimenez ve ark., Marine drugs for cancer (2018) |
+| ÇÖZÜM: BAKTERİYLE BAŞLAYIP LABORATUVARDA TAMAMLAMAK | Jimenez ve ark., Marine drugs for cancer (2018) |
+| DENİZDEN KAYITLI 31.561 MOLEKÜL VAR | Lyu ve ark., CMNPD (2021) |
+| HANGİSİNE ÖNCE BAKMALI? BİLGİSAYAR TAHMİN EDER | Trott ve Olson, AutoDock Vina (2010) |
+| EN ÇOK KULLANILAN ARAÇ: AUTODOCK VINA | Trott ve Olson, AutoDock Vina (2010) |
+| ALTERNATİF: OnkoSilico | - |
+| onkosilico.me | - |
+| DENİZDEN İLAÇ ÇIKAR! | - |
+
+## Hedef protein
+
+| Ekrandaki yazı | Kaynak |
+| --- | --- |
+| İLAÇ NEREYE GİDECEĞİNİ BİLİR Mİ? | - |
+| BİLMEZ. KANLA VÜCUDUN HER YERİNE DAĞILIR | NIGMS, What Happens to Medicine in Your Body? (2023) |
+| TUTUNDUĞU YERDE İŞ GÖRÜR. ORAYA HEDEF DENİR | Santos ve ark., A comprehensive map of molecular drug targets (2017) |
+| HEDEF ÇOĞU ZAMAN BİR PROTEİNDİR | Santos ve ark., A comprehensive map of molecular drug targets (2017) |
+| ÖRNEK: EGFR, HÜCRENİN ANTENİ | Padfield ve ark., Current therapeutic advances targeting EGFR and EGFRvIII in glioblastoma (2015) |
+| HABER GELİNCE HÜCREYE 'ÇOĞAL' DER | Padfield ve ark., Current therapeutic advances targeting EGFR and EGFRvIII in glioblastoma (2015) |
+| BAZI TÜMÖRLERDE HABER GEREĞİNDEN FAZLA GELİR | Padfield ve ark., Current therapeutic advances targeting EGFR and EGFRvIII in glioblastoma (2015) |
+| BEYİN TÜMÖRÜ GLİOBLASTOMANIN %57,4'ÜNDE EGFR DEĞİŞMİŞ | Brennan ve ark., The somatic genomic landscape of glioblastoma (2013) |
+| PROTEİNİN ÜZERİNDE BİR CEP VAR | Stamos ve ark., Structure of the EGFR kinase domain with a 4-anilinoquinazoline inhibitor (2002) |
+| UYGUN İLAÇ CEBE OTURURSA PROTEİN İŞ GÖREMEZ | Stamos ve ark., Structure of the EGFR kinase domain with a 4-anilinoquinazoline inhibitor (2002) |
+| AMA TÜMÖR HABERİ BAŞKA YOLDAN ALABİLİR | Padfield ve ark., Current therapeutic advances targeting EGFR and EGFRvIII in glioblastoma (2015) |
+| BAŞKA PROTEİNE TUTUNURSA YAN ETKİ YAPABİLİR | Santos ve ark., A comprehensive map of molecular drug targets (2017) |
+| HANGİ İLAÇ CEBE UYAR? BİLGİSAYAR TAHMİN EDER | Trott ve Olson, AutoDock Vina (2010) |
+| EN ÇOK KULLANILAN ARAÇ: AUTODOCK VINA | Trott ve Olson, AutoDock Vina (2010) |
+| ALTERNATİF: OnkoSilico | - |
+| onkosilico.me | - |
+| HEDEF: İLACIN TUTUNDUĞU YER | - |
+
+Cümleler yayındaki iki yazıya dayanıyor; kaynaklar yazıların kaynak listesinden. Makaleler bu turda yeniden okunmadı.
+
+**Sadeleştirmeler:**
+
+- Trabektedin için "1 ton tulumludan 1 gram" çiftlikte yetiştirilen tulumlu içindir ve yaklaşık bir sayıdır.
+- 31.561, CMNPD'nin ilk sürümündeki molekül sayısı.
+- %57,4 sahnesinde 100 tümörden 57'si renkli; ondalık kısım çizilmedi.
+- "Yan etki yapabilir" cümlesi yazıdan geliyor; Santos 2017 genel hedef kaynağı, bu cümleyi tek tek kanıtlamıyor.
+- Bilgisayar ekranları sembolik; araçların gerçek ekranı ya da logosu çizilmedi.
+
+**Üretim:** `py -3 src/video_piksel.py denizden-gelen-ilaclar` ve `py -3 src/video_piksel.py hedef-protein-nedir`.
+Sahneler `videolar/piksel/deniz.py`, `hedef.py`; sondaki araç sahneleri `arac.py`.
+
+**Testler:** tam paket bir kez koşuldu, 46 süitin 44'ü geçti. Kalan ikisi yeni video süitiyle ilgiliydi: kare
+karşılaştırması görüntüyü küçülttüğü için noktalı geçişi bozuk sanıyordu, bir de video adı parametresi "yazma klasörü"
+sayılıyordu. Testler düzeltildi, bu iki süit ve satır sonu denetimi yeniden koşuldu, üçü de geçti (video süiti 417
+kontrol). Düzeltmeden sonra tam paket yeniden koşulmadı; değişen tek dosya `tests/test_video_piksel.py`.
+`test_sunucu.py`'nin canlı sunucu bölümü atlandı.
+
+**Denenmeyenler:** videolar oynatılarak izlenmedi, karelerine bakıldı. Telefonda denenmedi, hiçbir yere yüklenmedi.
+
+# İKİNCİ TUR (30 Aralık 2026): 8-bit video, tek konu (sonu üçüncü turda değişti)
 
 **Neden:** Arat ilk altı videoyu beğenmedi: bilmeyene bir şey öğretmiyorlardı, kısaydılar, görselleri zayıftı.
 İlk turun videoları geçersiz; aşağıda "BİRİNCİ TUR" altında kayıt olarak duruyor.
