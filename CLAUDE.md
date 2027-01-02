@@ -30,6 +30,8 @@ Bu dosya, bu klasörde açılan her kodlama oturumuna kendiliğinden yüklenir.
 7. **İçerik işi (site görseli, tema, logo, kısa ya da uzun video, "Öğren" yazısı):** başlamadan önce
    `ICERIK_KURALLARI.md` dosyasını baştan sona oku; Arat'ın beğendikleri, istemedikleri ve açık
    sorular orada. İçerikle ilgili yeni bir karar verirse aynı gün oraya işle.
+   Bir içerik değişir, taşınır, paylaşılır ya da kaldırılırsa dosyanın 0. bölümündeki bağlantılı listeyi
+   aynı işin içinde güncelle.
 
 ## Oturum türleri (Arat'ın kuralı, 23 Aralık)
 

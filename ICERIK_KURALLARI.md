@@ -16,6 +16,61 @@ Arat bunları yeniden anlatmak zorunda kalmasın.
 
 ---
 
+## 0. İçerik listesi ve bağlantılar
+
+Her içeriğin **bugünkü geçerli hâli** ve yeri burada. Bir içerik aranırken önce buraya bakılır.
+
+### Kısa videolar
+
+Video dosyaları yalnızca Arat'ın bilgisayarında. Bağlantıları orada açılır, GitHub'da açılmaz.
+
+| Video | Süre | Video dosyası | Ekran yazıları ve kaynaklar | Durum | Paylaşıldığı yer |
+| --- | --- | --- | --- | --- | --- |
+| Kan-beyin bariyeri | 97 sn | [izle](videolar/cikti/piksel-kan-beyin-bariyeri.mp4) | [aç](videolar/piksel/kan-beyin-bariyeri.json) | geçerli, 30 Aralık 2026 | henüz paylaşılmadı |
+| Denizden gelen ilaçlar | 80 sn | [izle](videolar/cikti/piksel-denizden-gelen-ilaclar.mp4) | [aç](videolar/piksel/denizden-gelen-ilaclar.json) | geçerli, 30 Aralık 2026 | henüz paylaşılmadı |
+| Hedef protein | 75 sn | [izle](videolar/cikti/piksel-hedef-protein-nedir.mp4) | [aç](videolar/piksel/hedef-protein-nedir.json) | geçerli, 30 Aralık 2026 | henüz paylaşılmadı |
+
+### YouTube uzun videoları
+
+Henüz yok.
+
+### Yazılar
+
+| Yazı | Yayındaki sayfa | Metin dosyası | İngilizce taslak |
+| --- | --- | --- | --- |
+| Denizden ilaç çıkar mı? | [oku](https://onkosilico.me/ogren/denizden-gelen-ilaclar.html) | [aç](yazilar/denizden-gelen-ilaclar.md) | [aç](yazilar/en/denizden-gelen-ilaclar.md) |
+| Hedef protein nedir? | [oku](https://onkosilico.me/ogren/hedef-protein-nedir.html) | [aç](yazilar/hedef-protein-nedir.md) | [aç](yazilar/en/hedef-protein-nedir.md) |
+| Kan-beyin bariyeri | [oku](https://onkosilico.me/ogren/kan-beyin-bariyeri.html) | [aç](yazilar/kan-beyin-bariyeri.md) | [aç](yazilar/en/kan-beyin-bariyeri.md) |
+| Lipinski, Veber ve ADMET | [oku](https://onkosilico.me/ogren/lipinski-veber-admet.html) | [aç](yazilar/lipinski-veber-admet.md) | [aç](yazilar/en/lipinski-veber-admet.md) |
+| Docking nedir, skoru neyi söylemez? | [oku](https://onkosilico.me/ogren/docking-nedir.html) | [aç](yazilar/docking-nedir.md) | [aç](yazilar/en/docking-nedir.md) |
+
+Hepsinin listesi: [Öğren sayfası](https://onkosilico.me/ogren/)
+
+### Site görselleri
+
+| Görsel | Yayında nerede | Dosyası | Durum |
+| --- | --- | --- | --- |
+| Logo (sedefli kabuk) | [giriş sayfası](https://onkosilico.me/) | [simge.svg](docs/simge.svg), üreten: [simge_ciz.py](src/simge_ciz.py) | geçerli |
+| Deniz teması | [araç sayfası](https://onkosilico.me/hesapla.html), tema seçicisinden | [sahne-deniz.js](docs/sahne-deniz.js) | geçerli |
+| Yılbaşı teması | aynı yerde | [sahne-yilbasi.js](docs/sahne-yilbasi.js) | geçerli |
+| Moleküller teması | aynı yerde | [sahne-molekul.js](docs/sahne-molekul.js) | geçerli |
+| Gece gökyüzü teması | aynı yerde | [sahne-gece.js](docs/sahne-gece.js) | geçerli |
+| Yazı içi görseller | - | [görev dosyası](A86_GORSEL_GOREVI.md) | henüz yapılmadı |
+
+### Liste nasıl güncel tutulur
+
+- [Arat] Bir içerik **değişince, yeniden yapılınca, taşınınca, paylaşılınca ya da kaldırılınca** bu dosya **aynı işin
+  içinde** güncellenir. Güncellenmeden iş bitmiş sayılmaz.
+- **İçerik değiştiyse:** satırdaki bağlantı, süre, durum ve tarih yenilenir. Listede yalnızca geçerli sürüm durur; neyin
+  neden değiştiği KAYIT'a yazılır.
+- **Yeri değiştiyse:** eski bağlantı yenisiyle değiştirilir. Dosyanın öteki bölümlerinde eski yol kalmadığına bakılır.
+- **Beğenilmediyse:** nedeni ilgili bölümün "kaçınılacaklar" kısmına, yeni isteği kurallara yazılır. Yenisi hazır olana
+  kadar durum "değiştirilecek" olur.
+- **Paylaşıldıysa:** Arat gönderinin bağlantısını verince "Paylaşıldığı yer" sütununa eklenir.
+- **Yeni içerik** yapılınca yeni satır açılır. Konan her bağlantının açıldığı denenir.
+
+---
+
 ## 1. Dört iş için de geçerli olanlar
 
 - [Arat] Görsel işte sadelik değil, **ayrıntılı, renkli, hareketli ve dikkat çekici** çizim bekliyor. "Çok basit",
@@ -233,3 +288,4 @@ Yazılarda aracımızdan ve sınırlarından söz etmek serbesttir. "Aracı ve i
   `A90_*` dosyaları, yayındaki yazılar ve commit açıklamaları. `DUZELTILECEKLER.md`, `DEVAM.md` ve `YENILIK_DENETIMI.md`
   açılmadı, çünkü A90 görevi bu oturumda onları kapatmıştı. Sosyal medya planının ayrıntısı `YENILIK_DENETIMI.md` Y12'de;
   sonraki oturum bölüm 3'ü onunla karşılaştırsın.
+- **2 Ocak 2027:** Arat'ın isteğiyle bağlantılı içerik listesi ve listeyi güncel tutma kuralı eklendi (bölüm 0).
